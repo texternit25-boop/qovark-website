@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" fill="none">
+<defs>
+ <linearGradient id="accent" x1="140" y1="72" x2="572" y2="348" gradientUnits="userSpaceOnUse"><stop stop-color="#38DCFF"/><stop offset=".55" stop-color="#6B94FF"/><stop offset="1" stop-color="#AC7BFF"/></linearGradient>
+ <radialGradient id="light" cx="0" cy="0" r="1" gradientTransform="matrix(0 170 -265 0 360 210)" gradientUnits="userSpaceOnUse"><stop stop-color="#286CE7" stop-opacity=".32"/><stop offset="1" stop-color="#071020" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="360" cy="210" rx="280" ry="175" fill="url(#light)"/>
+<path d="M143 214c57 0 50-91 111-91 49 0 56 93 108 93s53-93 108-93 57 91 107 91" stroke="url(#accent)" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"/>
+<g stroke="url(#accent)" stroke-width="2"><rect x="94" y="155" width="142" height="116" rx="18" fill="#0E1B36"/><rect x="289" y="80" width="142" height="116" rx="18" fill="#0E1B36"/><rect x="484" y="155" width="142" height="116" rx="18" fill="#0E1B36"/></g>
+<g stroke="#B7EFFF" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"><path d="M119 186h92m-92 16h71m-71 16h83"/><path d="M314 111h92m-92 16h71m-71 16h83"/><path d="M509 186h92m-92 16h71m-71 16h83"/></g>
+<g fill="#38DCFF"><circle cx="236" cy="214" r="6"/><circle cx="431" cy="175" r="6"/><circle cx="143" cy="155" r="7"/><circle cx="360" cy="80" r="7"/><circle cx="555" cy="155" r="7"/></g>
+<circle cx="360" cy="296" r="47" fill="#0F2042" stroke="url(#accent)" stroke-width="2"/><path d="M343 295h34m-17-17v34" stroke="#D6F7FF" stroke-width="4" stroke-linecap="round"/>
+<path d="M360 343v24" stroke="url(#accent)" stroke-width="2"/><path d="M360 367h-150m150 0h150" stroke="url(#accent)" stroke-opacity=".4" stroke-width="2"/>
+<g fill="#A6C9FF" opacity=".65"><circle cx="99" cy="88" r="2"/><circle cx="617" cy="85" r="2"/><circle cx="641" cy="327" r="2"/><circle cx="75" cy="322" r="2"/><circle cx="440" cy="45" r="2"/></g>
+</svg>
