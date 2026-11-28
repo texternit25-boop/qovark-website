@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" fill="none">
+<defs>
+  <radialGradient id="nebula" cx="0" cy="0" r="1" gradientTransform="matrix(620 20 -80 520 1160 360)" gradientUnits="userSpaceOnUse"><stop stop-color="#245BCE" stop-opacity=".34"/><stop offset=".48" stop-color="#2746A4" stop-opacity=".13"/><stop offset="1" stop-color="#071020" stop-opacity="0"/></radialGradient>
+  <radialGradient id="planet" cx="0" cy="0" r="1" gradientTransform="matrix(0 350 -640 0 1110 890)" gradientUnits="userSpaceOnUse"><stop stop-color="#38DCFF" stop-opacity=".22"/><stop offset=".42" stop-color="#286BDE" stop-opacity=".12"/><stop offset="1" stop-color="#071020" stop-opacity="0"/></radialGradient>
+  <linearGradient id="arc" x1="530" y1="720" x2="1530" y2="220" gradientUnits="userSpaceOnUse"><stop stop-color="#38DCFF" stop-opacity="0"/><stop offset=".45" stop-color="#38DCFF" stop-opacity=".42"/><stop offset=".76" stop-color="#8D7BFF" stop-opacity=".28"/><stop offset="1" stop-color="#38DCFF" stop-opacity="0"/></linearGradient>
+  <linearGradient id="planetLine" x1="540" y1="750" x2="1600" y2="750" gradientUnits="userSpaceOnUse"><stop stop-color="#38DCFF" stop-opacity="0"/><stop offset=".45" stop-color="#38DCFF" stop-opacity=".6"/><stop offset=".82" stop-color="#7F91FF" stop-opacity=".38"/><stop offset="1" stop-color="#38DCFF" stop-opacity="0"/></linearGradient>
+  <filter id="blur" x="350" y="-100" width="1400" height="1100" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="42"/></filter>
+  <filter id="glow" x="380" y="80" width="1320" height="780" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="12"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#nebula)"/>
+<ellipse cx="1110" cy="890" rx="670" ry="330" fill="url(#planet)"/>
+<g opacity=".32" filter="url(#blur)"><ellipse cx="1230" cy="380" rx="410" ry="250" fill="#2468F2"/><ellipse cx="930" cy="580" rx="270" ry="160" fill="#2468F2"/><ellipse cx="1460" cy="270" rx="180" ry="210" fill="#754BDB"/></g>
+<g stroke="#8DAEFF" stroke-opacity=".13">
+  <path d="M570 690C770 390 1100 210 1570 185"/><path d="M630 760C850 470 1170 315 1600 300"/><path d="M820 830C1040 570 1320 445 1600 448"/>
+  <ellipse cx="1120" cy="470" rx="570" ry="230" transform="rotate(-20 1120 470)"/><ellipse cx="1120" cy="470" rx="690" ry="310" transform="rotate(-20 1120 470)" stroke-dasharray="3 13"/>
+</g>
+<path d="M465 790C690 616 960 590 1195 626C1370 652 1508 700 1665 752" stroke="url(#planetLine)" stroke-width="2"/>
+<path d="M450 804C700 635 964 616 1190 650C1390 680 1510 718 1660 772" stroke="url(#planetLine)" stroke-opacity=".5" stroke-width="13" filter="url(#glow)"/>
+<path d="M620 130C860 35 1120 25 1400 88" stroke="url(#arc)" stroke-width="1.5"/>
+<path d="M720 190C960 100 1220 105 1505 180" stroke="url(#arc)" stroke-opacity=".7"/>
+<g stroke="#60C8FF" stroke-opacity=".25" stroke-width="1">
+  <path d="m930 220 118-72 152 35 102-84 118 37"/><path d="m1048 148 26 118 126-83 102 67 118-114"/>
+  <path d="m830 388 128-72 116 50 120-94 136 54"/><path d="m958 316 10 133 106-83 126 67"/>
+</g>
+<g fill="#D5F4FF">
+  <circle cx="930" cy="220" r="2.2" opacity=".8"/><circle cx="1048" cy="148" r="2.7" opacity=".9"/><circle cx="1200" cy="183" r="2.2" opacity=".7"/><circle cx="1302" cy="99" r="2.4" opacity=".8"/><circle cx="1420" cy="136" r="2" opacity=".65"/>
+  <circle cx="830" cy="388" r="2" opacity=".55"/><circle cx="958" cy="316" r="2.4" opacity=".75"/><circle cx="1074" cy="366" r="2.1" opacity=".65"/><circle cx="1194" cy="272" r="2.8" opacity=".85"/><circle cx="1330" cy="326" r="2" opacity=".7"/>
+  <circle cx="720" cy="270" r="1.5" opacity=".4"/><circle cx="805" cy="115" r="1.6" opacity=".55"/><circle cx="1502" cy="430" r="1.8" opacity=".6"/><circle cx="1440" cy="570" r="1.5" opacity=".45"/>
+</g>
+<g fill="#A9C9FF" opacity=".65"><circle cx="760" cy="170" r="1.5"/><circle cx="880" cy="90" r="1.2"/><circle cx="1115" cy="70" r="1.4"/><circle cx="1365" cy="220" r="1.2"/><circle cx="1530" cy="320" r="1.3"/><circle cx="680" cy="470" r="1.1"/><circle cx="1000" cy="520" r="1.2"/><circle cx="1260" cy="510" r="1.4"/></g>
+</svg>
