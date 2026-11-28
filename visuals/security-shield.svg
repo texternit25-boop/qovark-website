@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" fill="none">
+<defs>
+ <linearGradient id="metal" x1="235" y1="66" x2="492" y2="353" gradientUnits="userSpaceOnUse"><stop stop-color="#C8F7FF"/><stop offset=".36" stop-color="#38DCFF"/><stop offset=".7" stop-color="#668CFF"/><stop offset="1" stop-color="#AC7BFF"/></linearGradient>
+ <radialGradient id="halo" cx="0" cy="0" r="1" gradientTransform="matrix(0 180 -250 0 360 210)" gradientUnits="userSpaceOnUse"><stop stop-color="#286CE7" stop-opacity=".34"/><stop offset="1" stop-color="#071020" stop-opacity="0"/></radialGradient>
+ <filter id="glow" x="90" y="4" width="540" height="420" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="14"/></filter>
+</defs>
+<ellipse cx="360" cy="213" rx="266" ry="184" fill="url(#halo)"/>
+<g stroke="url(#metal)" stroke-opacity=".42"><ellipse cx="360" cy="210" rx="276" ry="93" transform="rotate(-22 360 210)"/><ellipse cx="360" cy="210" rx="276" ry="93" transform="rotate(22 360 210)"/><circle cx="360" cy="210" r="175" stroke-dasharray="3 11"/></g>
+<path d="M360 51 502 103v106c0 90-58 137-142 180-84-43-142-90-142-180V103L360 51Z" stroke="url(#metal)" stroke-width="8" opacity=".35" filter="url(#glow)"/>
+<path d="M360 61 492 110v98c0 81-51 125-132 167-81-42-132-86-132-167v-98l132-49Z" fill="#0D1B37" stroke="url(#metal)" stroke-width="4"/>
+<path d="M360 91 466 130v78c0 66-41 103-106 139-65-36-106-73-106-139v-78l106-39Z" fill="#12264C" stroke="#8EBEFF" stroke-opacity=".55" stroke-width="1.5"/>
+<path d="M310 202v-18c0-29 22-52 50-52s50 23 50 52v18" stroke="#CFF8FF" stroke-width="12" stroke-linecap="round"/>
+<rect x="288" y="190" width="144" height="105" rx="22" fill="#0B1831" stroke="url(#metal)" stroke-width="5"/>
+<circle cx="360" cy="237" r="12" fill="#38DCFF"/>
+<path d="M360 247v17" stroke="#38DCFF" stroke-width="8" stroke-linecap="round"/>
+<g stroke="#38DCFF" stroke-width="2" stroke-linecap="round" opacity=".75"><path d="M160 130h62m-31-31v62M500 288h60m-30-30v60M170 296h42m-21-21v42M523 109h35m-17-17v35"/></g>
+<g fill="#D8F8FF"><circle cx="160" cy="130" r="4"/><circle cx="560" cy="288" r="4"/><circle cx="170" cy="296" r="3"/><circle cx="558" cy="109" r="3"/></g>
+</svg>
