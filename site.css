@@ -24,3 +24,64 @@
 @media(max-width:560px) {
   .visual-art { max-height:220px; margin-bottom:16px; border-radius:16px; }
 }
+
+
+/* QOVARK visual layer — atmospheric artwork sits behind content, never over it. */
+.page-hero {
+  isolation:isolate;
+}
+.page-hero::after {
+  content:"";
+  position:absolute;
+  z-index:0;
+  top:-18%;
+  right:-7%;
+  width:min(900px,76vw);
+  height:138%;
+  background:url("/visuals/qovark-ambient.svg") right center / contain no-repeat;
+  opacity:.24;
+  pointer-events:none;
+}
+.page-hero > .wrap {
+  position:relative;
+  z-index:1;
+}
+.page-visual {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border-color:rgba(119,167,255,.22);
+  background:
+    radial-gradient(ellipse at 80% 8%,rgba(56,220,255,.12),transparent 55%),
+    linear-gradient(145deg,rgba(18,31,58,.96),rgba(8,15,31,.97));
+  box-shadow:0 26px 80px rgba(0,0,0,.32),inset 0 1px 0 rgba(220,240,255,.05);
+}
+.page-visual::before {
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:0;
+  background:url("/visuals/qovark-ambient.svg") center / cover no-repeat;
+  opacity:.16;
+  pointer-events:none;
+}
+.page-visual > * { position:relative; z-index:1; }
+.page-visual .visual-art {
+  border-color:rgba(113,174,255,.22);
+  background:
+    radial-gradient(ellipse at 50% 45%,rgba(56,131,255,.16),transparent 72%),
+    linear-gradient(145deg,#0b1730,#081020);
+}
+.page-visual .visual-art img {
+  filter:drop-shadow(0 12px 24px rgba(32,104,230,.17));
+}
+@media(max-width:820px) {
+  .page-hero::after {
+    top:0;
+    right:-34%;
+    width:112%;
+    height:100%;
+    opacity:.13;
+  }
+  .page-visual::before { opacity:.12; }
+}
