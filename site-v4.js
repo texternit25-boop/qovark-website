@@ -167,6 +167,12 @@
     guideQuestion.querySelector('[data-qv-guide-choice]')?.focus();
   });
 
+  // Give secondary product pages the same gentle reveal rhythm as the homepage.
+  if (document.body.classList.contains('qvp-page')) {
+    document.querySelectorAll('.page-hero-grid, .section-head, .detail-grid, .workflow, .category-grid, .cards, .trust-panel, .faq-list, .notice, .about-grid')
+      .forEach(node => node.setAttribute('data-reveal', ''));
+  }
+
   // Reveal sections as they enter view, with a fully visible fallback.
   root.classList.add('js-ready');
   const revealItems = document.querySelectorAll('[data-reveal]');
