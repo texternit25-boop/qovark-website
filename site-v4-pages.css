@@ -1,6 +1,6 @@
 /* QOVARK secondary public pages — shared product-led visual system. */
 .qvp-page .wrap{width:min(var(--qv-max),calc(100% - 56px));margin-inline:auto}
-.qvp-page .site-header,.qvp-page .qv-header{display:none}
+.qvp-page .site-header{display:none}
 .qvp-page main{overflow:hidden}
 .qvp-page .page-hero{
   position:relative;isolation:isolate;overflow:hidden;min-height:510px;display:flex;align-items:center;
