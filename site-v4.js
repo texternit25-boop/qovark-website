@@ -72,6 +72,11 @@
   // Product preview: these are illustrative states, not a connection to a live account.
   const previewTabs = [...document.querySelectorAll('[data-preview-tab]')];
   const previewScreens = [...document.querySelectorAll('[data-preview-screen]')];
+  const previewTablist = document.querySelector('[role="tablist"][aria-label="Preview workspace areas"]');
+  const previewOrientation = window.matchMedia('(max-width: 600px)');
+  const syncPreviewOrientation = () => previewTablist?.setAttribute('aria-orientation', previewOrientation.matches ? 'horizontal' : 'vertical');
+  syncPreviewOrientation();
+  previewOrientation.addEventListener?.('change', syncPreviewOrientation);
   const previewTitle = document.querySelector('[data-preview-current]');
   const previewNames = {
     chat: 'Fast Chat',
