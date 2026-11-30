@@ -8231,7 +8231,7 @@
     const requestUser = auth.currentUser;
     const requestUid = requestUser?.uid || null;
     const requestToken = ++activeFastChatRequestToken;
-    showHUD(imageData ? "Reading image…" : "Thinking…");
+    showHUD(imageData ? "Reading image…" : "Thinking…", true);
     lastAIError = null;
     if (!requestUser) {
       lastAIError = Object.assign(
