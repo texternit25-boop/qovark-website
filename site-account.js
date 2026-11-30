@@ -4,7 +4,7 @@
   // Desktop public-site account handoff.
   // The mobile marketing header is deliberately left unchanged; the workspace
   // itself remains responsible for its native phone layout and account controls.
-  const desktopQuery = window.matchMedia('(min-width: 901px)');
+  const desktopQuery = window.matchMedia('(min-width: 1101px)');
   const navActions = document.querySelector('.qv-nav-actions');
   const signInLink = navActions?.querySelector('.qv-signin');
   const primaryLink = navActions?.querySelector('.qv-nav-cta');
