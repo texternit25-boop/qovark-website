@@ -133,6 +133,31 @@
 .qvp-page .sample-review-steps small{margin-top:2px;color:#8296b4;font-size:.47rem}
 .qvp-page .sample-review-line{width:1px;height:7px;margin-left:20px;background:linear-gradient(#a77aff,transparent)}
 .qvp-page .sample-review-caution{padding:8px 9px;border:1px solid rgba(220,170,98,.18);border-radius:8px;background:rgba(169,116,43,.065);color:#c8b18e;font-size:.49rem;line-height:1.6}
+.qvp-page .sample-library-columns{display:grid;grid-template-columns:1fr 1fr;gap:9px;min-height:170px}
+.qvp-page .sample-library-filelist,.qvp-page .sample-library-report{min-width:0;padding:10px;border:1px solid rgba(132,169,223,.13);border-radius:9px;background:rgba(5,13,27,.48)}
+.qvp-page .sample-library-label{display:flex;justify-content:space-between;margin-bottom:8px;color:#91a6c5;font-size:.48rem;font-weight:800;letter-spacing:.1em}
+.qvp-page .sample-library-label span{color:#6fa6e6}
+.qvp-page .sample-library-filelist>div:not(.sample-library-label){display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid rgba(132,169,223,.1)}
+.qvp-page .sample-library-filelist>div>i{width:24px;height:25px;display:grid;place-items:center;border:1px solid rgba(88,162,234,.2);border-radius:5px;color:#9ac6f1;background:rgba(59,120,200,.12);font-size:.4rem;font-style:normal;font-weight:800}
+.qvp-page .sample-library-filelist b,.qvp-page .sample-library-filelist small{display:block}
+.qvp-page .sample-library-filelist b{color:#dce8f7;font-size:.48rem;overflow-wrap:anywhere}
+.qvp-page .sample-library-filelist small{margin-top:2px;color:#7d92b0;font-size:.42rem}
+.qvp-page .sample-paper{min-height:116px;padding:9px;border-radius:5px;background:#e7eef9;color:#203756;box-shadow:0 5px 13px rgba(0,0,0,.15)}
+.qvp-page .sample-paper small{display:block;padding-bottom:5px;border-bottom:2px solid #83a9e6;color:#4c6d9d;font-size:.4rem;font-weight:800;letter-spacing:.08em}
+.qvp-page .sample-paper>b{display:block;margin-top:9px;font:800 .64rem Manrope}
+.qvp-page .sample-paper>i{display:block;width:100%;height:3px;margin-top:5px;border-radius:4px;background:#c7d5e7}
+.qvp-page .sample-paper>i:nth-of-type(2){width:83%}
+.qvp-page .sample-paper>i:nth-of-type(3){width:67%}
+.qvp-page .sample-paper>div{display:flex;align-items:end;gap:4px;height:29px;margin-top:8px;border-bottom:1px solid #b9cce2}
+.qvp-page .sample-paper>div>b{flex:1;height:30%;border-radius:2px 2px 0 0;background:linear-gradient(#77aaf2,#4a79d2)}
+.qvp-page .sample-paper>div>b:nth-child(2){height:60%}
+.qvp-page .sample-paper>div>b:nth-child(3){height:48%}
+.qvp-page .sample-paper>div>b:nth-child(4){height:83%}
+.qvp-page .sample-library-alert{display:flex;align-items:center;gap:7px;margin-top:8px;padding:7px;border:1px solid rgba(70,185,166,.18);border-radius:7px;background:rgba(52,157,143,.07)}
+.qvp-page .sample-library-alert>i{color:#6bd5bd;font-style:normal}
+.qvp-page .sample-library-alert b,.qvp-page .sample-library-alert small{display:block}
+.qvp-page .sample-library-alert b{color:#dce8f7;font-size:.49rem}
+.qvp-page .sample-library-alert small{color:#8298b5;font-size:.42rem}
 .qvp-page .section{position:relative;padding:clamp(58px,7vw,86px) 0;border-top:1px solid var(--qv-line)}
 .qvp-page .section-head{max-width:790px;margin-bottom:36px}
 .qvp-page .section-title{margin:13px 0;font:800 clamp(2.1rem,3.8vw,3.4rem)/1.1 Manrope;letter-spacing:-.06em;text-wrap:balance;color:var(--qv-text)}
