@@ -85,3 +85,32 @@
   }
   .page-visual::before { opacity:.12; }
 }
+
+
+
+/* Real photography in the public-site visual panels. */
+.visual-art {
+  position:relative;
+  isolation:isolate;
+  background:#081326;
+}
+.visual-art img {
+  object-fit:cover;
+  object-position:center;
+  filter:saturate(.9) contrast(1.04);
+}
+.visual-art::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(180deg,rgba(5,10,22,.02) 45%,rgba(5,10,22,.25) 100%);
+  pointer-events:none;
+}
+.visual-art-chat img { object-position:54% 44%; }
+.visual-art-analysis img { object-position:50% 48%; }
+.visual-art-review img { object-position:50% 42%; }
+.visual-art-files img { object-position:52% 50%; }
+.visual-art-about img { object-position:50% 45%; }
+.visual-art-security img { object-position:50% 54%; }
+.visual-art-faq img { object-position:48% 52%; }
+
