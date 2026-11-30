@@ -102,7 +102,7 @@ img{max-width:100%}
 
 /* Hero: real editorial photograph plus a working, switchable product preview */
 .qv-hero{position:relative;isolation:isolate;min-height:clamp(680px,calc(100svh - 76px),820px);display:flex;align-items:center;overflow:hidden;padding:34px 0 42px;background:#070c18}
-.qv-hero-photo{position:absolute;z-index:-2;inset:0 auto 0 0;width:72%;height:100%;object-fit:cover;object-position:130% 54%;opacity:.94;filter:saturate(.86) contrast(1.07) brightness(.78);pointer-events:none}
+.qv-hero-photo{position:absolute;z-index:-2;inset:0 auto 0 0;width:72%;height:100%;object-fit:cover;object-position:100% 54%;opacity:.94;filter:saturate(.86) contrast(1.07) brightness(.78);pointer-events:none}
 .qv-hero::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,rgba(5,9,18,.36) 0%,rgba(5,9,18,.2) 29%,rgba(5,9,18,.48) 43%,rgba(5,10,22,.86) 61%,#070c18 78%),linear-gradient(0deg,rgba(5,9,18,.74),transparent 27%,rgba(5,9,18,.18) 80%,rgba(5,9,18,.43));pointer-events:none}
 .qv-hero::after{content:"";position:absolute;z-index:-1;right:-13%;top:-32%;width:70vw;height:80vw;max-height:850px;border:1px solid rgba(99,166,255,.08);border-radius:50%;box-shadow:0 0 0 48px rgba(99,166,255,.018),0 0 0 100px rgba(99,166,255,.014);pointer-events:none}
 .qv-hero-layout{display:grid;grid-template-columns:minmax(0,.94fr) minmax(560px,1.06fr);align-items:center;gap:clamp(24px,3vw,46px)}
