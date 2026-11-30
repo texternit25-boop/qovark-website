@@ -12,9 +12,10 @@
   try { storedTheme = localStorage.getItem('qovark-site-theme'); } catch (_) {}
   if (storedTheme === 'light' || storedTheme === 'dark') root.dataset.theme = storedTheme;
 
+  const themePreferenceQuery = window.matchMedia('(prefers-color-scheme: light)');
   const currentIsDark = () => root.dataset.theme
     ? root.dataset.theme === 'dark'
-    : !window.matchMedia('(prefers-color-scheme: light)').matches;
+    : !themePreferenceQuery.matches;
 
   const paintThemeButton = () => {
     if (!themeButton) return;
@@ -30,6 +31,22 @@
   themeButton?.addEventListener('click', () => {
     root.dataset.theme = currentIsDark() ? 'light' : 'dark';
     try { localStorage.setItem('qovark-site-theme', root.dataset.theme); } catch (_) {}
+    paintThemeButton();
+  });
+
+  // Follow the device appearance until the visitor explicitly chooses a site theme.
+  themePreferenceQuery.addEventListener?.('change', () => {
+    if (!root.dataset.theme) paintThemeButton();
+  });
+
+  // Keep open QOVARK tabs aligned when the theme is changed in another tab.
+  window.addEventListener('storage', event => {
+    if (event.key !== 'qovark-site-theme') return;
+    if (event.newValue === 'light' || event.newValue === 'dark') {
+      root.dataset.theme = event.newValue;
+    } else {
+      delete root.dataset.theme;
+    }
     paintThemeButton();
   });
 
