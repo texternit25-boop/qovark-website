@@ -152,4 +152,12 @@
 
   if (desktopQuery.matches) startDesktopBridge();
   desktopQuery.addEventListener?.('change', handleBreakpoint);
+
+  // Reconcile after browser Back/Forward cache restores a marketing page.
+  window.addEventListener('pageshow', () => {
+    if (!desktopQuery.matches || !auth) return;
+    auth.authStateReady()
+      .then(() => renderAccountState(auth.currentUser))
+      .catch(() => restoreGuestHeader());
+  });
 })();
