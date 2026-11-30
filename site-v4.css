@@ -438,3 +438,60 @@ img{max-width:100%}
   .qv-sidebar{gap:3px}
   .qv-side-tab{padding:8px 7px}
 }
+
+
+/* Final responsive and icon alignment adjustments. */
+.qv-theme svg {
+  display:block;
+  width:16px;
+  height:16px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.65;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.qv-sidebar [role="tablist"] {
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+@media(max-width:1020px) {
+  .qv-hero {
+    min-height:0;
+    padding:52px 0 38px;
+  }
+  .qv-hero-photo {
+    width:100%;
+    height:620px;
+    object-position:40% 48%;
+    opacity:.68;
+  }
+  .qv-hero::before {
+    background:
+      linear-gradient(180deg,rgba(5,9,18,.35) 0%,rgba(5,9,18,.50) 33%,rgba(5,10,22,.82) 60%,#070c18 100%),
+      linear-gradient(90deg,rgba(5,9,18,.42),rgba(5,9,18,.2));
+  }
+  .qv-hero-layout {
+    grid-template-columns:minmax(0,1fr);
+    gap:32px;
+  }
+  .qv-hero-copy {
+    max-width:760px;
+    padding:18px 0 0;
+  }
+  .qv-product-window {
+    max-width:760px;
+    width:100%;
+    margin-inline:auto;
+    transform:none;
+  }
+  .qv-product-window:hover { transform:none; }
+}
+@media(max-width:600px) {
+  .qv-sidebar [role="tablist"] {
+    flex:0 0 auto;
+    flex-direction:row;
+    gap:5px;
+  }
+}
