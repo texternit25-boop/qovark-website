@@ -1,84 +1,138 @@
 (() => {
   'use strict';
+
   const root = document.documentElement;
   const menuButton = document.querySelector('[data-menu-toggle]');
   const nav = document.getElementById('q3-navigation');
   const themeButton = document.querySelector('[data-theme-toggle]');
 
-  // Use the visitor's system theme by default. A manual choice is saved locally.
+  // Respect the visitor's system theme unless they have chosen one manually.
   let storedTheme = null;
-  try { storedTheme = localStorage.getItem('qovark-site-theme'); } catch (_) { /* Storage may be unavailable. */ }
-  if (storedTheme === 'light' || storedTheme === 'dark') root.dataset.theme = storedTheme;
+  try {
+    storedTheme = localStorage.getItem('qovark-site-theme');
+  } catch (_) {
+    // The visual theme still works when storage is unavailable.
+  }
+  if (storedTheme === 'light' || storedTheme === 'dark') {
+    root.dataset.theme = storedTheme;
+  }
+
   const updateThemeControl = () => {
     if (!themeButton) return;
-    const isDark = root.dataset.theme
+    const dark = root.dataset.theme
       ? root.dataset.theme === 'dark'
       : !window.matchMedia('(prefers-color-scheme: light)').matches;
-    themeButton.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
-    themeButton.title = isDark ? 'Switch to light theme' : 'Switch to dark theme';
-    themeButton.innerHTML = `<span aria-hidden="true">${isDark ? '☼' : '☾'}</span>`;
+    themeButton.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+    themeButton.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+    themeButton.innerHTML = `<span aria-hidden="true">${dark ? '☼' : '☾'}</span>`;
   };
+
   updateThemeControl();
+
   themeButton?.addEventListener('click', () => {
-    const currentIsDark = root.dataset.theme
+    const dark = root.dataset.theme
       ? root.dataset.theme === 'dark'
       : !window.matchMedia('(prefers-color-scheme: light)').matches;
-    const next = currentIsDark ? 'light' : 'dark';
+    const next = dark ? 'light' : 'dark';
     root.dataset.theme = next;
-    try { localStorage.setItem('qovark-site-theme', next); } catch (_) { /* Theme still changes for this visit. */ }
+    try {
+      localStorage.setItem('qovark-site-theme', next);
+    } catch (_) {
+      // Keep the selected theme for this page view.
+    }
     updateThemeControl();
   });
 
+  // Mobile navigation stays keyboard and screen-reader accessible.
   if (menuButton && nav) {
-    menuButton.addEventListener('click', () => {
-      const isOpen = menuButton.getAttribute('aria-expanded') === 'true';
-      menuButton.setAttribute('aria-expanded', String(!isOpen));
-      menuButton.setAttribute('aria-label', isOpen ? 'Open navigation' : 'Close navigation');
-      menuButton.textContent = isOpen ? '☰' : '×';
-      nav.classList.toggle('q3-open', !isOpen);
-    });
-    nav.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
+    const closeMenu = () => {
       menuButton.setAttribute('aria-expanded', 'false');
       menuButton.setAttribute('aria-label', 'Open navigation');
       menuButton.textContent = '☰';
       nav.classList.remove('q3-open');
-    }));
+    };
+
+    menuButton.addEventListener('click', () => {
+      const open = menuButton.getAttribute('aria-expanded') === 'true';
+      if (open) {
+        closeMenu();
+        return;
+      }
+      menuButton.setAttribute('aria-expanded', 'true');
+      menuButton.setAttribute('aria-label', 'Close navigation');
+      menuButton.textContent = '×';
+      nav.classList.add('q3-open');
+    });
+
+    nav.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') {
+        closeMenu();
+        menuButton.focus();
+      }
+    });
   }
 
-  const guideOptions = {
-    chat: { icon: '✦', title: 'Fast Chat', copy: 'Start with a direct conversation. Explore the question, develop the idea or draft what you need.', link: '/fast-chat.html', label: 'Explore Fast Chat', note: 'When you are ready, sign in to open the QOVARK workspace.' },
-    analysis: { icon: '⌘', title: 'Deep Analysis', copy: 'Use a structured task when you need to combine supported source material, a task category and detailed instructions.', link: '/deep-analysis.html', label: 'Explore Deep Analysis', note: 'Supported files, limits and available services depend on your account and the active workspace.' },
-    review: { icon: '◇', title: 'Expert Review', copy: 'Learn about the separate workflow for submitting eligible work for specialist feedback.', link: '/expert-review.html', label: 'Explore Expert Review', note: 'Service availability and eligibility apply. The guide does not submit a review request.' },
-    organize: { icon: '▤', title: 'Files, Pages & Alerts', copy: 'Find out how workspace files, generated reports and activity updates are organized.', link: '/files-and-pages.html', label: 'Explore workspace tools', note: 'Sign in to view the resources and activity associated with your account.' }
-  };
-  const question = document.querySelector('[data-guide-question]');
-  const result = document.querySelector('[data-guide-result]');
-  const resultIcon = document.querySelector('[data-result-icon]');
-  const resultTitle = document.querySelector('[data-result-title]');
-  const resultCopy = document.querySelector('[data-result-copy]');
-  const resultLink = document.querySelector('[data-result-link]');
-  const resultNote = document.querySelector('[data-result-note]');
-  const resetButton = document.querySelector('[data-guide-reset]');
+  // Interactive product preview: this changes only the local sample view.
+  // It does not connect to an account, submit work, or call a backend.
+  const previewTabs = Array.from(document.querySelectorAll('[data-preview-mode]'));
+  const previewPanels = Array.from(document.querySelectorAll('[data-preview-panel]'));
 
-  question?.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => {
-    const selected = guideOptions[button.dataset.choice];
-    if (!selected || !result || !question) return;
-    resultIcon.textContent = selected.icon;
-    resultTitle.textContent = selected.title;
-    resultCopy.textContent = selected.copy;
-    resultLink.href = selected.link;
-    resultLink.innerHTML = `${selected.label} <span aria-hidden="true">↗</span>`;
-    resultNote.textContent = selected.note;
-    question.hidden = true;
-    result.hidden = false;
-    result.querySelector('[data-guide-reset]')?.focus();
-  }));
-  resetButton?.addEventListener('click', () => {
-    if (!result || !question) return;
-    result.hidden = true;
-    question.hidden = false;
-    question.querySelector('[data-choice]')?.focus();
+  const activatePreview = (mode, moveFocus = false) => {
+    const selectedTab = previewTabs.find(tab => tab.dataset.previewMode === mode);
+    if (!selectedTab) return;
+
+    previewTabs.forEach(tab => {
+      const active = tab === selectedTab;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      if (active && moveFocus) tab.focus();
+    });
+
+    previewPanels.forEach(panel => {
+      panel.hidden = panel.dataset.previewPanel !== mode;
+    });
+  };
+
+  previewTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => activatePreview(tab.dataset.previewMode));
+    tab.addEventListener('keydown', event => {
+      let next = index;
+      if (event.key === 'ArrowRight') next = (index + 1) % previewTabs.length;
+      else if (event.key === 'ArrowLeft') next = (index - 1 + previewTabs.length) % previewTabs.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = previewTabs.length - 1;
+      else return;
+      event.preventDefault();
+      activatePreview(previewTabs[next].dataset.previewMode, true);
+    });
   });
+
+  if (previewTabs.length) activatePreview('chat');
+
+  // Subtle section entrances are progressive enhancement: without JS or
+  // IntersectionObserver, every section remains visible and readable.
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const revealTargets = document.querySelectorAll(
+    '.q3-section-heading, .q3-product-row, .q3-flow-step, .q3-continuity-preview, .q3-trust-shell'
+  );
+
+  if (!reduceMotion && 'IntersectionObserver' in window && revealTargets.length) {
+    root.classList.add('q3-motion-ready');
+    const observer = new IntersectionObserver((entries, activeObserver) => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-visible');
+        activeObserver.unobserve(entry.target);
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
+
+    revealTargets.forEach(target => {
+      target.setAttribute('data-reveal', '');
+      observer.observe(target);
+    });
+  }
 
   document.querySelectorAll('[data-current-year]').forEach(node => {
     node.textContent = String(new Date().getFullYear());
