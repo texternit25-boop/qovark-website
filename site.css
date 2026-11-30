@@ -329,3 +329,22 @@ img { max-width:100%; }
   html { scroll-behavior:auto; }
   *,*::before,*::after { transition-duration:.01ms !important; animation-duration:.01ms !important; }
 }
+
+
+/* Progressive entrance motion across product pages; without JS everything is visible. */
+html.q-page-motion-ready [data-page-reveal] {
+  opacity:0;
+  transform:translateY(16px);
+  transition:opacity .58s ease,transform .58s cubic-bezier(.2,.7,.2,1);
+}
+html.q-page-motion-ready [data-page-reveal].is-visible {
+  opacity:1;
+  transform:translateY(0);
+}
+@media(prefers-reduced-motion:reduce) {
+  html.q-page-motion-ready [data-page-reveal] {
+    opacity:1;
+    transform:none;
+    transition:none;
+  }
+}
