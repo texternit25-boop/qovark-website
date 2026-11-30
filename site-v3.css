@@ -381,3 +381,18 @@ html[data-theme="light"] .q3-hero-copy::before { opacity:.035; }
 @media (prefers-reduced-motion:reduce) {
   .q3-hero-photo { filter:none; }
 }
+
+
+/* Restore the original restrained section backgrounds; the photo is only the hero's editorial layer. */
+.q3-pathways { background:var(--q3-bg-soft) !important; background-image:none !important; }
+.q3-final-cta {
+  background:radial-gradient(ellipse at 82% 50%,color-mix(in srgb,var(--q3-violet) 13%,transparent),transparent 34rem),linear-gradient(110deg,color-mix(in srgb,var(--q3-cyan) 8%,var(--q3-bg)),var(--q3-bg)) !important;
+  background-image:radial-gradient(ellipse at 82% 50%,color-mix(in srgb,var(--q3-violet) 13%,transparent),transparent 34rem),linear-gradient(110deg,color-mix(in srgb,var(--q3-cyan) 8%,var(--q3-bg)),var(--q3-bg)) !important;
+}
+@media (max-width:560px) {
+  .q3-orbit-stage { height:clamp(285px,74vw,330px); transform:none; }
+  .q3-ring-one { width:clamp(126px,34vw,150px); height:clamp(126px,34vw,150px); }
+  .q3-ring-two { width:clamp(215px,58vw,250px); height:clamp(215px,58vw,250px); }
+  .q3-ring-three { width:clamp(260px,72vw,320px); height:clamp(260px,72vw,320px); }
+  .q3-orbit-core { width:104px; height:104px; }
+}
