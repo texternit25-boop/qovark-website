@@ -36,6 +36,7 @@ The homepage has separate desktop, tablet and phone layouts. The hero workspace 
 - `site-v4.js`: shared theme, mobile navigation, preview tabs, task guide and reveal transitions.
 - `site-v4-pages.css`: shared design rules for product and information pages.
 - `fast-chat.html`, `deep-analysis.html`, `expert-review.html`, `files-and-pages.html`, `about.html`, `security.html`, `faq.html`: secondary product and information pages.
-- `qovark-workspace.html`: actual workspace. It is intentionally not changed by the public-site redesign.
+- `site-account.js` and `site-account.css`: desktop-only account continuity in public navigation. The public pages read the same Firebase Auth session as the workspace; phone navigation is not modified.
+- `qovark-workspace.html`: actual workspace. Its account handoff waits for Firebase's initial auth state before deciding whether sign-in is needed. The workspace layout and feature actions are not redesigned by this account handoff.
 
 Keep all visible copy, navigation and actions as HTML. Do not present the illustrative landing-page preview as a live product session.
