@@ -2,40 +2,40 @@
 
 Official public website for QOVARK.
 
-## Homepage experience
+## Product-led visual system
 
-The homepage is built around the actual QOVARK product structure rather than a flat set of promotional cards. Its hero pairs a real editorial workplace photograph with an HTML/CSS workspace preview. The preview has switchable Fast Chat, Deep Analysis, Services and Your Work screens; its sample status and content are clearly marked as illustrative, not live account data.
+The public website is built around the real QOVARK workspace structure rather than a flat collection of promotional cards.
+
+### Homepage
+
+- `index.html` uses an editorial workplace photograph beside a switchable HTML/CSS workspace preview.
+- The preview demonstrates Fast Chat, Deep Analysis, Services and Your Work. Sample labels make clear that it is not a live account or processing session.
+- Workflow, Files, Pages, Alerts and the Expert Review security boundaries are explained below the hero.
+- The workspace actions remain real links to the sign-in and account creation routes.
 
 ### Homepage photograph
 
 - **Photographer:** Oktay Köseoğlu
 - **Pexels photo:** https://www.pexels.com/photo/young-woman-working-on-laptop-at-night-desk-30215685/
 - **Subject:** A woman working on a laptop under warm desk lighting in a dark modern office.
-- **License:** Pexels License. The source page identifies the photo as free to use. Use must still follow the Pexels restrictions, including not implying that an identifiable person endorses QOVARK.
+- **License:** Pexels identifies the image as free to use. Its license permits use on websites and apps without mandatory attribution, while restricting implied endorsement by identifiable people or brands and other specified uses.
 - **Implementation:** Served in responsive sizes from the Pexels image CDN, with a dark overlay and separate HTML text and controls.
 
-## Product and content structure
+### Product and information pages
 
-The homepage explains:
-- Fast Chat for everyday conversation.
-- Deep Analysis for supported source material, task categories, instructions and structured reports.
-- Expert Review as a separate workflow for eligible work, with its security boundaries clearly stated.
-- Files, Pages and Alerts for the workspace activity around a task.
-
-It also includes a keyboard-accessible illustrative workspace preview and a task guide. The preview does not connect to an account or submit requests.
+Fast Chat, Deep Analysis, Expert Review, Files & Pages, About, Security and FAQ share one header, navigation, theme control, visual system and footer. Existing product-preview mockups and feature-specific SVGs are retained where they explain the correct workflow. Security copy keeps the distinction between device-side Expert Review encryption and other account/workspace controls.
 
 ## Responsive behaviour
 
-The public homepage has dedicated desktop, tablet and phone layouts. The hero workspace preview stays beside the introduction at large sizes and moves below it at tablet and phone sizes. On phones, its navigation becomes a horizontally scrollable tab row. Motion respects the user's reduced-motion preference.
+The homepage has separate desktop, tablet and phone layouts. The hero workspace preview moves below the introduction at tablet and phone widths; its sidebar becomes a horizontal tab row on small screens. Secondary pages stack their hero copy and product preview on smaller screens. Motion follows the user's reduced-motion preference.
 
 ## Files
 
 - `index.html`: public homepage.
-- `site-v4.css`: homepage visual system, product preview, animation and responsive layouts.
-- `site-v4.js`: theme control, mobile navigation, accessible product-preview tabs, task guide and scroll reveals.
-- `site.css`: shared visual system and product-preview components for the secondary marketing pages.
-- `site.js`: shared mobile navigation, scroll reveals and footer-year handling for the secondary marketing pages.
-- `site-v3.css` and `site-v3.js`: retained legacy assets; they are not loaded by the current homepage.
-- `qovark-workspace.html`: actual workspace; it remains separate from the public marketing-page previews.
+- `site-v4.css`: homepage design system, workspace preview and responsive layouts.
+- `site-v4.js`: shared theme, mobile navigation, preview tabs, task guide and reveal transitions.
+- `site-v4-pages.css`: shared design rules for product and information pages.
+- `fast-chat.html`, `deep-analysis.html`, `expert-review.html`, `files-and-pages.html`, `about.html`, `security.html`, `faq.html`: secondary product and information pages.
+- `qovark-workspace.html`: actual workspace. It is intentionally not changed by the public-site redesign.
 
-The homepage preview and secondary-page product panels are illustrative sample content. They do not connect to an account, submit a request or represent a live processing session. Keep all text, navigation and actions as HTML so they remain editable and accessible.
+Keep all visible copy, navigation and actions as HTML. Do not present the illustrative landing-page preview as a live product session.
