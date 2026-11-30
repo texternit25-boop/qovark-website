@@ -1,0 +1,48 @@
+/* Desktop-only account continuity indicator. No phone header or workspace styles are changed. */
+@media (min-width: 901px) {
+  .qv-nav-actions.qv-authenticated {
+    gap: 10px;
+  }
+  .qv-account-chip {
+    min-width: 0;
+    max-width: 190px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px 6px 7px;
+    border: 1px solid rgba(75, 194, 220, .22);
+    border-radius: 999px;
+    background: linear-gradient(120deg, rgba(51, 161, 190, .09), rgba(103, 127, 218, .08));
+    color: var(--qv-text, #dce8f8);
+    font-size: .68rem;
+    font-weight: 750;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .qv-account-avatar {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(90, 196, 230, .30);
+    border-radius: 50%;
+    background: linear-gradient(135deg, #173d62, #3d4f91);
+    color: #eaf9ff;
+    font: 800 .68rem Manrope, sans-serif;
+  }
+  .qv-account-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .qv-nav-actions.qv-authenticated .qv-signin {
+    color: var(--qv-text, #eaf1ff);
+  }
+  .qv-nav-actions.qv-authenticated .qv-nav-cta {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 900px) {
+  .qv-account-chip { display: none !important; }
+}
