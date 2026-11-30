@@ -1,5 +1,5 @@
 /* Desktop-only account continuity indicator. No phone header or workspace styles are changed. */
-@media (min-width: 901px) {
+@media (min-width: 1101px) {
   .qv-nav-actions.qv-authenticated {
     gap: 10px;
   }
@@ -43,6 +43,6 @@
     white-space: nowrap;
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .qv-account-chip { display: none !important; }
 }
