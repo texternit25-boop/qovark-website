@@ -6982,6 +6982,9 @@
   };
   const firebaseApp = initializeApp(firebaseConfig);
   const auth = getAuth(firebaseApp);
+  // Wait for Firebase to restore the saved LOCAL/SESSION account before any
+  // public-site sign-in intent is allowed to open the login overlay.
+  window.__TEXTER_AUTH_READY = auth.authStateReady();
   const db = getFirestore(firebaseApp);
   const storage = getStorage(firebaseApp);
   window.auth = auth;
@@ -15287,6 +15290,12 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const earlyIndex = Number(window.__TEXTER_EARLY_NAV_STATE.index);
     switchTab(Number.isInteger(earlyIndex) && earlyIndex >= 0 && earlyIndex <= 4 ? earlyIndex : 2, { pinAuthorized: true });
   }
+  // The public website must not mistake Firebase's temporary null user during
+  // restoration for a signed-out visitor. Only mark the workspace ready once
+  // the initial persisted auth state has settled.
+  await window.__TEXTER_AUTH_READY;
+  currentUser = auth.currentUser || null;
+  window.__TEXTER_AUTH_RESTORED = true;
   window.__TEXTER_MODULE_READY = true;
   window.__TEXTER_MODULE_ERROR = null;
   
@@ -16178,32 +16187,52 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 (() => {
   const params = new URLSearchParams(window.location.search);
   const intent = params.get('auth');
-  if (intent !== 'signin' && intent !== 'signup') return;
+  const accountView = params.get('view') === 'account';
+  if (!['signin', 'signup'].includes(intent) && !accountView) return;
+
+  let handled = false;
   const startedAt = Date.now();
-  const openAuth = () => {
+  const clearIntentFromUrl = () => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('auth');
+      url.searchParams.delete('view');
+      window.history.replaceState(window.history.state, document.title, url.pathname + url.search + url.hash);
+    } catch {}
+  };
+  const openRequestedView = () => {
+    if (handled) return;
     const accountButton = document.getElementById('accountBtn');
-    if (window.__TEXTER_MODULE_READY && accountButton) {
+    // MODULE_READY is set only after auth.authStateReady() has completed.
+    if (window.__TEXTER_MODULE_READY && window.__TEXTER_AUTH_RESTORED && accountButton) {
+      handled = true;
       if (window.auth?.currentUser) {
-        try { window.history.replaceState({}, document.title, window.location.pathname); } catch {}
-        return;
+        // Existing account: continue into the workspace or open its profile.
+        if (accountView) accountButton.click();
       } else {
+        // No restored session: ask for sign-in. A create-account link keeps
+        // the original signup mode instead.
         accountButton.click();
-        if (intent === 'signin') document.getElementById('switchMode')?.click();
+        if (intent === 'signin' || accountView) {
+          document.getElementById('switchMode')?.click();
+        }
       }
-      try { window.history.replaceState({}, document.title, window.location.pathname); } catch {}
+      clearIntentFromUrl();
       return;
     }
-    if (Date.now() - startedAt < 15000) {
-      window.setTimeout(openAuth, 120);
+    if (Date.now() - startedAt < 20000) {
+      window.setTimeout(openRequestedView, 100);
       return;
     }
-    // Do not open a misleading signup panel when Firebase is unavailable.
-    // Keep the sign-in intent in the URL so a reload can retry cleanly.
+    // Keep the requested intent in the URL so a reload can retry.
     const toast = document.getElementById('customToast');
     const msg = document.getElementById('toastMessage');
-    if (toast && msg) { msg.textContent = 'Sign-in services are still loading. Check your connection and reload QOVARK.'; toast.classList.add('show'); }
+    if (toast && msg) {
+      msg.textContent = 'QOVARK is still restoring your account. Check your connection and reload the workspace.';
+      toast.classList.add('show');
+    }
   };
-  openAuth();
+  openRequestedView();
 })();
 </script>
 
