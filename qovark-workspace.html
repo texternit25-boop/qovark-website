@@ -6709,29 +6709,13 @@
     if (input) { input.value = ""; input.style.height = "auto"; }
     if (action) action.disabled = true;
     appendMessage(text, "user"); saveMessage(text, "user");
-    setThinking(true, "Thinking…");
+    setThinking(true, "Restoring account…");
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 90000);
-      let response;
-      try {
-        response = await fetch("https://api.qovark.com/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text, personality: "friendly", language: "en", userId: "guest", chatId: appState.chatId }),
-          signal: controller.signal
-        });
-      } finally { clearTimeout(timer); }
-      const type = response.headers.get("content-type") || "";
-      const data = type.includes("application/json") ? await response.json() : { error: await response.text() };
-      if (!response.ok) throw new Error(data.error || data.message || `Server returned ${response.status}`);
-      const answer = data.response ?? data.reply ?? data.answer;
-      if (typeof answer !== "string" || !answer.trim()) throw new Error("The AI server returned no response text.");
-      appendMessage(answer.trim(), "ai"); saveMessage(answer.trim(), "ai");
-    } catch (error) {
-      const message = error?.name === "AbortError" ? "The request timed out. Please try again." : (error?.message || "Please check your connection and try again.");
-      appendMessage(`Connection issue: ${message}`, "ai", "error-message");
-      saveMessage(`Connection issue: ${message}`, "ai");
+      // This early fallback runs before Firebase has restored the account.
+      // Never send an unsigned guest request to the authenticated /api/chat route.
+      const notice = "QOVARK is still restoring its secure account session, so this message has been saved on this device but was not sent to the AI. Wait for the workspace to finish loading, then resend it. Sign in first if you are signed out.";
+      appendMessage(notice, "ai", "error-message");
+      saveMessage(notice, "ai");
     } finally {
       setThinking(false);
       appState.busy = false;
@@ -8247,8 +8231,16 @@
     const requestUser = auth.currentUser;
     const requestUid = requestUser?.uid || null;
     const requestToken = ++activeFastChatRequestToken;
-    showHUD(imageData ? "Reading image…" : "Thinking…", true);
+    showHUD(imageData ? "Reading image…" : "Thinking…");
     lastAIError = null;
+    if (!requestUser) {
+      lastAIError = Object.assign(
+        new Error("Sign in to your QOVARK account to use Fast Chat."),
+        { status: 401, code: "AUTH_REQUIRED" }
+      );
+      openOverlay(accountOverlay);
+      return null;
+    }
     const controller = new AbortController();
     activeFastChatController = controller;
     const timeoutId = setTimeout(() => controller.abort(), 90000);
@@ -8318,10 +8310,12 @@
       <div class="error-card">
         <div class="error-icon"><i class="fa-solid fa-wifi"></i></div>
         <div class="error-content">
-          <h4>${lastAIError?.status === 429 ? "QOVARK is busy" : "Connection issue"}</h4>
-          <p>${lastAIError?.status === 429
-            ? "QOVARK is busy right now. Please try again shortly."
-            : "We couldn't complete your request. Please check your connection and try again."}</p>
+          <h4>${lastAIError?.code === "AUTH_REQUIRED" ? "Sign in required" : lastAIError?.status === 429 ? "QOVARK is busy" : "Connection issue"}</h4>
+          <p>${lastAIError?.code === "AUTH_REQUIRED"
+            ? "Sign in to your QOVARK account to use Fast Chat, then resend your message. Your message is still saved on this device."
+            : lastAIError?.status === 429
+              ? "QOVARK is busy right now. Please try again shortly."
+              : "We couldn't complete your request. Please check your connection and try again."}</p>
         </div>
       </div>`;
     chatContainer.appendChild(msgDiv);
