@@ -31,9 +31,11 @@ The public homepage has dedicated desktop, tablet and phone layouts. The hero wo
 ## Files
 
 - `index.html`: public homepage.
-- `site-v4.css`: homepage visual system and responsive layouts.
-- `site-v4.js`: theme, mobile navigation, workspace preview tabs, task guide and scroll reveals.
-- `site.css`, `site-v3.css`, `site.js`, `site-v3.js`: legacy public-page styles and behaviour still used by the existing secondary pages.
-- `qovark-workspace.html`: actual workspace; it is not changed by this homepage redesign.
+- `site-v4.css`: homepage visual system, product preview, animation and responsive layouts.
+- `site-v4.js`: theme control, mobile navigation, accessible product-preview tabs, task guide and scroll reveals.
+- `site.css`: shared visual system and product-preview components for the secondary marketing pages.
+- `site.js`: shared mobile navigation, scroll reveals and footer-year handling for the secondary marketing pages.
+- `site-v3.css` and `site-v3.js`: retained legacy assets; they are not loaded by the current homepage.
+- `qovark-workspace.html`: actual workspace; it remains separate from the public marketing-page previews.
 
-Do not imply that the homepage preview is a live product session. Keep all text, navigation and actions as HTML so they remain editable and accessible.
+The homepage preview and secondary-page product panels are illustrative sample content. They do not connect to an account, submit a request or represent a live processing session. Keep all text, navigation and actions as HTML so they remain editable and accessible.
