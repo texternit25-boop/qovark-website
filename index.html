@@ -27,7 +27,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/site-v4.css?v=20261130.2">
+  <script>
+  (() => {
+    try {
+      const savedTheme = localStorage.getItem('qovark-site-theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (_) {}
+  })();
+</script>
+<link rel="stylesheet" href="/site-v4.css?v=20261130.2">
   <link rel="stylesheet" href="/site-account.css?v=20261130.2">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Organization","name":"QOVARK","url":"https://qovark.com/","logo":"https://qovark.com/qovark-logo.png"}
