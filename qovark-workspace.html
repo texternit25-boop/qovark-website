@@ -6933,7 +6933,7 @@
   setTimeout(() => {
     if (!window.__TEXTER_MODULE_READY) {
       window.__TEXTER_MODULE_ERROR = window.__TEXTER_MODULE_ERROR || "Firebase modules did not finish loading.";
-      toast("Offline-safe interface active. Sign-in and cloud sync require Firebase connectivity; chat and navigation remain available.");
+      toast("Offline-safe interface active. Local chat history and navigation remain available; AI and cloud sync need QOVARK account services.");
     }
   }, 7000);
   window.addEventListener("error", event => {
