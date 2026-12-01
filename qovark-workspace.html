@@ -4025,6 +4025,26 @@
 .verified-expert-dialog { max-height:min(94dvh,1100px) !important; }
 .verified-expert-content { min-height:0 !important; max-height:none !important; flex:1 1 auto !important; overflow-y:auto !important; overscroll-behavior:contain; }
 .verified-expert-feedback { max-height:none !important; height:auto !important; overflow:visible !important; white-space:pre-wrap !important; overflow-wrap:anywhere !important; }
+/* Strong ID-scoped override wins over later responsive card styles. */
+#texterVerifiedExpertReportModal.verified-expert-overlay {
+  position:fixed !important; inset:0 !important; width:100vw !important; height:100dvh !important;
+  padding:0 !important; margin:0 !important; border-radius:0 !important;
+  align-items:stretch !important; justify-content:stretch !important;
+}
+#texterVerifiedExpertReportModal .verified-expert-dialog {
+  width:100vw !important; max-width:none !important; height:100dvh !important;
+  min-height:100dvh !important; max-height:100dvh !important;
+  margin:0 !important; border:0 !important; border-radius:0 !important; box-shadow:none !important;
+}
+#texterVerifiedExpertReportModal .verified-expert-content {
+  min-height:0 !important; max-height:none !important; flex:1 1 auto !important;
+  width:100% !important; overflow-y:auto !important; padding:clamp(18px,3vw,44px) !important;
+}
+#texterVerifiedExpertReportModal .verified-expert-section { width:100% !important; padding:clamp(16px,2.2vw,32px) !important; }
+#texterVerifiedExpertReportModal .verified-expert-feedback {
+  font-size:clamp(14px,1.1vw,17px) !important; line-height:1.85 !important;
+  max-height:none !important; overflow:visible !important; overflow-wrap:anywhere !important;
+}
 
 /* Service category text is closer to the scale used elsewhere in the workspace. */
 #servicesView .service-category-copy strong { font-size:12.4px !important; line-height:1.3 !important; }
@@ -15777,8 +15797,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     ".pptx · Slides":".pptx · Slaidi", ".txt · Lightweight":".txt · Nyepesi", ".html · Browser-ready":".html · Tayari kwa kivinjari",
     "Please choose an output format.":"Tafadhali chagua muundo wa matokeo.", "Start Analysis":"Anza Uchambuzi",
     "Choose protected areas":"Chagua Maeneo Yanayolindwa", "Choose which workspace areas should ask for your Security PIN whenever you open them.":"Chagua maeneo ya nafasi ya kazi yatakayohitaji PIN yako ya Usalama kila unapoyafungua.",
-    "Protect access to the analysis workspace.":"Linda ufikiaji wa nafasi ya uchambuzi.", "Pages and reports":"Kurasa na ripoti",
-    "Protect the Pages area and report contents.":"Linda eneo la Kurasa na maudhui ya ripoti.", "Protect your files and folders workspace.":"Linda nafasi ya faili na folda zako.",
+    "Protect access to the analysis workspace.":"Linda ufikiaji wa nafasi ya uchambuzi.", "Pages":"Kurasa", "Expert Review reports":"Ripoti za Ukaguzi wa Wataalamu",
+    "Protect the Pages workspace.":"Linda nafasi ya Kurasa.", "Require your QOVARK Security PIN whenever you open a verified expert report.":"Hitaji PIN ya Usalama ya QOVARK kila unapofungua ripoti iliyothibitishwa na mtaalamu.", "Protect your files and folders workspace.":"Linda nafasi ya faili na folda zako.",
     "Protect task and processing notifications.":"Linda arifa za kazi na uchakataji.", "Analyst Services":"Huduma za Wachambuzi",
     "Protect analyst-service information.":"Linda taarifa za huduma za wachambuzi.", "Open with another app":"Fungua kwa programu nyingine",
     "Choose an installed app":"Chagua programu iliyosakinishwa", "Report Title":"Kichwa cha Ripoti", "Report":"Ripoti", "Completed":"Imekamilika",
