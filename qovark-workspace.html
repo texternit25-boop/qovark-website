@@ -5373,16 +5373,17 @@
   #filesView .files-browser-column { display:contents; }
 }
 </style>
-<style id="qovark-bare-composer-final-v3">
-  /* Final composer treatment: keep the controls functional, but remove every
-     visible capsule/panel around the typing area and the plus action. */
+
+
+<style id="qovark-composer-field-preserved-v4">
+  /* Preserve the bounded text-entry field and distinct + button.
+     Only the extra panel behind the entire composer is removed. */
   #inputArea {
     background: transparent !important;
     background-color: transparent !important;
     background-image: none !important;
     border: 0 !important;
     border-top: 0 !important;
-    border-radius: 0 !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -5391,82 +5392,69 @@
   #inputArea::after {
     content: none !important;
     display: none !important;
-    background: none !important;
-    box-shadow: none !important;
   }
+
+  /* The input field remains a visible, rounded control. */
   #inputArea .input-box {
     display: flex !important;
-    flex: 1 1 0% !important;
-    width: 100% !important;
-    max-width: 1040px !important;
+    flex: 1 1 auto !important;
     min-width: 0 !important;
-    min-height: 0 !important;
-    height: auto !important;
-    padding: 0 !important;
+    width: auto !important;
+    max-width: 1040px !important;
+    min-height: 46px !important;
+    padding: 4px 8px 4px 14px !important;
     margin: 0 !important;
-    gap: 8px !important;
-    background: transparent !important;
-    background-color: transparent !important;
-    background-image: none !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    outline: 0 !important;
+    align-items: flex-end !important;
+    gap: 6px !important;
+    flex-wrap: wrap !important;
+    border-radius: 26px !important;
+    background: var(--surface) !important;
+    border: 1px solid rgba(25, 211, 255, 0.16) !important;
+    outline: none !important;
     box-shadow: none !important;
   }
-  #inputArea .input-box::before,
-  #inputArea .input-box::after {
-    content: none !important;
-    display: none !important;
+
+  /* Restore the separate circular attachment button. */
+  #inputArea .plus-btn {
+    flex: 0 0 46px !important;
+    width: 46px !important;
+    min-width: 46px !important;
+    height: 46px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 50% !important;
+    background: var(--surface) !important;
+    color: var(--accent) !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: none !important;
   }
+
+  /* Light theme colors apply to the two controls, not to the outer strip. */
+  body.light-theme #inputArea .input-box {
+    background: #f1f5f9 !important;
+    border: 1px solid rgba(14, 165, 233, 0.28) !important;
+  }
+  body.light-theme #inputArea .plus-btn {
+    background: #f1f5f9 !important;
+    border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  }
+
+  /* Keep the typing surface itself transparent inside its field. */
   #inputArea #userInput,
   #inputArea #userInput:focus {
-    display: block !important;
-    flex: 1 1 auto !important;
-    width: auto !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    margin: 0 !important;
-    padding: 9px 0 !important;
-    color: var(--text) !important;
     background: transparent !important;
     border: 0 !important;
     border-radius: 0 !important;
     outline: none !important;
     box-shadow: none !important;
-    resize: none !important;
-  }
-  #inputArea .plus-btn {
-    flex: 0 0 40px !important;
-    width: 40px !important;
-    min-width: 40px !important;
-    height: 40px !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    color: var(--text-muted) !important;
-    background: transparent !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-  }
-  #inputArea .plus-btn i { font-size: 19px !important; }
-  #inputArea .input-tools,
-  #inputArea #speakToggle,
-  #inputArea #actionBtn {
-    background: transparent !important;
-    border: 0 !important;
-    box-shadow: none !important;
-  }
-  #inputArea #attachmentPreview {
-    border: 0 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
   }
   @media (max-width: 767px) {
     #inputArea { gap: 8px !important; }
     #inputArea .plus-btn {
-      flex-basis: 36px !important;
-      width: 36px !important;
-      min-width: 36px !important;
+      flex-basis: 40px !important;
+      width: 40px !important;
+      min-width: 40px !important;
+      height: 40px !important;
     }
   }
 </style>
