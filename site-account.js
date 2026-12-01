@@ -27,7 +27,7 @@
 
   const workspaceUrl = (intent = 'signin', view = '') => {
     const url = new URL('/qovark-workspace.html', window.location.origin);
-    url.searchParams.set('build', '20261201.2');
+    url.searchParams.set('build', '20261201.3');
     if (intent) url.searchParams.set('auth', intent);
     if (view) url.searchParams.set('view', view);
     return url.pathname + url.search;
