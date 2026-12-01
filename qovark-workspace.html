@@ -6955,6 +6955,14 @@
       sendGuestMessage();
     }
     if (event.key === "Escape") {
+      const activeFeedbackOverlay = $("feedbackOverlay");
+      if (activeFeedbackOverlay?.classList.contains("active")) {
+        if (window.__qovarkFeedbackReturnToSettings) {
+          window.__qovarkFeedbackReturnToSettings = false;
+          earlyReturnFromSettingsChild("feedbackOverlay");
+        } else openOverlay("helpOverlay");
+        return;
+      }
       const activeHelpDetail = document.querySelector(".help-detail-overlay.active");
       if (activeHelpDetail) openOverlay("helpOverlay");
       else {
@@ -7707,6 +7715,14 @@
 
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || !window.__TEXTER_MODULE_READY) return;
+    if (feedbackOverlay?.classList.contains("active")) {
+      const returnToSettings = qovarkFeedbackReturnToSettings || window.__qovarkFeedbackReturnToSettings === true;
+      qovarkFeedbackReturnToSettings = false;
+      window.__qovarkFeedbackReturnToSettings = false;
+      if (returnToSettings) returnFromSettingsChild(feedbackOverlay);
+      else openOverlay(helpOverlay);
+      return;
+    }
     const activeHelpDetail = document.querySelector(".help-detail-overlay.active");
     if (activeHelpDetail) {
       openOverlay(helpOverlay);
