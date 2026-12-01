@@ -6156,7 +6156,7 @@
         <i class="fa-solid fa-brain"></i>
       </div>
       <h3 style="color: var(--text); margin-bottom: 8px; font-size: 18px;">Deep Analysis Required</h3>
-      <p style="color: var(--text-muted); font-size: 13.5px; margin-bottom: 18px; line-height: 1.5;">This document is best handled by the QOVARK Deep Analysis workspace. Open it there now?</p>
+      <p style="color: var(--text-muted); font-size: 13.5px; margin-bottom: 18px; line-height: 1.5;">This file has not been sent in your Fast Chat message. Open Deep Analysis separately if you want QOVARK to examine the document.</p>
       <div style="display: flex; gap: 10px;">
         <button type="button" id="cancelRedirectBtn" style="flex: 1; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: transparent; color: var(--text); font-weight: 600; cursor: pointer;">Cancel</button>
         <button type="button" id="confirmRedirectBtn" style="flex: 1; padding: 12px; border-radius: 12px; border: none; background: var(--accent); color: #000; font-weight: 600; cursor: pointer;">Open Deep Work</button>
@@ -11894,6 +11894,16 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     document.getElementById('blindReportUnlockModal')?.classList.add('active');
   }
   let blindReceiptsRefreshBusy = false;
+  // Render each countdown from a server-issued deadline; refreshing the page cannot reset it.
+  setInterval(() => {
+    document.querySelectorAll('.qovark-review-countdown[data-deadline]').forEach(node => {
+      const deadline = Date.parse(node.getAttribute('data-deadline') || '');
+      if (!Number.isFinite(deadline)) return;
+      const seconds = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
+      const hours = Math.floor(seconds / 3600), minutes = Math.floor((seconds % 3600) / 60), secs = seconds % 60;
+      node.textContent = seconds > 0 ? 'Time remaining: ' + hours + 'h ' + minutes + 'm ' + secs + 's' : 'Requested deadline reached';
+    });
+  }, 1000);
   async function refreshBlindReceipts(options = {}) {
     const uidAtStart = auth.currentUser?.uid || null;
     const quiet = Boolean(options && options.quiet === true);
@@ -11962,8 +11972,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const savedProof = getLocalBlindVerificationProofs().find(item => item.caseRef === receipt.caseRef);
       const requestedHours=Number(data?.requestedTurnaroundHours||receipt.requestedTurnaroundHours||0);
       const remainingSeconds=data?.deadlineAt?Math.max(0,Math.floor((Date.parse(data.deadlineAt)-Date.now())/1000)):null;
-      const timerLabel=data?.deadlineAt?(remainingSeconds>0?'Time remaining: '+Math.floor(remainingSeconds/3600)+'h '+Math.floor((remainingSeconds%3600)/60)+'m':'Requested deadline reached'):(status==='in_review'?'Review started · deadline syncing':requestedHours?'Requested turnaround: '+(requestedHours===24?'24 hours':requestedHours===72?'3 days':'7 days')+' · Waiting for expert start':'');
-      card.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><strong style="font-size:12px;color:var(--text);">${escapeHTML(receipt.caseRef)}</strong><span style="font-size:10px;font-weight:700;color:${color};text-transform:uppercase;">${escapeHTML(status.replace(/_/g,' '))}</span></div><div style="font-size:11px;color:var(--text-muted);">${escapeHTML(receipt.desk || 'Confidential review')} · ${escapeHTML(receipt.category || 'General')} · ${receipt.createdAt ? new Date(receipt.createdAt).toLocaleString() : ''}${verifiedReviewer}${credentialLabel}</div>${timerLabel?'<div style="font-size:11px;font-weight:700;color:var(--accent);">'+escapeHTML(timerLabel)+'</div>':''}${status === 'completed' ? '<div style="font-size:10.5px;color:var(--success);">Encrypted report returned. Signature, report hash, metadata hash and reviewer attestation will be checked on this device.</div>' : ''}${savedProof ? '<div style="font-size:10.5px;color:var(--success);">Local verification record: signature valid · file integrity valid · personal-review attestation signed.</div>' : ''}${error ? '<div style="font-size:10.5px;color:var(--text-muted);">Status is temporarily unavailable. Your saved receipt remains on this device.</div>' : ''}`;
+      const timerLabel=status==='completed'?'Review completed':data?.deadlineAt?(remainingSeconds>0?'Time remaining: '+Math.floor(remainingSeconds/3600)+'h '+Math.floor((remainingSeconds%3600)/60)+'m':'Requested deadline reached'):(status==='in_review'?'Review started · deadline syncing':requestedHours?'Requested turnaround: '+(requestedHours===24?'24 hours':requestedHours===72?'3 days':'7 days')+' · Waiting for expert start':'');
+      card.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><strong style="font-size:12px;color:var(--text);">${escapeHTML(receipt.caseRef)}</strong><span style="font-size:10px;font-weight:700;color:${color};text-transform:uppercase;">${escapeHTML(status.replace(/_/g,' '))}</span></div><div style="font-size:11px;color:var(--text-muted);">${escapeHTML(receipt.desk || 'Confidential review')} · ${escapeHTML(receipt.category || 'General')} · ${receipt.createdAt ? new Date(receipt.createdAt).toLocaleString() : ''}${verifiedReviewer}${credentialLabel}</div>${timerLabel?'<div class="qovark-review-countdown" data-deadline="'+escapeHTML(data?.deadlineAt||'')+'" style="font-size:11px;font-weight:700;color:var(--accent);">'+escapeHTML(timerLabel)+'</div>':''}${status === 'completed' ? '<div style="font-size:10.5px;color:var(--success);">Encrypted report returned. Signature, report hash, metadata hash and reviewer attestation will be checked on this device.</div>' : ''}${savedProof ? '<div style="font-size:10.5px;color:var(--success);">Local verification record: signature valid · file integrity valid · personal-review attestation signed.</div>' : ''}${error ? '<div style="font-size:10.5px;color:var(--text-muted);">Status is temporarily unavailable. Your saved receipt remains on this device.</div>' : ''}`;
       const actions = document.createElement('div'); actions.style.cssText = 'display:flex;gap:7px;flex-wrap:wrap;';
       const recovery = document.createElement('button'); recovery.type = 'button'; recovery.className = 'page-action-btn'; recovery.textContent = 'Save Recovery File'; recovery.addEventListener('click', () => downloadBlindRecoveryBundle(receipt)); actions.appendChild(recovery);
       if (savedProof) { const proofButton = document.createElement('button'); proofButton.type = 'button'; proofButton.className = 'page-action-btn'; proofButton.textContent = 'Download verification receipt'; proofButton.addEventListener('click', () => downloadBlindVerificationReceipt(savedProof)); actions.appendChild(proofButton); }
@@ -13502,7 +13512,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       } else {
         pendingFastChatFile = sharedFile;
         redirectModalOverlay?.classList.add("active");
-        showToast("Shared document ready. Continue to Deep Analysis to work with it.");
+        showToast("Shared document ready. It has not been sent to Fast Chat.");
       }
     } catch (error) {
       console.warn("QOVARK incoming share could not be loaded:", error);
