@@ -16231,6 +16231,120 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 </script>
 
 
+<style id="qovark-free-flow-composer-v2">
+  /* Free-flow composer: remove the capsule around the textarea and let the
+     input controls sit directly on the workspace surface. */
+  #inputArea {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  #inputArea::before,
+  #inputArea::after {
+    content: none !important;
+    display: none !important;
+  }
+  #inputArea .input-box {
+    display: contents !important;
+    flex: initial !important;
+    width: auto !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 10px !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+  }
+  #inputArea #userInput {
+    display: block !important;
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 9px 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+    resize: none !important;
+  }
+  #inputArea #userInput:focus {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  #inputArea .plus-btn {
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: var(--text-muted) !important;
+  }
+  #inputArea .plus-btn i {
+    font-size: 19px !important;
+  }
+  #inputArea .input-tools {
+    flex: 0 0 auto !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  #inputArea #speakToggle,
+  #inputArea #actionBtn {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  #inputArea #attachmentPreview {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+  }
+  @media (max-width: 767px) {
+    #inputArea {
+      gap: 8px !important;
+      padding-left: max(12px, env(safe-area-inset-left)) !important;
+      padding-right: max(12px, env(safe-area-inset-right)) !important;
+    }
+    #inputArea .plus-btn {
+      flex-basis: 36px !important;
+      width: 36px !important;
+      min-width: 36px !important;
+      height: 40px !important;
+    }
+    #inputArea .input-tools {
+      gap: 2px !important;
+    }
+  }
+  @media (min-width: 1101px) {
+    #inputArea {
+      min-height: 76px !important;
+      padding-top: 10px !important;
+      padding-bottom: 12px !important;
+    }
+  }
+</style>
+
 <style id="qovark-clean-chat-composer-v1">
   /* Keep the message controls visible on their own; remove only the extra
      shaded strip behind the composer, not the controls themselves. */
