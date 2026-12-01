@@ -5497,6 +5497,24 @@
   }
 </style>
 
+<style id="qovark-feedback-ui">
+.qovark-feedback-overlay { padding: max(18px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom)); overflow-y:auto; }
+.qovark-feedback-card { width:min(100%,640px); margin:54px auto 20px; padding:clamp(16px,3vw,24px); border:1px solid var(--border); border-radius:20px; background:var(--surface); box-shadow:0 18px 48px rgba(0,0,0,.16); }
+.qovark-feedback-form { display:grid; gap:14px; }
+.qovark-feedback-field { display:grid; gap:6px; min-width:0; }
+.qovark-feedback-field label { color:var(--text); font-size:12px; font-weight:750; }
+.qovark-feedback-field select,.qovark-feedback-field textarea { width:100%; min-width:0; border:1px solid var(--border); border-radius:12px; padding:12px; background:var(--bg); color:var(--text); font:inherit; font-size:13px; }
+.qovark-feedback-field textarea { min-height:140px; resize:vertical; line-height:1.55; }
+.qovark-feedback-note { color:var(--text-muted); font-size:11px; line-height:1.5; }
+.qovark-feedback-status { min-height:18px; color:var(--text-muted); font-size:12px; line-height:1.45; }
+.qovark-feedback-status[data-state="success"] { color:var(--accent); }
+.qovark-feedback-status[data-state="error"] { color:#d97878; }
+.qovark-feedback-submit { width:100%; min-height:44px; border:0; border-radius:12px; background:var(--accent); color:var(--bg); font-weight:800; cursor:pointer; }
+.qovark-feedback-submit:disabled { opacity:.55; cursor:wait; }
+.qovark-feedback-contact { margin:14px 0 0; color:var(--text-muted); font-size:12px; text-align:center; }
+.qovark-feedback-contact a { color:var(--accent); text-decoration:underline; }
+@media(max-width:600px){.qovark-feedback-card{margin-top:58px;border-radius:17px}.qovark-feedback-overlay{padding-left:10px;padding-right:10px}}
+</style>
 </head>
 <body>
 
@@ -6528,6 +6546,49 @@
     <button type="button" class="settings-item help-topic-item" id="helpFilesGuideBtn">
       <i class="fa-solid fa-folder-open"></i><span><strong>Files &amp; Uploads</strong><small>Attach, organise and analyse your files.</small></span><i class="fa-solid fa-chevron-right help-topic-arrow"></i>
     </button>
+    <button type="button" class="settings-item help-topic-item" id="helpFeedbackBtn">
+      <i class="fa-regular fa-message"></i><span><strong>Send feedback</strong><small>Share an idea or tell us about a problem. Optional and private.</small></span><i class="fa-solid fa-chevron-right help-topic-arrow"></i>
+    </button>
+  </div>
+
+  <div class="overlay help-detail-overlay qovark-feedback-overlay" id="feedbackOverlay" role="dialog" aria-modal="true" aria-labelledby="qovarkFeedbackTitle">
+    <div class="help-screen-header">
+      <button type="button" class="help-back-btn" id="qovarkFeedbackBackBtn" aria-label="Back to Help Center"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i><span>Back</span></button>
+      <div class="help-detail-title"><span class="help-eyebrow">HELP US IMPROVE</span><h2 id="qovarkFeedbackTitle">Send feedback</h2><p>Your feedback helps us improve QOVARK without interrupting your work.</p></div>
+    </div>
+    <div class="qovark-feedback-card">
+      <form id="qovarkFeedbackForm" class="qovark-feedback-form">
+        <div class="qovark-feedback-field">
+          <label for="qovarkFeedbackArea">What is this about?</label>
+          <select id="qovarkFeedbackArea" required>
+            <option value="general">General QOVARK experience</option>
+            <option value="fast_chat">Fast Chat</option>
+            <option value="deep_analysis">Deep Analysis</option>
+            <option value="files_pages">Files, Pages &amp; Alerts</option>
+            <option value="human_review">Expert Review</option>
+            <option value="website">Website</option>
+            <option value="other">Something else</option>
+          </select>
+        </div>
+        <div class="qovark-feedback-field">
+          <label for="qovarkFeedbackSentiment">How was your experience? <span style="color:var(--text-muted);font-weight:500">(optional)</span></label>
+          <select id="qovarkFeedbackSentiment">
+            <option value="">Prefer not to rate</option>
+            <option value="positive">Good</option>
+            <option value="neutral">Okay</option>
+            <option value="negative">Needs improvement</option>
+          </select>
+        </div>
+        <div class="qovark-feedback-field">
+          <label for="qovarkFeedbackMessage">Tell us what happened or what could be improved</label>
+          <textarea id="qovarkFeedbackMessage" minlength="10" maxlength="3000" rows="5" required placeholder="Describe the issue, suggestion or experience. Please do not include passwords or payment details."></textarea>
+        </div>
+        <div class="qovark-feedback-note">QOVARK sends only the feedback you write, the selected area and a page reference. Your chat messages and uploaded files are not attached automatically.</div>
+        <p id="qovarkFeedbackStatus" class="qovark-feedback-status" role="status" aria-live="polite"></p>
+        <button type="submit" id="qovarkFeedbackSubmit" class="qovark-feedback-submit">Send feedback</button>
+      </form>
+      <p class="qovark-feedback-contact">Need direct support? <a href="mailto:contact@qovark.com">contact@qovark.com</a></p>
+    </div>
   </div>
 
   <div class="overlay help-detail-overlay" id="helpGettingStartedOverlay" role="dialog" aria-modal="true" aria-labelledby="helpGettingStartedTitle">
@@ -7531,7 +7592,8 @@
     ["helpGettingStartedBtn", "helpGettingStartedOverlay"],
     ["helpVoiceGuideBtn", "helpVoiceGuideOverlay"],
     ["helpChatGuideBtn", "helpChatGuideOverlay"],
-    ["helpFilesGuideBtn", "helpFilesGuideOverlay"]
+    ["helpFilesGuideBtn", "helpFilesGuideOverlay"],
+    ["helpFeedbackBtn", "feedbackOverlay"]
   ];
   helpTopicRoutes.forEach(([buttonId, overlayId]) => {
     document.getElementById(buttonId)?.addEventListener("click", () => {
@@ -7541,6 +7603,45 @@
   });
   document.querySelectorAll("[data-help-back]").forEach(button => {
     button.addEventListener("click", () => openOverlay(helpOverlay));
+  });
+  document.getElementById("qovarkFeedbackBackBtn")?.addEventListener("click", () => openOverlay(helpOverlay));
+  const qovarkFeedbackForm = document.getElementById("qovarkFeedbackForm");
+  qovarkFeedbackForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const status = document.getElementById("qovarkFeedbackStatus");
+    const submit = document.getElementById("qovarkFeedbackSubmit");
+    if (!auth.currentUser) {
+      status.textContent = "Sign in to send feedback from your workspace, or email contact@qovark.com.";
+      status.dataset.state = "error";
+      return;
+    }
+    const message = document.getElementById("qovarkFeedbackMessage")?.value?.trim() || "";
+    const area = document.getElementById("qovarkFeedbackArea")?.value || "general";
+    const sentiment = document.getElementById("qovarkFeedbackSentiment")?.value || "";
+    if (message.length < 10) {
+      status.textContent = "Please add a little more detail (at least 10 characters).";
+      status.dataset.state = "error";
+      return;
+    }
+    submit.disabled = true;
+    submit.textContent = "Sending…";
+    status.textContent = "Sending your feedback securely…";
+    status.dataset.state = "";
+    try {
+      await pxxlRequest("/api/feedback", {
+        method: "POST",
+        body: JSON.stringify({ area, sentiment, message, pagePath: window.location.pathname })
+      });
+      qovarkFeedbackForm.reset();
+      status.textContent = "Thank you. Your feedback has been received.";
+      status.dataset.state = "success";
+    } catch (error) {
+      status.textContent = error?.message || "Feedback could not be sent. Please try again or email contact@qovark.com.";
+      status.dataset.state = "error";
+    } finally {
+      submit.disabled = false;
+      submit.textContent = "Send feedback";
+    }
   });
 
   function openAccountProfile() {
