@@ -7627,7 +7627,10 @@
     openOverlay(feedbackOverlay);
   });
   document.getElementById("qovarkFeedbackBackBtn")?.addEventListener("click", () => {
-    if (qovarkFeedbackReturnToSettings) returnFromSettingsChild(feedbackOverlay);
+    const returnToSettings = qovarkFeedbackReturnToSettings || window.__qovarkFeedbackReturnToSettings === true;
+    qovarkFeedbackReturnToSettings = false;
+    window.__qovarkFeedbackReturnToSettings = false;
+    if (returnToSettings) returnFromSettingsChild(feedbackOverlay);
     else openOverlay(helpOverlay);
   });
   const helpTopicRoutes = [
