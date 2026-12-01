@@ -8304,13 +8304,66 @@
     return text;
   }
 
+  async function submitQovarkRating({ area, sourceRef, sentiment, reasonCode = null }) {
+    if (!auth.currentUser) throw new Error("Sign in to rate this QOVARK response.");
+    if (!sourceRef) throw new Error("This response reference is unavailable. Refresh the workspace and try again.");
+    return pxxlRequest("/api/feedback", {
+      method: "POST",
+      body: JSON.stringify({
+        feedbackType: "rating", area, sourceRef: String(sourceRef), sentiment,
+        reasonCode: reasonCode || "", pagePath: window.location.pathname
+      })
+    });
+  }
+
+  const QOVARK_FEEDBACK_REASON_LABELS = [
+    ["incorrect","Information was incorrect"],
+    ["incomplete","Important detail was missing"],
+    ["unclear","Hard to understand"],
+    ["irrelevant","Did not answer my request"],
+    ["outdated","Information was outdated"],
+    ["other","Something else"]
+  ];
+
+  function buildQovarkAIReasonPanel({ area, sourceRef, messageElement }) {
+    messageElement.querySelector(".qovark-ai-reason-panel")?.remove();
+    const panel = document.createElement("div");
+    panel.className = "qovark-ai-reason-panel";
+    const title = document.createElement("span");
+    title.className = "qovark-rating-status";
+    title.textContent = "What could be better? (optional)";
+    panel.appendChild(title);
+    const status = document.createElement("span");
+    status.className = "qovark-rating-status";
+    panel.appendChild(status);
+    for (const [reasonCode,label] of QOVARK_FEEDBACK_REASON_LABELS) {
+      const reason = document.createElement("button");
+      reason.type = "button";
+      reason.className = "qovark-rating-reason";
+      reason.textContent = label;
+      reason.addEventListener("click", async () => {
+        panel.querySelectorAll("button").forEach(item => { item.disabled = true; });
+        status.textContent = "Saving reason…";
+        try {
+          await submitQovarkRating({ area, sourceRef, sentiment: "negative", reasonCode });
+          status.textContent = "Thank you. Your reason was recorded.";
+        } catch (error) {
+          status.textContent = error?.message || "Could not save this reason.";
+          panel.querySelectorAll("button").forEach(item => { item.disabled = false; });
+        }
+      });
+      panel.appendChild(reason);
+    }
+    messageElement.appendChild(panel);
+  }
+
   function buildAIActionBar(messageId = "") {
     const bar = document.createElement("div");
     bar.className = "ai-action-bar";
     bar.innerHTML = `
       <button type="button" data-ai-action="copy" aria-label="Copy response" title="Copy"><i class="fa-regular fa-copy"></i></button>
-      <button type="button" data-ai-action="like" aria-label="Helpful" title="Helpful"><i class="fa-regular fa-thumbs-up"></i></button>
-      <button type="button" data-ai-action="dislike" aria-label="Not helpful" title="Not helpful"><i class="fa-regular fa-thumbs-down"></i></button>
+      <button type="button" data-ai-action="like" data-message-id="${escapeHTML(messageId)}" aria-label="Helpful" title="Helpful"><i class="fa-regular fa-thumbs-up"></i></button>
+      <button type="button" data-ai-action="dislike" data-message-id="${escapeHTML(messageId)}" aria-label="Not helpful" title="Not helpful"><i class="fa-regular fa-thumbs-down"></i></button>
       <button type="button" data-ai-action="retry" aria-label="Regenerate response" title="Regenerate"><i class="fa-solid fa-rotate-right"></i></button>`;
     const shareButton = document.createElement("button");
     shareButton.type = "button";
@@ -8660,9 +8713,27 @@
         showToast("Copy unavailable.");
       }
     } else if (button.dataset.aiAction === "like" || button.dataset.aiAction === "dislike") {
-      button.parentElement.querySelectorAll('[data-ai-action="like"], [data-ai-action="dislike"]')
-        .forEach(el => el.classList.remove("selected"));
+      const messageId = String(button.dataset.messageId || message.dataset.messageId || "");
+      const sentiment = button.dataset.aiAction === "like" ? "positive" : "negative";
+      const peerButtons = button.parentElement.querySelectorAll('[data-ai-action="like"], [data-ai-action="dislike"]');
+      peerButtons.forEach(el => { el.classList.remove("selected"); el.disabled = true; });
       button.classList.add("selected");
+      message.querySelector(".qovark-ai-rating-status")?.remove();
+      const status = document.createElement("div");
+      status.className = "qovark-ai-rating-status qovark-rating-status";
+      status.textContent = "Saving feedback…";
+      message.appendChild(status);
+      try {
+        await submitQovarkRating({ area: "fast_chat", sourceRef: messageId, sentiment });
+        status.textContent = "Thanks for rating this response.";
+        if (sentiment === "negative") buildQovarkAIReasonPanel({ area: "fast_chat", sourceRef: messageId, messageElement: message });
+        else message.querySelector(".qovark-ai-reason-panel")?.remove();
+      } catch (error) {
+        status.textContent = error?.message || "Could not save your rating. Try again.";
+        button.classList.remove("selected");
+      } finally {
+        peerButtons.forEach(el => { el.disabled = false; });
+      }
     } else if (button.dataset.aiAction === "retry") {
       let meta = aiMessageMeta.get(message);
       if (!meta) {
