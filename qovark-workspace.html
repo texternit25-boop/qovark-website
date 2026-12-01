@@ -5514,6 +5514,17 @@
 .qovark-feedback-contact { margin:14px 0 0; color:var(--text-muted); font-size:12px; text-align:center; }
 .qovark-feedback-contact a { color:var(--accent); text-decoration:underline; }
 @media(max-width:600px){.qovark-feedback-card{margin-top:58px;border-radius:17px}.qovark-feedback-overlay{padding-left:10px;padding-right:10px}}
+
+.qovark-inline-rating{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 2px;padding:9px 0 2px;border-top:1px solid var(--border);color:var(--text-muted);font-size:11px}
+.qovark-inline-rating-label{font-weight:700;margin-right:3px}
+.qovark-rating-vote,.qovark-rating-reason{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:30px;padding:5px 9px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text-muted);font-size:11px;cursor:pointer}
+.qovark-rating-vote.selected{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.qovark-rating-reasons{display:flex;flex-wrap:wrap;gap:6px;width:100%;padding-top:4px}
+.qovark-rating-reasons[hidden],.qovark-ai-reason-panel[hidden]{display:none!important}
+.qovark-rating-reason:hover{border-color:var(--accent);color:var(--accent)}
+.qovark-rating-status{width:100%;min-height:14px;color:var(--text-muted);font-size:10px}
+.qovark-ai-reason-panel{display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-top:6px;padding:8px 0 2px}
+@media(max-width:600px){.qovark-inline-rating{gap:6px}.qovark-rating-vote,.qovark-rating-reason{min-height:32px;padding:6px 9px}}
 </style>
 </head>
 <body>
@@ -6455,6 +6466,7 @@
       <div class="settings-item" id="appLanguageBtn" role="button" tabindex="0" aria-label="App language"><i class="fa-solid fa-language"></i><span>App language</span><small class="qovark-language-current" id="qovarkLanguageCurrent">System default</small></div>
       <div class="settings-item" id="securitySettingsBtn"><i class="fa-solid fa-shield-halved"></i><span>Security &amp; Privacy</span></div>
       <div class="settings-item" id="aboutSettingsBtn"><i class="fa-solid fa-circle-info"></i><span>About QOVARK</span></div>
+      <div class="settings-item" id="settingsFeedbackBtn"><i class="fa-regular fa-message"></i><span>Feedback</span></div>
       <div class="settings-item" id="helpSettingsBtn"><i class="fa-regular fa-circle-question"></i><span>Help</span></div>
     </div>
   </div>
@@ -7025,6 +7037,18 @@
       } else openOverlay("accountOverlay");
     });
     else if (hit("#helpSettingsBtn")) doHandle(() => earlyOpenSettingsChild("helpOverlay"));
+    else if (hit("#settingsFeedbackBtn")) doHandle(() => {
+      window.__qovarkFeedbackReturnToSettings = true;
+      earlyOpenSettingsChild("feedbackOverlay");
+    });
+    else if (hit("#helpFeedbackBtn")) doHandle(() => {
+      window.__qovarkFeedbackReturnToSettings = false;
+      openOverlay("feedbackOverlay");
+    });
+    else if (hit("#qovarkFeedbackBackBtn")) doHandle(() => {
+      if (window.__qovarkFeedbackReturnToSettings) earlyReturnFromSettingsChild("feedbackOverlay");
+      else openOverlay("helpOverlay");
+    });
     else if (hit("#securitySettingsBtn")) doHandle(() => earlyOpenSettingsChild("securityOverlay"));
     else if (hit("#aboutSettingsBtn")) doHandle(() => earlyOpenSettingsChild("aboutOverlay"));
     else if (hit("#helpBackBtn")) doHandle(() => earlyReturnFromSettingsChild("helpOverlay"));
@@ -7315,6 +7339,8 @@
   const settingsPanel = document.getElementById('settingsPanel');
   const settingsBackdrop = document.getElementById('settingsBackdrop');
   const helpOverlay = document.getElementById('helpOverlay');
+  const feedbackOverlay = document.getElementById("feedbackOverlay");
+  let qovarkFeedbackReturnToSettings = false;
   let qovarkSettingsReturnPending = window.__qovarkSettingsReturnPending === true;
   function setQovarkSettingsReturnPending(value) {
     qovarkSettingsReturnPending = Boolean(value);
@@ -7395,6 +7421,11 @@
 
   document.getElementById("helpSettingsBtn")?.addEventListener("click", () => {
     openSettingsChildOverlay(helpOverlay);
+  });
+  document.getElementById("settingsFeedbackBtn")?.addEventListener("click", () => {
+    qovarkFeedbackReturnToSettings = true;
+    window.__qovarkFeedbackReturnToSettings = true;
+    openSettingsChildOverlay(feedbackOverlay);
   });
 
   const securityOverlay = document.getElementById("securityOverlay");
@@ -7588,12 +7619,21 @@
   });
 
   // Each Help Center topic opens its own scrollable guide overlay.
+
+  document.getElementById("helpFeedbackBtn")?.addEventListener("click", () => {
+    qovarkFeedbackReturnToSettings = false;
+    window.__qovarkFeedbackReturnToSettings = false;
+    openOverlay(feedbackOverlay);
+  });
+  document.getElementById("qovarkFeedbackBackBtn")?.addEventListener("click", () => {
+    if (qovarkFeedbackReturnToSettings) returnFromSettingsChild(feedbackOverlay);
+    else openOverlay(helpOverlay);
+  });
   const helpTopicRoutes = [
     ["helpGettingStartedBtn", "helpGettingStartedOverlay"],
     ["helpVoiceGuideBtn", "helpVoiceGuideOverlay"],
     ["helpChatGuideBtn", "helpChatGuideOverlay"],
-    ["helpFilesGuideBtn", "helpFilesGuideOverlay"],
-    ["helpFeedbackBtn", "feedbackOverlay"]
+    ["helpFilesGuideBtn", "helpFilesGuideOverlay"]
   ];
   helpTopicRoutes.forEach(([buttonId, overlayId]) => {
     document.getElementById(buttonId)?.addEventListener("click", () => {
