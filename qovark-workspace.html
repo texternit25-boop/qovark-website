@@ -6075,13 +6075,19 @@
       <select id="blindRequestCategory" class="dw-textarea" aria-hidden="true" tabindex="-1" style="display:none;"></select>
       <label class="dw-label" for="serviceBlindFileInput" style="display:block; margin-bottom:6px;">2. Select the file for review <span style="color:var(--danger);">*</span></label>
       <input type="file" id="serviceBlindFileInput" style="display:block;width:100%;padding:11px;border:1px dashed var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);font-size:12px;margin-bottom:7px;">
+      <div id="serviceBlindFileSize" aria-live="polite" style="font-size:11px;color:var(--text-muted);margin:0 0 8px;">File size will appear here when you select a document.</div>
+      <label class="dw-label" for="blindRequestedTurnaround" style="display:block;margin:10px 0 6px;">3. Preferred review time limit <span style="color:var(--danger);">*</span></label>
+      <select id="blindRequestedTurnaround" class="dw-textarea" style="height:44px;margin-bottom:7px;">
+        <option value="24">Within 24 hours</option><option value="72" selected>Within 3 days</option><option value="168">Within 7 days</option>
+      </select>
+      <p style="font-size:10.5px;color:var(--text-muted);line-height:1.4;margin:0 0 12px;">This is your requested turnaround. The countdown starts only after the assigned expert confirms the case and begins work. The confirmed deadline will appear in your case status.</p>
       <p id="serviceBlindFileHint" style="font-size:10.5px;color:var(--text-muted);line-height:1.4;margin:0 0 13px;">Choose a file stored on this device. It is encrypted in your browser before the upload reaches QOVARK. Maximum 25 MB, with a small allowance for encryption overhead. For a workspace report, download it first and select the downloaded copy.</p>
 
-      <label class="dw-label" for="bookingNotesInput" style="display:block; margin-bottom:6px;">3. Instructions for the assigned expert — what should be reviewed? <span style="color:var(--danger);">*</span></label>
+      <label class="dw-label" for="bookingNotesInput" style="display:block; margin-bottom:6px;">4. Instructions for the assigned expert — what should be reviewed? <span style="color:var(--danger);">*</span></label>
       <textarea id="bookingNotesInput" class="dw-textarea" required aria-required="true" style="min-height:100px;margin-bottom:12px;" placeholder="Explain exactly what the expert should examine and what questions you need answered. Example: Review the attached contract for payment obligations, termination clauses, unusual risks and missing protections..."></textarea>
       <p style="font-size:10.5px;line-height:1.5;color:var(--text-muted);margin:-5px 0 12px;">This review brief is encrypted on your device with the attachment. The assigned expert can read it only after their case access is authorized and the submission is decrypted in their session.</p>
 
-      <label class="dw-label" for="blindDeliveryPassphrase" style="display:block;margin-bottom:6px;">4. Private delivery passphrase <span style="color:var(--danger);">*</span></label>
+      <label class="dw-label" for="blindDeliveryPassphrase" style="display:block;margin-bottom:6px;">5. Private delivery passphrase <span style="color:var(--danger);">*</span></label>
       <input id="blindDeliveryPassphrase" type="password" autocomplete="new-password" minlength="16" class="dw-textarea" style="min-height:44px;height:44px;margin-bottom:6px;" placeholder="Create a passphrase (16+ characters)">
       <p style="font-size:10.5px;color:var(--text-muted);line-height:1.45;margin:0 0 12px;">This protects the private key used to open your returned report. QOVARK does not receive this passphrase. You must remember it and keep your QOVARK Recovery File private.</p>
       <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text-muted);margin-bottom:13px;"><input type="checkbox" id="showBlindPassphrase"> Show passphrase</label>
@@ -11926,6 +11932,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         addLocalBlindStatusAlert(receipt.caseRef);
         newlyCompletedSecureReviews++;
       }
+      if(data?.requestedTurnaroundHours && Number(data.requestedTurnaroundHours)!==Number(receipt.requestedTurnaroundHours||0)){receipt.requestedTurnaroundHours=Number(data.requestedTurnaroundHours);receiptStatusesChanged=true;}
+      if(data?.originalFileBytes && Number(data.originalFileBytes)!==Number(receipt.originalFileBytes||0)){receipt.originalFileBytes=Number(data.originalFileBytes);receiptStatusesChanged=true;}
+      if(data?.workStartedAt && receipt.workStartedAt!==data.workStartedAt){receipt.workStartedAt=data.workStartedAt;receiptStatusesChanged=true;}
+      if(data?.deadlineAt && receipt.deadlineAt!==data.deadlineAt){receipt.deadlineAt=data.deadlineAt;receiptStatusesChanged=true;}
       if (nextStatus !== previousStatus) {
         receipt.status = nextStatus;
         receipt.lastKnownStatus = nextStatus;
@@ -11950,7 +11960,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const verifiedReviewer = '';
       const credentialLabel = '';
       const savedProof = getLocalBlindVerificationProofs().find(item => item.caseRef === receipt.caseRef);
-      card.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><strong style="font-size:12px;color:var(--text);">${escapeHTML(receipt.caseRef)}</strong><span style="font-size:10px;font-weight:700;color:${color};text-transform:uppercase;">${escapeHTML(status.replace(/_/g,' '))}</span></div><div style="font-size:11px;color:var(--text-muted);">${escapeHTML(receipt.desk || 'Confidential review')} · ${escapeHTML(receipt.category || 'General')} · ${receipt.createdAt ? new Date(receipt.createdAt).toLocaleString() : ''}${verifiedReviewer}${credentialLabel}</div>${status === 'completed' ? '<div style="font-size:10.5px;color:var(--success);">Encrypted report returned. Signature, report hash, metadata hash and reviewer attestation will be checked on this device.</div>' : ''}${savedProof ? '<div style="font-size:10.5px;color:var(--success);">Local verification record: signature valid · file integrity valid · personal-review attestation signed.</div>' : ''}${error ? '<div style="font-size:10.5px;color:var(--text-muted);">Status is temporarily unavailable. Your saved receipt remains on this device.</div>' : ''}`;
+      const requestedHours=Number(data?.requestedTurnaroundHours||receipt.requestedTurnaroundHours||0);
+      const remainingSeconds=data?.deadlineAt?Math.max(0,Math.floor((Date.parse(data.deadlineAt)-Date.now())/1000)):null;
+      const timerLabel=data?.deadlineAt?(remainingSeconds>0?'Time remaining: '+Math.floor(remainingSeconds/3600)+'h '+Math.floor((remainingSeconds%3600)/60)+'m':'Requested deadline reached'):(status==='in_review'?'Review started · deadline syncing':requestedHours?'Requested turnaround: '+(requestedHours===24?'24 hours':requestedHours===72?'3 days':'7 days')+' · Waiting for expert start':'');
+      card.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><strong style="font-size:12px;color:var(--text);">${escapeHTML(receipt.caseRef)}</strong><span style="font-size:10px;font-weight:700;color:${color};text-transform:uppercase;">${escapeHTML(status.replace(/_/g,' '))}</span></div><div style="font-size:11px;color:var(--text-muted);">${escapeHTML(receipt.desk || 'Confidential review')} · ${escapeHTML(receipt.category || 'General')} · ${receipt.createdAt ? new Date(receipt.createdAt).toLocaleString() : ''}${verifiedReviewer}${credentialLabel}</div>${timerLabel?'<div style="font-size:11px;font-weight:700;color:var(--accent);">'+escapeHTML(timerLabel)+'</div>':''}${status === 'completed' ? '<div style="font-size:10.5px;color:var(--success);">Encrypted report returned. Signature, report hash, metadata hash and reviewer attestation will be checked on this device.</div>' : ''}${savedProof ? '<div style="font-size:10.5px;color:var(--success);">Local verification record: signature valid · file integrity valid · personal-review attestation signed.</div>' : ''}${error ? '<div style="font-size:10.5px;color:var(--text-muted);">Status is temporarily unavailable. Your saved receipt remains on this device.</div>' : ''}`;
       const actions = document.createElement('div'); actions.style.cssText = 'display:flex;gap:7px;flex-wrap:wrap;';
       const recovery = document.createElement('button'); recovery.type = 'button'; recovery.className = 'page-action-btn'; recovery.textContent = 'Save Recovery File'; recovery.addEventListener('click', () => downloadBlindRecoveryBundle(receipt)); actions.appendChild(recovery);
       if (savedProof) { const proofButton = document.createElement('button'); proofButton.type = 'button'; proofButton.className = 'page-action-btn'; proofButton.textContent = 'Download verification receipt'; proofButton.addEventListener('click', () => downloadBlindVerificationReceipt(savedProof)); actions.appendChild(proofButton); }
@@ -12267,6 +12280,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if(selectedCategoryLabel) selectedCategoryLabel.textContent=currentExpertCategory || 'Choose a category';
     if(bookingNotesInput) bookingNotesInput.value='';
     if(blindServiceFileInput) blindServiceFileInput.value='';
+    const fileSizeNode=document.getElementById('serviceBlindFileSize');if(fileSizeNode)fileSizeNode.textContent='File size will appear here when you select a document.';
+    const turnaroundSelect=document.getElementById('blindRequestedTurnaround');if(turnaroundSelect)turnaroundSelect.value='72';
     if(blindDeliveryPassphrase) blindDeliveryPassphrase.value='';
     const hint=document.getElementById('serviceBlindFileHint');
     if(hint) hint.textContent=preselected?`You selected “${preselected}” from the workspace. Download it to this device first, then attach it here so it can be encrypted locally.`:'Choose a file stored on this device. It is encrypted locally before upload. Maximum 25 MB.';
@@ -12274,12 +12289,22 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     presentBookingRequestForm(options.destination || 'services');
   }
 
+  blindServiceFileInput?.addEventListener('change', () => {
+    const file=blindServiceFileInput.files?.[0], node=document.getElementById('serviceBlindFileSize');
+    if(!node)return;
+    if(!file){node.textContent='File size will appear here when you select a document.';return;}
+    const bytes=Number(file.size)||0;
+    const readable=bytes>=1048576?(bytes/1048576).toFixed(2)+' MB':bytes>=1024?(bytes/1024).toFixed(1)+' KB':bytes+' bytes';
+    node.textContent='Selected file: '+readable+' · '+file.name;
+  });
   document.getElementById('cancelBookingBtn')?.addEventListener('click', restoreBookingRequestForm);
   document.getElementById('confirmBookingBtn')?.addEventListener('click', async () => {
     const submittedNotes=bookingNotesInput?.value.trim()||'';
     const file=blindServiceFileInput?.files?.[0];
     const passphrase=String(blindDeliveryPassphrase?.value||'');
     const selectedReviewCategory=document.getElementById('blindRequestCategory')?.value||'';
+    const requestedTurnaroundHours=Number(document.getElementById('blindRequestedTurnaround')?.value||72);
+    if(![24,72,168].includes(requestedTurnaroundHours)){showToast('Choose an available review time limit.');return;}
     if(!selectedReviewCategory){showToast('Choose a service category.');return;}
     if(!submittedNotes||submittedNotes.length<8){showToast('Describe what you need reviewed (at least 8 characters).');bookingNotesInput?.focus();return;}
     if(!file){showToast('Choose the file you want reviewed.');blindServiceFileInput?.click();return;}
@@ -12299,6 +12324,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const form=new FormData();
       form.append('encrypted_file',new Blob([envelope.fileCipher],{type:'application/octet-stream'}),'encrypted-case.bin');
       form.append('category',selectedReviewCategory);form.append('routingTicket',routeData.routingTicket);
+      form.append('requestedTurnaroundHours',String(requestedTurnaroundHours));
       form.append('fileIv',envelope.fileIv);form.append('detailsCiphertext',envelope.detailsCiphertext);form.append('detailsIv',envelope.detailsIv);
       form.append('wrappedContentKey',envelope.wrappedContentKey);form.append('userPublicKeyJwk',JSON.stringify(envelope.userPublicKeyJwk));
       btn.textContent='Submitting encrypted request…';
@@ -12306,7 +12332,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const result=await response.json();if(!response.ok)throw new Error(result.error||'The encrypted case could not be submitted.');
       latestBlindRecoveryBackup=identity.backup;
       const caseKeyPersisted=saveLocalBlindCaseKey(result.caseRef,identity.backup);
-      const receipt={caseRef:result.caseRef,receiptToken:result.receiptToken,category:selectedReviewCategory,createdAt:new Date().toISOString()};
+      const receipt={caseRef:result.caseRef,receiptToken:result.receiptToken,category:selectedReviewCategory,requestedTurnaroundHours,originalFileBytes:file.size,createdAt:new Date().toISOString()};
       const receipts=getLocalBlindReceipts();receipts.push(receipt);const receiptsPersisted=saveLocalBlindReceipts(receipts);
       latestBlindReceiptBundle=receipt;blindRecoveryBundleDownloadStarted=false;
       restoreBookingRequestForm();
