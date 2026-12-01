@@ -7656,7 +7656,6 @@
   document.querySelectorAll("[data-help-back]").forEach(button => {
     button.addEventListener("click", () => openOverlay(helpOverlay));
   });
-  document.getElementById("qovarkFeedbackBackBtn")?.addEventListener("click", () => openOverlay(helpOverlay));
   const qovarkFeedbackForm = document.getElementById("qovarkFeedbackForm");
   qovarkFeedbackForm?.addEventListener("submit", async event => {
     event.preventDefault();
