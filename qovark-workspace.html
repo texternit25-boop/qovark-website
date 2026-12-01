@@ -2881,6 +2881,24 @@
 .verified-expert-actions button.primary, .verified-expert-attachment button.primary { background: var(--primary-soft); border-color: var(--accent); color: var(--accent); }
 .verified-expert-actions button:disabled { opacity: .45; cursor: not-allowed; }
 .verified-expert-note { padding: 0 18px 13px; margin: 0; color: var(--text-muted); font-size: 10.5px; line-height: 1.45; }
+  /* Full-viewport verified report: long descriptions get the entire available screen. */
+  .verified-expert-overlay { padding:0 !important; align-items:stretch !important; justify-content:stretch !important; }
+  .verified-expert-dialog {
+    width:100vw !important; max-width:none !important; height:100dvh !important;
+    min-height:100dvh !important; max-height:100dvh !important;
+    border:0 !important; border-radius:0 !important; box-shadow:none !important;
+  }
+  .verified-expert-head { flex:0 0 auto; padding:18px clamp(18px,3vw,44px) 15px !important; }
+  .verified-expert-content {
+    width:100% !important; min-height:0 !important; max-height:none !important;
+    flex:1 1 auto !important; overflow-y:auto !important;
+    padding:clamp(18px,3vw,44px) !important;
+  }
+  .verified-expert-section { width:100%; padding:clamp(16px,2.2vw,32px) !important; }
+  .verified-expert-feedback { font-size:clamp(14px,1.1vw,17px) !important; line-height:1.85 !important; }
+  .verified-expert-actions { flex:0 0 auto; padding:14px clamp(18px,3vw,44px) !important; }
+  .verified-expert-note { flex:0 0 auto; padding:0 clamp(18px,3vw,44px) 12px !important; }
+
 
 /* Align the Security & Privacy back control with the other settings overlays. */
 #securityBackBtn {
@@ -5804,11 +5822,11 @@
   <div class="custom-modal-overlay" id="blindReportUnlockModal" style="z-index:76010;">
     <div class="custom-modal" style="max-width:390px;">
       <h3 style="color:var(--text);font-size:18px;margin-bottom:7px;">Unlock your verified report</h3>
-      <p style="font-size:12px;color:var(--text-muted);line-height:1.5;margin-bottom:12px;">Enter the private delivery passphrase you used when submitting the case. Decryption happens on this device.</p>
+      <p id="blindReportUnlockHint" style="font-size:12px;color:var(--text-muted);line-height:1.5;margin-bottom:12px;">Enter the private delivery passphrase you used when submitting this case. After the first successful unlock, QOVARK keeps the non-extractable key in this page session only.</p>
       <input type="password" id="blindReceiptPassphrase" class="dw-textarea" style="min-height:44px;height:44px;margin-bottom:12px;" placeholder="Private delivery passphrase" autocomplete="current-password">
       <div style="display:flex;gap:9px;">
         <button type="button" id="cancelBlindReportUnlockBtn" class="page-action-btn" style="flex:1;">Cancel</button>
-        <button type="button" id="unlockBlindReportBtn" class="dw-btn primary-submit" style="flex:1;">Decrypt & Download</button>
+        <button type="button" id="unlockBlindReportBtn" class="dw-btn primary-submit" style="flex:1;">Decrypt & Open</button>
       </div>
     </div>
   </div>
@@ -5973,7 +5991,8 @@
       <p style="color:var(--text-muted);font-size:12.5px;line-height:1.5;">Choose which workspace areas should ask for your Security PIN whenever you open them.</p>
       <div class="scope-choice-list">
         <label class="scope-choice"><input type="checkbox" data-security-scope="deepWork"><span><strong>Deep Analysis</strong><small>Protect access to the analysis workspace.</small></span></label>
-        <label class="scope-choice"><input type="checkbox" data-security-scope="pages"><span><strong>Pages and reports</strong><small>Protect the Pages area and report contents.</small></span></label>
+        <label class="scope-choice"><input type="checkbox" data-security-scope="pages"><span><strong>Pages</strong><small>Protect the Pages workspace.</small></span></label>
+        <label class="scope-choice"><input type="checkbox" data-security-scope="reports"><span><strong>Expert Review reports</strong><small>Require your QOVARK Security PIN whenever you open a verified expert report.</small></span></label>
         <label class="scope-choice"><input type="checkbox" data-security-scope="files"><span><strong>Files</strong><small>Protect your files and folders workspace.</small></span></label>
         <label class="scope-choice"><input type="checkbox" data-security-scope="alerts"><span><strong>Alerts</strong><small>Protect task and processing notifications.</small></span></label>
         <label class="scope-choice"><input type="checkbox" data-security-scope="services"><span><strong>Analyst Services</strong><small>Protect analyst-service information.</small></span></label>
@@ -10764,7 +10783,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   function openReportReader(page) {
     if (!page) return;
     const show = () => showReportReader(page);
-    if (page.is_secured || page.secured || texterSecurityScopes.pages) {
+    if (page.is_secured || page.secured || texterSecurityScopes.pages || texterSecurityScopes.reports) {
       requestPinAccess({ reason: `open the protected report “${page.title || "report"}”`, alwaysVerify: true, onSuccess: show });
       return;
     }
@@ -11662,6 +11681,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   let latestBlindReceiptBundle = null;
   let latestBlindRecoveryBackup = null;
   let activeBlindReceiptToUnlock = null;
+  const unlockedBlindReportKeys = new Map();
+  let lastBlindReportAuthUid = auth.currentUser?.uid || null;
   let blindRecoveryBundleDownloadStarted = false;
   // Keep a session copy if WebView/browser storage is disabled or full. The
   // downloadable recovery bundle remains the portable source of recovery.
@@ -11888,10 +11909,29 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     };
   }
   function openBlindReportUnlock(receipt, report) {
-    activeBlindReceiptToUnlock = { receipt, report };
-    const passphraseInput = document.getElementById('blindReceiptPassphrase');
-    if (passphraseInput) passphraseInput.value = '';
-    document.getElementById('blindReportUnlockModal')?.classList.add('active');
+    const open = () => {
+      activeBlindReceiptToUnlock = { receipt, report };
+      const alreadyUnlocked = unlockedBlindReportKeys.has(receipt.caseRef);
+      const passphraseInput = document.getElementById('blindReceiptPassphrase');
+      const hint = document.getElementById('blindReportUnlockHint');
+      const button = document.getElementById('unlockBlindReportBtn');
+      if (passphraseInput) {
+        passphraseInput.value = '';
+        passphraseInput.style.display = alreadyUnlocked ? 'none' : '';
+      }
+      if (hint) hint.textContent = alreadyUnlocked
+        ? 'This report is already unlocked in your current QOVARK session. Open it again without entering the delivery passphrase.'
+        : 'Enter the private delivery passphrase you used when submitting this case. After the first successful unlock, QOVARK keeps the non-extractable key in this page session only.';
+      if (button) button.textContent = alreadyUnlocked ? 'Open report' : 'Decrypt & Open';
+      document.getElementById('blindReportUnlockModal')?.classList.add('active');
+    };
+    if (texterSecurityScopes.reports) {
+      if (!auth.currentUser) {
+        showToast('Sign in to use the report Security PIN setting. The report remains protected by its private delivery passphrase.');
+        return;
+      }
+      requestPinAccess({ reason: `open verified expert report ${receipt.caseRef}`, alwaysVerify: true, onSuccess: open });
+    } else open();
   }
   let blindReceiptsRefreshBusy = false;
   // Render each countdown from a server-issued deadline; refreshing the page cannot reset it.
@@ -12083,13 +12123,20 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (!activeBlindReceiptToUnlock) return;
     const { receipt, report } = activeBlindReceiptToUnlock;
     const passphrase = document.getElementById('blindReceiptPassphrase')?.value || '';
-    if (passphrase.length < 16) { showToast('Enter the private delivery passphrase (16+ characters).'); return; }
     const backup = getLocalBlindCaseKey(receipt.caseRef);
-    if (!backup) { showToast('Private key backup not found for this case. Import its QOVARK Recovery File first.'); return; }
     const btn = document.getElementById('unlockBlindReportBtn');
     if (btn) { btn.disabled = true; btn.textContent = 'Decrypting & verifying…'; }
     try {
-      const { privateKey } = await unlockBlindPrivateBackup(backup, passphrase);
+      let privateKey = unlockedBlindReportKeys.get(receipt.caseRef) || null;
+      if (!privateKey) {
+        if (passphrase.length < 16) throw new Error('Enter the private delivery passphrase (16+ characters).');
+        if (!backup) throw new Error('Private key backup not found for this case. Import its QOVARK Recovery File first.');
+        const unlocked = await unlockBlindPrivateBackup(backup, passphrase);
+        privateKey = unlocked.privateKey;
+        unlockedBlindReportKeys.set(receipt.caseRef, privateKey);
+        const passphraseInput = document.getElementById('blindReceiptPassphrase');
+        if (passphraseInput) passphraseInput.value = '';
+      }
       const rawReportKey = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, privateKey, blindBase64ToBytes(report.wrapped_report_key));
       const reportKey = await crypto.subtle.importKey('raw', rawReportKey, { name: 'AES-GCM' }, false, ['decrypt']);
       const encryptedResponse = await fetch(`${PXXL_BASE}${report.report_url}`, { headers: { 'x-case-receipt': receipt.receiptToken }, cache: 'no-store' });
@@ -12176,8 +12223,15 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       document.getElementById('blindReportUnlockModal')?.classList.remove('active');
       await refreshBlindReceipts();
       showToast('Report decrypted and verified. Your signed verification receipt is now available in My secure review receipts.');
-    } catch (error) { showToast('Something went wrong while opening the verified report. Please try again.'); }
-    finally { if (btn) { btn.disabled = false; btn.textContent = 'Decrypt & Download'; } }
+    } catch (error) {
+      if (error?.message) showToast(error.message);
+      else showToast('Something went wrong while opening the verified report. Please try again.');
+    }
+    finally {
+      if (btn) { btn.disabled = false; btn.textContent = unlockedBlindReportKeys.has(receipt.caseRef) ? 'Open report' : 'Decrypt & Open'; }
+      const passphraseInput = document.getElementById('blindReceiptPassphrase');
+      if (passphraseInput && unlockedBlindReportKeys.has(receipt.caseRef)) passphraseInput.style.display = 'none';
+    }
   }
   document.getElementById('refreshBlindReceiptsBtn')?.addEventListener('click', refreshBlindReceipts);
   document.getElementById('importBlindRecoveryBundleBtn')?.addEventListener('click', () => document.getElementById('blindRecoveryImportInput')?.click());
@@ -12208,7 +12262,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     finally { event.target.value = ''; }
   });
 
-  document.getElementById('cancelBlindReportUnlockBtn')?.addEventListener('click', () => document.getElementById('blindReportUnlockModal')?.classList.remove('active'));
+  document.getElementById('cancelBlindReportUnlockBtn')?.addEventListener('click', () => {
+    document.getElementById('blindReportUnlockModal')?.classList.remove('active');
+    const input = document.getElementById('blindReceiptPassphrase');
+    if (input) { input.value = ''; input.style.display = ''; }
+  });
   document.getElementById('unlockBlindReportBtn')?.addEventListener('click', unlockAndDownloadBlindReport);
 
 
@@ -12931,11 +12989,18 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   let pendingPinContinuation = null;
   let pinOnboardingFlow = false;
   let pinScopeChooserFromOnboarding = false;
-  const defaultSecurityScopes = { deepWork: false, pages: false, files: false, alerts: false, services: false };
+  const defaultSecurityScopes = { deepWork: false, pages: false, reports: false, files: false, alerts: false, services: false };
   const securityScopesCacheKey = uid => `qovark_security_scopes_v1__${String(uid || "")}`;
   // Security scopes are account-owned. Never hydrate them from the old global cache.
   let texterSecurityScopes = { ...defaultSecurityScopes };
-  onAuthStateChanged(auth, user => { if (!user) texterSecurityPin = null; });
+  onAuthStateChanged(auth, user => {
+    const nextUid = user?.uid || null;
+    if (nextUid !== lastBlindReportAuthUid) {
+      unlockedBlindReportKeys.clear();
+      lastBlindReportAuthUid = nextUid;
+    }
+    if (!user) texterSecurityPin = null;
+  });
 
   function pxxlErrorMessage(data, status) {
     return data?.error || data?.message || `Request failed (${status})`;
