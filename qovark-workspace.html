@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/qovark-favicon-48.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="theme-color" content="#020617">
-  <meta name="qovark-build" content="2026.12.01.5">
+  <meta name="qovark-build" content="2026.12.01.6">
   <title>QOVARK — AI Workspace</title>
   <!-- QOVARK offline/profile/audio polish 2026-11-20 -->
   <!-- Blind Review frontend compatibility: 5.8.2 resilient boot + unified Firebase initialization -->
@@ -5526,6 +5526,156 @@
 .qovark-ai-reason-panel{display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-top:6px;padding:8px 0 2px}
 @media(max-width:600px){.qovark-inline-rating{gap:6px}.qovark-rating-vote,.qovark-rating-reason{min-height:32px;padding:6px 9px}}
 </style>
+
+<style id="qovark-mobile-theme-native-polish-v1">
+  /* Explicit body tokens override the OS root defaults when a saved theme is selected. */
+  body.dark-theme {
+    color-scheme:dark; --bg:#020617;
+    --app-bg:linear-gradient(180deg,#0f172a 0%,#0b1220 55%,#050814 100%);
+    --surface:#111827; --surface-2:#0b1020; --surface-hover:rgba(255,255,255,.08);
+    --text:#fff; --text-soft:#eef4ff; --text-muted:#b8c2d9; --muted:#9cb3ff;
+    --accent:#00d9ff; --accent-2:#0066ff; --primary:#00d9ff; --primary-soft:rgba(0,217,255,.15);
+    --success:#00ffae; --danger:#ff3b3b; --border:rgba(255,255,255,.08);
+    --border-soft:rgba(255,255,255,.06); --glass:rgba(255,255,255,.04);
+    --glass-2:rgba(255,255,255,.03); --user-bg:rgba(25,211,255,.12);
+    --user-border:rgba(25,211,255,.18); --nav-bg:rgba(5,10,20,.96);
+    --input-area-bg:linear-gradient(to top,rgba(5,10,20,.96),rgba(5,10,20,.85));
+  }
+  body.light-theme { color-scheme:light; }
+  .qovark-native-status {
+    display:flex; align-items:center; gap:9px; min-height:34px;
+    margin:-7px 0 13px; padding:8px 10px; border:1px solid var(--border);
+    border-radius:11px; background:var(--surface-2); color:var(--text-muted); font-size:11px;
+  }
+  .qovark-native-status > i { color:var(--accent); font-size:13px; }
+  .qovark-native-status > span { flex:1; min-width:0; }
+  .qovark-native-status small { color:var(--text-muted); font-size:10px; font-weight:700; text-align:right; }
+  .qovark-native-status small[data-state="connected"] { color:var(--success); }
+  #appearanceSettingsBtn { cursor:pointer; }
+  #appearanceSettingsBtn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+  /* Phone-only refinements: desktop/tablet workspace arrangements are not changed. */
+  @media (max-width:767px) {
+    html,body { width:100%; min-width:320px; }
+    body { justify-content:stretch !important; align-items:stretch !important; }
+    .app {
+      width:100% !important; max-width:430px !important; height:100dvh !important;
+      min-height:0 !important; border-left:0 !important; border-right:0 !important; box-shadow:none !important;
+    }
+    .top-bar {
+      height:calc(66px + env(safe-area-inset-top,0px)) !important;
+      padding-top:max(8px,env(safe-area-inset-top,0px)) !important;
+    }
+    .chat-area {
+      top:calc(66px + env(safe-area-inset-top,0px)) !important;
+      bottom:calc(142px + env(safe-area-inset-bottom,0px)) !important;
+      padding:14px 12px 22px !important; gap:11px !important;
+    }
+    .input-area {
+      bottom:calc(74px + env(safe-area-inset-bottom,0px)) !important;
+      padding:8px 10px !important; gap:8px !important;
+    }
+    .bottom-nav {
+      height:calc(74px + env(safe-area-inset-bottom,0px)) !important;
+      padding-bottom:max(4px,env(safe-area-inset-bottom,0px)) !important;
+    }
+    .deep-work-page,.app-view {
+      top:calc(66px + env(safe-area-inset-top,0px)) !important;
+      bottom:calc(74px + env(safe-area-inset-bottom,0px)) !important;
+      padding:15px 12px max(24px,env(safe-area-inset-bottom,0px)) !important;
+    }
+    body.keyboard-open .chat-area { bottom:calc(76px + env(safe-area-inset-bottom,0px)) !important; }
+    body.keyboard-open .input-area {
+      bottom:0 !important; padding-bottom:max(10px,env(safe-area-inset-bottom,0px)) !important;
+    }
+    body.keyboard-open .deep-work-page,body.keyboard-open .app-view {
+      bottom:0 !important; padding-bottom:max(24px,env(safe-area-inset-bottom,0px)) !important;
+    }
+    .settings-panel {
+      padding-top:max(18px,env(safe-area-inset-top,0px)) !important;
+      padding-bottom:max(18px,env(safe-area-inset-bottom,0px)) !important;
+    }
+    .settings-list { gap:8px; }
+    .settings-item { min-height:48px; }
+    .history-sidebar {
+      padding-top:max(18px,env(safe-area-inset-top,0px)) !important;
+      padding-bottom:max(18px,env(safe-area-inset-bottom,0px)) !important;
+    }
+    .help-hub-overlay,.help-detail-overlay {
+      padding-top:max(18px,env(safe-area-inset-top,0px)) !important;
+      padding-bottom:max(18px,env(safe-area-inset-bottom,0px)) !important;
+    }
+    .qovark-feedback-overlay {
+      align-items:stretch !important; justify-content:flex-start !important;
+      padding:max(16px,env(safe-area-inset-top,0px)) 12px max(18px,env(safe-area-inset-bottom,0px)) !important;
+      overflow-y:auto !important; overscroll-behavior:contain;
+    }
+    .qovark-feedback-overlay .help-screen-header { flex:0 0 auto; margin-bottom:12px; }
+    .qovark-feedback-card {
+      width:min(100%,560px) !important; margin:0 auto 14px !important;
+      padding:16px !important; border-radius:16px !important;
+    }
+    .qovark-feedback-form { gap:12px !important; }
+    .qovark-feedback-field textarea { min-height:118px !important; }
+    .qovark-inline-rating { align-items:flex-start; gap:7px !important; }
+    .qovark-rating-vote,.qovark-rating-reason { min-height:36px !important; padding:7px 10px !important; }
+    #reportReaderModal.report-reader-view {
+      inset:0 !important; width:100vw !important; height:100dvh !important; max-height:100dvh !important;
+      padding:max(12px,env(safe-area-inset-top,0px)) 12px max(14px,env(safe-area-inset-bottom,0px)) !important;
+    }
+    #reportReaderModal .report-reader-header { gap:8px !important; padding-bottom:10px !important; }
+    #reportReaderModal .report-reader-header h2 { font-size:16px !important; }
+    #reportReaderModal .report-overview-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:8px !important; }
+    #reportReaderModal .report-reader-body { padding:14px !important; font-size:13.5px !important; line-height:1.68 !important; }
+    #reportReaderModal .report-reader-actions {
+      display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+      gap:8px !important; padding:12px 0 max(8px,env(safe-area-inset-bottom,0px)) !important;
+    }
+    #reportReaderModal .report-reader-actions > button,#reportReaderModal .report-reader-actions > .report-export-picker {
+      width:100% !important; min-width:0 !important; min-height:42px !important; margin:0 !important; flex:none !important;
+    }
+    #reportReaderModal .report-reader-actions > #openReportExportModalBtn { grid-column:1/-1 !important; }
+    #deepReportRatingMount,#verifiedHumanReportRating { min-width:0; width:100%; }
+    .verified-expert-head {
+      padding-top:max(16px,env(safe-area-inset-top,0px)) !important;
+      padding-left:14px !important; padding-right:12px !important;
+    }
+    .verified-expert-content { padding:14px 12px !important; }
+    .verified-expert-section { padding:13px !important; }
+    .verified-expert-feedback { font-size:13px !important; line-height:1.68 !important; }
+    .verified-expert-actions {
+      display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+      gap:8px !important; padding:11px 12px max(12px,env(safe-area-inset-bottom,0px)) !important;
+    }
+    .verified-expert-actions button { min-width:0 !important; width:100% !important; }
+    .verified-expert-note { padding:0 12px max(12px,env(safe-area-inset-bottom,0px)) !important; }
+    #bookingModalOverlay { padding:max(10px,env(safe-area-inset-top,0px)) 10px max(10px,env(safe-area-inset-bottom,0px)) !important; }
+    #bookingModalOverlay .booking-request-modal { width:100% !important; max-height:88dvh !important; }
+  }
+  @media (max-width:380px) {
+    .top-bar { gap:6px !important; padding-left:8px !important; padding-right:8px !important; }
+    .top-bar .history-trigger,.top-bar .top-icons .icon {
+      width:34px !important; min-width:34px !important; height:34px !important; min-height:34px !important;
+    }
+    .top-bar .history-trigger { flex-basis:34px !important; }
+    .top-bar .top-icons { gap:4px !important; }
+    .brand-name { font-size:21px !important; }
+    .brand small { letter-spacing:1.2px !important; }
+    .nav-item span { font-size:9px !important; }
+    #servicesView .service-category-grid { grid-template-columns:1fr !important; gap:8px !important; }
+    #servicesView .service-category-card { min-height:62px !important; padding:9px 11px !important; }
+    #servicesView .service-category-copy strong { font-size:12.5px !important; }
+    #servicesView .service-category-copy small { display:block !important; font-size:10px !important; }
+    #servicesView .service-category-arrow { display:flex !important; }
+  }
+  @media (max-width:899px) and (max-height:560px) and (orientation:landscape) {
+    .qovark-feedback-overlay { padding-top:max(8px,env(safe-area-inset-top,0px)) !important; }
+    .qovark-feedback-card { padding:12px !important; }
+    .verified-expert-content { padding:10px !important; }
+    .verified-expert-section { padding:10px !important; }
+  }
+</style>
+
 </head>
 <body>
 
@@ -6461,10 +6611,12 @@
       <h2>Settings</h2>
       <button type="button" id="closeSettingsBtn"><i class="fa-solid fa-xmark"></i></button>
     </div>
+    <div class="qovark-native-status" role="status" aria-live="polite"><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i><span>Device integration</span><small id="qovarkNativeConnectionStatus" data-state="browser">Browser mode</small></div>
     <div class="settings-list">
       <div class="settings-item" id="accountSettingsBtn"><i class="fa-regular fa-user"></i><span>Account</span></div>
       <div class="settings-item" id="voiceSettingsBtn"><i class="fa-solid fa-volume-high"></i><span>Voice Settings</span></div>
       <div class="settings-item" id="appLanguageBtn" role="button" tabindex="0" aria-label="App language"><i class="fa-solid fa-language"></i><span>App language</span><small class="qovark-language-current" id="qovarkLanguageCurrent">System default</small></div>
+      <div class="settings-item" id="appearanceSettingsBtn" role="button" tabindex="0" aria-label="Change appearance. Current mode: System"><i class="fa-solid fa-circle-half-stroke"></i><span>Appearance</span><small class="qovark-language-current" id="qovarkThemeCurrent">System</small></div>
       <div class="settings-item" id="securitySettingsBtn"><i class="fa-solid fa-shield-halved"></i><span>Security &amp; Privacy</span></div>
       <div class="settings-item" id="aboutSettingsBtn"><i class="fa-solid fa-circle-info"></i><span>About QOVARK</span></div>
       <div class="settings-item" id="settingsFeedbackBtn"><i class="fa-regular fa-message"></i><span>Feedback</span></div>
@@ -7200,15 +7352,71 @@
   window.db = db;
   window.firebaseApp = firebaseApp;
 
-  // ==================== SYSTEM THEME SYNC (PHONE DEFAULT ONLY) ====================
+  // ==================== APPEARANCE PREFERENCE (SYSTEM DEFAULT) ====================
   const systemThemeQuery = window.matchMedia('(prefers-color-scheme: light)');
-  function applySystemTheme(e) {
-    document.body.classList.toggle('light-theme', e.matches);
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', e.matches ? '#f4f7fb' : '#020617');
+  const QOVARK_THEME_KEY = 'qovark_theme_preference';
+  function getQovarkThemePreference() {
+    try {
+      const saved = localStorage.getItem(QOVARK_THEME_KEY);
+      return ['system', 'light', 'dark'].includes(saved) ? saved : 'system';
+    } catch (_) { return 'system'; }
   }
-  applySystemTheme(systemThemeQuery);
+  function applySystemTheme() {
+    const preference = getQovarkThemePreference();
+    const isLight = preference === 'light' || (preference === 'system' && systemThemeQuery.matches);
+    document.body.classList.toggle('light-theme', isLight);
+    document.body.classList.toggle('dark-theme', !isLight);
+    document.documentElement.style.colorScheme = isLight ? 'light' : 'dark';
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f4f7fb' : '#020617');
+    const themeLabel = document.getElementById('qovarkThemeCurrent');
+    if (themeLabel) themeLabel.textContent = preference.charAt(0).toUpperCase() + preference.slice(1);
+    const themeButton = document.getElementById('appearanceSettingsBtn');
+    if (themeButton) themeButton.setAttribute('aria-label', 'Change appearance. Current mode: ' + preference);
+  }
+  function cycleQovarkTheme() {
+    const modes = ['system', 'light', 'dark'];
+    const currentMode = getQovarkThemePreference();
+    const nextMode = modes[(modes.indexOf(currentMode) + 1) % modes.length];
+    try { localStorage.setItem(QOVARK_THEME_KEY, nextMode); } catch (_) {}
+    applySystemTheme();
+    if (typeof showToast === 'function') {
+      showToast('Appearance set to ' + nextMode.charAt(0).toUpperCase() + nextMode.slice(1) + '.');
+    }
+  }
+  applySystemTheme();
   systemThemeQuery.addEventListener('change', applySystemTheme);
+
+  // The web UI advertises the native bridge only when Android has injected it.
+  // This status is diagnostic; browser-only features continue to use browser fallbacks.
+  function updateQovarkNativeConnectionStatus() {
+    const status = document.getElementById('qovarkNativeConnectionStatus');
+    const bridge = window.TexterAndroid;
+    const expectedMethods = [
+      'startGoogleSignIn', 'captureNativePhoto', 'openNativeMediaPicker',
+      'isNetworkOnline', 'speakText', 'requestPushToken', 'shareText',
+      'authenticateBiometric', 'openFileWithChooser'
+    ];
+    const availableMethods = bridge
+      ? expectedMethods.filter(name => typeof bridge[name] === 'function')
+      : [];
+    const detected = availableMethods.length > 0;
+    if (status) {
+      status.textContent = detected ? 'Android bridge detected' : 'Browser mode';
+      status.dataset.state = detected ? 'connected' : 'browser';
+      status.title = detected
+        ? availableMethods.length + ' native capabilities detected'
+        : 'The Android app bridge has not been injected into this page.';
+    }
+    window.__qovarkGetNativeBridgeStatus = () => ({
+      detected,
+      frontendReady: true,
+      availableCapabilities: availableMethods.slice()
+    });
+  }
+  updateQovarkNativeConnectionStatus();
+  window.addEventListener('pageshow', updateQovarkNativeConnectionStatus);
+  window.addEventListener('load', updateQovarkNativeConnectionStatus);
 
   // ==================== GLOBAL STATE ====================
   let currentUser = null;
@@ -7430,6 +7638,13 @@
 
   document.getElementById("helpSettingsBtn")?.addEventListener("click", () => {
     openSettingsChildOverlay(helpOverlay);
+  });
+  const appearanceSettingsBtn = document.getElementById("appearanceSettingsBtn");
+  appearanceSettingsBtn?.addEventListener("click", cycleQovarkTheme);
+  appearanceSettingsBtn?.addEventListener("keydown", event => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    cycleQovarkTheme();
   });
   document.getElementById("settingsFeedbackBtn")?.addEventListener("click", () => {
     qovarkFeedbackReturnToSettings = true;
