@@ -5559,7 +5559,7 @@
     html,body { width:100%; min-width:320px; }
     body { justify-content:stretch !important; align-items:stretch !important; }
     .app {
-      width:100% !important; max-width:430px !important; height:100dvh !important;
+      width:100% !important; max-width:none !important; height:100dvh !important;
       min-height:0 !important; border-left:0 !important; border-right:0 !important; box-shadow:none !important;
     }
     .top-bar {
@@ -7408,11 +7408,17 @@
         ? availableMethods.length + ' native capabilities detected'
         : 'The Android app bridge has not been injected into this page.';
     }
-    window.__qovarkGetNativeBridgeStatus = () => ({
-      detected,
-      frontendReady: true,
-      availableCapabilities: availableMethods.slice()
-    });
+    window.__qovarkGetNativeBridgeStatus = () => {
+      const currentBridge = window.TexterAndroid;
+      const currentMethods = currentBridge
+        ? expectedMethods.filter(name => typeof currentBridge[name] === 'function')
+        : [];
+      return {
+        detected: currentMethods.length > 0,
+        frontendReady: true,
+        availableCapabilities: currentMethods
+      };
+    };
   }
   updateQovarkNativeConnectionStatus();
   window.addEventListener('pageshow', updateQovarkNativeConnectionStatus);
