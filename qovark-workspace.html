@@ -16230,6 +16230,33 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 })();
 </script>
 
+
+<style id="qovark-clean-chat-composer-v1">
+  /* Keep the message controls visible on their own; remove only the extra
+     shaded strip behind the composer, not the controls themselves. */
+  #inputArea {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border-top: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  #inputArea::before,
+  #inputArea::after {
+    content: none !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  /* Preserve the existing individual text-entry surface and + button,
+     with no added shadow or glow. */
+  #inputArea .input-box,
+  #inputArea .plus-btn {
+    box-shadow: none !important;
+  }
+</style>
+
 <!-- QOVARK Pages deployment refresh: 2026-11-27 -->
 
 </body>
