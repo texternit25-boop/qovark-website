@@ -6115,6 +6115,7 @@
     <div class="report-reader-scroll">
       <div class="reader-report-label" id="readerReportPreviewLabel">Report preview</div>
       <div class="report-reader-body" id="readerReportContent"></div>
+      <div id="deepReportRatingMount"></div>
       <div class="report-reader-actions">
         <button type="button" id="copyReportBtn" class="page-action-btn"><i class="fa-solid fa-copy"></i> Copy</button>
         <button type="button" id="shareReportBtn" class="page-action-btn"><i class="fa-solid fa-share-nodes"></i> Share link</button>
@@ -8324,6 +8325,73 @@
     ["outdated","Information was outdated"],
     ["other","Something else"]
   ];
+
+  function createQovarkReportRating(area, sourceRef) {
+    const root = document.createElement("section");
+    root.className = "qovark-inline-rating";
+    const label = document.createElement("span");
+    label.className = "qovark-inline-rating-label";
+    label.textContent = "Was this report helpful?";
+    root.appendChild(label);
+    const up = document.createElement("button");
+    up.type = "button";
+    up.className = "qovark-rating-vote";
+    up.dataset.ratingVote = "positive";
+    up.innerHTML = '<i class="fa-regular fa-thumbs-up"></i> Yes';
+    const down = document.createElement("button");
+    down.type = "button";
+    down.className = "qovark-rating-vote";
+    down.dataset.ratingVote = "negative";
+    down.innerHTML = '<i class="fa-regular fa-thumbs-down"></i> No';
+    root.append(up, down);
+    const reasonPanel = document.createElement("div");
+    reasonPanel.className = "qovark-rating-reasons";
+    reasonPanel.hidden = true;
+    const reasonTitle = document.createElement("span");
+    reasonTitle.className = "qovark-rating-status";
+    reasonTitle.textContent = "What could be better? (optional)";
+    reasonPanel.appendChild(reasonTitle);
+    const reasonStatus = document.createElement("span");
+    reasonStatus.className = "qovark-rating-status";
+    reasonPanel.appendChild(reasonStatus);
+    for (const [code,text] of QOVARK_FEEDBACK_REASON_LABELS) {
+      const choice = document.createElement("button");
+      choice.type = "button";
+      choice.className = "qovark-rating-reason";
+      choice.dataset.reasonCode = code;
+      choice.textContent = text;
+      reasonPanel.appendChild(choice);
+    }
+    root.appendChild(reasonPanel);
+    const status = document.createElement("span");
+    status.className = "qovark-rating-status";
+    root.appendChild(status);
+    root.addEventListener("click", async event => {
+      const vote = event.target.closest("[data-rating-vote]");
+      const reason = event.target.closest("[data-reason-code]");
+      if (!vote && !reason) return;
+      const buttons = root.querySelectorAll("button");
+      buttons.forEach(button => { button.disabled = true; });
+      try {
+        if (vote) {
+          const sentiment = vote.dataset.ratingVote;
+          await submitQovarkRating({ area, sourceRef, sentiment });
+          root.querySelectorAll("[data-rating-vote]").forEach(button => button.classList.toggle("selected", button === vote));
+          reasonPanel.hidden = sentiment !== "negative";
+          status.textContent = sentiment === "positive" ? "Thank you for your feedback." : "Thank you. A reason is optional.";
+          if (sentiment === "positive") reasonStatus.textContent = "";
+        } else {
+          await submitQovarkRating({ area, sourceRef, sentiment: "negative", reasonCode: reason.dataset.reasonCode });
+          reasonStatus.textContent = "Reason saved. Thank you.";
+        }
+      } catch (error) {
+        status.textContent = error?.message || "Your rating could not be saved. Try again.";
+      } finally {
+        buttons.forEach(button => { button.disabled = false; });
+      }
+    });
+    return root;
+  }
 
   function buildQovarkAIReasonPanel({ area, sourceRef, messageElement }) {
     messageElement.querySelector(".qovark-ai-reason-panel")?.remove();
@@ -10981,6 +11049,12 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
   function showReportReader(page) {
     activeReaderPage = page;
+    const ratingMount = document.getElementById("deepReportRatingMount");
+    if (ratingMount) {
+      ratingMount.replaceChildren();
+      const reportRef = String(page.id || page.document_id || "");
+      if (reportRef) ratingMount.appendChild(createQovarkReportRating("deep_analysis", reportRef));
+    }
     const reader = document.getElementById('reportReaderModal');
     setReportOverviewExpanded(true);
     document.getElementById('readerReportTitle').textContent = page.title || page.file_name || "Report";
@@ -12306,6 +12380,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
             <button id="texterShareVerifiedFeedback" type="button"><i class="fa-solid fa-share-nodes"></i> Share</button>
             <button id="texterSaveVerifiedFeedback" type="button"><i class="fa-solid fa-file-arrow-down"></i> Save .md</button>
           </div>
+          <div id="verifiedHumanReportRating"></div>
           <p class="verified-expert-note">Your device displayed this report after completing the signature, integrity and reviewer-record checks.</p>
         </section>`;
       document.body.appendChild(modal);
@@ -12328,6 +12403,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     }
     const feedbackText = typeof description === 'string' ? description.trim() : '';
     modal.dataset.feedback = feedbackText;
+    const humanRatingMount = modal.querySelector('#verifiedHumanReportRating');
+    if (humanRatingMount) {
+      humanRatingMount.replaceChildren();
+      humanRatingMount.appendChild(createQovarkReportRating("human_review", String(caseRef || "")));
+    }
     modal.querySelector('#texterVerifiedReportCase').textContent = `Case ${caseRef}`;
     const body = modal.querySelector('#texterVerifiedReportBody');
     body.textContent = feedbackText || (attachment
