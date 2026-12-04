@@ -5729,6 +5729,7 @@
       </div>
     </div>
     <div class="top-icons">
+      <button type="button" class="icon desktop-workspace-menu-trigger" id="desktopWorkspaceMenuBtn" aria-haspopup="dialog" aria-controls="desktopWorkspaceMenuOverlay"><i class="fa-solid fa-grid-2"></i><span>Workspace</span></button>
       <button type="button" class="icon" id="accountBtn"><i class="fa-regular fa-user"></i></button>
       <button type="button" class="icon" id="settingsBtn"><i class="fa-solid fa-sliders"></i></button>
     </div>
@@ -5827,7 +5828,12 @@
       <button type="button" class="dw-btn primary-submit btn-disabled" id="runAnalysisBtn" aria-disabled="true">
         <i class="fa-solid fa-brain" style="margin-right: 8px;"></i> Submit for Deep Analysis
       </button>
-    </div>
+    <aside class="deep-analysis-file-preview-pane" id="deepAnalysisFilePreviewPane" aria-label="Selected file preview">
+      <div class="deep-analysis-preview-head"><div><span>SELECTED FILE</span><strong>File preview</strong></div><i class="fa-regular fa-eye"></i></div>
+      <div class="deep-analysis-preview-content" id="deepAnalysisFilePreviewContent">
+        <div class="qovark-deep-preview-empty">Select a file to preview its contents here.</div>
+      </div>
+    </aside>
   </div>
 
   <!-- BOTTOM NAVIGATION -->
@@ -6461,7 +6467,22 @@
       <p class="qovark-desktop-dialog-note">For Word, Excel and PowerPoint, download the original file and choose Microsoft Office or another installed app from your computer's Open with menu. Browsers cannot enumerate desktop applications.</p>
     </section>
   </div>
-\n  <!-- TOAST -->
+\n
+  <div class="custom-modal-overlay qovark-desktop-workspace-menu-overlay" id="desktopWorkspaceMenuOverlay" role="dialog" aria-modal="true" aria-labelledby="desktopWorkspaceMenuTitle">
+    <section class="custom-modal qovark-desktop-workspace-menu">
+      <div class="qovark-desktop-menu-heading"><div><span>QOVARK WORKSPACE</span><h3 id="desktopWorkspaceMenuTitle">Go to</h3></div><button type="button" id="closeDesktopWorkspaceMenuBtn" aria-label="Close workspace menu"><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="qovark-desktop-menu-grid">
+        <button type="button" data-desktop-workspace-action="fast"><i class="fa-solid fa-comments"></i><span>Fast Chat</span></button>
+        <button type="button" data-desktop-workspace-action="0"><i class="fa-regular fa-file-lines"></i><span>Pages</span></button>
+        <button type="button" data-desktop-workspace-action="1"><i class="fa-regular fa-folder-open"></i><span>Files</span></button>
+        <button type="button" data-desktop-workspace-action="2"><i class="fa-solid fa-brain"></i><span>Deep Analysis</span></button>
+        <button type="button" data-desktop-workspace-action="3"><i class="fa-regular fa-bell"></i><span>Alerts</span></button>
+        <button type="button" data-desktop-workspace-action="4"><i class="fa-solid fa-user-tie"></i><span>Services</span></button>
+      </div>
+    </section>
+  </div>
+
+  <!-- TOAST -->
   <div id="customToast" class="custom-toast" role="status" aria-live="polite">
     <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
     <span id="toastMessage">Message</span>
@@ -10624,6 +10645,30 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   navAlerts?.addEventListener('click', () => switchTab(3));
   navServices?.addEventListener('click', () => switchTab(4));
 
+  const desktopWorkspaceMenuOverlay = document.getElementById("desktopWorkspaceMenuOverlay");
+  const closeDesktopWorkspaceMenu = () => desktopWorkspaceMenuOverlay?.classList.remove("active");
+  document.getElementById("desktopWorkspaceMenuBtn")?.addEventListener("click", () => desktopWorkspaceMenuOverlay?.classList.add("active"));
+  document.getElementById("closeDesktopWorkspaceMenuBtn")?.addEventListener("click", closeDesktopWorkspaceMenu);
+  desktopWorkspaceMenuOverlay?.addEventListener("click", event => {
+    if (event.target === desktopWorkspaceMenuOverlay) closeDesktopWorkspaceMenu();
+  });
+  desktopWorkspaceMenuOverlay?.querySelectorAll("[data-desktop-workspace-action]").forEach(button => {
+    button.addEventListener("click", () => {
+      const action = button.dataset.desktopWorkspaceAction;
+      closeDesktopWorkspaceMenu();
+      if (action === "fast") {
+        document.getElementById("dwBackBtn")?.click();
+        return;
+      }
+      const tab = Number(action);
+      if (!Number.isInteger(tab) || tab < 0 || tab > 4) return;
+      isDeepModeActive = true;
+      updateNavLockState();
+      switchTab(tab);
+    });
+  });
+
+
   document.getElementById('dwBackBtn')?.addEventListener('click', () => {
     try { localStorage.setItem("texter_resume_deep_work", "false"); localStorage.removeItem("texter_last_workspace_tab"); } catch {}
     isDeepModeActive = false;
@@ -11386,6 +11431,47 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 .qovark-desktop-dialog-actions button:first-child{border-color:var(--accent);background:var(--primary-soft);color:var(--accent)}
 .qovark-desktop-dialog-actions button:disabled{opacity:.42;cursor:not-allowed}
 .qovark-desktop-dialog-note{margin:14px 0 0;color:var(--text-muted);font-size:11px;line-height:1.55}
+</style>
+
+<style id="qovark-desktop-layout-stabilization">
+@media(min-width:900px){
+  .app{width:100vw!important;max-width:none!important;margin:0!important;left:0!important;right:0!important;border-left:0!important;border-right:0!important}
+  .top-bar{width:100%!important;min-width:0!important;display:flex!important;flex-wrap:nowrap!important;gap:12px!important}
+  .top-bar .brand{flex:1 1 auto!important;min-width:0!important}
+  .top-icons{display:flex!important;flex:0 0 auto!important;min-width:max-content!important;align-items:center!important;gap:9px!important}
+  .desktop-workspace-menu-trigger{display:inline-flex!important;align-items:center;justify-content:center;gap:8px;width:auto!important;min-width:116px!important;padding:0 13px!important;border:1px solid var(--border)!important;border-radius:12px!important;font-size:12px!important;font-weight:750!important}
+  .desktop-workspace-menu-trigger span{display:inline!important}
+  .bottom-nav{display:none!important}
+  .chat-area{left:0!important;right:0!important;padding-left:clamp(36px,5vw,100px)!important;padding-right:clamp(36px,5vw,100px)!important}
+  .input-area{left:0!important;right:0!important;width:100%!important}
+  .deep-work-page,.app-view{left:0!important;right:0!important;width:100%!important;max-width:none!important}
+  .deep-work-page.active{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(350px,.88fr)!important;grid-template-rows:auto minmax(0,1fr)!important;gap:20px!important;overflow:hidden!important;padding:20px 26px 26px!important}
+  .deep-work-page.active .dw-top-bar{grid-column:1/-1!important;grid-row:1!important;width:100%!important;max-width:none!important;margin:0!important}
+  .deep-work-page.active .dw-content{grid-column:1!important;grid-row:2!important;width:100%!important;max-width:none!important;min-width:0!important;height:100%!important;max-height:100%!important;overflow-y:auto!important;overscroll-behavior:contain!important;margin:0!important;padding:4px 8px 24px 2px!important}
+  .deep-analysis-file-preview-pane{grid-column:2!important;grid-row:2!important;display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;overflow:hidden!important;border:1px solid var(--border)!important;border-radius:18px!important;background:var(--surface)!important}
+  .deep-analysis-preview-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--border);flex:0 0 auto}
+  .deep-analysis-preview-head>div{display:flex;flex-direction:column;gap:4px}
+  .deep-analysis-preview-head span{font-size:9px;letter-spacing:1.5px;color:var(--accent);font-weight:850}
+  .deep-analysis-preview-head strong{font-size:15px;color:var(--text)}
+  .deep-analysis-preview-head>i{color:var(--accent);font-size:17px}
+  .deep-analysis-preview-content{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px;flex:1 1 auto}
+  .deep-analysis-preview-content .qovark-preview-frame{height:calc(100dvh - 250px);min-height:360px}
+  .deep-analysis-preview-content .qovark-preview-text{max-height:calc(100dvh - 280px)}
+  .qovark-deep-preview-empty{height:100%;min-height:260px;display:grid;place-items:center;text-align:center;padding:36px;color:var(--text-muted);font-size:13px;line-height:1.6}
+  .qovark-desktop-workspace-menu{width:min(600px,calc(100vw - 48px));max-width:600px}
+  .qovark-desktop-menu-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .qovark-desktop-menu-heading span{font-size:9px;letter-spacing:1.5px;color:var(--accent);font-weight:850}
+  .qovark-desktop-menu-heading h3{margin:4px 0 0;color:var(--text);font-size:20px}
+  .qovark-desktop-menu-heading button{width:36px;height:36px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text);cursor:pointer}
+  .qovark-desktop-menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .qovark-desktop-menu-grid button{display:flex;min-height:88px;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;padding:14px;border:1px solid var(--border);border-radius:13px;background:var(--surface-2);color:var(--text);font-size:12px;font-weight:750;text-align:left;cursor:pointer}
+  .qovark-desktop-menu-grid button:hover{border-color:var(--accent);background:var(--primary-soft)}
+  .qovark-desktop-menu-grid i{font-size:19px;color:var(--accent)}
+  body.keyboard-open .deep-work-page.active{grid-template-columns:minmax(0,1fr) minmax(300px,.75fr)!important}
+}
+@media(max-width:899px){
+  .desktop-workspace-menu-trigger,.deep-analysis-file-preview-pane,.qovark-desktop-workspace-menu-overlay{display:none!important}
+}
 </style>
 </head><body><h1>' + safeTitle + '</h1>' + blocks.join("\n") + '</body></html>';
   }
