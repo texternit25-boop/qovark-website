@@ -1401,6 +1401,9 @@
     transition: all 0.2s ease;
   }
 
+  .format-option:disabled, .format-option.format-unavailable { opacity: .46; cursor: not-allowed !important; filter: grayscale(.25); }
+  .format-option:disabled:active { transform: none !important; }
+  
   .picker-option-card.selected {
     border-color: #2563eb;
     background: rgba(37, 99, 235, 0.12);
@@ -6165,7 +6168,7 @@
   <div class="custom-modal-overlay" id="reportFormatModal" role="dialog" aria-modal="true" aria-labelledby="reportFormatTitle">
     <div class="custom-modal" style="max-width:390px;">
       <h3 id="reportFormatTitle" style="color:var(--text);font-size:18px;font-weight:800;margin-bottom:6px;">Choose your report format</h3>
-      <p style="color:var(--text-muted);font-size:12.5px;line-height:1.5;">QOVARK preselects a format when your instructions explicitly request one. Confirm it or choose another. You can also export another format after the report is ready.</p>
+      <p style="color:var(--text-muted);font-size:12.5px;line-height:1.5;">QOVARK checks your instructions and the active file generators before submission. Formats that would change the deliverable or cannot represent the requested content are disabled.</p>
       <div class="format-option-grid" id="reportFormatOptions">
         <button type="button" class="format-option selected" data-output-format="pdf" aria-pressed="true"><i class="fa-solid fa-file-pdf"></i><span><strong>PDF document</strong><small>.pdf · Recommended for reading and sharing</small></span></button>
         <button type="button" class="format-option" data-output-format="docx" aria-pressed="false"><i class="fa-solid fa-file-word"></i><span><strong>Word document</strong><small>.docx · Editable report</small></span></button>
@@ -6175,6 +6178,7 @@
         <button type="button" class="format-option" data-output-format="txt" aria-pressed="false"><i class="fa-solid fa-file-lines"></i><span><strong>Plain text</strong><small>.txt · Lightweight text</small></span></button>
         <button type="button" class="format-option" data-output-format="csv" aria-pressed="false"><i class="fa-solid fa-table"></i><span><strong>CSV data</strong><small>.csv · Exported tabular data</small></span></button>
       </div>
+      <p id="reportFormatCompatibilityHint" style="color:var(--text-muted);font-size:11.5px;line-height:1.5;margin:5px 0 8px;">The available formats will be checked against your prompt and the server.</p>
       <p id="reportFormatValidation" class="dw-validation-message" role="alert">Please choose an output format.</p>
       <div style="display:flex;gap:9px;margin-top:12px;">
         <button type="button" id="cancelReportFormatBtn" class="page-action-btn" style="padding:12px;">Back</button>
@@ -6231,7 +6235,8 @@
         <button type="button" class="format-option" data-export-format="txt" aria-pressed="false"><i class="fa-solid fa-file-lines"></i><span><strong>Plain text</strong><small>Lightweight .txt file</small></span></button>
         <button type="button" class="format-option" data-export-format="csv" aria-pressed="false"><i class="fa-solid fa-table"></i><span><strong>CSV data</strong><small>Spreadsheet-compatible rows</small></span></button>
       </div>
-      <p id="reportExportModalHint" style="color:var(--text-muted);font-size:11px;line-height:1.5;margin:4px 0 0;">Your report content stays the same; only the exported file format changes.</p>
+      <p id="reportExportModalHint" style="color:var(--text-muted);font-size:11px;line-height:1.5;margin:4px 0 0;">Written formats preserve the report. Excel, CSV and PowerPoint are enabled only when the report contains the structure they need.</p>
+      <p id="reportExportCompatibilityHint" style="color:var(--text-muted);font-size:11px;line-height:1.5;margin:4px 0 0;"></p>
       <div class="report-export-modal-actions">
         <button type="button" id="cancelReportExportModalBtn" class="page-action-btn">Cancel</button>
         <button type="button" id="confirmReportExportBtn" class="dw-btn primary-submit"><i class="fa-solid fa-download"></i> Prepare PDF</button>
@@ -8771,59 +8776,207 @@
     return msgDiv;
   }
 
-  function detectQovarkOutputFormat(prompt) {
+  function analyzeQovarkOutputIntent(prompt) {
     const text = String(prompt || "").replace(/\s+/g, " ").trim().toLowerCase();
-    if (!text) return null;
-
-    // Only infer a file type when the prompt uses an output instruction near
-    // the requested format. Mentioning an uploaded/source file alone is not enough.
-    const formatPatterns = [
-      ["pptx", /\b(?:pptx|power\s*point|slide\s+deck|presentation(?:\s+(?:deck|slides?))?)\b/gi],
-      ["xlsx", /\b(?:xlsx|excel(?:\s+(?:workbook|spreadsheet|file))?|spread\s*sheet|spreadsheet)\b/gi],
+    const patterns = [
+      ["pptx", /\b(?:pptx|power\s*point|slide\s+deck|slides?|presentation(?:\s+(?:deck|slides?))?)\b/gi],
+      ["xlsx", /\b(?:xlsx|excel(?:\s+(?:workbook|spreadsheet|file))?|spread\s*sheet|spreadsheet|workbook)\b/gi],
       ["csv", /\b(?:csv|comma[- ]separated(?:\s+values?)?)\b/gi],
       ["docx", /\b(?:docx|microsoft\s+word|ms\s+word|word(?:\s+(?:document|file|format|doc))?)\b/gi],
       ["pdf", /\b(?:pdf|portable\s+document(?:\s+format)?)\b/gi],
       ["html", /\b(?:html(?:\s+(?:file|document|report))?|web\s*page|webpage)\b/gi],
       ["txt", /\b(?:txt(?:\s+file)?|plain\s+text|text\s+file)\b/gi]
     ];
-    const outputCues = /\b(?:as|in|to|into|export|save|download|prepare|generate|create|make|produce|write|deliver|provide|return|output|format|convert|give|send)\b/gi;
+    const outputCues = /\b(?:as|in|to|into|export|save|download|prepare|generate|create|make|produce|write|deliver|provide|return|output|format|give|send|need|want)\b/gi;
     const candidates = [];
-
-    for (const [format, pattern] of formatPatterns) {
+    for (const [format, pattern] of patterns) {
       let match;
       while ((match = pattern.exec(text)) !== null) {
-        const prefix = text.slice(Math.max(0, match.index - 52), match.index);
+        const prefix = text.slice(Math.max(0, match.index - 56), match.index);
         const cues = [...prefix.matchAll(outputCues)];
         const cue = cues[cues.length - 1];
         if (!cue) continue;
         const distance = prefix.length - cue.index;
-        if (distance > 26) continue;
-
-        const phraseBetweenCueAndFormat = prefix.slice(cue.index);
-        if (/\b(?:from|using|with|attached|uploaded|source|input|existing)\b/.test(phraseBetweenCueAndFormat)) continue;
-
+        if (distance > 34) continue;
+        const between = prefix.slice(cue.index);
+        if (/\b(?:from|using|with|attached|uploaded|source|input|existing)\b/.test(between)) continue;
         candidates.push({ format, index: match.index, distance });
       }
       pattern.lastIndex = 0;
     }
-
-    if (!candidates.length) return null;
     candidates.sort((a, b) => b.index - a.index || a.distance - b.distance);
-    return candidates[0].format;
+    const formats = [...new Set(candidates.map(item => item.format))];
+    return {
+      format: formats.length === 1 ? formats[0] : null,
+      formats,
+      conflict: formats.length > 1,
+      presentationIntent: /\b(?:presentation|slides?|slide\s+deck|pitch\s+deck|briefing\s+deck)\b/.test(text),
+      dataIntent: /\b(?:spreadsheet|workbook|dataset|tabular|data\s+(?:table|extract|records?|set)|structured\s+(?:data|rows?)|comparison\s+table|findings\s+table|export\s+table)\b/.test(text),
+      text
+    };
+  }
+  function detectQovarkOutputFormat(prompt) {
+    const intent = analyzeQovarkOutputIntent(prompt);
+    return intent.conflict ? null : intent.format;
+  }
+  function detectChatOutputPreference(prompt) { return detectQovarkOutputFormat(prompt); }
+
+  const qovarkFormatNames = { pdf: "PDF", docx: "Word", xlsx: "Excel", pptx: "PowerPoint", html: "HTML", txt: "plain text", csv: "CSV" };
+  const qovarkFormatHints = {
+    pdf: ".pdf · Fixed-layout report for reading and sharing",
+    docx: ".docx · Editable professional report",
+    xlsx: ".xlsx · Workbook with structured tables and sections",
+    pptx: ".pptx · Slide presentation, not a written report",
+    html: ".html · Browser-ready report",
+    txt: ".txt · Plain-text version",
+    csv: ".csv · One structured table only"
+  };
+  let qovarkExportCapabilities = null;
+  let qovarkExportCapabilitiesPromise = null;
+
+  async function loadQovarkExportCapabilities(force = false) {
+    if (qovarkExportCapabilities && !force) return qovarkExportCapabilities;
+    if (qovarkExportCapabilitiesPromise) return qovarkExportCapabilitiesPromise;
+    if (!auth.currentUser) throw new Error("Sign in to check which export formats are available.");
+    qovarkExportCapabilitiesPromise = (async () => {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch(PXXL_BASE + "/api/exports/capabilities", { headers: { Authorization: "Bearer " + token } });
+      if (!response.ok) throw new Error("QOVARK could not verify the active file generators. Please retry after the workspace server is updated.");
+      const data = await response.json();
+      if (!data || !data.formats) throw new Error("The server did not return its file-format capabilities.");
+      qovarkExportCapabilities = data.formats;
+      return qovarkExportCapabilities;
+    })();
+    try { return await qovarkExportCapabilitiesPromise; }
+    finally { qovarkExportCapabilitiesPromise = null; }
   }
 
-  function detectChatOutputPreference(prompt) {
-    return detectQovarkOutputFormat(prompt);
+  function qovarkTableStats(content) {
+    const lines = String(content || "").replace(/\r\n?/g, "\n").split("\n");
+    const tables = [];
+    for (let i = 0; i + 1 < lines.length; i++) {
+      if (!lines[i].trim().startsWith("|") || !lines[i + 1].includes("|")) continue;
+      const cells = line => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(part => part.trim());
+      const separator = cells(lines[i + 1]);
+      if (!separator.length || !separator.every(cell => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")))) continue;
+      const rows = [cells(lines[i])];
+      i += 2;
+      while (i < lines.length && lines[i].trim().startsWith("|")) rows.push(cells(lines[i++]));
+      tables.push(rows);
+    }
+    return tables;
   }
 
-  function addFastChatExportPreference(messageElement, answerText, format) {
+  function qovarkCanExportReportFormat(format, content, prompt = "") {
+    const value = String(content || "");
+    if (["pdf", "docx", "html", "txt"].includes(format)) return { ok: true, reason: "" };
+    const tables = qovarkTableStats(value);
+    const headings = (value.match(/^#{1,3}\s+.+$/gm) || []).length;
+    const bullets = (value.match(/^\s*(?:[-*+]|\d+[.)])\s+/gm) || []).length;
+    const namedLists = /#{1,3}\s+(?:key\s+)?(?:findings?|recommendations?|risks?|actions?|issues?)[^\n]*\n(?:[\s\S]{0,1800})/i.test(value);
+    if (format === "csv") return tables.length === 1 && tables[0].length >= 2 && tables[0][0].length >= 2
+      ? { ok: true, reason: "" }
+      : { ok: false, reason: "CSV needs one table with column headings and data rows. This report does not contain that structure." };
+    if (format === "xlsx") return tables.length > 0 || (namedLists && bullets >= 2)
+      ? { ok: true, reason: "" }
+      : { ok: false, reason: "Excel needs structured tables, findings or recommendations. This report is currently prose-only." };
+    if (format === "pptx") return (analyzeQovarkOutputIntent(prompt).presentationIntent || (headings >= 2 && bullets >= 2))
+      ? { ok: true, reason: "" }
+      : { ok: false, reason: "PowerPoint needs a presentation request or enough titled sections and points to form useful slides." };
+    return { ok: false, reason: "This format is not supported." };
+  }
+
+  function qovarkBuildFormatPolicy(prompt, sourceNames, category, capabilities) {
+    const intent = analyzeQovarkOutputIntent(prompt);
+    const structuredSource = /\.(?:csv|xlsx?|ods)\b/i.test((sourceNames || []).join(" "));
+    const dataTask = intent.dataIntent || structuredSource || /data\s+synthesis/i.test(String(category || ""));
+    const policy = {};
+    for (const format of Object.keys(qovarkFormatNames)) {
+      const capability = capabilities && capabilities[format];
+      let allowed = Boolean(capability && capability.available === true);
+      let reason = allowed ? "" : (capability?.reason || "The server has not confirmed this file generator.");
+      if (allowed && intent.conflict) {
+        allowed = false;
+        reason = "Your prompt mentions more than one output type. Request one deliverable format.";
+      } else if (allowed && intent.format && format !== intent.format) {
+        allowed = false;
+        reason = "Your prompt requests " + qovarkFormatNames[intent.format] + ". Edit the prompt before changing the deliverable.";
+      } else if (allowed && !intent.format && format === "pptx" && !intent.presentationIntent) {
+        allowed = false;
+        reason = "Ask for slides or a presentation to enable PowerPoint.";
+      } else if (allowed && !intent.format && (format === "xlsx" || format === "csv") && !dataTask) {
+        allowed = false;
+        reason = "Ask for structured data or a table, or select a spreadsheet source.";
+      }
+      policy[format] = { allowed, reason };
+    }
+    return { intent, policy };
+  }
+
+  function syncQovarkDeepFormatOptions(prompt, selectedFormat, capabilities) {
+    const sourceNames = (selectedFilesForDeepWork || []).map(file => file.fileName || file.name || file.title || "");
+    const result = qovarkBuildFormatPolicy(prompt, sourceNames, selectedTaskCategory?.id || selectedTaskCategory?.label || "", capabilities);
+    const buttons = [...document.querySelectorAll("#reportFormatOptions [data-output-format]")];
+    buttons.forEach(option => {
+      const format = String(option.dataset.outputFormat || "").toLowerCase();
+      const state = result.policy[format] || { allowed: false, reason: "Unsupported output format." };
+      option.disabled = !state.allowed;
+      option.classList.toggle("format-unavailable", !state.allowed);
+      option.setAttribute("aria-disabled", String(!state.allowed));
+      option.title = state.reason || qovarkFormatNames[format];
+      const small = option.querySelector("small");
+      if (small) small.textContent = state.allowed ? qovarkFormatHints[format] : state.reason;
+    });
+    const chosen = result.policy[selectedFormat]?.allowed ? selectedFormat :
+      (result.intent.format && result.policy[result.intent.format]?.allowed ? result.intent.format :
+      (result.policy.pdf?.allowed ? "pdf" : Object.keys(result.policy).find(key => result.policy[key].allowed) || ""));
+    selectedReportOutputFormat = chosen || null;
+    buttons.forEach(option => {
+      const selected = option.dataset.outputFormat === chosen;
+      option.classList.toggle("selected", selected);
+      option.setAttribute("aria-pressed", selected ? "true" : "false");
+    });
+    const hint = document.getElementById("reportFormatCompatibilityHint");
+    if (hint) {
+      if (result.intent.conflict) hint.textContent = "Your instructions mention " + result.intent.formats.map(format => qovarkFormatNames[format]).join(" and ") + ". QOVARK currently creates one primary file per task; edit the prompt to specify one format.";
+      else if (result.intent.format) hint.textContent = "Matched to your prompt: " + qovarkFormatNames[result.intent.format] + ". Other formats are disabled so the saved report cannot contradict your instructions.";
+      else hint.textContent = "Choose a written-report format, or explicitly request slides or structured data before selecting PowerPoint, Excel or CSV.";
+    }
+    const start = document.getElementById("confirmReportFormatBtn");
+    if (start) {
+      start.disabled = !chosen || result.intent.conflict;
+      start.classList.toggle("btn-disabled", !chosen || result.intent.conflict);
+      start.setAttribute("aria-disabled", String(!chosen || result.intent.conflict));
+    }
+    return result;
+  }
+
+  function addFastChatFormatConflictNotice(messageElement) {
+    if (!messageElement) return;
+    const note = document.createElement("div");
+    note.className = "fast-export-card";
+    note.textContent = "Your prompt mentions more than one output format. Ask QOVARK for one file type at a time so the export matches the requested deliverable.";
+    messageElement.appendChild(note);
+  }
+
+  function addFastChatExportPreference(messageElement, answerText, format, originalPrompt = "") {
     if (!messageElement || !format) return;
-    const names = { pdf: "PDF", docx: "Word document", xlsx: "Excel workbook", pptx: "PowerPoint", html: "HTML document", txt: "plain-text file", csv: "CSV data file" };
-    const card = document.createElement("div"); card.className = "fast-export-card";
-    const note = document.createElement("span"); note.textContent = `You requested a ${names[format]} version of this response.`;
-    const button = document.createElement("button"); button.type = "button"; button.textContent = `Prepare ${names[format]}`;
-    button.addEventListener("click", () => triggerAndroidAppChooser(null, "QOVARK_Response", answerText, format, "", "chat"));
-    card.append(note, button); messageElement.appendChild(card);
+    const compatibility = qovarkCanExportReportFormat(format, answerText, originalPrompt);
+    const card = document.createElement("div");
+    card.className = "fast-export-card";
+    const note = document.createElement("span");
+    note.textContent = compatibility.ok
+      ? "You requested a " + qovarkFormatNames[format] + " version of this response."
+      : "QOVARK will not create a misleading " + qovarkFormatNames[format] + " file: " + compatibility.reason;
+    card.appendChild(note);
+    if (compatibility.ok) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "Prepare " + qovarkFormatNames[format];
+      button.addEventListener("click", () => triggerAndroidAppChooser(null, "QOVARK_Response", answerText, format, "", "chat"));
+      card.appendChild(button);
+    }
+    messageElement.appendChild(card);
   }
 
   async function addMessageWithTyping(text, sender, originalPrompt = "", imageData = null, expectedChatId = null, expectedSendToken = null) {
@@ -8869,8 +9022,9 @@
     msgDiv.dataset.messageId = assistantEntry.id;
     msgDiv.innerHTML = formatAIText(text);
     msgDiv.appendChild(buildAIActionBar(assistantEntry.id));
-    const requestedFormat = detectChatOutputPreference(originalPrompt);
-    if (requestedFormat) addFastChatExportPreference(msgDiv, text, requestedFormat);
+    const outputIntent = analyzeQovarkOutputIntent(originalPrompt);
+    if (outputIntent.conflict) addFastChatFormatConflictNotice(msgDiv);
+    else if (outputIntent.format) addFastChatExportPreference(msgDiv, text, outputIntent.format, originalPrompt);
     latestAIText = text;
     chatHistory.push(assistantEntry);
     persistFastChat();
@@ -11277,35 +11431,74 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
   const qovarkReportExportLabels = { pdf: "PDF", docx: "Word", xlsx: "Excel", pptx: "PowerPoint", html: "HTML", txt: "Text", csv: "CSV" };
   function syncQovarkReportExportUI(format = "pdf") {
-    const allowed = new Set(["pdf", "docx", "xlsx", "pptx", "html", "txt", "csv"]);
-    const safe = allowed.has(String(format).toLowerCase()) ? String(format).toLowerCase() : "pdf";
+    const page = activeReaderPage || {};
+    const content = String(page.content || page.final_report || "");
+    const prompt = String(page.prompt || page.instructions || "");
+    const availability = {};
+    for (const key of Object.keys(qovarkFormatNames)) {
+      const capability = qovarkExportCapabilities && qovarkExportCapabilities[key];
+      const contentCheck = qovarkCanExportReportFormat(key, content, prompt);
+      availability[key] = {
+        allowed: Boolean(capability && capability.available === true && contentCheck.ok),
+        reason: !(capability && capability.available === true)
+          ? (capability?.reason || "The server has not confirmed this file generator.")
+          : contentCheck.reason
+      };
+    }
+    const requested = String(format || "pdf").toLowerCase();
+    const saved = String(page.outputFormat || page.output_format || "").toLowerCase();
+    const safe = availability[requested]?.allowed ? requested :
+      (availability[saved]?.allowed ? saved :
+      (availability.pdf?.allowed ? "pdf" : Object.keys(availability).find(key => availability[key].allowed) || ""));
     const select = document.getElementById("reportExportFormat");
     if (select) select.value = safe;
     const label = document.getElementById("reportExportSelectionLabel");
-    if (label) label.textContent = qovarkReportExportLabels[safe];
+    if (label) label.textContent = safe ? qovarkReportExportLabels[safe] : "Unavailable";
     const downloadButton = document.getElementById("downloadReportBtn");
-    if (downloadButton) downloadButton.innerHTML = '<i class="fa-solid fa-download"></i> Download ' + escapeHTML(safe.toUpperCase());
+    if (downloadButton) downloadButton.innerHTML = '<i class="fa-solid fa-download"></i> Download ' + escapeHTML(safe ? safe.toUpperCase() : "FILE");
     document.querySelectorAll("#reportExportModalOptions [data-export-format]").forEach(option => {
-      const selected = option.dataset.exportFormat === safe;
+      const key = option.dataset.exportFormat;
+      const state = availability[key] || { allowed: false, reason: "Unsupported output format." };
+      option.disabled = !state.allowed;
+      option.classList.toggle("format-unavailable", !state.allowed);
+      option.setAttribute("aria-disabled", String(!state.allowed));
+      option.title = state.reason || qovarkReportExportLabels[key];
+      const small = option.querySelector("small");
+      if (small) small.textContent = state.allowed ? (qovarkFormatHints[key] || "") : state.reason;
+      const selected = key === safe;
       option.classList.toggle("selected", selected);
       option.setAttribute("aria-pressed", selected ? "true" : "false");
     });
     const confirm = document.getElementById("confirmReportExportBtn");
-    if (confirm) confirm.innerHTML = '<i class="fa-solid fa-download"></i> Prepare ' + escapeHTML(qovarkReportExportLabels[safe]);
+    if (confirm) {
+      confirm.disabled = !safe;
+      confirm.innerHTML = '<i class="fa-solid fa-download"></i> Prepare ' + escapeHTML(safe ? qovarkReportExportLabels[safe] : "file");
+    }
+    const hint = document.getElementById("reportExportCompatibilityHint");
+    if (hint) hint.textContent = "Excel requires report tables or structured findings; CSV requires exactly one table; PowerPoint requires slide-ready sections. Unsupported formats stay unavailable instead of creating misleading files.";
     return safe;
   }
 
-  document.getElementById("openReportExportModalBtn")?.addEventListener("click", () => {
+  document.getElementById("openReportExportModalBtn")?.addEventListener("click", async () => {
     if (!activeReaderPage) return;
-    const title = activeReaderPage.title || activeReaderPage.file_name || "QOVARK report";
-    const name = document.getElementById("reportExportFileName");
-    if (name) name.textContent = String(title).replace(/\.[^.]+$/, "");
-    syncQovarkReportExportUI(document.getElementById("reportExportFormat")?.value || "pdf");
-    document.getElementById("reportExportModal")?.classList.add("active");
+    try {
+      await loadQovarkExportCapabilities();
+      const title = activeReaderPage.title || activeReaderPage.file_name || "QOVARK report";
+      const name = document.getElementById("reportExportFileName");
+      if (name) name.textContent = String(title).replace(/\\.[^.]+$/, "");
+      const selected = syncQovarkReportExportUI(document.getElementById("reportExportFormat")?.value || "pdf");
+      if (!selected) {
+        showToast("No server-supported export format can represent this report.");
+        return;
+      }
+      document.getElementById("reportExportModal")?.classList.add("active");
+    } catch (error) {
+      showToast(error.message || "QOVARK could not verify the export options.");
+    }
   });
   document.getElementById("reportExportModalOptions")?.addEventListener("click", event => {
     const option = event.target.closest("[data-export-format]");
-    if (!option) return;
+    if (!option || option.disabled) return;
     syncQovarkReportExportUI(option.dataset.exportFormat);
   });
   const closeQovarkReportExportModal = () => document.getElementById("reportExportModal")?.classList.remove("active");
@@ -15045,7 +15238,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   document.getElementById("reportFormatOptions")?.addEventListener("click", event => {
     const option = event.target.closest("[data-output-format]");
-    if (!option) return;
+    if (!option || option.disabled) return;
     selectedReportOutputFormat = String(option.dataset.outputFormat || "").toLowerCase();
     document.querySelectorAll("#reportFormatOptions .format-option").forEach(button => {
       const selected = button === option;
@@ -15224,19 +15417,33 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         return;
       }
       if (!requireSignedIn()) return;
-      const promptFormat = detectQovarkOutputFormat(document.getElementById("dwPromptInput")?.value || "");
-      selectedReportOutputFormat = promptFormat || selectedReportOutputFormat || "pdf";
+      const promptText = document.getElementById("dwPromptInput")?.value || "";
+      const intent = analyzeQovarkOutputIntent(promptText);
+      if (intent.conflict) {
+        const validationMessage = document.getElementById("reportFormatValidation");
+        if (validationMessage) {
+          validationMessage.textContent = "Your prompt requests multiple file types. Please specify one output format.";
+          validationMessage.classList.add("visible");
+        }
+        showToast("Choose one output format per Deep Analysis task. The prompt currently mentions multiple formats.");
+        return;
+      }
+      let capabilities;
+      try { capabilities = await loadQovarkExportCapabilities(true); }
+      catch (error) {
+        showToast(error.message || "QOVARK could not verify which file formats are available.");
+        return;
+      }
       pendingDeepAnalysisSubmit = true;
-      document.querySelectorAll("#reportFormatOptions .format-option").forEach(option => {
-        const selected = option.dataset.outputFormat === selectedReportOutputFormat;
-        option.classList.toggle("selected", selected);
-        option.setAttribute("aria-pressed", selected ? "true" : "false");
-      });
-      const confirm = document.getElementById("confirmReportFormatBtn");
-      if (confirm) {
-        confirm.disabled = false;
-        confirm.classList.remove("btn-disabled");
-        confirm.setAttribute("aria-disabled", "false");
+      const preferred = intent.format || "pdf";
+      const result = syncQovarkDeepFormatOptions(promptText, preferred, capabilities);
+      if (intent.format && !result.policy[intent.format]?.allowed) {
+        showToast(result.policy[intent.format]?.reason || "The requested file format is not currently available.");
+        return;
+      }
+      if (!selectedReportOutputFormat) {
+        showToast("No compatible report format is currently available for this request.");
+        return;
       }
       document.getElementById("reportFormatValidation")?.classList.remove("visible");
       document.getElementById("reportFormatModal")?.classList.add("active");
