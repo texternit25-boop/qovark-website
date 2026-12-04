@@ -1,0 +1,50 @@
+name: QOVARK website syntax checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check workspace inline JavaScript
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const os = require("node:os");
+          const path = require("node:path");
+          const { spawnSync } = require("node:child_process");
+
+          const file = "qovark-workspace.html";
+          const html = fs.readFileSync(file, "utf8");
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          let checked = 0;
+
+          for (let index = 0; index < scripts.length; index++) {
+            const attrs = scripts[index][1] || "";
+            const code = scripts[index][2] || "";
+            if (/\\bsrc\\s*=/.test(attrs) || /type\\s*=\\s*["'](?:application\\/(?:ld\\+json|json)|importmap)/i.test(attrs)) continue;
+            if (!code.trim()) continue;
+
+            const isModule = /type\\s*=\\s*["']module["']/i.test(attrs);
+            const tempFile = path.join(os.tmpdir(), `qovark-workspace-${index}.${isModule ? "mjs" : "cjs"}`);
+            fs.writeFileSync(tempFile, code);
+            const result = spawnSync(process.execPath, ["--check", tempFile], { stdio: "inherit" });
+            if (result.status !== 0) process.exit(result.status || 1);
+            checked++;
+          }
+
+          console.log(`Validated ${checked} inline JavaScript blocks in ${file}.`);
+          NODE
