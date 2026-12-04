@@ -6448,7 +6448,20 @@
     </div>
   </div>
 
-  <!-- TOAST -->
+
+  <div class="custom-modal-overlay qovark-desktop-open-with-overlay" id="qovarkDesktopOpenWithOverlay" role="dialog" aria-modal="true" aria-labelledby="qovarkDesktopOpenWithTitle">
+    <section class="custom-modal qovark-desktop-open-with-dialog">
+      <div class="qovark-desktop-dialog-heading"><span><i class="fa-solid fa-arrow-up-right-from-square"></i></span><div><h3 id="qovarkDesktopOpenWithTitle">Open with</h3><p id="qovarkDesktopOpenWithDescription">Choose how to open this file.</p></div></div>
+      <div class="qovark-desktop-dialog-filename" id="qovarkDesktopOpenWithFileName">QOVARK file</div>
+      <div class="qovark-desktop-dialog-actions">
+        <button type="button" id="qovarkDesktopOpenInBrowserBtn">Open in browser</button>
+        <button type="button" id="qovarkDesktopDownloadBtn">Download file</button>
+        <button type="button" id="qovarkDesktopOpenWithCloseBtn">Cancel</button>
+      </div>
+      <p class="qovark-desktop-dialog-note">For Word, Excel and PowerPoint, download the original file and choose Microsoft Office or another installed app from your computer's Open with menu. Browsers cannot enumerate desktop applications.</p>
+    </section>
+  </div>
+\n  <!-- TOAST -->
   <div id="customToast" class="custom-toast" role="status" aria-live="polite">
     <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
     <span id="toastMessage">Message</span>
@@ -8519,9 +8532,7 @@
     text = formattedLines.join("\n");
 
     // Basic Markdown structure: headings, rule dividers, quotes and lists.
-    text = text.replace(/^### (.*)$/gim, '<h3 class="ai-heading">$1</h3>');
-    text = text.replace(/^## (.*)$/gim, '<h2 class="ai-heading">$1</h2>');
-    text = text.replace(/^# (.*)$/gim, '<h1 class="ai-heading">$1</h1>');
+    text = text.replace(/^(#{1,6})\s+(.*)$/gim, (_, marks, heading) => "<h" + marks.length + ' class="ai-heading">' + heading + "</h" + marks.length + ">");
     text = text.replace(/^\s*(?:---+|___+|\*\*\*+)\s*$/gm, '<hr class="ai-section-divider">');
     text = text.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
     text = text.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
@@ -8530,7 +8541,7 @@
       return `<a class="ai-link" href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${raw.slice(url.length)}`;
     });
     text = text.replace(/^>\s?(.*)$/gim, '<blockquote class="ai-quote">$1</blockquote>');
-    text = text.replace(/^\s*[-•]\s+(.*)$/gim, '<li class="ai-list-item">$1</li>');
+    text = text.replace(/^\s*[-*•]\s+(.*)$/gim, '<li class="ai-list-item">$1</li>');
     text = text.replace(/((?:<li class="ai-list-item">.*?<\/li>\s*)+)/gs, '<ul class="ai-list">$1</ul>');
     text = text.replace(/^\s*\d+[.)]\s+(.*)$/gim, '<li class="ai-ordered-item">$1</li>');
     text = text.replace(/((?:<li class="ai-ordered-item">.*?<\/li>\s*)+)/gs, '<ol class="ai-ordered-list">$1</ol>');
@@ -11362,6 +11373,20 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   #runAnalysisBtn{width:100%!important;max-width:100%!important;min-height:46px!important}
 }
 </style>
+
+<style id="qovark-open-with-layout">
+.qovark-desktop-open-with-dialog{width:min(560px,calc(100vw - 48px));max-width:560px;text-align:left}
+.qovark-desktop-dialog-heading{display:flex;align-items:center;gap:13px}
+.qovark-desktop-dialog-heading>span{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--primary-soft);color:var(--accent)}
+.qovark-desktop-dialog-heading h3{margin:0;color:var(--text);font-size:19px}
+.qovark-desktop-dialog-heading p{margin:4px 0 0;color:var(--text-muted);font-size:12px}
+.qovark-desktop-dialog-filename{margin:16px 0;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text);font-size:12px;overflow-wrap:anywhere}
+.qovark-desktop-dialog-actions{display:flex;flex-wrap:wrap;gap:9px}
+.qovark-desktop-dialog-actions button{flex:1 1 120px;min-height:42px;padding:10px 13px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:12px;font-weight:750;cursor:pointer}
+.qovark-desktop-dialog-actions button:first-child{border-color:var(--accent);background:var(--primary-soft);color:var(--accent)}
+.qovark-desktop-dialog-actions button:disabled{opacity:.42;cursor:not-allowed}
+.qovark-desktop-dialog-note{margin:14px 0 0;color:var(--text-muted);font-size:11px;line-height:1.55}
+</style>
 </head><body><h1>' + safeTitle + '</h1>' + blocks.join("\n") + '</body></html>';
   }
 
@@ -12387,6 +12412,63 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     }
   }
 
+
+  let pendingQovarkDesktopOpenFile = null;
+  function qovarkOpenDesktopFileDialog(file) {
+    pendingQovarkDesktopOpenFile = file;
+    const name = String(file?.name || "QOVARK file");
+    const ext = name.split(".").pop().toLowerCase();
+    const type = String(file?.type || "");
+    const canOpenInBrowser = type.startsWith("text/") || type.startsWith("image/") ||
+      type === "application/pdf" || ["html","htm","pdf","txt","csv","json","xml","svg","png","jpg","jpeg","webp","gif"].includes(ext);
+    const title = document.getElementById("qovarkDesktopOpenWithFileName");
+    const description = document.getElementById("qovarkDesktopOpenWithDescription");
+    const browserButton = document.getElementById("qovarkDesktopOpenInBrowserBtn");
+    if (title) title.textContent = name;
+    if (description) description.textContent = canOpenInBrowser
+      ? "Open a browser preview or download the original file."
+      : "This file needs a compatible desktop application.";
+    if (browserButton) {
+      browserButton.disabled = !canOpenInBrowser;
+      browserButton.title = canOpenInBrowser ? "Open this file in a browser tab" : "Download the file and use your computer's Open with command";
+    }
+    document.getElementById("qovarkDesktopOpenWithOverlay")?.classList.add("active");
+  }
+  function qovarkCloseDesktopFileDialog() {
+    document.getElementById("qovarkDesktopOpenWithOverlay")?.classList.remove("active");
+    pendingQovarkDesktopOpenFile = null;
+  }
+  function qovarkDownloadBlobFile(file) {
+    if (!(file instanceof File || file instanceof Blob)) return;
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file.name || "QOVARK_file";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  document.getElementById("qovarkDesktopOpenInBrowserBtn")?.addEventListener("click", () => {
+    const file = pendingQovarkDesktopOpenFile;
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const opened = window.open(url, "_blank", "noopener,noreferrer");
+    if (!opened) showToast("Your browser blocked the new tab. Use Download file instead.");
+    setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
+    qovarkCloseDesktopFileDialog();
+  });
+  document.getElementById("qovarkDesktopDownloadBtn")?.addEventListener("click", () => {
+    const file = pendingQovarkDesktopOpenFile;
+    if (!file) return;
+    qovarkDownloadBlobFile(file);
+    qovarkCloseDesktopFileDialog();
+  });
+  document.getElementById("qovarkDesktopOpenWithCloseBtn")?.addEventListener("click", qovarkCloseDesktopFileDialog);
+  document.getElementById("qovarkDesktopOpenWithOverlay")?.addEventListener("click", event => {
+    if (event.target.id === "qovarkDesktopOpenWithOverlay") qovarkCloseDesktopFileDialog();
+  });
+
   async function openFileViewer(item) {
     if (!item || item.type === "folder") return;
     activeViewedFile = item;
@@ -12554,7 +12636,7 @@ Size: ${item.size || 'Saved'}`;
       activeViewedTextContent || `Workspace File: ${activeViewedFile.name}
 Size: ${activeViewedFile.size || 'N/A'}`,
       fileFormatFromName(activeViewedFile.name),
-      activeViewedFile.file_url || activeViewedFile.download_url || "",
+      activeViewedFile.previewUrl || activeViewedFile.file_url || activeViewedFile.download_url || "",
       "file",
       activeViewedFile.id
     );
