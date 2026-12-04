@@ -7786,7 +7786,7 @@
     const available = qovarkNativeBiometricAvailable();
     biometricUnlockToggle.disabled = !available;
     if (!available) {
-      if (biometricUnlockStatus) biometricUnlockStatus.textContent = "Unavailable. Set up a supported fingerprint, face unlock or secure phone screen lock in {{DEVICE_SETTINGS}}.";
+      if (biometricUnlockStatus) biometricUnlockStatus.textContent = "Unavailable. Set up a supported fingerprint, face unlock or secure device screen lock in {{DEVICE_SETTINGS}}.";
     } else if (biometricUnlockToggle.checked && appLockEnabled) {
       if (biometricUnlockStatus) biometricUnlockStatus.textContent = "Biometric-only app reopening is active. QOVARK will not stack an account PIN prompt after biometric authentication.";
     } else if (biometricUnlockToggle.checked) {
@@ -17507,7 +17507,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Device authentication is unavailable in this app or on this device.":"Uthibitishaji wa kifaa haupatikani kwenye programu hii au kifaa hiki.",
     "A device authentication request is already open.":"Ombi la uthibitishaji wa kifaa tayari limefunguliwa.", "Verify it's you":"Thibitisha kuwa ni wewe",
     "Device authentication could not start.":"Android haikuweza kuanzisha uthibitishaji wa kifaa.", "Device authentication could not start.":"Uthibitishaji wa kifaa haukuweza kuanza.",
-    "Unavailable. Set up a supported fingerprint, face unlock or secure phone screen lock in {{DEVICE_SETTINGS}}.":"Haipatikani. Sanidi alama ya kidole, ufunguaji wa uso unaoungwa mkono au kufuli salama la skrini kwenye Mipangilio ya Android.",
+    "Unavailable. Set up a supported fingerprint, face unlock or secure device screen lock in {{DEVICE_SETTINGS}}.":"Haipatikani. Sanidi alama ya kidole, ufunguaji wa uso unaoungwa mkono au kufuli salama la skrini kwenye Mipangilio ya Android.",
     "Biometric-only app reopening is active. QOVARK will not stack an account PIN prompt after biometric authentication.":"Ufunguaji upya wa programu kwa bayometriki pekee umewashwa. QOVARK haitaomba tena PIN ya akaunti baada ya uthibitishaji wa bayometriki.",
     "Device authentication is verified. Enable App Lock to use it when reopening QOVARK.":"Uthibitishaji wa kifaa umethibitishwa. Washa Kufunga Programu ili uutumie unapofungua tena QOVARK.",
     "App reopening currently uses your QOVARK Security PIN. Enable this switch to replace that prompt with {{AUTH_LABEL}}.":"Kwa sasa kufungua tena programu hutumia PIN yako ya Usalama ya QOVARK. Washa swichi hii ili kutumia uthibitishaji wa Android badala yake.",
