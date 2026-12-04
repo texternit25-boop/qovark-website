@@ -15361,9 +15361,6 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const selected = [...selectedFilesForDeepWork];
     const localFiles = selected.map(item => item.rawFile instanceof File ? item.rawFile : null).filter(Boolean);
     const savedFileIds = selected.filter(item => !(item.rawFile instanceof File)).map(item => String(item.id));
-    const selected = [...selectedFilesForDeepWork];
-    const localFiles = selected.map(item => item.rawFile instanceof File ? item.rawFile : null).filter(Boolean);
-    const savedFileIds = selected.filter(item => !(item.rawFile instanceof File)).map(item => String(item.id));
 
     if (!selected.length) {
       qovarkDeepAnalysisSubmitting = false;
