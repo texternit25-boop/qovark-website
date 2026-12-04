@@ -6205,8 +6205,8 @@
 
     <div class="folder-overlay" id="folderOverlayView">
     <div class="folder-top-bar">
-      <button type="button" id="closeFolderBtn" style="background:transparent; border:none; color:var(--text); font-size:18px; cursor:pointer;">
-        <i class="fa-solid fa-chevron-left"></i>
+      <button type="button" id="closeFolderBtn" aria-label="Close folder" title="Close folder" style="background:transparent; border:none; color:var(--text); font-size:18px; cursor:pointer;">
+        <i class="fa-solid fa-xmark"></i>
       </button>
       <h2 id="folderNameDisplay" style="color:var(--text); font-size:18px; font-weight:600; flex:1; margin-left:12px;">Folder Name</h2>
       <i class="fa-solid fa-magnifying-glass" style="color:var(--text-muted); cursor:pointer; padding: 6px;" id="folderSearchIcon"></i>
@@ -6417,7 +6417,7 @@
   <!-- FULL-SCREEN REPORT READER -->
   <div class="app-view report-reader-view" id="reportReaderModal" aria-label="Report reader">
     <div class="report-reader-header">
-      <button type="button" id="closeReaderBtn" class="reader-back-btn" aria-label="Back to Pages"><i class="fa-solid fa-chevron-left"></i></button>
+      <button type="button" id="closeReaderBtn" class="reader-back-btn" aria-label="Close report" title="Close report"><i class="fa-solid fa-xmark"></i></button>
       <h2 id="readerReportTitle">Report Title</h2>
       <span id="readerFormatBadge" class="status-pill completed">Report</span>
       <button type="button" id="toggleReportDetailsBtn" class="report-reader-toggle" aria-label="Collapse report overview" aria-expanded="true" aria-controls="readerReportDetails" title="Collapse report overview">
@@ -6577,7 +6577,7 @@
   <div class="custom-modal-overlay" id="fileViewerOverlay">
     <div class="custom-modal" style="max-width: 400px;">
       <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
-        <button type="button" id="closeFileViewerBtn" style="width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg); color: var(--accent); cursor: pointer; flex-shrink: 0; display:flex; align-items:center; justify-content:center;" aria-label="Back"><i class="fa-solid fa-chevron-left"></i></button>
+        <button type="button" id="closeFileViewerBtn" style="width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg); color: var(--accent); cursor: pointer; flex-shrink: 0; display:flex; align-items:center; justify-content:center;" aria-label="Close preview" title="Close preview"><i class="fa-solid fa-xmark"></i></button>
         <h3 id="viewerFileTitle" style="color: var(--text); font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;">Document.pdf</h3>
       </div>
       <p id="viewerFileMeta" style="color: var(--accent); font-size: 12px; margin-bottom: 12px; padding-left: 44px;">Document Preview</p>
