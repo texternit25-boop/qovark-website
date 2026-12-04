@@ -8776,10 +8776,11 @@
     return msgDiv;
   }
 
+  
   function analyzeQovarkOutputIntent(prompt) {
     const text = String(prompt || "").replace(/\s+/g, " ").trim().toLowerCase();
     const patterns = [
-      ["pptx", /\b(?:pptx|power\s*point|slide\s+deck|slides?|presentation(?:\s+(?:deck|slides?))?)\b/gi],
+      ["pptx", /\b(?:pptx|power\s*point|slide\s+deck|slides?|presentation(?:\s+(?:deck|slides?))?|pitch\s+deck)\b/gi],
       ["xlsx", /\b(?:xlsx|excel(?:\s+(?:workbook|spreadsheet|file))?|spread\s*sheet|spreadsheet|workbook)\b/gi],
       ["csv", /\b(?:csv|comma[- ]separated(?:\s+values?)?)\b/gi],
       ["docx", /\b(?:docx|microsoft\s+word|ms\s+word|word(?:\s+(?:document|file|format|doc))?)\b/gi],
@@ -8787,34 +8788,36 @@
       ["html", /\b(?:html(?:\s+(?:file|document|report))?|web\s*page|webpage)\b/gi],
       ["txt", /\b(?:txt(?:\s+file)?|plain\s+text|text\s+file)\b/gi]
     ];
-    const outputCues = /\b(?:as|in|to|into|export|save|download|prepare|generate|create|make|produce|write|deliver|provide|return|output|format|give|send|need|want)\b/gi;
+    const outputCues = /\b(?:export|save|download|prepare|generate|create|make|produce|write|deliver|provide|return|output|format|give|send|convert)\b/gi;
     const candidates = [];
     for (const [format, pattern] of patterns) {
       let match;
       while ((match = pattern.exec(text)) !== null) {
-        const prefix = text.slice(Math.max(0, match.index - 56), match.index);
+        const prefix = text.slice(Math.max(0, match.index - 76), match.index);
         const cues = [...prefix.matchAll(outputCues)];
         const cue = cues[cues.length - 1];
         if (!cue) continue;
         const distance = prefix.length - cue.index;
-        if (distance > 34) continue;
+        if (distance > 52) continue;
         const between = prefix.slice(cue.index);
-        if (/\b(?:from|using|with|attached|uploaded|source|input|existing)\b/.test(between)) continue;
+        if (/\b(?:from|using|with|attached|uploaded|source|input|existing|analy[sz]e|read|review|summari[sz]e|inspect|open|extract|translate|use|based\s+on|according\s+to|referencing)\b/.test(between) ||
+            /\b(?:summary|analysis|overview)\s+of\b/.test(between)) continue;
         candidates.push({ format, index: match.index, distance });
       }
       pattern.lastIndex = 0;
     }
     candidates.sort((a, b) => b.index - a.index || a.distance - b.distance);
     const formats = [...new Set(candidates.map(item => item.format))];
-    return {
-      format: formats.length === 1 ? formats[0] : null,
-      formats,
-      conflict: formats.length > 1,
-      presentationIntent: /\b(?:presentation|slides?|slide\s+deck|pitch\s+deck|briefing\s+deck)\b/.test(text),
-      dataIntent: /\b(?:spreadsheet|workbook|dataset|tabular|data\s+(?:table|extract|records?|set)|structured\s+(?:data|rows?)|comparison\s+table|findings\s+table|export\s+table)\b/.test(text),
-      text
-    };
+    const presentationIntent =
+      /\b(?:create|build|prepare|provide|return|export|produce|generate|make|deliver|turn|convert|present|format)\b[^.;]{0,58}\b(?:presentation|slides?|slide\s+deck|pitch\s+deck|briefing\s+deck)\b/.test(text) ||
+      /\b(?:as|in|into)\s+(?:a\s+)?(?:presentation|slide\s+deck|pitch\s+deck)\b/.test(text);
+    const dataIntent =
+      /\b(?:structured\s+data|data\s+extraction|dataset|tabular\s+data|spreadsheet|workbook)\b/.test(text) ||
+      /\b(?:create|build|prepare|provide|return|export|produce|generate|make|deliver|organize|structure|extract|present|summari[sz]e|show|format)\b[^.;]{0,58}\b(?:tables?|spreadsheets?|workbooks?|datasets?|tabular\s+(?:data|rows?)|records?)\b/.test(text) ||
+      /\b(?:as|in|into)\s+(?:a\s+)?(?:table|spreadsheet|workbook|dataset)\b/.test(text);
+    return { format: formats.length === 1 ? formats[0] : null, formats, conflict: formats.length > 1, presentationIntent, dataIntent, text };
   }
+
   function detectQovarkOutputFormat(prompt) {
     const intent = analyzeQovarkOutputIntent(prompt);
     return intent.conflict ? null : intent.format;
@@ -8973,7 +8976,16 @@
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = "Prepare " + qovarkFormatNames[format];
-      button.addEventListener("click", () => triggerAndroidAppChooser(null, "QOVARK_Response", answerText, format, "", "chat"));
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+          const capabilities = await loadQovarkExportCapabilities();
+          if (!capabilities[format]?.available) throw new Error(capabilities[format]?.reason || "This file format is not available on the active QOVARK server.");
+          await triggerAndroidAppChooser(null, "QOVARK_Response", answerText, format, "", "chat");
+        } catch (error) {
+          showToast(error.message || "QOVARK could not verify or prepare this file.");
+        } finally { button.disabled = false; }
+      });
       card.appendChild(button);
     }
     messageElement.appendChild(card);
@@ -11485,7 +11497,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       await loadQovarkExportCapabilities();
       const title = activeReaderPage.title || activeReaderPage.file_name || "QOVARK report";
       const name = document.getElementById("reportExportFileName");
-      if (name) name.textContent = String(title).replace(/\\.[^.]+$/, "");
+      if (name) name.textContent = String(title).replace(/\.[^.]+$/, "");
       const selected = syncQovarkReportExportUI(document.getElementById("reportExportFormat")?.value || "pdf");
       if (!selected) {
         showToast("No server-supported export format can represent this report.");
