@@ -6420,7 +6420,7 @@
       <div class="report-reader-body" id="viewerFileContent" style="max-height: 44vh;"></div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <button type="button" id="viewerShareFileBtn" style="flex: 1; padding: 11px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 600; font-size: 12.5px; cursor: pointer;"><i class="fa-solid fa-share-nodes"></i> Share</button>
-        <button type="button" id="openWithSystemAppBtn" style="flex: 1.3; padding: 11px; border-radius: 12px; border: 1px solid var(--accent); background: var(--primary-soft); color: var(--accent); font-weight: 600; font-size: 12.5px; cursor: pointer;"><i class="fa-solid fa-mobile-screen-button"></i> Open with</button>
+        <button type="button" id="openWithSystemAppBtn" style="flex: 1.3; padding: 11px; border-radius: 12px; border: 1px solid var(--accent); background: var(--primary-soft); color: var(--accent); font-weight: 600; font-size: 12.5px; cursor: pointer;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open with</button>
         <button type="button" id="viewerAttachDeepBtn" style="flex: 1; padding: 11px; border-radius: 12px; border: none; background: var(--accent); color: #000; font-weight: 700; font-size: 12.5px; cursor: pointer;"><i class="fa-solid fa-brain"></i> Analyze</button>
       </div>
     </div>
@@ -10433,14 +10433,23 @@
   let initialViewportHeight = window.innerHeight;
   function updateKeyboardState() {
     const vv = window.visualViewport;
-    const currentHeight = vv ? vv.height : window.innerHeight;
-    const isKbOpen = initialViewportHeight - currentHeight > 140;
+    const visibleHeight = vv ? vv.height : window.innerHeight;
+    const visualOffset = vv ? Math.max(0, vv.offsetTop || 0) : 0;
+    const active = document.activeElement;
+    const isEditable = Boolean(active && (active.matches("textarea,input,[contenteditable='true']")));
+    const referenceHeight = Math.max(initialViewportHeight || 0, window.innerHeight || 0, document.documentElement.clientHeight || 0);
+    const keyboardHeight = Math.max(0, referenceHeight - visibleHeight - visualOffset);
+    const isKbOpen = isEditable && keyboardHeight > 110;
     document.body.classList.toggle("keyboard-open", isKbOpen);
+    document.body.style.setProperty("--qovark-keyboard-height", isKbOpen ? `${keyboardHeight}px` : "0px");
+    document.body.style.setProperty("--qovark-visual-height", `${Math.max(240, visibleHeight)}px`);
 
-    const appEl = document.getElementById('appContent');
-    if (appEl && vv) {
-      appEl.style.height = isKbOpen ? `${vv.height}px` : '100dvh';
+    const appEl = document.getElementById("appContent");
+    if (appEl) {
+      appEl.style.height = isKbOpen ? `${visibleHeight}px` : "100dvh";
+      appEl.style.top = isKbOpen ? `${visualOffset}px` : "0px";
     }
+    if (!isKbOpen) initialViewportHeight = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
   }
   window.addEventListener("resize", updateKeyboardState);
   window.visualViewport?.addEventListener("resize", updateKeyboardState);
@@ -10448,12 +10457,24 @@
     if (window.scrollY !== 0) window.scrollTo(0, 0);
   });
 
-  const dwPromptEl = document.getElementById('dwPromptInput');
-  dwPromptEl?.addEventListener('focus', () => {
+  const dwPromptEl = document.getElementById("dwPromptInput");
+  const keepDeepPromptVisible = () => {
     setTimeout(() => {
-      dwPromptEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 220);
-  });
+      const vv = window.visualViewport;
+      const visibleBottom = (vv?.offsetTop || 0) + (vv?.height || window.innerHeight);
+      const scrollContainer = dwPromptEl?.closest(".dw-content") || dwPromptEl?.closest(".deep-work-page");
+      if (!dwPromptEl || !scrollContainer) return;
+      const rect = dwPromptEl.getBoundingClientRect();
+      const visibleTop = (vv?.offsetTop || 0) + 12;
+      if (rect.bottom > visibleBottom - 24) {
+        scrollContainer.scrollTo({ top: scrollContainer.scrollTop + rect.bottom - visibleBottom + 48, behavior: "smooth" });
+      } else if (rect.top < visibleTop) {
+        scrollContainer.scrollTo({ top: Math.max(0, scrollContainer.scrollTop - (visibleTop - rect.top) - 12), behavior: "smooth" });
+      }
+    }, 170);
+  };
+  dwPromptEl?.addEventListener("focus", keepDeepPromptVisible);
+  dwPromptEl?.addEventListener("click", keepDeepPromptVisible);
 
   // ==================== WORKSPACE (INTELLIX, PAGES, FILES, ALERTS, SERVICES) ====================
   const centerNavBtn = document.getElementById('centerNavBtn');
@@ -11474,7 +11495,27 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   .desktop-workspace-menu-trigger,.deep-analysis-file-preview-pane,.qovark-desktop-workspace-menu-overlay{display:none!important}
 }
 </style>
-</head><body><h1>' + safeTitle + '</h1>' + blocks.join("\n") + '</body></html>';
+<style id="qovark-mobile-input-and-file-viewer-v2">
+@media(max-width:899px){
+  .deep-work-page{min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+  .dw-content{min-height:0!important;overflow:visible!important;padding-bottom:calc(28px + env(safe-area-inset-bottom))!important}
+  #dwPromptInput{width:100%!important;max-width:100%!important;min-height:120px!important;max-height:42vh!important;position:relative!important;z-index:2!important;scroll-margin-top:22px!important;scroll-margin-bottom:28px!important}
+  body.keyboard-open #appContent{height:var(--qovark-visual-height,100dvh)!important;max-height:var(--qovark-visual-height,100dvh)!important}
+  body.keyboard-open .deep-work-page{height:var(--qovark-visual-height,100dvh)!important;max-height:var(--qovark-visual-height,100dvh)!important;top:0!important;bottom:auto!important;overflow-y:auto!important;padding-bottom:calc(var(--qovark-keyboard-height,0px) + 18px)!important}
+  body.keyboard-open .dw-content{padding-bottom:18px!important}
+  .dw-selected-files-head .dw-add-more-files,#dwFileZone .dw-add-more-files{flex:0 0 38px!important;width:38px!important;min-width:38px!important;height:38px!important;display:grid!important;place-items:center!important;border-radius:11px!important}
+  .dw-selected-files-head .dw-add-more-files i,#dwFileZone .dw-add-more-files i{margin:0!important;line-height:1!important}
+  .scroll-bottom-btn{right:12px!important;bottom:calc(144px + env(safe-area-inset-bottom))!important}
+  body.keyboard-open .scroll-bottom-btn{bottom:calc(80px + env(safe-area-inset-bottom))!important}
+}
+@media(min-width:900px){
+  #scrollToBottomBtn{right:30px!important;bottom:124px!important}
+  .dw-selected-files-head .dw-add-more-files,#dwFileZone .dw-add-more-files{flex:0 0 40px!important;width:40px!important;min-width:40px!important;height:40px!important;display:grid!important;place-items:center!important;border-radius:11px!important}
+}
+.qovark-deep-preview-item{padding:0 0 18px;margin:0 0 18px;border-bottom:1px solid var(--border)}
+.qovark-deep-preview-file-title{padding:7px 0 11px;color:var(--text);font-size:13px;font-weight:800;overflow-wrap:anywhere}
+.qovark-file-preview-card{margin:0 0 18px;padding:0 0 18px;border-bottom:1px solid var(--border)}
+</style></head><body><h1>' + safeTitle + '</h1>' + blocks.join("\n") + '</body></html>';
   }
 
   function extensionForOutputFormat(format) {
@@ -12433,128 +12474,99 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
   async function renderDeepAnalysisFilePreview() {
     const pane = document.getElementById("deepAnalysisFilePreviewContent");
-    if (!pane) return;
-    const item = selectedFilesForDeepWork?.[0];
+    if (!pane || !isDesktopWorkspace()) return;
+    const items = (Array.isArray(selectedFilesForDeepWork) ? selectedFilesForDeepWork : []).slice(0, 10);
     const requestId = ++qovarkDeepPreviewRequest;
     pane.replaceChildren();
-    if (!item) {
+    if (!items.length) {
       const empty = document.createElement("div");
       empty.className = "qovark-deep-preview-empty";
       empty.textContent = "Select a file to preview its contents here.";
       pane.appendChild(empty);
       return;
     }
-    const heading = document.createElement("div");
-    heading.className = "qovark-preview-kind";
-    heading.textContent = item.name || "Selected file";
-    pane.appendChild(heading);
-    if (item.rawFile instanceof File) {
-      const file = item.rawFile;
-      if (file.type.startsWith("image/")) {
-        const image = document.createElement("img");
-        image.src = URL.createObjectURL(file);
-        image.alt = file.name;
-        image.className = "qovark-preview-image";
-        pane.appendChild(image);
-      } else if (file.type.startsWith("text/") || isCodeFileName(file.name) || /\.(txt|csv|log|json|md)$/i.test(file.name)) {
-        const pre = document.createElement("pre");
-        pre.className = "qovark-preview-text";
-        pre.textContent = (await file.text()).slice(0, 50000);
-        if (requestId === qovarkDeepPreviewRequest) pane.appendChild(pre);
-      } else if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
-        const frame = document.createElement("iframe");
-        frame.src = URL.createObjectURL(file);
-        frame.title = file.name;
-        frame.className = "qovark-preview-frame";
-        pane.appendChild(frame);
-      } else {
+
+    for (const item of items) {
+      if (requestId !== qovarkDeepPreviewRequest) return;
+      const section = document.createElement("section");
+      section.className = "qovark-deep-preview-item";
+      const heading = document.createElement("div");
+      heading.className = "qovark-deep-preview-file-title";
+      heading.textContent = item.name || "Selected file";
+      section.appendChild(heading);
+      pane.appendChild(section);
+
+      if (item.rawFile instanceof File) {
+        const file = item.rawFile;
+        if (file.type.startsWith("image/")) {
+          qovarkRenderPreviewPayload(section, { name: file.name, kind: "image", signedUrl: URL.createObjectURL(file) });
+        } else if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+          qovarkRenderPreviewPayload(section, { name: file.name, kind: "pdf", signedUrl: URL.createObjectURL(file), text: "" });
+        } else if (file.type.startsWith("text/") || isCodeFileName(file.name) || /\.(txt|csv|log|json|md)$/i.test(file.name)) {
+          const pre = document.createElement("pre");
+          pre.className = "qovark-preview-text";
+          pre.textContent = (await file.text()).slice(0, 50000);
+          if (requestId === qovarkDeepPreviewRequest) section.appendChild(pre);
+        } else {
+          const note = document.createElement("p");
+          note.className = "qovark-preview-note";
+          note.textContent = "This file is attached. Use Open with from Files to open its original contents.";
+          section.appendChild(note);
+        }
+        continue;
+      }
+
+      if (!qovarkIsOnline()) {
         const note = document.createElement("p");
         note.className = "qovark-preview-note";
-        note.textContent = "Previewing the saved contents…";
-        pane.appendChild(note);
+        note.textContent = "Reconnect to preview this saved file. Its file information remains cached offline.";
+        section.appendChild(note);
+        continue;
       }
-      return;
-    }
-    if (!qovarkIsOnline()) {
-      const note = document.createElement("p");
-      note.className = "qovark-preview-note";
-      note.textContent = "Reconnect to preview this saved file. Only its file information is cached offline.";
-      pane.appendChild(note);
-      return;
-    }
-    const loading = document.createElement("p");
-    loading.className = "qovark-preview-note";
-    loading.textContent = "Loading the saved file from your workspace…";
-    pane.appendChild(loading);
-    try {
-      const data = await qovarkGetRemoteFilePreview(item);
-      if (requestId !== qovarkDeepPreviewRequest) return;
-      const first = data.previews?.[0];
-      if (first) qovarkRenderPreviewPayload(pane, first);
-      else if (data.report?.text) qovarkRenderPreviewPayload(pane, data.report);
-      else pane.textContent = "No preview content is available for this file.";
-    } catch (error) {
-      if (requestId !== qovarkDeepPreviewRequest) return;
-      pane.textContent = error?.message || "This file could not be previewed.";
+      const loading = document.createElement("p");
+      loading.className = "qovark-preview-note";
+      loading.textContent = "Loading saved contents…";
+      section.appendChild(loading);
+      try {
+        const data = await qovarkGetRemoteFilePreview(item);
+        if (requestId !== qovarkDeepPreviewRequest) return;
+        section.replaceChildren(heading);
+        const previews = Array.isArray(data.previews) ? data.previews : [];
+        if (previews.length) {
+          previews.forEach(preview => {
+            const card = document.createElement("div");
+            card.className = "qovark-deep-preview-card";
+            qovarkRenderPreviewPayload(card, preview);
+            section.appendChild(card);
+          });
+        } else if (data.report?.text) {
+          qovarkRenderPreviewPayload(section, data.report);
+        } else {
+          const note = document.createElement("p");
+          note.className = "qovark-preview-note";
+          note.textContent = "No preview content is available for this file.";
+          section.appendChild(note);
+        }
+        if (data.report?.text && previews.length) {
+          const reportDetails = document.createElement("details");
+          reportDetails.className = "qovark-preview-extracted";
+          const summary = document.createElement("summary");
+          summary.textContent = "QOVARK analysis report";
+          const report = document.createElement("pre");
+          report.className = "qovark-preview-text";
+          report.textContent = data.report.text;
+          reportDetails.append(summary, report);
+          section.appendChild(reportDetails);
+        }
+      } catch (error) {
+        if (requestId !== qovarkDeepPreviewRequest) return;
+        const note = document.createElement("p");
+        note.className = "qovark-preview-note";
+        note.textContent = error?.message || "This file could not be previewed.";
+        section.appendChild(note);
+      }
     }
   }
-
-
-  let pendingQovarkDesktopOpenFile = null;
-  function qovarkOpenDesktopFileDialog(file) {
-    pendingQovarkDesktopOpenFile = file;
-    const name = String(file?.name || "QOVARK file");
-    const ext = name.split(".").pop().toLowerCase();
-    const type = String(file?.type || "");
-    const canOpenInBrowser = type.startsWith("text/") || type.startsWith("image/") ||
-      type === "application/pdf" || ["html","htm","pdf","txt","csv","json","xml","svg","png","jpg","jpeg","webp","gif"].includes(ext);
-    const title = document.getElementById("qovarkDesktopOpenWithFileName");
-    const description = document.getElementById("qovarkDesktopOpenWithDescription");
-    const browserButton = document.getElementById("qovarkDesktopOpenInBrowserBtn");
-    if (title) title.textContent = name;
-    if (description) description.textContent = canOpenInBrowser
-      ? "Open a browser preview or download the original file."
-      : "This file needs a compatible desktop application.";
-    if (browserButton) {
-      browserButton.disabled = !canOpenInBrowser;
-      browserButton.title = canOpenInBrowser ? "Open this file in a browser tab" : "Download the file and use your computer's Open with command";
-    }
-    document.getElementById("qovarkDesktopOpenWithOverlay")?.classList.add("active");
-  }
-  function qovarkCloseDesktopFileDialog() {
-    document.getElementById("qovarkDesktopOpenWithOverlay")?.classList.remove("active");
-    pendingQovarkDesktopOpenFile = null;
-  }
-  function qovarkDownloadBlobFile(file) {
-    if (!(file instanceof File || file instanceof Blob)) return;
-    const url = URL.createObjectURL(file);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = file.name || "QOVARK_file";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-  }
-  document.getElementById("qovarkDesktopOpenInBrowserBtn")?.addEventListener("click", () => {
-    const file = pendingQovarkDesktopOpenFile;
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const opened = window.open(url, "_blank", "noopener,noreferrer");
-    if (!opened) showToast("Your browser blocked the new tab. Use Download file instead.");
-    setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
-    qovarkCloseDesktopFileDialog();
-  });
-  document.getElementById("qovarkDesktopDownloadBtn")?.addEventListener("click", () => {
-    const file = pendingQovarkDesktopOpenFile;
-    if (!file) return;
-    qovarkDownloadBlobFile(file);
-    qovarkCloseDesktopFileDialog();
-  });
-  document.getElementById("qovarkDesktopOpenWithCloseBtn")?.addEventListener("click", qovarkCloseDesktopFileDialog);
-  document.getElementById("qovarkDesktopOpenWithOverlay")?.addEventListener("click", event => {
-    if (event.target.id === "qovarkDesktopOpenWithOverlay") qovarkCloseDesktopFileDialog();
-  });
 
   async function openFileViewer(item) {
     if (!item || item.type === "folder") return;
@@ -12608,19 +12620,27 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
           const data = await qovarkGetRemoteFilePreview(item);
           if (requestId !== qovarkViewerPreviewRequest || activeViewedFile?.id !== item.id) return;
           activeViewedPreviewPayload = data;
-          const preview = data.previews?.[0];
-          if (preview) {
-            item.previewUrl = preview.signedUrl || "";
-            item.previewMimeType = preview.mimeType || "";
-            activeViewedTextContent = String(preview.text || "");
-            qovarkRenderPreviewPayload(contentBox, preview);
+          const previews = Array.isArray(data.previews) ? data.previews : [];
+          if (previews.length) {
+            contentBox.replaceChildren();
+            previews.forEach((preview, previewIndex) => {
+              const card = document.createElement("section");
+              card.className = "qovark-file-preview-card";
+              qovarkRenderPreviewPayload(card, preview);
+              contentBox.appendChild(card);
+              if (previewIndex === 0) {
+                item.previewUrl = preview.signedUrl || "";
+                item.previewMimeType = preview.mimeType || "";
+                activeViewedTextContent = String(preview.text || "");
+              }
+            });
           } else if (data.report?.text) {
             activeViewedTextContent = String(data.report.text);
             qovarkRenderPreviewPayload(contentBox, data.report);
           } else {
             contentBox.textContent = "The saved record is available, but it contains no previewable source content.";
           }
-          if (data.report?.text && preview) {
+          if (data.report?.text && previews.length) {
             const reportDetails = document.createElement("details");
             reportDetails.className = "qovark-preview-extracted";
             const summary = document.createElement("summary");
