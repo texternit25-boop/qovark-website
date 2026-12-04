@@ -5968,7 +5968,6 @@
   <!-- PAGES VIEW: swipe between Deep Analysis and completed service work -->
   <div class="app-view" id="pagesView">
     <div class="view-topbar">
-      <button type="button" class="dw-back-btn" id="pagesBackBtn" aria-label="Back to Deep Analysis" title="Back to Deep Analysis"><i class="fa-solid fa-chevron-right"></i></button>
       <div class="view-header">
         <h1 class="view-title">My Pages</h1>
         <p class="view-subtitle">Your analysis and completed work</p>
@@ -6003,7 +6002,6 @@
   <!-- FILES VIEW -->
   <div class="app-view" id="filesView">
     <div class="view-topbar files-view-topbar">
-      <button type="button" class="dw-back-btn" id="filesBackBtn" aria-label="Back to Deep Analysis" title="Back to Deep Analysis"><i class="fa-solid fa-chevron-right"></i></button>
       <div class="files-header-row">
       <div>
         <h1 class="view-title">Files</h1>
@@ -6035,7 +6033,6 @@
   <!-- ALERTS VIEW -->
   <div class="app-view" id="alertsView">
     <div class="view-topbar">
-      <button type="button" class="dw-back-btn" id="alertsBackBtn" aria-label="Back"><i class="fa-solid fa-chevron-left"></i></button>
       <div class="view-header">
       <h1 class="view-title">Alerts</h1>
         <p class="view-subtitle">Completion updates &amp; processing times</p>
@@ -6052,7 +6049,6 @@
   <!-- SERVICES VIEW: CATEGORY-FIRST BLIND REVIEW -->
   <div class="app-view" id="servicesView">
     <div class="view-topbar">
-      <button type="button" class="dw-back-btn" id="servicesBackBtn" aria-label="Back"><i class="fa-solid fa-chevron-left"></i></button>
       <div class="view-header">
         <h1 class="view-title">Expert Review</h1>
         <p class="view-subtitle">Choose a category to continue.</p>
@@ -8639,6 +8635,10 @@
     text = text.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
     text = text.replace(/__(.*?)__/g, "<strong>$1</strong>");
     text = text.replace(/~~(.*?)~~/g, "<del>$1</del>");
+    // Remove decorative star/spark ornaments, while retaining actual emoji such as ⭐.
+    text = text.replace(/[✦✧★☆✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽]/g, "");
+    // Remove decorative star/spark ornaments without touching actual emoji.
+    text = text.replace(/[✦✧★☆✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽]/g, "");
     text = text.replace(/(^|[^\w_])_([^_\n]+)_(?!\w)/g, "$1<em>$2</em>");
     text = text.replace(/https?:\/\/[^\s<]+/g, raw => {
       const url = raw.replace(/[),.;!?]+$/, "");
