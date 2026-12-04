@@ -8800,7 +8800,7 @@
         const distance = prefix.length - cue.index;
         if (distance > 52) continue;
         const between = prefix.slice(cue.index);
-        if (/\b(?:from|using|with|attached|uploaded|source|input|existing|analy[sz]e|read|review|summari[sz]e|inspect|open|extract|translate|use|based\s+on|according\s+to|referencing)\b/.test(between) ||
+        if (/\b(?:from|using|with|attached|uploaded|source|input|existing|analy[sz]e|read|review|summari[sz]e|inspect|open|extract|translate|use|based\s+on|according\s+to|referencing|about|regarding|concerning)\b/.test(between) ||
             /\b(?:summary|analysis|overview)\s+of\b/.test(between)) continue;
         candidates.push({ format, index: match.index, distance });
       }
