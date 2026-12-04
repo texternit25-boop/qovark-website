@@ -11022,14 +11022,14 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     deepWorkPage?.classList.add("has-selected-preview");
     deepWorkPage?.classList.remove("deep-preview-collapsed");
     const selected=Math.min(files.length-1,Math.max(0,Number(select.dataset.selectedIndex||0)));
-    select.innerHTML=files.map((file,index)=>\`<option value="\${index}">\${escapeHTML(file.name||("File "+(index+1)))}</option>\`).join("");
+    select.innerHTML=files.map((file,index)=>`<option value="${index}">${escapeHTML(file.name||("File "+(index+1)))}</option>`).join("");
     select.value=String(selected);select.dataset.selectedIndex=String(selected);
     const item=files[selected];if(name)name.textContent=item.name||"Attached file";
     body.textContent="Loading the actual file contents…";
     try{
       if(item.dataUrl||(item.rawFile instanceof File&&item.rawFile.type.startsWith("image/"))){
         const url=item.dataUrl||URL.createObjectURL(item.rawFile);if(!item.dataUrl)deepWorkPreviewObjectUrl=url;
-        body.innerHTML=\`<img src="\${url}" alt="\${escapeHTML(item.name)}" style="max-width:100%;max-height:100%;object-fit:contain;display:block;margin:auto;border-radius:10px;">\`;return;
+        body.innerHTML=`<img src="${url}" alt="${escapeHTML(item.name)}" style="max-width:100%;max-height:100%;object-fit:contain;display:block;margin:auto;border-radius:10px;">`;return;
       }
       if(item.rawFile instanceof File){
         const file=item.rawFile;
@@ -11076,17 +11076,17 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
           : '<audio controls preload="metadata" style="display:block;width:100%;max-width:100%;margin:auto" src="'+deepWorkPreviewObjectUrl+'"></audio>';
         return;
       }
-      if(preview.kind==="office-html")body.innerHTML=\`<div class="file-preview-document">\${qovarkSafePreviewMarkup(preview.html)}</div>\`;
-      else if(preview.kind==="workbook")body.innerHTML=(preview.sheets||[]).map((sheet,index)=>\`<section class="file-preview-sheet"><h4>\${escapeHTML(sheet.name||("Sheet "+(index+1)))}</h4>\${qovarkSafePreviewMarkup(sheet.html)}</section>\`).join("");
-      else if(preview.kind==="slides")body.innerHTML=(preview.slides||[]).map(slide=>\`<section class="file-preview-slide"><small>SLIDE \${Number(slide.number)||""}</small><p>\${escapeHTML(slide.text||"No text on this slide.")}</p></section>\`).join("");
-      else if(preview.kind==="image")body.innerHTML=\`<img src="\${preview.data_url}" alt="\${escapeHTML(item.name)}" style="max-width:100%;max-height:100%;object-fit:contain;display:block;margin:auto;border-radius:10px;">\`;
+      if(preview.kind==="office-html")body.innerHTML=`<div class="file-preview-document">${qovarkSafePreviewMarkup(preview.html)}</div>`;
+      else if(preview.kind==="workbook")body.innerHTML=(preview.sheets||[]).map((sheet,index)=>`<section class="file-preview-sheet"><h4>${escapeHTML(sheet.name||("Sheet "+(index+1)))}</h4>${qovarkSafePreviewMarkup(sheet.html)}</section>`).join("");
+      else if(preview.kind==="slides")body.innerHTML=(preview.slides||[]).map(slide=>`<section class="file-preview-slide"><small>SLIDE ${Number(slide.number)||""}</small><p>${escapeHTML(slide.text||"No text on this slide.")}</p></section>`).join("");
+      else if(preview.kind==="image")body.innerHTML=`<img src="${preview.data_url}" alt="${escapeHTML(item.name)}" style="max-width:100%;max-height:100%;object-fit:contain;display:block;margin:auto;border-radius:10px;">`;
       else if(preview.kind==="pdf"&&isDesktopWorkspace()){
         const blob=await qovarkFetchStoredSourceBlob(item,0);if(seq!==deepWorkPreviewRequestId)return;
         deepWorkPreviewObjectUrl=URL.createObjectURL(blob);
-        body.innerHTML=\`<iframe title="\${escapeHTML(item.name)}" src="\${deepWorkPreviewObjectUrl}" style="width:100%;height:100%;min-height:480px;border:0;background:#fff;"></iframe>\`;
+        body.innerHTML=`<iframe title="${escapeHTML(item.name)}" src="${deepWorkPreviewObjectUrl}" style="width:100%;height:100%;min-height:480px;border:0;background:#fff;"></iframe>`;
       }else if(preview.kind==="pdf")qovarkRenderPdfPagePreview(body,preview.page_images,preview.text,item.name,{totalPages:preview.total_pages,onNext:page=>qovarkFetchStoredPreview(item,page)});
       else if(preview.kind==="html-source")qovarkRenderHtmlSourcePreview(body,preview.text,item.name);
-      else if(["code","text"].includes(preview.kind))body.innerHTML=\`<pre class="file-preview-text">\${escapeHTML(preview.text||"No extractable text was found.")}</pre>\`;
+      else if(["code","text"].includes(preview.kind))body.innerHTML=`<pre class="file-preview-text">${escapeHTML(preview.text||"No extractable text was found.")}</pre>`;
       else body.textContent=preview.text||"Preview is not available for this format. Use Open With to open the original.";
     }catch(error){if(seq===deepWorkPreviewRequestId)body.textContent=error?.message||"QOVARK could not retrieve this attached file.";}
   }
@@ -12434,7 +12434,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     const headers = { Authorization:"Bearer "+await user.getIdToken() };
     if (texterSecurityPin) headers["x-security-pin"] = texterSecurityPin;
     const startPage = Math.max(1, Number.parseInt(String(page || 1), 10) || 1);
-    const response = await fetch(\`\${PXXL_BASE}/api/documents/\${encodeURIComponent(item.id)}/preview?sourceIndex=0&page=\${startPage}\`,{headers});
+    const response = await fetch(`${PXXL_BASE}/api/documents/${encodeURIComponent(item.id)}/preview?sourceIndex=0&page=${startPage}`,{headers});
     if (!response.ok) {
       let detail=""; try { detail=(await response.json()).error||""; } catch {}
       throw new Error(detail || (response.status===403 ? "Unlock this protected file, then try again." : "QOVARK could not retrieve the saved file contents."));
@@ -12465,7 +12465,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     if(!user)throw new Error("Sign in to open this saved file.");
     const headers={Authorization:"Bearer "+await user.getIdToken()};
     if(texterSecurityPin)headers["x-security-pin"]=texterSecurityPin;
-    const response=await fetch(\`\${PXXL_BASE}/api/documents/\${encodeURIComponent(item.id)}/source?sourceIndex=\${sourceIndex}\`,{headers});
+    const response=await fetch(`${PXXL_BASE}/api/documents/${encodeURIComponent(item.id)}/source?sourceIndex=${sourceIndex}`,{headers});
     if(!response.ok){let detail="";try{detail=(await response.json()).error||"";}catch{}throw new Error(detail||"The original saved file could not be retrieved.");}
     return await response.blob();
   }
@@ -12642,7 +12642,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       return;
     }
     if(kind==="image"){
-      contentBox.innerHTML=\`<img src="\${preview.data_url}" alt="\${fileTitle}" style="display:block;max-width:100%;max-height:100%;object-fit:contain;margin:0 auto;border-radius:12px;">\`;return;
+      contentBox.innerHTML=`<img src="${preview.data_url}" alt="${fileTitle}" style="display:block;max-width:100%;max-height:100%;object-fit:contain;margin:0 auto;border-radius:12px;">`;return;
     }
     if(kind==="large-image"){
       contentBox.textContent="Loading image preview…";
@@ -12650,24 +12650,24 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         if(activeViewedFile!==item)return;
         if(activeViewedObjectUrl)URL.revokeObjectURL(activeViewedObjectUrl);
         activeViewedObjectUrl=URL.createObjectURL(blob);
-        contentBox.innerHTML=\`<img src="\${activeViewedObjectUrl}" alt="\${fileTitle}" style="display:block;max-width:100%;max-height:100%;object-fit:contain;margin:0 auto;border-radius:12px;">\`;
+        contentBox.innerHTML=`<img src="${activeViewedObjectUrl}" alt="${fileTitle}" style="display:block;max-width:100%;max-height:100%;object-fit:contain;margin:0 auto;border-radius:12px;">`;
       }).catch(error=>{contentBox.textContent=error.message||"Image preview unavailable.";});return;
     }
     if(kind==="office-html"){
       activeViewedTextContent=String(preview.html||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
       contentBox.classList.add("file-preview-rich");
-      contentBox.innerHTML=\`<div class="file-preview-document">\${qovarkSafePreviewMarkup(preview.html)}</div>\`;return;
+      contentBox.innerHTML=`<div class="file-preview-document">${qovarkSafePreviewMarkup(preview.html)}</div>`;return;
     }
     if(kind==="workbook"){
       const sheets=Array.isArray(preview.sheets)?preview.sheets:[];
       activeViewedTextContent=sheets.map(sheet=>sheet.name+"\n"+String(sheet.html||"").replace(/<[^>]+>/g," ")).join("\n\n");
       contentBox.classList.add("file-preview-rich");
-      contentBox.innerHTML=sheets.length?sheets.map((sheet,index)=>\`<section class="file-preview-sheet"><h4>\${escapeHTML(sheet.name||("Sheet "+(index+1)))}</h4>\${qovarkSafePreviewMarkup(sheet.html)}</section>\`).join(""):"This workbook contains no visible worksheets.";return;
+      contentBox.innerHTML=sheets.length?sheets.map((sheet,index)=>`<section class="file-preview-sheet"><h4>${escapeHTML(sheet.name||("Sheet "+(index+1)))}</h4>${qovarkSafePreviewMarkup(sheet.html)}</section>`).join(""):"This workbook contains no visible worksheets.";return;
     }
     if(kind==="slides"){
       const slides=Array.isArray(preview.slides)?preview.slides:[];
       activeViewedTextContent=slides.map(slide=>"Slide "+slide.number+"\n"+slide.text).join("\n\n");
-      contentBox.innerHTML=slides.length?slides.map(slide=>\`<section class="file-preview-slide"><small>SLIDE \${Number(slide.number)||""}</small><p>\${escapeHTML(slide.text||"No text on this slide.")}</p></section>\`).join(""):"No slide text was found in this presentation.";return;
+      contentBox.innerHTML=slides.length?slides.map(slide=>`<section class="file-preview-slide"><small>SLIDE ${Number(slide.number)||""}</small><p>${escapeHTML(slide.text||"No text on this slide.")}</p></section>`).join(""):"No slide text was found in this presentation.";return;
     }
     if(kind==="pdf"&&isDesktopWorkspace()){
       contentBox.textContent="Preparing PDF preview…";
@@ -12675,7 +12675,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         if(activeViewedFile!==item)return;
         if(activeViewedObjectUrl)URL.revokeObjectURL(activeViewedObjectUrl);
         activeViewedObjectUrl=URL.createObjectURL(blob);
-        contentBox.innerHTML=\`<iframe title="\${fileTitle}" src="\${activeViewedObjectUrl}" style="width:100%;height:100%;min-height:520px;border:0;border-radius:10px;background:#fff;"></iframe>\`;
+        contentBox.innerHTML=`<iframe title="${fileTitle}" src="${activeViewedObjectUrl}" style="width:100%;height:100%;min-height:520px;border:0;border-radius:10px;background:#fff;"></iframe>`;
       }).catch(()=>{activeViewedTextContent=String(preview.text||"");contentBox.textContent=activeViewedTextContent||"This PDF contains no extractable text. Use Open With to view the original file.";});return;
     }
     if(kind==="pdf"){
@@ -12690,7 +12690,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     if(["code","html-source","text"].includes(kind)){
       if(kind==="code"||kind==="html-source")contentBox.classList.add("code-viewer-box");
       const shown=activeViewedTextContent.trim()?activeViewedTextContent:"No extractable text was found. Use Open With to view the original file.";
-      contentBox.innerHTML=\`<pre class="file-preview-text">\${escapeHTML(shown.slice(0,180000))}</pre>\`;return;
+      contentBox.innerHTML=`<pre class="file-preview-text">${escapeHTML(shown.slice(0,180000))}</pre>`;return;
     }
     contentBox.textContent=activeViewedTextContent||"Preview is unavailable for this file type. Use Open With to choose a compatible app.";
   }
@@ -12702,7 +12702,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     const title=document.getElementById("viewerFileTitle"),meta=document.getElementById("viewerFileMeta"),contentBox=document.getElementById("viewerFileContent");
     if(!contentBox)return;
     if(title)title.textContent=item.name||"File";
-    if(meta)meta.textContent=\`\${item.size||"Document"} • \${item.date||"Workspace file"}\`;
+    if(meta)meta.textContent=`${item.size||"Document"} • ${item.date||"Workspace file"}`;
     contentBox.classList.remove("code-viewer-box","file-preview-rich");
     contentBox.textContent="Loading the saved file contents…";
 
@@ -12711,7 +12711,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     }else if(item.dataUrl||(item.rawFile instanceof File&&item.rawFile.type.startsWith("image/"))){
       const imageUrl=item.dataUrl||URL.createObjectURL(item.rawFile);
       if(!item.dataUrl)activeViewedObjectUrl=imageUrl;
-      contentBox.innerHTML=\`<img src="\${imageUrl}" alt="\${escapeHTML(item.name)}" style="display:block;max-width:100%;max-height:100%;object-fit:contain;margin:0 auto;border-radius:12px;">\`;
+      contentBox.innerHTML=`<img src="${imageUrl}" alt="${escapeHTML(item.name)}" style="display:block;max-width:100%;max-height:100%;object-fit:contain;margin:0 auto;border-radius:12px;">`;
     }else if(item.rawFile instanceof File){
       const file=item.rawFile;
       const fileMime=qovarkFileMimeType(file.name,file.type);
@@ -12741,7 +12741,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       }
     }else if(item.sampleCode){
       contentBox.classList.add("code-viewer-box");activeViewedTextContent=String(item.sampleCode);
-      contentBox.innerHTML=\`<pre class="file-preview-text">\${escapeHTML(activeViewedTextContent)}</pre>\`;
+      contentBox.innerHTML=`<pre class="file-preview-text">${escapeHTML(activeViewedTextContent)}</pre>`;
     }else if(item.id&&auth.currentUser&&!item.offlineMetadataOnly){
       try{const preview=await qovarkFetchStoredPreview(item);if(activeViewedFile===item)qovarkRenderStoredPreview(preview,contentBox,item);}
       catch(error){if(activeViewedFile===item)contentBox.textContent=error?.message||"QOVARK could not load the actual file contents.";}
