@@ -6386,7 +6386,7 @@
           <option value="pdf" selected>PDF</option><option value="docx">Word · DOCX</option><option value="xlsx">Excel · XLSX</option><option value="pptx">PowerPoint · PPTX</option><option value="html">HTML</option><option value="txt">Text</option><option value="csv">CSV</option>
         </select>
         <button type="button" id="downloadReportBtn" class="page-action-btn accent"><i class="fa-solid fa-download"></i> Download PDF</button>
-        <button type="button" id="openReportExternalBtn" class="page-action-btn"><i class="fa-solid fa-mobile-screen-button"></i> Open With App</button>
+        <button type="button" id="openReportExternalBtn" class="page-action-btn"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open With</button>
         <button type="button" id="sendReportToExpertBtn" class="page-action-btn"><i class="fa-solid fa-user-tie"></i> Analyst</button>
       </div>
     </div>
@@ -6498,7 +6498,7 @@
         <i class="fa-solid fa-file-lines"></i>
       </div>
       <h3 id="previewFileName" style="color: var(--text); margin-bottom: 6px; font-size: 17px; word-break: break-all;">File.pdf</h3>
-      <p id="previewFileMeta" style="color: var(--text-muted); font-size: 13px; margin-bottom: 18px;">Review in-app, open with a phone app, or attach to Deep Analysis?</p>
+      <p id="previewFileMeta" style="color: var(--text-muted); font-size: 13px; margin-bottom: 18px;">Review in QOVARK, open with another app, or attach to Deep Analysis?</p>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <button type="button" id="cancelPreviewBtn" style="flex: 1; padding: 11px; border-radius: 12px; border: 1px solid var(--border); background: transparent; color: var(--text); font-weight: 600; cursor: pointer;">Back</button>
         <button type="button" id="openReviewFileBtn" style="flex: 1.1; padding: 11px; border-radius: 12px; border: 1px solid var(--accent); background: var(--primary-soft); color: var(--accent); font-weight: 600; cursor: pointer;"><i class="fa-solid fa-eye"></i> Review</button>
@@ -8536,7 +8536,7 @@
   }
 
   function formatAIText(source) {
-    let text = escapeHTML(String(source ?? "")).replace(/\r\n?/g, "\n");
+    let text = escapeHTML(String(source ?? "")).replace(/\r\n?/g, "\n").replace(/[✦✧★☆✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽]/g, "");
     const codeBlocks = [];
     const inlineCodes = [];
     const tableBlocks = [];
@@ -8599,25 +8599,33 @@
       if (i + 1 < lines.length && lines[i].includes("|") && isMarkdownTableSeparator(lines[i + 1])) {
         const headers = splitMarkdownCells(lines[i]);
         const separators = splitMarkdownCells(lines[i + 1]);
-        const bodyRows = [];
-        i += 2;
-        while (i < lines.length && lines[i].trim() && lines[i].includes("|")) {
-          bodyRows.push(splitMarkdownCells(lines[i]));
-          i += 1;
+        if (headers.length >= 2 && separators.length === headers.length) {
+          const bodyRows = [];
+          i += 2;
+          while (i < lines.length) {
+            const candidate = String(lines[i] || "").trim();
+            if (!candidate || !candidate.includes("|")) break;
+            const cells = splitMarkdownCells(candidate);
+            if (cells.length !== headers.length || isMarkdownTableSeparator(candidate)) break;
+            bodyRows.push(cells);
+            i += 1;
+          }
+          i -= 1;
+          const headHtml = headers.map((cell, col) => {
+            const rule = separators[col] || "";
+            const align = rule.startsWith(":") && rule.endsWith(":") ? "center" : rule.endsWith(":") ? "right" : "left";
+            return '<th scope="col" style="text-align:' + align + '">' + formatTableCell(cell) + "</th>";
+          }).join("");
+          const rowHtml = bodyRows.map(row => "<tr>" + headers.map((_cell, col) => {
+            const rule = separators[col] || "";
+            const align = rule.startsWith(":") && rule.endsWith(":") ? "center" : rule.endsWith(":") ? "right" : "left";
+            return '<td style="text-align:' + align + '">' + formatTableCell(row[col] || "") + "</td>";
+          }).join("") + "</tr>").join("");
+          const tableIndex = tableBlocks.length;
+          tableBlocks.push('<div class="ai-table-region" role="region" aria-label="Scrollable data table" tabindex="0"><div class="ai-table-scroll"><table class="ai-markdown-table"><thead><tr>' + headHtml + "</tr></thead><tbody>" + rowHtml + "</tbody></table></div></div>");
+          formattedLines.push("@@TEXTER_TABLE_" + tableIndex + "@@");
+          continue;
         }
-        i -= 1;
-        const headHtml = headers.map((cell, col) => {
-          const align = (separators[col] || "").startsWith(":") && (separators[col] || "").endsWith(":") ? "center" : (separators[col] || "").endsWith(":") ? "right" : "left";
-          return `<th scope="col" style="text-align:${align}">${formatTableCell(cell)}</th>`;
-        }).join("");
-        const rowHtml = bodyRows.map(row => `<tr>${headers.map((_, col) => {
-          const align = (separators[col] || "").startsWith(":") && (separators[col] || "").endsWith(":") ? "center" : (separators[col] || "").endsWith(":") ? "right" : "left";
-          return `<td style="text-align:${align}">${formatTableCell(row[col] || "")}</td>`;
-        }).join("")}</tr>`).join("");
-        const tableIndex = tableBlocks.length;
-        tableBlocks.push(`<div class="ai-table-region" role="region" aria-label="Scrollable data table" tabindex="0"><div class="ai-table-scroll"><table class="ai-markdown-table"><thead><tr>${headHtml}</tr></thead><tbody>${rowHtml}</tbody></table></div></div>`);
-        formattedLines.push(`@@TEXTER_TABLE_${tableIndex}@@`);
-        continue;
       }
       formattedLines.push(lines[i]);
     }
@@ -10516,29 +10524,43 @@
   });
 
   // ==================== KEYBOARD RESIZE ====================
-  let initialViewportHeight = window.innerHeight;
   function updateKeyboardState() {
     const vv = window.visualViewport;
-    const currentHeight = vv ? vv.height : window.innerHeight;
-    const isKbOpen = initialViewportHeight - currentHeight > 140;
+    const currentHeight = Math.max(240, vv ? vv.height : window.innerHeight);
+    const visibleTop = Math.max(0, vv ? vv.offsetTop : 0);
+    const keyboardInset = vv ? Math.max(0, window.innerHeight - (currentHeight + visibleTop)) : 0;
+    const isKbOpen = keyboardInset > 110;
+    document.documentElement.style.setProperty("--qovark-visual-height", currentHeight + "px");
+    document.documentElement.style.setProperty("--qovark-visual-top", visibleTop + "px");
     document.body.classList.toggle("keyboard-open", isKbOpen);
 
-    const appEl = document.getElementById('appContent');
+    const appEl = document.getElementById("appContent");
     if (appEl && vv) {
-      appEl.style.height = isKbOpen ? `${vv.height}px` : '100dvh';
+      appEl.style.height = isKbOpen ? currentHeight + "px" : "";
+      appEl.style.top = isKbOpen ? visibleTop + "px" : "";
+      appEl.style.bottom = isKbOpen ? "auto" : "";
     }
   }
   window.addEventListener("resize", updateKeyboardState);
   window.visualViewport?.addEventListener("resize", updateKeyboardState);
-  window.visualViewport?.addEventListener("scroll", () => {
-    if (window.scrollY !== 0) window.scrollTo(0, 0);
-  });
+  window.visualViewport?.addEventListener("scroll", updateKeyboardState);
+  window.addEventListener("orientationchange", () => window.requestAnimationFrame(updateKeyboardState));
+  updateKeyboardState();
 
-  const dwPromptEl = document.getElementById('dwPromptInput');
-  dwPromptEl?.addEventListener('focus', () => {
-    setTimeout(() => {
-      dwPromptEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 220);
+  const dwPromptEl = document.getElementById("dwPromptInput");
+  dwPromptEl?.addEventListener("focus", () => {
+    const keepPromptVisible = () => {
+      if (!dwPromptEl || !dwPromptEl.isConnected) return;
+      const vv = window.visualViewport;
+      const top = vv ? vv.offsetTop : 0;
+      const bottom = top + (vv ? vv.height : window.innerHeight);
+      const rect = dwPromptEl.getBoundingClientRect();
+      if (rect.bottom > bottom - 24 || rect.top < top + 20) {
+        dwPromptEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    };
+    window.requestAnimationFrame(keepPromptVisible);
+    setTimeout(keepPromptVisible, 140);
   });
 
   // ==================== WORKSPACE (INTELLIX, PAGES, FILES, ALERTS, SERVICES) ====================
@@ -11011,13 +11033,40 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       }
       if(item.rawFile instanceof File){
         const file=item.rawFile;
+        const fileMime=qovarkFileMimeType(file.name,file.type);
         if(file.type.startsWith("text/")||isCodeFileName(file.name)||/\.(txt|csv|log)$/i.test(file.name)){
           const value=await file.text();if(seq!==deepWorkPreviewRequestId)return;
-          body.innerHTML=\`<pre class="file-preview-text">\${escapeHTML(value.slice(0,120000))}</pre>\`;
-        }else if(file.type==="application/pdf"||/\.pdf$/i.test(file.name)){
+          body.innerHTML='<pre class="file-preview-text">'+escapeHTML(value.slice(0,120000))+'</pre>';
+        }else if(fileMime.startsWith("audio/")||fileMime.startsWith("video/")){
           deepWorkPreviewObjectUrl=URL.createObjectURL(file);
-          body.innerHTML=\`<iframe title="\${escapeHTML(file.name)}" src="\${deepWorkPreviewObjectUrl}" style="width:100%;height:100%;min-height:480px;border:0;background:#fff;"></iframe>\`;
-        }else body.textContent="This local attachment is ready for analysis. Open it from Files to inspect or choose a compatible app.";
+          body.innerHTML=fileMime.startsWith("video/")
+            ? '<video controls playsinline preload="metadata" style="display:block;width:100%;max-width:100%;max-height:100%;margin:auto;border-radius:10px;background:#000" src="'+deepWorkPreviewObjectUrl+'"></video>'
+            : '<audio controls preload="metadata" style="display:block;width:100%;max-width:100%;margin:auto" src="'+deepWorkPreviewObjectUrl+'"></audio>';
+        }else if(fileMime==="application/pdf"||/\.pdf$/i.test(file.name)){
+          if(isDesktopWorkspace()){
+            deepWorkPreviewObjectUrl=URL.createObjectURL(file);
+            body.innerHTML='<iframe title="'+escapeHTML(file.name)+'" src="'+deepWorkPreviewObjectUrl+'" style="width:100%;height:100%;min-height:480px;border:0;background:#fff"></iframe>';
+          }else{
+            const preview=await qovarkFetchLocalPreview(file);if(seq!==deepWorkPreviewRequestId)return;
+            body.innerHTML='<pre class="file-preview-text">'+escapeHTML(preview.text||"No extractable text was found in this PDF.")+'</pre>';
+          }
+        }else{
+          const preview=await qovarkFetchLocalPreview(file);if(seq!==deepWorkPreviewRequestId)return;
+          if(preview.kind==="office-html")body.innerHTML='<div class="file-preview-document">'+qovarkSafePreviewMarkup(preview.html)+'</div>';
+          else if(preview.kind==="workbook")body.innerHTML=(preview.sheets||[]).map((sheet,index)=>'<section class="file-preview-sheet"><h4>'+escapeHTML(sheet.name||("Sheet "+(index+1)))+'</h4>'+qovarkSafePreviewMarkup(sheet.html)+'</section>').join("");
+          else if(preview.kind==="slides")body.innerHTML=(preview.slides||[]).map(slide=>'<section class="file-preview-slide"><small>SLIDE '+(Number(slide.number)||"")+'</small><p>'+escapeHTML(slide.text||"No text on this slide.")+'</p></section>').join("");
+          else if(preview.kind==="media"){
+        const blob=await qovarkFetchStoredSourceBlob(item,0);if(seq!==deepWorkPreviewRequestId)return;
+        deepWorkPreviewObjectUrl=URL.createObjectURL(blob);
+        const mediaType=String(preview.mimeType||blob.type||"").toLowerCase();
+        body.innerHTML=mediaType.startsWith("video/")
+          ? '<video controls playsinline preload="metadata" style="display:block;width:100%;max-width:100%;max-height:100%;margin:auto;border-radius:10px;background:#000" src="'+deepWorkPreviewObjectUrl+'"></video>'
+          : '<audio controls preload="metadata" style="display:block;width:100%;max-width:100%;margin:auto" src="'+deepWorkPreviewObjectUrl+'"></audio>';
+      }
+      else if(preview.kind==="image")body.innerHTML='<img src="'+preview.data_url+'" alt="'+escapeHTML(file.name)+'" style="max-width:100%;max-height:100%;object-fit:contain;display:block;margin:auto;border-radius:10px">';
+          else if(["code","html-source","text","pdf"].includes(preview.kind))body.innerHTML='<pre class="file-preview-text">'+escapeHTML(preview.text||"No extractable text was found.")+'</pre>';
+          else body.textContent=preview.text||"Preview is not available for this format. Use Open With to open the original.";
+        }
         return;
       }
       if(!item.id||!auth.currentUser)throw new Error("Sign in to the account that owns this saved file to preview its contents.");
@@ -12385,6 +12434,23 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     return await response.json();
   }
 
+  async function qovarkFetchLocalPreview(file) {
+    if (!(file instanceof File)) throw new Error("Choose a local file to preview.");
+    const user = auth.currentUser;
+    if (!user) throw new Error("Sign in to preview this local file.");
+    const form = new FormData();
+    form.append("file", file, file.name || "QOVARK-file");
+    const headers = { Authorization: "Bearer " + await user.getIdToken() };
+    if (texterSecurityPin) headers["x-security-pin"] = texterSecurityPin;
+    const response = await fetch(PXXL_BASE + "/api/files/preview", { method: "POST", headers, body: form });
+    if (!response.ok) {
+      let message = "";
+      try { message = (await response.json()).error || ""; } catch {}
+      throw new Error(message || "QOVARK could not preview this local file.");
+    }
+    return await response.json();
+  }
+
   async function qovarkFetchStoredSourceBlob(item, sourceIndex=0) {
     const user=auth.currentUser;
     if(!user)throw new Error("Sign in to open this saved file.");
@@ -12398,6 +12464,20 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   function qovarkRenderStoredPreview(preview,contentBox,item) {
     const kind=String(preview.kind||"text"),fileTitle=escapeHTML(preview.fileName||item.name||"File");
     contentBox.classList.remove("code-viewer-box");
+    if(kind==="media"){
+      contentBox.textContent="Preparing media preview…";
+      qovarkFetchStoredSourceBlob(item,0).then(blob=>{
+        if(activeViewedFile!==item)return;
+        if(activeViewedObjectUrl)URL.revokeObjectURL(activeViewedObjectUrl);
+        activeViewedObjectUrl=URL.createObjectURL(blob);
+        const mediaType=String(preview.mimeType||blob.type||"").toLowerCase();
+        const isVideo=mediaType.startsWith("video/");
+        contentBox.innerHTML=isVideo
+          ? '<video controls playsinline preload="metadata" style="display:block;width:100%;max-width:100%;max-height:100%;margin:auto;border-radius:10px;background:#000" src="'+activeViewedObjectUrl+'"></video>'
+          : '<audio controls preload="metadata" style="display:block;width:100%;max-width:100%;margin:auto" src="'+activeViewedObjectUrl+'"></audio>';
+      }).catch(error=>{contentBox.textContent=error?.message||"QOVARK could not load this media file.";});
+      return;
+    }
     if(kind==="image"){
       contentBox.innerHTML=\`<img src="\${preview.data_url}" alt="\${fileTitle}" style="display:block;max-width:100%;max-height:100%;object-fit:contain;margin:0 auto;border-radius:12px;">\`;return;
     }
@@ -12463,14 +12543,28 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       contentBox.innerHTML=\`<img src="\${imageUrl}" alt="\${escapeHTML(item.name)}" style="display:block;max-width:100%;max-height:100%;object-fit:contain;margin:0 auto;border-radius:12px;">\`;
     }else if(item.rawFile instanceof File){
       const file=item.rawFile;
+      const fileMime=qovarkFileMimeType(file.name,file.type);
       if(file.type.startsWith("text/")||isCodeFileName(file.name)||/\.(txt|csv|log)$/i.test(file.name)){
         if(isCodeFileName(file.name))contentBox.classList.add("code-viewer-box");
-        try{activeViewedTextContent=await file.text();if(activeViewedFile===item)contentBox.innerHTML=\`<pre class="file-preview-text">\${escapeHTML(activeViewedTextContent.slice(0,180000))}</pre>\`;}
+        try{activeViewedTextContent=await file.text();if(activeViewedFile===item)contentBox.innerHTML='<pre class="file-preview-text">'+escapeHTML(activeViewedTextContent.slice(0,180000))+'</pre>';}
         catch{contentBox.textContent="QOVARK could not read this local file.";}
-      }else if(file.type==="application/pdf"||/\.pdf$/i.test(file.name)){
-        if(isDesktopWorkspace()){activeViewedObjectUrl=URL.createObjectURL(file);contentBox.innerHTML=\`<iframe title="\${escapeHTML(file.name)}" src="\${activeViewedObjectUrl}" style="width:100%;height:100%;min-height:520px;border:0;background:#fff;"></iframe>\`;}
-        else contentBox.textContent="PDF is ready. Use Open With to view it in a compatible document app.";
-      }else contentBox.textContent=\`\${file.name} is attached. Use Open With to open the original file in a compatible app.\`;
+      }else if(fileMime.startsWith("audio/")||fileMime.startsWith("video/")){
+        activeViewedObjectUrl=URL.createObjectURL(file);
+        contentBox.innerHTML=fileMime.startsWith("video/")
+          ? '<video controls playsinline preload="metadata" style="display:block;width:100%;max-width:100%;max-height:100%;margin:auto;border-radius:10px;background:#000" src="'+activeViewedObjectUrl+'"></video>'
+          : '<audio controls preload="metadata" style="display:block;width:100%;max-width:100%;margin:auto" src="'+activeViewedObjectUrl+'"></audio>';
+      }else if(fileMime==="application/pdf"||/\.pdf$/i.test(file.name)){
+        if(isDesktopWorkspace()){
+          activeViewedObjectUrl=URL.createObjectURL(file);
+          contentBox.innerHTML='<iframe title="'+escapeHTML(file.name)+'" src="'+activeViewedObjectUrl+'" style="width:100%;height:100%;min-height:520px;border:0;background:#fff"></iframe>';
+        }else{
+          try{const preview=await qovarkFetchLocalPreview(file);if(activeViewedFile===item)qovarkRenderStoredPreview(preview,contentBox,item);}
+          catch(error){contentBox.textContent=error?.message||"QOVARK could not preview this PDF.";}
+        }
+      }else{
+        try{const preview=await qovarkFetchLocalPreview(file);if(activeViewedFile===item)qovarkRenderStoredPreview(preview,contentBox,item);}
+        catch(error){contentBox.textContent=error?.message||"QOVARK could not preview this local file. The original remains available for analysis.";}
+      }
     }else if(item.sampleCode){
       contentBox.classList.add("code-viewer-box");activeViewedTextContent=String(item.sampleCode);
       contentBox.innerHTML=\`<pre class="file-preview-text">\${escapeHTML(activeViewedTextContent)}</pre>\`;
@@ -17049,7 +17143,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Save QOVARK Recovery File":"Hifadhi Faili ya Urejeshaji ya QOVARK", "Import Recovery File":"Ingiza Faili ya Urejeshaji", "Create":"Unda", "Deep Analysis Required":"Uchambuzi wa Kina Unahitajika",
     "This document is best handled by the QOVARK Deep Analysis workspace. Open it there now?":"Hati hii inafaa kushughulikiwa kwenye nafasi ya Uchambuzi wa Kina ya QOVARK. Uifungue huko sasa?",
     "Open Deep Work":"Fungua Uchambuzi wa Kina", "Review":"Kagua", "Analyze":"Chambua", "Document Preview":"Hakikisho la Hati",
-    "Open With Phone App":"Fungua kwa Programu ya Simu", "Google Web Research":"Utafiti wa Wavuti wa Google",
+    "Open With Phone App":"Fungua kwa programu", "Google Web Research":"Utafiti wa Wavuti wa Google",
     "Search live Google sources & attach findings directly to your Deep Analysis prompt.":"Tafuta vyanzo vya moja kwa moja vya Google na uambatishe matokeo kwenye ombi lako la Uchambuzi wa Kina.",
     "Google Search":"Tafuta kwenye Google", "Add to Prompt":"Ongeza kwenye Ombi", "Message":"Ujumbe", "Confirm action":"Thibitisha kitendo",
     "Continue with this action?":"Ungependa kuendelea na kitendo hiki?", "Sign Up":"Jisajili", "Login":"Ingia",
