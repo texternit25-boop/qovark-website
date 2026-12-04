@@ -11034,7 +11034,10 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       if(item.rawFile instanceof File){
         const file=item.rawFile;
         const fileMime=qovarkFileMimeType(file.name,file.type);
-        if(file.type.startsWith("text/")||isCodeFileName(file.name)||/\.(txt|csv|log)$/i.test(file.name)){
+        if(/\.html?$/i.test(file.name)||fileMime==="text/html"){
+          const preview=await qovarkFetchLocalPreview(file);if(seq!==deepWorkPreviewRequestId)return;
+          qovarkRenderHtmlSourcePreview(body,preview.text,file.name);
+        }else if(file.type.startsWith("text/")||isCodeFileName(file.name)||/\.(txt|csv|log)$/i.test(file.name)){
           const value=await file.text();if(seq!==deepWorkPreviewRequestId)return;
           body.innerHTML='<pre class="file-preview-text">'+escapeHTML(value.slice(0,120000))+'</pre>';
         }else if(fileMime.startsWith("audio/")||fileMime.startsWith("video/")){
@@ -11055,7 +11058,8 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
           if(preview.kind==="office-html")body.innerHTML='<div class="file-preview-document">'+qovarkSafePreviewMarkup(preview.html)+'</div>';
           else if(preview.kind==="workbook")body.innerHTML=(preview.sheets||[]).map((sheet,index)=>'<section class="file-preview-sheet"><h4>'+escapeHTML(sheet.name||("Sheet "+(index+1)))+'</h4>'+qovarkSafePreviewMarkup(sheet.html)+'</section>').join("");
           else if(preview.kind==="slides")body.innerHTML=(preview.slides||[]).map(slide=>'<section class="file-preview-slide"><small>SLIDE '+(Number(slide.number)||"")+'</small><p>'+escapeHTML(slide.text||"No text on this slide.")+'</p></section>').join("");
-      else if(preview.kind==="image")body.innerHTML='<img src="'+preview.data_url+'" alt="'+escapeHTML(file.name)+'" style="max-width:100%;max-height:100%;object-fit:contain;display:block;margin:auto;border-radius:10px">';
+      else if(preview.kind==="html-source")qovarkRenderHtmlSourcePreview(body,preview.text,file.name);
+          else if(preview.kind==="image")body.innerHTML='<img src="'+preview.data_url+'" alt="'+escapeHTML(file.name)+'" style="max-width:100%;max-height:100%;object-fit:contain;display:block;margin:auto;border-radius:10px">';
           else if(["code","html-source","text","pdf"].includes(preview.kind))body.innerHTML='<pre class="file-preview-text">'+escapeHTML(preview.text||"No extractable text was found.")+'</pre>';
           else body.textContent=preview.text||"Preview is not available for this format. Use Open With to open the original.";
         }
@@ -11080,7 +11084,8 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         const blob=await qovarkFetchStoredSourceBlob(item,0);if(seq!==deepWorkPreviewRequestId)return;
         deepWorkPreviewObjectUrl=URL.createObjectURL(blob);
         body.innerHTML=\`<iframe title="\${escapeHTML(item.name)}" src="\${deepWorkPreviewObjectUrl}" style="width:100%;height:100%;min-height:480px;border:0;background:#fff;"></iframe>\`;
-      }else if(["code","html-source","text","pdf"].includes(preview.kind))body.innerHTML=\`<pre class="file-preview-text">\${escapeHTML(preview.text||"No extractable text was found.")}</pre>\`;
+      }else if(preview.kind==="html-source")qovarkRenderHtmlSourcePreview(body,preview.text,item.name);
+      else if(["code","text","pdf"].includes(preview.kind))else if(["code","html-source","text","pdf"].includes(preview.kind))body.innerHTML=\`<pre class="file-preview-text">\${escapeHTML(preview.text||"No extractable text was found.")}</pre>\`;
       else body.textContent=preview.text||"Preview is not available for this format. Use Open With to open the original.";
     }catch(error){if(seq===deepWorkPreviewRequestId)body.textContent=error?.message||"QOVARK could not retrieve this attached file.";}
   }
@@ -12462,6 +12467,19 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     return await response.blob();
   }
 
+  function qovarkRenderHtmlSourcePreview(target, source, title = "HTML preview") {
+    if (!target) return;
+    const frame = document.createElement("iframe");
+    frame.setAttribute("sandbox", "");
+    frame.setAttribute("referrerpolicy", "no-referrer");
+    frame.title = String(title || "HTML preview");
+    frame.style.cssText = "display:block;width:100%;height:100%;min-height:420px;border:0;border-radius:10px;background:#fff";
+    const safeMarkup = qovarkSafePreviewMarkup(String(source || ""));
+    const policy = "default-src 'none'; img-src data: blob:; media-src data: blob:; style-src 'unsafe-inline'; font-src data:";
+    frame.srcdoc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="' + policy + '"><style>html,body{margin:0;padding:12px;font:13px/1.6 system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#1e293b;background:#fff;overflow-wrap:anywhere}img,svg,video{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}th,td{padding:7px 9px;border:1px solid #d9e1eb;vertical-align:top;text-align:left;white-space:normal;overflow-wrap:anywhere}th{background:#eaf1fa}</style></head><body>' + safeMarkup + '</body></html>';
+    target.replaceChildren(frame);
+  }
+
   function qovarkRenderStoredPreview(preview,contentBox,item) {
     const kind=String(preview.kind||"text"),fileTitle=escapeHTML(preview.fileName||item.name||"File");
     contentBox.classList.remove("code-viewer-box");
@@ -12477,6 +12495,12 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
           ? '<video controls playsinline preload="metadata" style="display:block;width:100%;max-width:100%;max-height:100%;margin:auto;border-radius:10px;background:#000" src="'+activeViewedObjectUrl+'"></video>'
           : '<audio controls preload="metadata" style="display:block;width:100%;max-width:100%;margin:auto" src="'+activeViewedObjectUrl+'"></audio>';
       }).catch(error=>{contentBox.textContent=error?.message||"QOVARK could not load this media file.";});
+      return;
+    }
+    if(kind==="html-source"){
+      activeViewedTextContent=String(preview.text||"");
+      contentBox.classList.add("file-preview-rich");
+      qovarkRenderHtmlSourcePreview(contentBox,activeViewedTextContent,fileTitle);
       return;
     }
     if(kind==="image"){
@@ -12545,7 +12569,10 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     }else if(item.rawFile instanceof File){
       const file=item.rawFile;
       const fileMime=qovarkFileMimeType(file.name,file.type);
-      if(file.type.startsWith("text/")||isCodeFileName(file.name)||/\.(txt|csv|log)$/i.test(file.name)){
+      if(/\.html?$/i.test(file.name)||fileMime==="text/html"){
+        try{const preview=await qovarkFetchLocalPreview(file);if(activeViewedFile===item){activeViewedTextContent=String(preview.text||"");contentBox.classList.add("file-preview-rich");qovarkRenderHtmlSourcePreview(contentBox,activeViewedTextContent,file.name);}}
+        catch(error){contentBox.textContent=error?.message||"QOVARK could not render this HTML file.";}
+      }else if(file.type.startsWith("text/")||isCodeFileName(file.name)||/\.(txt|csv|log)$/i.test(file.name)){
         if(isCodeFileName(file.name))contentBox.classList.add("code-viewer-box");
         try{activeViewedTextContent=await file.text();if(activeViewedFile===item)contentBox.innerHTML='<pre class="file-preview-text">'+escapeHTML(activeViewedTextContent.slice(0,180000))+'</pre>';}
         catch{contentBox.textContent="QOVARK could not read this local file.";}
