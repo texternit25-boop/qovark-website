@@ -12474,6 +12474,15 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     return await pxxlRequest("/api/documents/" + encodeURIComponent(item.id) + "/preview");
   }
 
+  async function qovarkGetLocalFilePreview(file) {
+    if (!(file instanceof File)) throw new Error("The selected file is no longer available.");
+    if (!auth.currentUser) throw new Error("Sign in to preview this file securely.");
+    if (!qovarkIsOnline()) throw new Error("Reconnect to preview this file.");
+    const form = new FormData();
+    form.append("file", file, file.name || "QOVARK file");
+    return await pxxlRequest("/api/preview/local", { method: "POST", body: form });
+  }
+
   async function renderDeepAnalysisFilePreview() {
     const pane = document.getElementById("deepAnalysisFilePreviewContent");
     if (!pane || !isDesktopWorkspace()) return;
@@ -12510,10 +12519,32 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
           pre.textContent = (await file.text()).slice(0, 50000);
           if (requestId === qovarkDeepPreviewRequest) section.appendChild(pre);
         } else {
-          const note = document.createElement("p");
-          note.className = "qovark-preview-note";
-          note.textContent = "This file is attached. Use Open with from Files to open its original contents.";
-          section.appendChild(note);
+          const loading = document.createElement("p");
+          loading.className = "qovark-preview-note";
+          loading.textContent = "Preparing a secure preview…";
+          section.appendChild(loading);
+          try {
+            const data = await qovarkGetLocalFilePreview(file);
+            if (requestId !== qovarkDeepPreviewRequest) return;
+            section.replaceChildren(heading);
+            const previews = Array.isArray(data.previews) ? data.previews : [];
+            if (previews.length) {
+              previews.forEach(preview => {
+                const card = document.createElement("div");
+                card.className = "qovark-deep-preview-card";
+                qovarkRenderPreviewPayload(card, preview);
+                section.appendChild(card);
+              });
+            } else {
+              const note = document.createElement("p");
+              note.className = "qovark-preview-note";
+              note.textContent = "No preview content is available for this file.";
+              section.appendChild(note);
+            }
+          } catch (error) {
+            if (requestId !== qovarkDeepPreviewRequest) return;
+            loading.textContent = error?.message || "This file could not be previewed.";
+          }
         }
         continue;
       }
@@ -12668,10 +12699,27 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         if (requestId === qovarkViewerPreviewRequest) contentBox.appendChild(pre);
         activeViewedTextContent = pre.textContent;
       } else {
-        const note = document.createElement("p");
-        note.className = "qovark-preview-note";
-        note.textContent = "The original file is attached. Use Open with to choose a compatible app.";
-        contentBox.appendChild(note);
+        contentBox.textContent = "Preparing a secure preview…";
+        try {
+          const data = await qovarkGetLocalFilePreview(file);
+          if (requestId !== qovarkViewerPreviewRequest || activeViewedFile !== item) return;
+          contentBox.replaceChildren();
+          const previews = Array.isArray(data.previews) ? data.previews : [];
+          if (previews.length) {
+            previews.forEach(preview => {
+              const card = document.createElement("section");
+              card.className = "qovark-file-preview-card";
+              qovarkRenderPreviewPayload(card, preview);
+              contentBox.appendChild(card);
+            });
+            activeViewedTextContent = String(previews[0]?.text || "");
+          } else {
+            contentBox.textContent = "No preview content is available for this file.";
+          }
+        } catch (error) {
+          if (requestId !== qovarkViewerPreviewRequest || activeViewedFile !== item) return;
+          contentBox.textContent = error?.message || "QOVARK could not preview this file.";
+        }
       }
     } else if (item.sampleCode) {
       contentBox.classList.add("code-viewer-box");
