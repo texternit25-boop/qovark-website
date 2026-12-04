@@ -8887,9 +8887,9 @@
     if (format === "xlsx") return tables.length > 0 || (namedLists && bullets >= 2)
       ? { ok: true, reason: "" }
       : { ok: false, reason: "Excel needs structured tables, findings or recommendations. This report is currently prose-only." };
-    if (format === "pptx") return (analyzeQovarkOutputIntent(prompt).presentationIntent || (headings >= 2 && bullets >= 2))
+    if (format === "pptx") return (headings >= 2 || bullets >= 3 || (headings >= 1 && (value.match(/[^\\n]+/g) || []).length >= 5))
       ? { ok: true, reason: "" }
-      : { ok: false, reason: "PowerPoint needs a presentation request or enough titled sections and points to form useful slides." };
+      : { ok: false, reason: "PowerPoint needs several titled sections or at least three slide-ready points. This response is too short for a useful deck." };
     return { ok: false, reason: "This format is not supported." };
   }
 
