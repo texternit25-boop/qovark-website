@@ -11051,7 +11051,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
             body.innerHTML='<iframe title="'+escapeHTML(file.name)+'" src="'+deepWorkPreviewObjectUrl+'" style="width:100%;height:100%;min-height:480px;border:0;background:#fff"></iframe>';
           }else{
             const preview=await qovarkFetchLocalPreview(file);if(seq!==deepWorkPreviewRequestId)return;
-            qovarkRenderPdfPagePreview(body,preview.page_images,preview.text,file.name);
+            qovarkRenderPdfPagePreview(body,preview.page_images,preview.text,file.name,{totalPages:preview.total_pages,onNext:page=>qovarkFetchLocalPreview(file,page)});
           }
         }else{
           const preview=await qovarkFetchLocalPreview(file);if(seq!==deepWorkPreviewRequestId)return;
@@ -11084,7 +11084,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         const blob=await qovarkFetchStoredSourceBlob(item,0);if(seq!==deepWorkPreviewRequestId)return;
         deepWorkPreviewObjectUrl=URL.createObjectURL(blob);
         body.innerHTML=\`<iframe title="\${escapeHTML(item.name)}" src="\${deepWorkPreviewObjectUrl}" style="width:100%;height:100%;min-height:480px;border:0;background:#fff;"></iframe>\`;
-      }else if(preview.kind==="pdf")qovarkRenderPdfPagePreview(body,preview.page_images,preview.text,item.name);
+      }else if(preview.kind==="pdf")qovarkRenderPdfPagePreview(body,preview.page_images,preview.text,item.name,{totalPages:preview.total_pages,onNext:page=>qovarkFetchStoredPreview(item,page)});
       else if(preview.kind==="html-source")qovarkRenderHtmlSourcePreview(body,preview.text,item.name);
       else if(["code","text"].includes(preview.kind))body.innerHTML=\`<pre class="file-preview-text">\${escapeHTML(preview.text||"No extractable text was found.")}</pre>\`;
       else body.textContent=preview.text||"Preview is not available for this format. Use Open With to open the original.";
@@ -12428,12 +12428,13 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     return template.innerHTML;
   }
 
-  async function qovarkFetchStoredPreview(item) {
+  async function qovarkFetchStoredPreview(item, page = 1) {
     const user = auth.currentUser;
     if (!user) throw new Error("Sign in to preview this saved file.");
     const headers = { Authorization:"Bearer "+await user.getIdToken() };
     if (texterSecurityPin) headers["x-security-pin"] = texterSecurityPin;
-    const response = await fetch(\`\${PXXL_BASE}/api/documents/\${encodeURIComponent(item.id)}/preview?sourceIndex=0\`,{headers});
+    const startPage = Math.max(1, Number.parseInt(String(page || 1), 10) || 1);
+    const response = await fetch(\`\${PXXL_BASE}/api/documents/\${encodeURIComponent(item.id)}/preview?sourceIndex=0&page=\${startPage}\`,{headers});
     if (!response.ok) {
       let detail=""; try { detail=(await response.json()).error||""; } catch {}
       throw new Error(detail || (response.status===403 ? "Unlock this protected file, then try again." : "QOVARK could not retrieve the saved file contents."));
@@ -12441,12 +12442,13 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     return await response.json();
   }
 
-  async function qovarkFetchLocalPreview(file) {
+  async function qovarkFetchLocalPreview(file, page = 1) {
     if (!(file instanceof File)) throw new Error("Choose a local file to preview.");
     const user = auth.currentUser;
     if (!user) throw new Error("Sign in to preview this local file.");
     const form = new FormData();
     form.append("file", file, file.name || "QOVARK-file");
+    form.append("page", String(Math.max(1, Number.parseInt(String(page || 1), 10) || 1)));
     const headers = { Authorization: "Bearer " + await user.getIdToken() };
     if (texterSecurityPin) headers["x-security-pin"] = texterSecurityPin;
     const response = await fetch(PXXL_BASE + "/api/files/preview", { method: "POST", headers, body: form });
@@ -12468,7 +12470,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     return await response.blob();
   }
 
-  function qovarkRenderPdfPagePreview(target, pageImages, fallbackText = "", title = "PDF preview") {
+  function qovarkRenderPdfPagePreview(target, pageImages, fallbackText = "", title = "PDF preview", options = {}) {
     if (!target) return;
     const pages = Array.isArray(pageImages) ? pageImages.filter(page => page && /^data:image\/jpeg;base64,/.test(String(page.data_url || ""))) : [];
     target.replaceChildren();
@@ -12490,10 +12492,44 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         sheet.append(label, image);
         wrapper.appendChild(sheet);
       });
+      const lastPage = Number(pages[pages.length - 1].number) || pages.length;
+      const totalPages = Math.max(lastPage, Number(options.totalPages || 0));
       const note = document.createElement("p");
       note.className = "qovark-pdf-preview-note";
-      note.textContent = "Showing the first " + pages.length + " page" + (pages.length === 1 ? "" : "s") + ". Open With to view the complete original PDF.";
+      note.textContent = totalPages > lastPage
+        ? "Showing pages through " + lastPage + " of " + totalPages + ". Load more to continue."
+        : "Showing all " + lastPage + " rendered page" + (lastPage === 1 ? "" : "s") + ".";
       wrapper.appendChild(note);
+      if (totalPages > lastPage && typeof options.onNext === "function") {
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "page-action-btn";
+        more.style.cssText = "display:block;width:100%;min-height:38px;margin:0 auto 6px;";
+        more.textContent = "Load next 4 pages";
+        more.addEventListener("click", async () => {
+          more.disabled = true;
+          more.textContent = "Loading pages…";
+          try {
+            const next = await options.onNext(lastPage + 1);
+            if (!next || !Array.isArray(next.page_images)) throw new Error("QOVARK could not load the next PDF pages.");
+            qovarkRenderPdfPagePreview(
+              target,
+              pages.concat(next.page_images),
+              next.text || fallbackText,
+              title,
+              { totalPages: Math.max(totalPages, Number(next.total_pages || 0)), onNext: options.onNext }
+            );
+          } catch (error) {
+            more.disabled = false;
+            more.textContent = "Retry loading pages";
+            const failure = document.createElement("p");
+            failure.className = "qovark-pdf-preview-note";
+            failure.textContent = error?.message || "The next PDF pages could not be loaded.";
+            more.insertAdjacentElement("afterend", failure);
+          }
+        });
+        wrapper.appendChild(more);
+      }
     } else {
       const text = document.createElement("pre");
       text.className = "file-preview-text";
@@ -12644,7 +12680,10 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     }
     if(kind==="pdf"){
       activeViewedTextContent=String(preview.text||"");
-      qovarkRenderPdfPagePreview(contentBox,preview.page_images,activeViewedTextContent,fileTitle);
+      const loadNextPdfPages = page => item.rawFile instanceof File
+        ? qovarkFetchLocalPreview(item.rawFile,page)
+        : qovarkFetchStoredPreview(item,page);
+      qovarkRenderPdfPagePreview(contentBox,preview.page_images,activeViewedTextContent,fileTitle,{totalPages:preview.total_pages,onNext:loadNextPdfPages});
       return;
     }
     activeViewedTextContent=String(preview.text||"");
