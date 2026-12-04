@@ -6165,7 +6165,7 @@
   <div class="custom-modal-overlay" id="reportFormatModal" role="dialog" aria-modal="true" aria-labelledby="reportFormatTitle">
     <div class="custom-modal" style="max-width:390px;">
       <h3 id="reportFormatTitle" style="color:var(--text);font-size:18px;font-weight:800;margin-bottom:6px;">Choose your report format</h3>
-      <p style="color:var(--text-muted);font-size:12.5px;line-height:1.5;">Choose the format QOVARK should prepare for this analysis. You can also download another format after the report is ready.</p>
+      <p style="color:var(--text-muted);font-size:12.5px;line-height:1.5;">QOVARK preselects a format when your instructions explicitly request one. Confirm it or choose another. You can also export another format after the report is ready.</p>
       <div class="format-option-grid" id="reportFormatOptions">
         <button type="button" class="format-option selected" data-output-format="pdf" aria-pressed="true"><i class="fa-solid fa-file-pdf"></i><span><strong>PDF document</strong><small>.pdf · Recommended for reading and sharing</small></span></button>
         <button type="button" class="format-option" data-output-format="docx" aria-pressed="false"><i class="fa-solid fa-file-word"></i><span><strong>Word document</strong><small>.docx · Editable report</small></span></button>
@@ -8771,20 +8771,54 @@
     return msgDiv;
   }
 
-  function detectChatOutputPreference(prompt) {
-    const text = String(prompt || "").toLowerCase();
-    const rules = [
-      ["pdf", /\b(pdf|portable document)\b/], ["docx", /\b(docx|word document|ms word|microsoft word|as a doc|as a document|word file|\.docx)\b/],
-      ["xlsx", /\b(xlsx|excel workbook|spreadsheet)\b/], ["pptx", /\b(pptx|powerpoint|slide deck|presentation slides)\b/],
-      ["txt", /\b(plain text|\.txt|text file)\b/], ["html", /\b(html file|web page|webpage)\b/]
+  function detectQovarkOutputFormat(prompt) {
+    const text = String(prompt || "").replace(/\s+/g, " ").trim().toLowerCase();
+    if (!text) return null;
+
+    // Only infer a file type when the prompt uses an output instruction near
+    // the requested format. Mentioning an uploaded/source file alone is not enough.
+    const formatPatterns = [
+      ["pptx", /\b(?:pptx|power\s*point|slide\s+deck|presentation(?:\s+(?:deck|slides?))?)\b/gi],
+      ["xlsx", /\b(?:xlsx|excel(?:\s+(?:workbook|spreadsheet|file))?|spread\s*sheet|spreadsheet)\b/gi],
+      ["csv", /\b(?:csv|comma[- ]separated(?:\s+values?)?)\b/gi],
+      ["docx", /\b(?:docx|microsoft\s+word|ms\s+word|word(?:\s+(?:document|file|format|doc))?)\b/gi],
+      ["pdf", /\b(?:pdf|portable\s+document(?:\s+format)?)\b/gi],
+      ["html", /\b(?:html(?:\s+(?:file|document|report))?|web\s*page|webpage)\b/gi],
+      ["txt", /\b(?:txt(?:\s+file)?|plain\s+text|text\s+file)\b/gi]
     ];
-    for (const [format, regex] of rules) if (regex.test(text)) return format;
-    return null;
+    const outputCues = /\b(?:as|in|to|into|export|save|download|prepare|generate|create|make|produce|write|deliver|provide|return|output|format|convert|give|send)\b/gi;
+    const candidates = [];
+
+    for (const [format, pattern] of formatPatterns) {
+      let match;
+      while ((match = pattern.exec(text)) !== null) {
+        const prefix = text.slice(Math.max(0, match.index - 52), match.index);
+        const cues = [...prefix.matchAll(outputCues)];
+        const cue = cues[cues.length - 1];
+        if (!cue) continue;
+        const distance = prefix.length - cue.index;
+        if (distance > 26) continue;
+
+        const phraseBetweenCueAndFormat = prefix.slice(cue.index);
+        if (/\b(?:from|using|with|attached|uploaded|source|input|existing)\b/.test(phraseBetweenCueAndFormat)) continue;
+
+        candidates.push({ format, index: match.index, distance });
+      }
+      pattern.lastIndex = 0;
+    }
+
+    if (!candidates.length) return null;
+    candidates.sort((a, b) => b.index - a.index || a.distance - b.distance);
+    return candidates[0].format;
+  }
+
+  function detectChatOutputPreference(prompt) {
+    return detectQovarkOutputFormat(prompt);
   }
 
   function addFastChatExportPreference(messageElement, answerText, format) {
     if (!messageElement || !format) return;
-    const names = { pdf: "PDF", docx: "Word document", xlsx: "Excel workbook", pptx: "PowerPoint", txt: "text file", html: "web document" };
+    const names = { pdf: "PDF", docx: "Word document", xlsx: "Excel workbook", pptx: "PowerPoint", html: "HTML document", txt: "plain-text file", csv: "CSV data file" };
     const card = document.createElement("div"); card.className = "fast-export-card";
     const note = document.createElement("span"); note.textContent = `You requested a ${names[format]} version of this response.`;
     const button = document.createElement("button"); button.type = "button"; button.textContent = `Prepare ${names[format]}`;
@@ -11143,7 +11177,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       }
 
       // A requested binary export must be created by Pxxl (or supplied by the document record).
-      if (!file && ["pdf", "docx", "xlsx", "pptx"].includes(format)) {
+      if (!file && ["pdf", "docx", "xlsx", "pptx", "csv"].includes(format)) {
         if (!auth.currentUser) {
           showToast(`A real ${format.toUpperCase()} file must be generated by the signed-in workspace before it can be opened in another app.`);
           return;
@@ -15190,7 +15224,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         return;
       }
       if (!requireSignedIn()) return;
-      selectedReportOutputFormat = selectedReportOutputFormat || "pdf";
+      const promptFormat = detectQovarkOutputFormat(document.getElementById("dwPromptInput")?.value || "");
+      selectedReportOutputFormat = promptFormat || selectedReportOutputFormat || "pdf";
       pendingDeepAnalysisSubmit = true;
       document.querySelectorAll("#reportFormatOptions .format-option").forEach(option => {
         const selected = option.dataset.outputFormat === selectedReportOutputFormat;
