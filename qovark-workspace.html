@@ -8777,6 +8777,7 @@
   }
 
   
+  
   function analyzeQovarkOutputIntent(prompt) {
     const text = String(prompt || "").replace(/\s+/g, " ").trim().toLowerCase();
     const patterns = [
@@ -8788,7 +8789,7 @@
       ["html", /\b(?:html(?:\s+(?:file|document|report))?|web\s*page|webpage)\b/gi],
       ["txt", /\b(?:txt(?:\s+file)?|plain\s+text|text\s+file)\b/gi]
     ];
-    const outputCues = /\b(?:export|save|download|prepare|generate|create|make|produce|write|deliver|provide|return|output|format|give|send|convert)\b/gi;
+    const outputCues = /\b(?:export|save|download|prepare|generate|create|make|produce|write|deliver|provide|return|output|format|give|send|convert|need|want|would\s+like)\b/gi;
     const candidates = [];
     for (const [format, pattern] of patterns) {
       let match;
@@ -8802,6 +8803,8 @@
         const between = prefix.slice(cue.index);
         if (/\b(?:from|using|with|attached|uploaded|source|input|existing|analy[sz]e|read|review|summari[sz]e|inspect|open|extract|translate|use|based\s+on|according\s+to|referencing|about|regarding|concerning)\b/.test(between) ||
             /\b(?:summary|analysis|overview)\s+of\b/.test(between)) continue;
+        const suffix = text.slice(match.index + match[0].length, match.index + match[0].length + 54);
+        if (/^\s*(?:source|input|to\s+(?:review|analy[sz]e|read|inspect)|(?:be\s+)?(?:analy[sz]ed|reviewed|read|inspected|checked)|for\s+(?:review|analysis))\b/.test(suffix)) continue;
         candidates.push({ format, index: match.index, distance });
       }
       pattern.lastIndex = 0;
@@ -8809,11 +8812,11 @@
     candidates.sort((a, b) => b.index - a.index || a.distance - b.distance);
     const formats = [...new Set(candidates.map(item => item.format))];
     const presentationIntent =
-      /\b(?:create|build|prepare|provide|return|export|produce|generate|make|deliver|turn|convert|present|format)\b[^.;]{0,58}\b(?:presentation|slides?|slide\s+deck|pitch\s+deck|briefing\s+deck)\b/.test(text) ||
+      /\b(?:create|build|prepare|provide|return|export|produce|generate|make|deliver|turn|convert|present|format|need|want|would\s+like)\b[^.;]{0,58}\b(?:presentation|slides?|slide\s+deck|pitch\s+deck|briefing\s+deck)\b/.test(text) ||
       /\b(?:as|in|into)\s+(?:a\s+)?(?:presentation|slide\s+deck|pitch\s+deck)\b/.test(text);
     const dataIntent =
       /\b(?:structured\s+data|data\s+extraction|dataset|tabular\s+data|spreadsheet|workbook)\b/.test(text) ||
-      /\b(?:create|build|prepare|provide|return|export|produce|generate|make|deliver|organize|structure|extract|present|summari[sz]e|show|format)\b[^.;]{0,58}\b(?:tables?|spreadsheets?|workbooks?|datasets?|tabular\s+(?:data|rows?)|records?)\b/.test(text) ||
+      /\b(?:create|build|prepare|provide|return|export|produce|generate|make|deliver|organize|structure|extract|present|summari[sz]e|show|format|need|want|would\s+like)\b[^.;]{0,58}\b(?:tables?|spreadsheets?|workbooks?|datasets?|tabular\s+(?:data|rows?)|records?)\b/.test(text) ||
       /\b(?:as|in|into)\s+(?:a\s+)?(?:table|spreadsheet|workbook|dataset)\b/.test(text);
     return { format: formats.length === 1 ? formats[0] : null, formats, conflict: formats.length > 1, presentationIntent, dataIntent, text };
   }
