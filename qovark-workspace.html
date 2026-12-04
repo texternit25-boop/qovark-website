@@ -6695,7 +6695,7 @@
       </div>
       <p style="margin:9px 0 0;color:var(--text-muted);font-size:11px;line-height:1.45;">Connecting a method keeps the same QOVARK account and chat history. If the method already belongs to another account, QOVARK will not merge accounts automatically.</p>
     </section>
-    <p class="security-intro">Choose one method for locking QOVARK when you return to the app: Android fingerprint / face authentication or your QOVARK Security PIN. When biometric unlock is enabled, QOVARK will not open a second PIN prompt for app reopening. Your account Security PIN remains available separately for protected workspace actions.</p>
+    <p class="security-intro">Choose one method for locking QOVARK when you return to the app: device fingerprint / face authentication or your QOVARK Security PIN. When biometric unlock is enabled, QOVARK will not open a second PIN prompt for app reopening. Your account Security PIN remains available separately for protected workspace actions.</p>
     <div class="security-setting-card">
       <div class="security-setting-row">
         <div><strong>Lock app when it leaves the screen</strong><small>Require authentication when you return to QOVARK after switching apps or hiding the app.</small></div>
@@ -6704,14 +6704,14 @@
     </div>
     <div class="security-setting-card">
       <div class="security-setting-row">
-        <div><strong>Fingerprint / face unlock</strong><small>Use Android device authentication as the app-reopening lock. When enabled, it replaces the QOVARK PIN prompt for app reopening. Your account PIN remains separate for protected workspace actions.</small></div>
+        <div><strong>Fingerprint / face unlock</strong><small>Use device authentication as the app-reopening lock. When enabled, it replaces the QOVARK PIN prompt for app reopening. Your account PIN remains separate for protected workspace actions.</small></div>
         <input class="security-toggle" type="checkbox" id="biometricUnlockToggle" aria-label="Use fingerprint or face unlock">
       </div>
       <p id="biometricUnlockStatus" style="margin:8px 0 0;color:var(--text-muted);font-size:11px;line-height:1.45;">Enable app lock first to configure device authentication.</p>
     </div>
     <button type="button" class="security-action-btn" id="manageSecurityPinBtn"><i class="fa-solid fa-key"></i> Manage account Security PIN</button>
     <button type="button" class="security-action-btn" id="openSecurityScopesBtn"><i class="fa-solid fa-lock"></i> Choose protected areas</button>
-    <p class="security-intro">For stronger device protection, also use your phone's screen lock and keep Android and QOVARK updated. App-level controls cannot protect a compromised or rooted device.</p>
+    <p class="security-intro">For stronger device protection, also use your phone's screen lock and keep your device and QOVARK updated. App-level controls cannot protect a compromised or rooted device.</p>
   </div>
 
   <div class="overlay" id="aboutOverlay">
@@ -7441,11 +7441,11 @@
       : [];
     const detected = availableMethods.length > 0;
     if (status) {
-      status.textContent = detected ? 'Android bridge detected' : 'Browser mode';
+      status.textContent = detected ? 'Native device connection detected' : 'Browser mode';
       status.dataset.state = detected ? 'connected' : 'browser';
       status.title = detected
         ? availableMethods.length + ' native capabilities detected'
-        : 'The Android app bridge has not been injected into this page.';
+        : 'Native app features are unavailable in this browser.';
     }
     window.__qovarkGetNativeBridgeStatus = () => {
       const currentBridge = window.TexterAndroid;
@@ -7735,7 +7735,7 @@
         const started = window.TexterAndroid.authenticateBiometric(String(reason || "Verify it's you"));
         if (started === false) {
           pendingQovarkBiometricResolve = null;
-          resolve({ success: false, message: "Android could not start device authentication." });
+          resolve({ success: false, message: "Device authentication could not start." });
         }
       } catch (error) {
         pendingQovarkBiometricResolve = null;
@@ -7786,13 +7786,13 @@
     const available = qovarkNativeBiometricAvailable();
     biometricUnlockToggle.disabled = !available;
     if (!available) {
-      if (biometricUnlockStatus) biometricUnlockStatus.textContent = "Unavailable. Set up a supported fingerprint, face unlock or secure phone screen lock in Android Settings.";
+      if (biometricUnlockStatus) biometricUnlockStatus.textContent = "Unavailable. Set up a supported fingerprint, face unlock or secure phone screen lock in {{DEVICE_SETTINGS}}.";
     } else if (biometricUnlockToggle.checked && appLockEnabled) {
       if (biometricUnlockStatus) biometricUnlockStatus.textContent = "Biometric-only app reopening is active. QOVARK will not stack an account PIN prompt after biometric authentication.";
     } else if (biometricUnlockToggle.checked) {
       if (biometricUnlockStatus) biometricUnlockStatus.textContent = "Device authentication is verified. Enable App Lock to use it when reopening QOVARK.";
     } else if (appLockEnabled) {
-      if (biometricUnlockStatus) biometricUnlockStatus.textContent = "App reopening currently uses your QOVARK Security PIN. Enable this switch to replace that prompt with Android authentication.";
+      if (biometricUnlockStatus) biometricUnlockStatus.textContent = "App reopening currently uses your QOVARK Security PIN. Enable this switch to replace that prompt with {{AUTH_LABEL}}.";
     } else if (biometricUnlockStatus) {
       biometricUnlockStatus.textContent = "Verify device authentication first, then enable App Lock. The two methods will not prompt together.";
     }
@@ -7812,7 +7812,7 @@
     if (!qovarkNativeBiometricAvailable()) {
       biometricUnlockToggle.checked = false;
       localStorage.removeItem(BIOMETRIC_UNLOCK_KEY);
-      showToast("Device authentication is not available. Check your Android security settings.");
+      showToast("Device authentication is not available. Check your {{DEVICE_SECURITY_SETTINGS}}.");
       refreshBiometricUnlockControl();
       return;
     }
@@ -9383,7 +9383,7 @@
         return;
       }
       if (!result.dataUrl) {
-        showToast("Android did not return an image.");
+        showToast("The device did not return an image.");
         return;
       }
 
@@ -9666,7 +9666,7 @@
     }
     if (state === 'start') setSpeechPlaybackState('start');
     else if (state === 'done' || state === 'stopped') setSpeechPlaybackState('idle');
-    else if (state === 'error') setSpeechPlaybackState('error', message || 'Android could not play this response. Check that a Text-to-Speech voice is installed.');
+    else if (state === 'error') setSpeechPlaybackState('error', message || 'Device audio could not play this response. Check that a Text-to-Speech voice is installed.');
     else if (state === 'unavailable') {
       const status = document.getElementById('voiceStatus');
       if (status) status.textContent = 'System voice unavailable';
@@ -9751,7 +9751,7 @@
     speechStartPending = false;
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
       setSpeechPlaybackState('idle');
-      showToast('Android speech is not ready. Check that your phone has a Text-to-Speech engine and voice installed.');
+      showToast('Device speech is not ready. Check that your phone has a Text-to-Speech engine and voice installed.');
       return;
     }
 
@@ -9935,7 +9935,7 @@
         voiceSelect.innerHTML = '';
         const systemOption = document.createElement('option');
         systemOption.value = '';
-        systemOption.textContent = 'Android system default voice';
+        systemOption.textContent = 'Device system default voice';
         voiceSelect.appendChild(systemOption);
         nativeVoices.forEach(v => {
           if (!v || !v.name) return;
@@ -10027,7 +10027,7 @@
     } catch (error) {
       await stopInAppCamera();
       console.warn("Camera access failed:", error);
-      showToast(error.name === "NotAllowedError" ? "Camera permission was denied. Allow camera access for QOVARK in Android settings." : "Could not open the phone camera. Check device permission and WebView camera support.");
+      showToast(error.name === "NotAllowedError" ? "Camera permission was denied. Allow camera access for QOVARK in your device settings." : "Could not open the device camera. Check device permission and WebView camera support.");
     }
   }
 
@@ -10304,7 +10304,7 @@
 
     const bridge = window.TexterAndroid;
     if (!bridge || typeof bridge.readPickedImageAsJson !== 'function') {
-      showToast("Android could not read the captured photo.");
+      showToast("The device could not read the captured photo.");
       return;
     }
 
@@ -11663,7 +11663,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       try {
         if (file.size > 16 * 1024 * 1024) {
           closeAndroidChooser();
-          showToast("This file is larger than Android's 16 MB native transfer limit. Open QOVARK in a browser to download the larger file.");
+          showToast("This file is larger than QOVARK's 16 MB native app hand-off limit. Open QOVARK in a browser to download the larger file.");
           return;
         }
         const bytes = new Uint8Array(await file.arrayBuffer());
@@ -11673,7 +11673,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         bridge.openFileWithChooser(file.name, file.type || "application/octet-stream", btoa(binary));
         closeAndroidChooser();
         return;
-      } catch (error) { showToast("Android file handoff failed: " + (error.message || "unknown error")); return; }
+      } catch (error) { showToast("File hand-off failed: " + (error.message || "unknown error")); return; }
     }
     // Browser fallback is intentionally not navigator.share(): it is a share sheet, not Open With.
     const url = URL.createObjectURL(file);
@@ -11682,7 +11682,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     document.body.appendChild(anchor); anchor.click(); anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     closeAndroidChooser();
-    showToast("Saved the file. To show installed apps here, add the Android openFileWithChooser bridge in MainActivity.");
+    showToast("The file was saved. Open it from your downloads with a compatible app.");
   });
 
   const qovarkReportExportLabels = { pdf: "PDF", docx: "Word", xlsx: "Excel", pptx: "PowerPoint", html: "HTML", txt: "Text", csv: "CSV" };
@@ -14979,7 +14979,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     try {
       const bridge = window.TexterAndroid;
       if (!bridge || typeof bridge.readSharedFileAsJson !== "function") {
-        throw new Error("Android shared-file access is unavailable.");
+        throw new Error("Device file access is unavailable.");
       }
       const readResult = JSON.parse(bridge.readSharedFileAsJson(String(file.uri)) || "{}");
       if (readResult.error) throw new Error(String(readResult.error));
@@ -16189,7 +16189,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   async function requestNativeGoogleIdToken() {
     const bridge = window.TexterAndroid;
     if (!bridge || typeof bridge.startGoogleSignIn !== "function") {
-      throw new Error("Google sign-in needs the Android Credential Manager connection. Email sign-in is still available.");
+      throw new Error("Google sign-in needs the native sign-in connection. Email sign-in is still available.");
     }
     return await new Promise((resolve, reject) => {
       let finished = false;
@@ -17364,11 +17364,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Microphone permission denied.":"Ruhusa ya maikrofoni imekataliwa.", "Starting microphone…":"Inaanzisha maikrofoni…",
     "Voice recognition is not supported on this browser.":"Utambuzi wa sauti hauhimiliwi kwenye kivinjari hiki.",
     "There is no readable text to play.":"Hakuna maandishi yanayoweza kusomwa kwa sauti.",
-    "Android speech is not ready. Check that your phone has a Text-to-Speech engine and voice installed.":"Matamshi ya Android hayako tayari. Hakikisha simu yako ina injini na sauti ya Text-to-Speech iliyosakinishwa.",
+    "Device speech is not ready. Check that your phone has a Text-to-Speech engine and voice installed.":"Matamshi ya Android hayako tayari. Hakikisha simu yako ina injini na sauti ya Text-to-Speech iliyosakinishwa.",
     "Read-aloud is on. New AI replies will be spoken automatically.":"Usomaji wa sauti umewashwa. Majibu mapya ya AI yatasomwa kiotomatiki.",
     "Automatic read-aloud is off.":"Usomaji wa sauti wa kiotomatiki umezimwa.", "Voice updated.":"Sauti imesasishwa.",
     "Camera is unavailable. Check device camera permission and try again.":"Kamera haipatikani. Angalia ruhusa ya kamera kwenye kifaa kisha ujaribu tena.",
-    "Camera permission was denied. Allow camera access for QOVARK in Android settings.":"Ruhusa ya kamera imekataliwa. Ruhusu QOVARK kutumia kamera kwenye mipangilio ya Android.",
+    "Camera permission was denied. Allow camera access for QOVARK in your device settings.":"Ruhusa ya kamera imekataliwa. Ruhusu QOVARK kutumia kamera kwenye mipangilio ya Android.",
     "Photo captured from phone camera!":"Picha imepigwa kwa kamera ya simu!", "Photo capture was cancelled.":"Upigaji picha umeghairiwa.",
     "Select a larger area to crop.":"Chagua eneo kubwa zaidi ili kukata picha.", "Just now":"Sasa hivi", "1 min ago":"Dakika 1 iliyopita", "1 hr ago":"Saa 1 iliyopita", "1 day ago":"Siku 1 iliyopita",
     "In Progress":"Inaendelea", "In progress":"Inaendelea", "Completed review":"Ukaguzi umekamilika", "Confidential review":"Ukaguzi wa Siri",
@@ -17382,7 +17382,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Use your fingerprint, supported face unlock or phone screen lock to continue.":"Tumia alama ya kidole, ufunguaji wa uso unaoungwa mkono au kufuli ya skrini ya simu ili kuendelea.",
     "Enter your QOVARK Security PIN to continue.":"Weka PIN yako ya Usalama ya QOVARK ili kuendelea.",
     "Try biometric unlock":"Jaribu kufungua kwa bayometriki", "Enter Security PIN":"Weka PIN ya Usalama",
-    "Device authentication is not available. Check your Android security settings.":"Uthibitishaji wa kifaa haupatikani. Angalia mipangilio ya usalama ya Android.",
+    "Device authentication is not available. Check your {{DEVICE_SECURITY_SETTINGS}}.":"Uthibitishaji wa kifaa haupatikani. Angalia mipangilio ya usalama ya Android.",
     "App Lock enabled with your QOVARK Security PIN.":"Kufunga Programu kumewashwa kwa PIN yako ya Usalama ya QOVARK.",
     "App Lock disabled.":"Kufunga Programu kumezimwa.", "Biometric app unlock disabled. App Lock will use your QOVARK Security PIN.":"Ufunguaji wa programu kwa bayometriki umezimwa. Kufunga Programu kutatumia PIN yako ya Usalama ya QOVARK.",
     "Share link revoked.":"Kiungo cha kushiriki kimebatilishwa.", "Revoke share link":"Batili Kiungo cha Kushiriki",
@@ -17439,13 +17439,13 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Recovery File not saved":"Faili ya Urejeshaji haijahifadhiwa", "Close anyway":"Funga hata hivyo",
     "Device authentication is unavailable in this app or on this device.":"Uthibitishaji wa kifaa haupatikani kwenye programu hii au kifaa hiki.",
     "A device authentication request is already open.":"Ombi la uthibitishaji wa kifaa tayari limefunguliwa.", "Verify it's you":"Thibitisha kuwa ni wewe",
-    "Android could not start device authentication.":"Android haikuweza kuanzisha uthibitishaji wa kifaa.", "Device authentication could not start.":"Uthibitishaji wa kifaa haukuweza kuanza.",
-    "Unavailable. Set up a supported fingerprint, face unlock or secure phone screen lock in Android Settings.":"Haipatikani. Sanidi alama ya kidole, ufunguaji wa uso unaoungwa mkono au kufuli salama la skrini kwenye Mipangilio ya Android.",
+    "Device authentication could not start.":"Android haikuweza kuanzisha uthibitishaji wa kifaa.", "Device authentication could not start.":"Uthibitishaji wa kifaa haukuweza kuanza.",
+    "Unavailable. Set up a supported fingerprint, face unlock or secure phone screen lock in {{DEVICE_SETTINGS}}.":"Haipatikani. Sanidi alama ya kidole, ufunguaji wa uso unaoungwa mkono au kufuli salama la skrini kwenye Mipangilio ya Android.",
     "Biometric-only app reopening is active. QOVARK will not stack an account PIN prompt after biometric authentication.":"Ufunguaji upya wa programu kwa bayometriki pekee umewashwa. QOVARK haitaomba tena PIN ya akaunti baada ya uthibitishaji wa bayometriki.",
     "Device authentication is verified. Enable App Lock to use it when reopening QOVARK.":"Uthibitishaji wa kifaa umethibitishwa. Washa Kufunga Programu ili uutumie unapofungua tena QOVARK.",
-    "App reopening currently uses your QOVARK Security PIN. Enable this switch to replace that prompt with Android authentication.":"Kwa sasa kufungua tena programu hutumia PIN yako ya Usalama ya QOVARK. Washa swichi hii ili kutumia uthibitishaji wa Android badala yake.",
+    "App reopening currently uses your QOVARK Security PIN. Enable this switch to replace that prompt with {{AUTH_LABEL}}.":"Kwa sasa kufungua tena programu hutumia PIN yako ya Usalama ya QOVARK. Washa swichi hii ili kutumia uthibitishaji wa Android badala yake.",
     "Verify device authentication first, then enable App Lock. The two methods will not prompt together.":"Thibitisha kwanza uthibitishaji wa kifaa, kisha washa Kufunga Programu. Mbinu hizi mbili hazitaombwa kwa wakati mmoja.",
-    "Device authentication is not available. Check your Android security settings.":"Uthibitishaji wa kifaa haupatikani. Angalia mipangilio ya usalama ya Android.",
+    "Device authentication is not available. Check your {{DEVICE_SECURITY_SETTINGS}}.":"Uthibitishaji wa kifaa haupatikani. Angalia mipangilio ya usalama ya Android.",
     "Confirm fingerprint / face unlock for QOVARK":"Thibitisha kufungua kwa alama ya kidole / uso kwa QOVARK",
     "Biometric-only app unlock enabled. The QOVARK PIN will not be requested when reopening the app.":"Ufunguaji wa programu kwa bayometriki pekee umewashwa. PIN ya QOVARK haitaombwa unapofungua tena programu.",
     "Device authentication verified. Now enable App Lock to activate biometric-only reopening.":"Uthibitishaji wa kifaa umethibitishwa. Sasa washa Kufunga Programu ili kuamilisha ufunguaji kwa bayometriki pekee.",
