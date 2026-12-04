@@ -5706,8 +5706,8 @@
   .file-preview-document,.file-preview-sheet{min-width:0;color:#182230;font:13px/1.55 Arial,sans-serif}
   .file-preview-sheet{margin-bottom:22px}
   .file-preview-sheet h4{margin:0 0 10px;padding:8px 10px;border-radius:8px;background:#eaf1fa;color:#17324d}
-  .file-preview-document table,.file-preview-sheet table{width:100%;min-width:100%;border-collapse:collapse;table-layout:auto;font-size:12px}
-  .file-preview-document td,.file-preview-document th,.file-preview-sheet td,.file-preview-sheet th{padding:7px 9px;border:1px solid #d9e1eb;vertical-align:top;text-align:left;white-space:normal;overflow-wrap:anywhere}
+  .file-preview-document,.file-preview-sheet{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.file-preview-document table,.file-preview-sheet table{width:max-content;min-width:100%;max-width:none;border-collapse:collapse;table-layout:auto;font-size:12px}
+  .file-preview-document td,.file-preview-document th,.file-preview-sheet td,.file-preview-sheet th{min-width:88px;max-width:340px;padding:7px 9px;border:1px solid #d9e1eb;vertical-align:top;text-align:left;white-space:normal;overflow-wrap:anywhere}
   .file-preview-document th,.file-preview-sheet th{background:#eaf1fa;font-weight:700}
   .file-preview-document p{margin:8px 0 12px}
   .file-preview-slide{padding:14px;margin-bottom:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
@@ -5949,8 +5949,8 @@
   <!-- DEEP WORK PAGE (CENTER TAB) -->
   <div class="deep-work-page" id="deepWorkPage">
     <div class="dw-top-bar">
-      <button type="button" class="dw-back-btn dw-back-to-chat" id="dwBackBtn" aria-label="Back" title="Back" style="position: static;">
-        <span class="dw-back-icon"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></span>
+      <button type="button" class="dw-back-btn dw-back-to-chat" id="dwBackBtn" aria-label="Fast Chat" title="Return to Fast Chat" style="position: static;">
+        <span class="dw-back-icon"><i class="fa-solid fa-message" aria-hidden="true"></i></span>
         <span class="dw-back-label">Fast Chat</span>
       </button>
       <!-- Search icon inside circle enclosed in Web Research bar (Platform-neutral) -->
@@ -6831,7 +6831,7 @@
       </div>
       <p style="margin:9px 0 0;color:var(--text-muted);font-size:11px;line-height:1.45;">Connecting a method keeps the same QOVARK account and chat history. If the method already belongs to another account, QOVARK will not merge accounts automatically.</p>
     </section>
-    <p class="security-intro">Choose one method for locking QOVARK when you return to the app: Android fingerprint / face authentication or your QOVARK Security PIN. When biometric unlock is enabled, QOVARK will not open a second PIN prompt for app reopening. Your account Security PIN remains available separately for protected workspace actions.</p>
+    <p class="security-intro">Choose one method for locking QOVARK when you return to the app: device fingerprint / face authentication or your QOVARK Security PIN. When biometric unlock is enabled, QOVARK will not open a second PIN prompt for app reopening. Your account Security PIN remains available separately for protected workspace actions.</p>
     <div class="security-setting-card">
       <div class="security-setting-row">
         <div><strong>Lock app when it leaves the screen</strong><small>Require authentication when you return to QOVARK after switching apps or hiding the app.</small></div>
@@ -6840,7 +6840,7 @@
     </div>
     <div class="security-setting-card">
       <div class="security-setting-row">
-        <div><strong>Fingerprint / face unlock</strong><small>Use Android device authentication as the app-reopening lock. When enabled, it replaces the QOVARK PIN prompt for app reopening. Your account PIN remains separate for protected workspace actions.</small></div>
+        <div><strong>Fingerprint / face unlock</strong><small>Use your device's biometric authentication as the app-reopening lock. When enabled, it replaces the QOVARK PIN prompt for app reopening. Your account PIN remains separate for protected workspace actions.</small></div>
         <input class="security-toggle" type="checkbox" id="biometricUnlockToggle" aria-label="Use fingerprint or face unlock">
       </div>
       <p id="biometricUnlockStatus" style="margin:8px 0 0;color:var(--text-muted);font-size:11px;line-height:1.45;">Enable app lock first to configure device authentication.</p>
@@ -7948,7 +7948,7 @@
     if (!qovarkNativeBiometricAvailable()) {
       biometricUnlockToggle.checked = false;
       localStorage.removeItem(BIOMETRIC_UNLOCK_KEY);
-      showToast("Device authentication is not available. Check your Android security settings.");
+      showToast("Device authentication is not available in this workspace. Check your device's security settings.");
       refreshBiometricUnlockControl();
       return;
     }
@@ -10623,7 +10623,7 @@
       const bottom = top + (vv ? vv.height : window.innerHeight);
       const rect = dwPromptEl.getBoundingClientRect();
       if (rect.bottom > bottom - 24 || rect.top < top + 20) {
-        dwPromptEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        dwPromptEl.scrollIntoView({ behavior: "auto", block: "center" });
       }
     };
     window.requestAnimationFrame(keepPromptVisible);
@@ -15491,7 +15491,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if (auth.currentUser?.uid !== uidAtStart) return;
       const folders = Array.isArray(data.folders) ? data.folders : [];
       const files = Array.isArray(data.files) ? data.files : [];
-      const nextPages = files.filter(x => ["queued", "processing", "ai_completed", "in_review", "verified", "completed", "failed"].includes(String(x.status || '').toLowerCase())).map(mapPxxlPage);
+      const nextPages = files.filter(x => x.user_instructions !== "QOVARK_WORKSPACE_FILE_ONLY" && ["queued", "processing", "ai_completed", "in_review", "verified", "completed", "failed"].includes(String(x.status || '').toLowerCase())).map(mapPxxlPage);
       const newlyReady = nextPages.filter(page => page.status === 'ready' && previousPageStates.get(String(page.id)) === 'in-progress');
       myPagesData = nextPages;
       myFilesData = [
@@ -15506,7 +15506,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
             date:f.created_at?formatRelativeTime(new Date(f.created_at).getTime()):"Saved",
             source_type:f.source_type,status:f.status,file_url:f.file_url||f.download_url||f.signed_url||f.storage_url||"",
             mime_type:source?.mime_type||source?.content_type||f.mime_type||f.content_type||"",
-            storage_path:f.storage_path||"",storage_bucket:f.storage_bucket||source?.storage_bucket||"contracts_bucket",
+            storage_path:source?.storage_path||f.storage_path||"",storage_bucket:source?.storage_bucket||f.storage_bucket||"contracts_bucket",
             source_files:Array.isArray(f.source_files)?f.source_files:[],is_secured:Boolean(f.is_secured||f.secured||f.secure_document)
           };
         })
@@ -16855,11 +16855,64 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const name = document.getElementById("newFolderNameInput")?.value.trim();
     if (!name) { showToast("Enter a folder name."); return; }
     try {
-      const data = await pxxlRequest("/api/folders", { method: "POST", body: JSON.stringify({ name }) });
+      const data = await pxxlRequest("/api/folders", { method: "POST", body: JSON.stringify({ name, ...(currentFolderId ? { parentId: currentFolderId } : {}) }) });
       document.getElementById("newFolderNameInput").value = "";
       document.getElementById("folderModalOverlay").classList.remove("active");
       await loadPxxlWorkspace(); showToast(data.message || "Folder created.");
     } catch (error) { showToast(error.message); }
+  }, true);
+
+  // Save signed-in Files uploads to the same owner-scoped Supabase workspace used by Android.
+  // Unauthenticated guest uploads continue through the local-only handler below.
+  document.addEventListener("change", async event => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.id !== "filesUploadInput" || !auth.currentUser) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const pickedFiles = Array.from(input.files || []);
+    input.value = "";
+    if (!pickedFiles.length) return;
+
+    const ownerUid = auth.currentUser.uid;
+    let savedCount = 0;
+    const failures = [];
+    try {
+      const token = await auth.currentUser.getIdToken();
+      for (const file of pickedFiles) {
+        const form = new FormData();
+        form.append("file", file, file.name);
+        if (currentFolderId) form.append("folderId", String(currentFolderId));
+        const headers = { Authorization: "Bearer " + token };
+        if (texterSecurityPin) headers["x-security-pin"] = texterSecurityPin;
+        const response = await fetch(PXXL_BASE + "/api/files/upload", { method: "POST", headers, body: form });
+        let data = {};
+        try { data = await response.json(); } catch {}
+        if (!response.ok || !data.success || !data.file?.id) {
+          failures.push(String(data.error || ("Upload failed for " + file.name)));
+          continue;
+        }
+        if (auth.currentUser?.uid !== ownerUid) return;
+        const source = Array.isArray(data.file.source_files) ? data.file.source_files[0] : null;
+        myFilesData.unshift({
+          id: data.file.id, type: "file", subType: file.type.startsWith("image/") ? "photo" : (isCodeFileName(file.name) ? "code" : "doc"),
+          name: source?.file_name || data.file.title || file.name, parentId: data.file.folder_id || null,
+          size: Math.max(1, Math.round(file.size / 1024)) + " KB", date: "Just now",
+          source_type: data.file.source_type, status: data.file.status, mime_type: source?.mime_type || file.type,
+          storage_path: source?.storage_path || data.file.storage_path || "", source_files: data.file.source_files || [],
+          rawFile: file
+        });
+        savedCount += 1;
+      }
+      if (auth.currentUser?.uid !== ownerUid) return;
+      await loadPxxlWorkspace({ quiet: true });
+      if (currentFolderId) renderFiles(document.getElementById("folderFileList"), currentFolderId, "");
+      else renderFiles();
+      showToast(failures.length
+        ? (savedCount ? savedCount + " file(s) saved. " : "") + failures.length + " file(s) could not be saved."
+        : (savedCount === 1 ? "File saved to your QOVARK account." : savedCount + " files saved to your QOVARK account."));
+    } catch (error) {
+      if (auth.currentUser?.uid === ownerUid) showToast(error?.message || "QOVARK could not save these files.");
+    }
   }, true);
 
   // Human Services now uses the isolated blind-review endpoints above.
@@ -17418,7 +17471,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Use fingerprint, supported face unlock or this device's secure screen lock to continue.":"Tumia alama ya kidole, ufunguaji wa uso unaoungwa mkono au kufuli ya skrini ya simu ili kuendelea.",
     "Enter your QOVARK Security PIN to continue.":"Weka PIN yako ya Usalama ya QOVARK ili kuendelea.",
     "Try biometric unlock":"Jaribu kufungua kwa bayometriki", "Enter Security PIN":"Weka PIN ya Usalama",
-    "Device authentication is not available. Check your Android security settings.":"Uthibitishaji wa kifaa haupatikani. Angalia mipangilio ya usalama ya Android.",
+    "Device authentication is not available in this workspace. Check your device's security settings.":"Uthibitishaji wa kifaa haupatikani. Angalia mipangilio ya usalama ya Android.",
     "App Lock enabled with your QOVARK Security PIN.":"Kufunga Programu kumewashwa kwa PIN yako ya Usalama ya QOVARK.",
     "App Lock disabled.":"Kufunga Programu kumezimwa.", "Biometric app unlock disabled. App Lock will use your QOVARK Security PIN.":"Ufunguaji wa programu kwa bayometriki umezimwa. Kufunga Programu kutatumia PIN yako ya Usalama ya QOVARK.",
     "Share link revoked.":"Kiungo cha kushiriki kimebatilishwa.", "Revoke share link":"Batili Kiungo cha Kushiriki",
@@ -17481,7 +17534,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Device authentication is verified. Enable App Lock to use it when reopening QOVARK.":"Uthibitishaji wa kifaa umethibitishwa. Washa Kufunga Programu ili uutumie unapofungua tena QOVARK.",
     "App reopening currently uses your QOVARK Security PIN. Enable this switch to replace that prompt with device authentication.":"Kwa sasa kufungua tena programu hutumia PIN yako ya Usalama ya QOVARK. Washa swichi hii ili kutumia uthibitishaji wa Android badala yake.",
     "Verify device authentication first, then enable App Lock. The two methods will not prompt together.":"Thibitisha kwanza uthibitishaji wa kifaa, kisha washa Kufunga Programu. Mbinu hizi mbili hazitaombwa kwa wakati mmoja.",
-    "Device authentication is not available. Check your Android security settings.":"Uthibitishaji wa kifaa haupatikani. Angalia mipangilio ya usalama ya Android.",
+    "Device authentication is not available in this workspace. Check your device's security settings.":"Uthibitishaji wa kifaa haupatikani. Angalia mipangilio ya usalama ya Android.",
     "Confirm fingerprint / face unlock for QOVARK":"Thibitisha kufungua kwa alama ya kidole / uso kwa QOVARK",
     "Biometric-only app unlock enabled. The QOVARK PIN will not be requested when reopening the app.":"Ufunguaji wa programu kwa bayometriki pekee umewashwa. PIN ya QOVARK haitaombwa unapofungua tena programu.",
     "Device authentication verified. Now enable App Lock to activate biometric-only reopening.":"Uthibitishaji wa kifaa umethibitishwa. Sasa washa Kufunga Programu ili kuamilisha ufunguaji kwa bayometriki pekee.",
@@ -17949,5 +18002,22 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
 <!-- QOVARK Pages deployment refresh: 2026-11-27 -->
 
+<style id="qovark-stability-polish-2026-12-04">
+  /* Keep the desktop work canvas full-width; the selected-file pane stays on the right. */
+  @media (min-width:900px) {
+    #deepWorkPage:not(.has-selected-preview) .dw-content { width:100% !important; max-width:none !important; margin:0 !important; padding-left:clamp(18px,2vw,36px) !important; padding-right:clamp(18px,2vw,36px) !important; }
+    #deepWorkPage.active { grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr) !important; }
+    #deepWorkPage .dw-add-more-files { width:40px !important; height:40px !important; flex-basis:40px !important; display:inline-grid !important; place-items:center !important; border-radius:12px !important; cursor:pointer; }
+    #inputArea #plusBtn { flex:0 0 44px !important; width:44px !important; min-width:44px !important; height:44px !important; padding:0 !important; line-height:1 !important; }
+    #scrollToBottomBtn { position:fixed !important; right:clamp(18px,2vw,32px) !important; bottom:calc(108px + env(safe-area-inset-bottom,0px)) !important; z-index:5600 !important; }
+  }
+  @media (max-width:899px) {
+    #deepWorkPage .dw-add-more-files { width:38px !important; height:38px !important; flex-basis:38px !important; display:inline-grid !important; place-items:center !important; }
+    #scrollToBottomBtn { position:fixed !important; right:14px !important; bottom:calc(106px + env(safe-area-inset-bottom,0px)) !important; }
+    body.keyboard-open #scrollToBottomBtn { bottom:calc(92px + env(safe-area-inset-bottom,0px)) !important; }
+    body.keyboard-open #deepWorkPage .dw-content { padding-bottom:calc(260px + env(safe-area-inset-bottom,0px)) !important; scroll-padding-bottom:220px !important; }
+    #dwPromptInput { scroll-margin-block:140px 220px !important; }
+  }
+</style>
 </body>
 </html>
