@@ -10271,6 +10271,7 @@
   let selectedFilesForDeepWork = [];
   let isSelectingFilesForDeepWork = false;
   let selectedReportOutputFormat = null;
+  let isReportOutputFormatManuallySelected = false;
   let pendingDeepAnalysisSubmit = false;
   let activeReaderPage = null;
   let activeBookingAnalyst = null;
@@ -15067,6 +15068,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const option = event.target.closest("[data-output-format]");
     if (!option) return;
     selectedReportOutputFormat = String(option.dataset.outputFormat || "").toLowerCase();
+    isReportOutputFormatManuallySelected = true;
     document.querySelectorAll("#reportFormatOptions .format-option").forEach(button => {
       const selected = button === option;
       button.classList.toggle("selected", selected);
@@ -15084,6 +15086,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   document.getElementById("cancelReportFormatBtn")?.addEventListener("click", () => {
     document.getElementById("reportFormatModal")?.classList.remove("active");
     pendingDeepAnalysisSubmit = false;
+    selectedReportOutputFormat = null;
+    isReportOutputFormatManuallySelected = false;
   });
 
   async function actuallySubmitDeepAnalysis() {
@@ -15179,6 +15183,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       document.getElementById("selectedCategoryIcon").className = "fa-solid fa-layer-group";
       document.getElementById("secureDeepReportToggle").checked = false;
       selectedReportOutputFormat = null;
+      isReportOutputFormatManuallySelected = false;
       pendingDeepAnalysisSubmit = false;
       document.getElementById("reportFormatModal")?.classList.remove("active");
       document.querySelectorAll("#reportFormatOptions .format-option").forEach(option => {
@@ -15245,7 +15250,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
       if (!requireSignedIn()) return;
       const promptRequestedFormat = detectDeepAnalysisOutputPreference(document.getElementById("dwPromptInput")?.value || "");
-      selectedReportOutputFormat = selectedReportOutputFormat || promptRequestedFormat || "pdf";
+      if (!isReportOutputFormatManuallySelected) selectedReportOutputFormat = promptRequestedFormat || "pdf";
       const promptHint = document.getElementById("reportFormatPromptHint");
       if (promptHint) {
         promptHint.textContent = promptRequestedFormat
