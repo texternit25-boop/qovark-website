@@ -15131,7 +15131,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     }
   }
 
-  document.getElementById("dwPromptInput")?.addEventListener("input", () => updateReportFormatPromptHint(false));
+  document.getElementById("dwPromptInput")?.addEventListener("input", () => updateReportFormatPromptHint(selectedReportOutputFormatSource === "manual"));
 
   document.getElementById("reportFormatOptions")?.addEventListener("click", event => {
     const option = event.target.closest("[data-output-format]");
@@ -15320,9 +15320,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         return;
       }
       const promptDetectedFormat = detectReportOutputFormatFromPrompt(document.getElementById("dwPromptInput")?.value || "");
-      const requestedFormat = promptDetectedFormat || selectedReportOutputFormat || "pdf";
+      const manualFormatSelected = selectedReportOutputFormatSource === "manual" && selectedReportOutputFormat;
+      const requestedFormat = manualFormatSelected ? selectedReportOutputFormat : (promptDetectedFormat || selectedReportOutputFormat || "pdf");
       selectedReportOutputFormat = qovarkFirstAvailableExportFormat(requestedFormat);
-      selectedReportOutputFormatSource = promptDetectedFormat ? "prompt" : (selectedReportOutputFormatSource || "default");
+      selectedReportOutputFormatSource = manualFormatSelected ? "manual" : (promptDetectedFormat ? "prompt" : "default");
       if (promptDetectedFormat && selectedReportOutputFormat !== promptDetectedFormat) {
         showToast((qovarkReportFormatLabels[promptDetectedFormat] || promptDetectedFormat.toUpperCase()) + " export is not available on the active server. " + (qovarkReportFormatLabels[selectedReportOutputFormat] || selectedReportOutputFormat.toUpperCase()) + " is selected instead.");
       }
