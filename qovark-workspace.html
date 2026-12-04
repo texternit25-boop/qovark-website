@@ -8970,33 +8970,50 @@
     messageElement.appendChild(note);
   }
 
-  function addFastChatExportPreference(messageElement, answerText, format, originalPrompt = "") {
+  async function addFastChatExportPreference(messageElement, answerText, format, originalPrompt = "") {
     if (!messageElement || !format) return;
     const compatibility = qovarkCanExportReportFormat(format, answerText, originalPrompt);
     const card = document.createElement("div");
     card.className = "fast-export-card";
     const note = document.createElement("span");
-    note.textContent = compatibility.ok
-      ? "You requested a " + qovarkFormatNames[format] + " version of this response."
-      : "QOVARK will not create a misleading " + qovarkFormatNames[format] + " file: " + compatibility.reason;
     card.appendChild(note);
-    if (compatibility.ok) {
+    messageElement.appendChild(card);
+
+    if (!compatibility.ok) {
+      note.textContent = "QOVARK will not create a misleading " + qovarkFormatNames[format] + " file: " + compatibility.reason;
+      return;
+    }
+
+    note.textContent = "Checking whether the active QOVARK server can prepare " + qovarkFormatNames[format] + "...";
+    try {
+      const capabilities = await loadQovarkExportCapabilities(true);
+      if (!capabilities[format]?.available) {
+        note.textContent = "This " + qovarkFormatNames[format] + " export is currently unavailable: " +
+          (capabilities[format]?.reason || "The server has not confirmed this file generator.");
+        return;
+      }
+
+      note.textContent = "You requested a " + qovarkFormatNames[format] + " version of this response.";
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = "Prepare " + qovarkFormatNames[format];
       button.addEventListener("click", async () => {
         button.disabled = true;
         try {
-          const capabilities = await loadQovarkExportCapabilities();
-          if (!capabilities[format]?.available) throw new Error(capabilities[format]?.reason || "This file format is not available on the active QOVARK server.");
+          const currentCapabilities = await loadQovarkExportCapabilities(true);
+          if (!currentCapabilities[format]?.available) {
+            throw new Error(currentCapabilities[format]?.reason || "This file format is not available on the active QOVARK server.");
+          }
           await triggerAndroidAppChooser(null, "QOVARK_Response", answerText, format, "", "chat");
         } catch (error) {
           showToast(error.message || "QOVARK could not verify or prepare this file.");
         } finally { button.disabled = false; }
       });
       card.appendChild(button);
+    } catch (error) {
+      note.textContent = "QOVARK could not verify the " + qovarkFormatNames[format] + " file generator, so no download button is shown. " +
+        (error?.message || "Please try again after the workspace server is updated.");
     }
-    messageElement.appendChild(card);
   }
 
   async function addMessageWithTyping(text, sender, originalPrompt = "", imageData = null, expectedChatId = null, expectedSendToken = null) {
