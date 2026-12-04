@@ -10462,7 +10462,9 @@
     setTimeout(() => {
       const vv = window.visualViewport;
       const visibleBottom = (vv?.offsetTop || 0) + (vv?.height || window.innerHeight);
-      const scrollContainer = dwPromptEl?.closest(".dw-content") || dwPromptEl?.closest(".deep-work-page");
+      const scrollContainer = window.innerWidth < 900
+        ? dwPromptEl?.closest(".deep-work-page")
+        : (dwPromptEl?.closest(".dw-content") || dwPromptEl?.closest(".deep-work-page"));
       if (!dwPromptEl || !scrollContainer) return;
       const rect = dwPromptEl.getBoundingClientRect();
       const visibleTop = (vv?.offsetTop || 0) + 12;
