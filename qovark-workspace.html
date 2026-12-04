@@ -5765,6 +5765,72 @@
     .plus-btn{width:40px!important;height:40px!important;flex-basis:40px!important}
   }
 </style>
+<style id="qovark-desktop-modal-navigation-v3">
+@media (min-width:900px) {
+  .app { width:100vw!important; max-width:none!important; }
+  .bottom-nav { display:none!important; }
+  .desktop-workspace-menu-btn { display:inline-flex!important; }
+  .chat-area,.input-area,.deep-work-page,.app-view { left:0!important; }
+  .chat-area { right:0!important; }
+  .input-area { right:0!important; }
+  .deep-work-page,.app-view { right:0!important; }
+  #deepWorkPage.active { grid-template-columns:minmax(0,1.08fr) minmax(340px,.92fr)!important; }
+  #deepWorkPage:not(.has-selected-preview) .dw-content { grid-column:1/-1!important; width:min(100%,1160px)!important; max-width:1160px!important; }
+  #reportReaderModal.report-reader-view { inset:72px 0 0 0!important; }
+}
+@media (max-width:899px) {
+  #deepWorkPage.has-selected-preview.active {
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    gap:12px!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    padding:10px 12px calc(120px + env(safe-area-inset-bottom))!important;
+  }
+  #deepWorkPage.has-selected-preview .dw-content {
+    flex:0 0 auto!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:0 0 8px!important;
+    overflow:visible!important;
+  }
+  #deepWorkPage.has-selected-preview .deep-work-preview-pane {
+    display:flex!important;
+    position:relative!important;
+    inset:auto!important;
+    flex:0 0 auto!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    min-height:260px!important;
+    max-height:48vh!important;
+    margin:0 0 14px!important;
+    padding:12px!important;
+    border:1px solid var(--border)!important;
+    border-radius:16px!important;
+    background:var(--surface)!important;
+    overflow:hidden!important;
+  }
+  #deepWorkPage.has-selected-preview .deep-work-preview-body {
+    min-height:0!important;
+    max-height:calc(48vh - 112px)!important;
+    overflow:auto!important;
+    -webkit-overflow-scrolling:touch;
+  }
+  #deepWorkPage.deep-preview-collapsed .deep-work-preview-pane { display:none!important; }
+}
+.qovark-pdf-page-stack { display:flex; flex-direction:column; gap:14px; min-width:0; }
+.qovark-pdf-page { min-width:0; padding:9px; border:1px solid var(--border); border-radius:11px; background:#fff; box-shadow:0 3px 12px rgba(15,23,42,.08); }
+.qovark-pdf-page-label { padding:2px 3px 7px; color:#475569; font:700 11px/1.3 Arial,sans-serif; }
+.qovark-pdf-page img { display:block; width:100%; height:auto; border:0; }
+.qovark-pdf-preview-note { margin:2px 0 4px; color:var(--text-muted); font-size:11px; line-height:1.45; }
+@media (max-width:899px) {
+  .qovark-pdf-page { padding:6px; border-radius:8px; }
+}
+</style>
 </head>
 <body>
 
@@ -12548,72 +12614,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     frame.style.cssText = "display:block;width:100%;height:100%;min-height:420px;border:0;border-radius:10px;background:#fff";
     const safeMarkup = qovarkSafePreviewMarkup(String(source || ""));
     const policy = "default-src 'none'; img-src data: blob:; media-src data: blob:; style-src 'unsafe-inline'; font-src data:";
-    frame.srcdoc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="' + policy + '"><style>html,body{margin:0;padding:12px;font:13px/1.6 system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#1e293b;background:#fff;overflow-wrap:anywhere}img,svg,video{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}th,td{padding:7px 9px;border:1px solid #d9e1eb;vertical-align:top;text-align:left;white-space:normal;overflow-wrap:anywhere}th{background:#eaf1fa}</style><style id="qovark-desktop-modal-navigation-v3">
-@media (min-width:900px) {
-  .app { width:100vw!important; max-width:none!important; }
-  .bottom-nav { display:none!important; }
-  .desktop-workspace-menu-btn { display:inline-flex!important; }
-  .chat-area,.input-area,.deep-work-page,.app-view { left:0!important; }
-  .chat-area { right:0!important; }
-  .input-area { right:0!important; }
-  .deep-work-page,.app-view { right:0!important; }
-  #deepWorkPage.active { grid-template-columns:minmax(0,1.08fr) minmax(340px,.92fr)!important; }
-  #deepWorkPage:not(.has-selected-preview) .dw-content { grid-column:1/-1!important; width:min(100%,1160px)!important; max-width:1160px!important; }
-  #reportReaderModal.report-reader-view { inset:72px 0 0 0!important; }
-}
-@media (max-width:899px) {
-  #deepWorkPage.has-selected-preview.active {
-    display:flex!important;
-    flex-direction:column!important;
-    align-items:stretch!important;
-    gap:12px!important;
-    overflow-y:auto!important;
-    overflow-x:hidden!important;
-    padding:10px 12px calc(120px + env(safe-area-inset-bottom))!important;
-  }
-  #deepWorkPage.has-selected-preview .dw-content {
-    flex:0 0 auto!important;
-    width:100%!important;
-    max-width:none!important;
-    min-width:0!important;
-    margin:0!important;
-    padding:0 0 8px!important;
-    overflow:visible!important;
-  }
-  #deepWorkPage.has-selected-preview .deep-work-preview-pane {
-    display:flex!important;
-    position:relative!important;
-    inset:auto!important;
-    flex:0 0 auto!important;
-    width:100%!important;
-    max-width:none!important;
-    min-width:0!important;
-    min-height:260px!important;
-    max-height:48vh!important;
-    margin:0 0 14px!important;
-    padding:12px!important;
-    border:1px solid var(--border)!important;
-    border-radius:16px!important;
-    background:var(--surface)!important;
-    overflow:hidden!important;
-  }
-  #deepWorkPage.has-selected-preview .deep-work-preview-body {
-    min-height:0!important;
-    max-height:calc(48vh - 112px)!important;
-    overflow:auto!important;
-    -webkit-overflow-scrolling:touch;
-  }
-  #deepWorkPage.deep-preview-collapsed .deep-work-preview-pane { display:none!important; }
-}
-.qovark-pdf-page-stack { display:flex; flex-direction:column; gap:14px; min-width:0; }
-.qovark-pdf-page { min-width:0; padding:9px; border:1px solid var(--border); border-radius:11px; background:#fff; box-shadow:0 3px 12px rgba(15,23,42,.08); }
-.qovark-pdf-page-label { padding:2px 3px 7px; color:#475569; font:700 11px/1.3 Arial,sans-serif; }
-.qovark-pdf-page img { display:block; width:100%; height:auto; border:0; }
-.qovark-pdf-preview-note { margin:2px 0 4px; color:var(--text-muted); font-size:11px; line-height:1.45; }
-@media (max-width:899px) {
-  .qovark-pdf-page { padding:6px; border-radius:8px; }
-}
-</style>
+    frame.srcdoc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="' + policy + '"><style>html,body{margin:0;padding:12px;font:13px/1.6 system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#1e293b;background:#fff;overflow-wrap:anywhere}img,svg,video{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}th,td{padding:7px 9px;border:1px solid #d9e1eb;vertical-align:top;text-align:left;white-space:normal;overflow-wrap:anywhere}th{background:#eaf1fa}</style>
 </head><body>' + safeMarkup + '</body></html>';
     target.replaceChildren(frame);
   }
