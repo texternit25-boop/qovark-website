@@ -8787,31 +8787,53 @@
     return null;
   }
 
-  // Deep Analysis recognises the last explicitly named output type in the user's
-  // instructions. Source-file mentions such as "analyse this PDF" do not win when
-  // the user later asks for a PowerPoint, spreadsheet, Word document or CSV.
+  // Detect an explicitly requested *deliverable* format, not the type of an
+  // uploaded/source file. This avoids choosing PDF when the user asks for DOCX
+  // generated from a PDF, for example.
   function detectDeepAnalysisOutputPreference(prompt) {
     const text = String(prompt || "").toLowerCase();
-    const hasOutputIntent = /\b(create|make|generate|produce|write|export|download|save|deliver|provide|return|format|output|as|into|to|use)\b/.test(text);
-    if (!hasOutputIntent) return null;
     const candidates = [
       ["pdf", /\b(pdf|portable document format)\b/g],
       ["docx", /\b(docx|word document|microsoft word|ms word|word file|\.docx)\b/g],
       ["xlsx", /\b(xlsx|excel workbook|excel|spreadsheet|workbook)\b/g],
       ["pptx", /\b(pptx|powerpoint|slide deck|presentation(?: deck)?|slides)\b/g],
-      ["html", /\b(html report|html file|web page|webpage)\b/g],
+      ["html", /\b(html|web page|webpage)\b/g],
       ["txt", /\b(plain text|text file|\.txt)\b/g],
       ["csv", /\b(csv|comma[- ]separated values?)\b/g]
     ];
-    let latest = null;
-    for (const [format, regex] of candidates) {
-      regex.lastIndex = 0;
+    const intentPattern = /\b(create|make|generate|produce|write|prepare|export|download|save|deliver|provide|return|format|output|as|into|to|use|give|need|want|prefer|send|convert)\b/g;
+    const sourcePattern = /\b(from|attached|uploaded|source|input|original|analyse|analyze|review|read|inspect|summari[sz]e)\b/g;
+    let best = null;
+
+    for (const [format, pattern] of candidates) {
+      pattern.lastIndex = 0;
       let match;
-      while ((match = regex.exec(text))) {
-        if (!latest || match.index > latest.index) latest = { format, index: match.index };
+      while ((match = pattern.exec(text))) {
+        const prefixStart = Math.max(0, match.index - 85);
+        const prefix = text.slice(prefixStart, match.index);
+        const suffix = text.slice(match.index + match[0].length, match.index + match[0].length + 30);
+        const intents = [...prefix.matchAll(intentPattern)];
+        const sources = [...prefix.matchAll(sourcePattern)];
+        const nearestIntent = intents.length ? intents[intents.length - 1] : null;
+        const nearestSource = sources.length ? sources[sources.length - 1] : null;
+        const suffixSignalsOutput = /^\s*(?:file|document|report|format|output|version|workbook|deck|slides)\b/.test(suffix);
+        let score = -Infinity;
+
+        if (nearestIntent) {
+          const intentPosition = prefixStart + nearestIntent.index;
+          const gap = match.index - (intentPosition + nearestIntent[0].length);
+          const sourcePosition = nearestSource ? prefixStart + nearestSource.index : -1;
+          if (gap <= 85 && sourcePosition < intentPosition) score = 100 - gap;
+        } else if (suffixSignalsOutput && !nearestSource) {
+          score = 35;
+        }
+
+        if (score > -Infinity && (!best || score > best.score || (score === best.score && match.index > best.index))) {
+          best = { format, score, index: match.index };
+        }
       }
     }
-    return latest?.format || null;
+    return best?.format || null;
   }
 
   function addFastChatExportPreference(messageElement, answerText, format) {
