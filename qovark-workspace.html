@@ -11624,7 +11624,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       const nativeBridge = window.TexterAndroid || window.Android || window.TEXTER;
       if (nativeBridge && typeof nativeBridge.openFileWithApps === "function") {
         if (file.size > 16 * 1024 * 1024) {
-          showToast("This file exceeds the 16 MB Android app hand-off limit. Download it from the browser instead.");
+          showToast("This file exceeds the 16 MB phone app hand-off limit. Download it from the browser instead.");
           return;
         }
         const bytes = new Uint8Array(await file.arrayBuffer());
@@ -17397,7 +17397,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Save QOVARK Recovery File":"Hifadhi Faili ya Urejeshaji ya QOVARK", "Import Recovery File":"Ingiza Faili ya Urejeshaji", "Create":"Unda", "Deep Analysis Required":"Uchambuzi wa Kina Unahitajika",
     "This document is best handled by the QOVARK Deep Analysis workspace. Open it there now?":"Hati hii inafaa kushughulikiwa kwenye nafasi ya Uchambuzi wa Kina ya QOVARK. Uifungue huko sasa?",
     "Open Deep Work":"Fungua Uchambuzi wa Kina", "Review":"Kagua", "Analyze":"Chambua", "Document Preview":"Hakikisho la Hati",
-    "Open with":"Fungua kwa Programu ya Simu", "Google Web Research":"Utafiti wa Wavuti wa Google",
+    "Open with":"Fungua kwa programu", "Google Web Research":"Utafiti wa Wavuti wa Google",
     "Search live Google sources & attach findings directly to your Deep Analysis prompt.":"Tafuta vyanzo vya moja kwa moja vya Google na uambatishe matokeo kwenye ombi lako la Uchambuzi wa Kina.",
     "Google Search":"Tafuta kwenye Google", "Add to Prompt":"Ongeza kwenye Ombi", "Message":"Ujumbe", "Confirm action":"Thibitisha kitendo",
     "Continue with this action?":"Ungependa kuendelea na kitendo hiki?", "Sign Up":"Jisajili", "Login":"Ingia",
