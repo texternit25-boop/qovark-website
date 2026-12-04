@@ -8887,9 +8887,10 @@
     if (format === "csv") return tables.length === 1 && tables[0].length >= 2 && tables[0][0].length >= 2
       ? { ok: true, reason: "" }
       : { ok: false, reason: "CSV needs one table with column headings and data rows. This report does not contain that structure." };
-    if (format === "xlsx") return tables.length > 0 || (namedLists && bullets >= 2)
+    const hasUsableWorkbookTable = tables.some(table => table.length >= 2 && table[0].length >= 2);
+    if (format === "xlsx") return hasUsableWorkbookTable || (namedLists && bullets >= 2)
       ? { ok: true, reason: "" }
-      : { ok: false, reason: "Excel needs structured tables, findings or recommendations. This report is currently prose-only." };
+      : { ok: false, reason: "Excel needs a populated table, findings or recommendations. This report is currently prose-only or has no data rows." };
     if (format === "pptx") return slideReady
       ? { ok: true, reason: "" }
       : { ok: false, reason: "PowerPoint needs titled sections plus enough slide-ready content. This response is too short for a useful deck." };
