@@ -11420,6 +11420,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 </style>
 
 <style id="qovark-open-with-layout">
+.qovark-share-delete{margin-left:6px;padding:7px 10px;border:1px solid rgba(220,38,38,.35);border-radius:9px;background:transparent;color:#dc2626;font-size:11px;font-weight:750;cursor:pointer}.qovark-share-delete:disabled{opacity:.5;cursor:wait}
 .qovark-desktop-open-with-dialog{width:min(560px,calc(100vw - 48px));max-width:560px;text-align:left}
 .qovark-desktop-dialog-heading{display:flex;align-items:center;gap:13px}
 .qovark-desktop-dialog-heading>span{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--primary-soft);color:var(--accent)}
@@ -14784,6 +14785,26 @@ Size: ${activeViewedFile.size || 'N/A'}`,
               }
             });
             row.appendChild(revoke);
+          }
+          if (revoked) {
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "qovark-share-delete";
+            remove.textContent = "Delete";
+            remove.addEventListener("click", async () => {
+              const confirmed = await confirmInApp("Permanently delete this revoked share record? The link will remain inaccessible, and this entry will be removed from your list.", { title: "Delete revoked link", confirmText: "Delete permanently", danger: true });
+              if (!confirmed) return;
+              remove.disabled = true;
+              try {
+                await pxxlRequest(`/api/share/${encodeURIComponent(item.id)}?permanent=true`, { method: "DELETE" });
+                showToast("Revoked share record deleted.");
+                await openQovarkShareManager();
+              } catch (error) {
+                remove.disabled = false;
+                showToast(error?.message || "Could not delete this revoked link.");
+              }
+            });
+            row.appendChild(remove);
           }
           list.appendChild(row);
         });
