@@ -11051,7 +11051,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
             body.innerHTML='<iframe title="'+escapeHTML(file.name)+'" src="'+deepWorkPreviewObjectUrl+'" style="width:100%;height:100%;min-height:480px;border:0;background:#fff"></iframe>';
           }else{
             const preview=await qovarkFetchLocalPreview(file);if(seq!==deepWorkPreviewRequestId)return;
-            body.innerHTML='<pre class="file-preview-text">'+escapeHTML(preview.text||"No extractable text was found in this PDF.")+'</pre>';
+            qovarkRenderPdfPagePreview(body,preview.page_images,preview.text,file.name);
           }
         }else{
           const preview=await qovarkFetchLocalPreview(file);if(seq!==deepWorkPreviewRequestId)return;
@@ -11084,8 +11084,9 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         const blob=await qovarkFetchStoredSourceBlob(item,0);if(seq!==deepWorkPreviewRequestId)return;
         deepWorkPreviewObjectUrl=URL.createObjectURL(blob);
         body.innerHTML=\`<iframe title="\${escapeHTML(item.name)}" src="\${deepWorkPreviewObjectUrl}" style="width:100%;height:100%;min-height:480px;border:0;background:#fff;"></iframe>\`;
-      }else if(preview.kind==="html-source")qovarkRenderHtmlSourcePreview(body,preview.text,item.name);
-      else if(["code","text","pdf"].includes(preview.kind))body.innerHTML=\`<pre class="file-preview-text">\${escapeHTML(preview.text||"No extractable text was found.")}</pre>\`;
+      }else if(preview.kind==="pdf")qovarkRenderPdfPagePreview(body,preview.page_images,preview.text,item.name);
+      else if(preview.kind==="html-source")qovarkRenderHtmlSourcePreview(body,preview.text,item.name);
+      else if(["code","text"].includes(preview.kind))body.innerHTML=\`<pre class="file-preview-text">\${escapeHTML(preview.text||"No extractable text was found.")}</pre>\`;
       else body.textContent=preview.text||"Preview is not available for this format. Use Open With to open the original.";
     }catch(error){if(seq===deepWorkPreviewRequestId)body.textContent=error?.message||"QOVARK could not retrieve this attached file.";}
   }
@@ -12467,6 +12468,41 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     return await response.blob();
   }
 
+  function qovarkRenderPdfPagePreview(target, pageImages, fallbackText = "", title = "PDF preview") {
+    if (!target) return;
+    const pages = Array.isArray(pageImages) ? pageImages.filter(page => page && /^data:image\/jpeg;base64,/.test(String(page.data_url || ""))) : [];
+    target.replaceChildren();
+    const wrapper = document.createElement("div");
+    wrapper.className = "qovark-pdf-page-stack";
+    wrapper.setAttribute("aria-label", String(title || "PDF preview"));
+    if (pages.length) {
+      pages.forEach(page => {
+        const sheet = document.createElement("section");
+        sheet.className = "qovark-pdf-page";
+        const label = document.createElement("div");
+        label.className = "qovark-pdf-page-label";
+        label.textContent = "Page " + String(page.number || (wrapper.children.length + 1));
+        const image = document.createElement("img");
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.alt = String(title || "PDF") + " — " + label.textContent;
+        image.src = page.data_url;
+        sheet.append(label, image);
+        wrapper.appendChild(sheet);
+      });
+      const note = document.createElement("p");
+      note.className = "qovark-pdf-preview-note";
+      note.textContent = "Showing the first " + pages.length + " page" + (pages.length === 1 ? "" : "s") + ". Open With to view the complete original PDF.";
+      wrapper.appendChild(note);
+    } else {
+      const text = document.createElement("pre");
+      text.className = "file-preview-text";
+      text.textContent = String(fallbackText || "QOVARK could not render the PDF pages on this device. Use Open With to view the original PDF.");
+      wrapper.appendChild(text);
+    }
+    target.appendChild(wrapper);
+  }
+
   function qovarkRenderHtmlSourcePreview(target, source, title = "HTML preview") {
     if (!target) return;
     const frame = document.createElement("iframe");
@@ -12540,8 +12576,13 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         contentBox.innerHTML=\`<iframe title="\${fileTitle}" src="\${activeViewedObjectUrl}" style="width:100%;height:100%;min-height:520px;border:0;border-radius:10px;background:#fff;"></iframe>\`;
       }).catch(()=>{activeViewedTextContent=String(preview.text||"");contentBox.textContent=activeViewedTextContent||"This PDF contains no extractable text. Use Open With to view the original file.";});return;
     }
+    if(kind==="pdf"){
+      activeViewedTextContent=String(preview.text||"");
+      qovarkRenderPdfPagePreview(contentBox,preview.page_images,activeViewedTextContent,fileTitle);
+      return;
+    }
     activeViewedTextContent=String(preview.text||"");
-    if(["code","html-source","text","pdf"].includes(kind)){
+    if(["code","html-source","text"].includes(kind)){
       if(kind==="code"||kind==="html-source")contentBox.classList.add("code-viewer-box");
       const shown=activeViewedTextContent.trim()?activeViewedTextContent:"No extractable text was found. Use Open With to view the original file.";
       contentBox.innerHTML=\`<pre class="file-preview-text">\${escapeHTML(shown.slice(0,180000))}</pre>\`;return;
