@@ -8602,7 +8602,7 @@
   }
 
   function formatAIText(source) {
-    let text = escapeHTML(String(source ?? "")).replace(/\r\n?/g, "\n").replace(/[✦✧★☆✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽]/g, "");
+    let text = escapeHTML(String(source ?? "")).replace(/\r\n?/g, "\n").replace(/[✦✧★☆✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽]/g, "").replace(/^[\t ]*(?:[#*][\t ]*){1,6}$/gm, "");
     const codeBlocks = [];
     const inlineCodes = [];
     const tableBlocks = [];
@@ -8648,6 +8648,7 @@
     const formatTableCell = cell => {
       let value = String(cell || "").replace(/\\\|/g, "|");
       value = value.replace(/[✦✧★☆✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽]/g, "");
+      value = value.replace(/^[#*]{1,6}$/, "");
       value = value.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
       value = value.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
       value = value.replace(/https?:\/\/[^\s<]+/g, raw => {
