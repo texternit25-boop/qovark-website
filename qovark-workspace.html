@@ -1712,6 +1712,7 @@
   .format-option-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:14px 0; }
   .format-option { min-width:0; border:1px solid var(--border); border-radius:14px; background:var(--bg); color:var(--text); padding:13px 10px; display:flex; align-items:center; gap:10px; text-align:left; cursor:pointer; }
   .format-option.selected { border-color:var(--accent); background:var(--primary-soft); box-shadow:0 0 0 1px var(--accent) inset; }
+  .format-option:disabled { opacity:.42; cursor:not-allowed; filter:saturate(.55); }
   .format-option i { width:28px; flex:0 0 28px; color:var(--accent); font-size:19px; text-align:center; }
   .format-option span { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; }
   .format-option strong { display:block; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -6166,6 +6167,7 @@
     <div class="custom-modal" style="max-width:390px;">
       <h3 id="reportFormatTitle" style="color:var(--text);font-size:18px;font-weight:800;margin-bottom:6px;">Choose your report format</h3>
       <p style="color:var(--text-muted);font-size:12.5px;line-height:1.5;">Choose the format QOVARK should prepare for this analysis. You can also download another format after the report is ready.</p>
+      <p id="reportFormatPromptHint" style="color:var(--accent);font-size:11px;line-height:1.45;margin:8px 0 2px;" aria-live="polite">You can also request PDF, Word, Excel, PowerPoint, HTML, TXT or CSV in your instructions. QOVARK will detect the requested format.</p>
       <div class="format-option-grid" id="reportFormatOptions">
         <button type="button" class="format-option selected" data-output-format="pdf" aria-pressed="true"><i class="fa-solid fa-file-pdf"></i><span><strong>PDF document</strong><small>.pdf · Recommended for reading and sharing</small></span></button>
         <button type="button" class="format-option" data-output-format="docx" aria-pressed="false"><i class="fa-solid fa-file-word"></i><span><strong>Word document</strong><small>.docx · Editable report</small></span></button>
@@ -10217,6 +10219,7 @@
   let selectedFilesForDeepWork = [];
   let isSelectingFilesForDeepWork = false;
   let selectedReportOutputFormat = null;
+  let selectedReportOutputFormatSource = "default";
   let pendingDeepAnalysisSubmit = false;
   let activeReaderPage = null;
   let activeBookingAnalyst = null;
@@ -11243,8 +11246,9 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
   const qovarkReportExportLabels = { pdf: "PDF", docx: "Word", xlsx: "Excel", pptx: "PowerPoint", html: "HTML", txt: "Text", csv: "CSV" };
   function syncQovarkReportExportUI(format = "pdf") {
-    const allowed = new Set(["pdf", "docx", "xlsx", "pptx", "html", "txt", "csv"]);
-    const safe = allowed.has(String(format).toLowerCase()) ? String(format).toLowerCase() : "pdf";
+    const allowed = new Set(qovarkReportFormatOrder);
+    const preferred = allowed.has(String(format).toLowerCase()) ? String(format).toLowerCase() : "pdf";
+    const safe = qovarkExportCapabilities ? qovarkFirstAvailableExportFormat(preferred) : preferred;
     const select = document.getElementById("reportExportFormat");
     if (select) select.value = safe;
     const label = document.getElementById("reportExportSelectionLabel");
@@ -11261,12 +11265,18 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     return safe;
   }
 
-  document.getElementById("openReportExportModalBtn")?.addEventListener("click", () => {
+  document.getElementById("openReportExportModalBtn")?.addEventListener("click", async () => {
     if (!activeReaderPage) return;
+    try {
+      await ensureQovarkExportCapabilities();
+    } catch (error) {
+      showToast(error.message || "QOVARK could not verify report export support.");
+      return;
+    }
     const title = activeReaderPage.title || activeReaderPage.file_name || "QOVARK report";
     const name = document.getElementById("reportExportFileName");
     if (name) name.textContent = String(title).replace(/\.[^.]+$/, "");
-    syncQovarkReportExportUI(document.getElementById("reportExportFormat")?.value || "pdf");
+    syncQovarkReportExportUI(document.getElementById("reportExportFormat")?.value || activeReaderPage.outputFormat || activeReaderPage.output_format || "pdf");
     document.getElementById("reportExportModal")?.classList.add("active");
   });
   document.getElementById("reportExportModalOptions")?.addEventListener("click", event => {
@@ -11407,9 +11417,19 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     if (!user) { requireSignedIn(); return false; }
 
     const safeFormat = String(format || "pdf").toLowerCase();
-    const allowedFormats = new Set(["pdf", "docx", "xlsx", "pptx", "html", "txt", "csv"]);
+    const allowedFormats = new Set(qovarkReportFormatOrder);
     if (!allowedFormats.has(safeFormat)) {
       showToast("Choose a supported download format.");
+      return false;
+    }
+    try {
+      await ensureQovarkExportCapabilities();
+    } catch (error) {
+      showToast(error.message || "QOVARK could not verify report export support.");
+      return false;
+    }
+    if (!qovarkIsExportFormatAvailable(safeFormat)) {
+      showToast((qovarkReportExportLabels[safeFormat] || safeFormat.toUpperCase()) + " export is unavailable on the active server. Choose another format.");
       return false;
     }
 
@@ -15009,15 +15029,123 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   // Deep Analysis output format is selected before the job starts and persisted with the report.
   let qovarkDeepAnalysisSubmitting = false;
 
-  document.getElementById("reportFormatOptions")?.addEventListener("click", event => {
-    const option = event.target.closest("[data-output-format]");
-    if (!option) return;
-    selectedReportOutputFormat = String(option.dataset.outputFormat || "").toLowerCase();
+  const qovarkReportFormatOrder = ["pdf", "docx", "xlsx", "pptx", "html", "txt", "csv"];
+  const qovarkReportFormatLabels = { pdf: "PDF", docx: "Word", xlsx: "Excel", pptx: "PowerPoint", html: "HTML", txt: "plain text", csv: "CSV" };
+  let qovarkExportCapabilities = null;
+  let qovarkExportCapabilitiesPromise = null;
+
+  function detectReportOutputFormatFromPrompt(prompt) {
+    const value = String(prompt || "").toLowerCase().replace(/\s+/g, " ").trim();
+    if (!value) return null;
+
+    const explicitTokens = [...value.matchAll(/\b(?:as|in|to)\s+(?:a\s+|an\s+|the\s+)?(pdf|docx|xlsx|pptx|csv|html|txt|word|excel|powerpoint|presentation|spreadsheet|workbook|slides?)\b/g)];
+    if (explicitTokens.length) {
+      const token = explicitTokens[explicitTokens.length - 1][1];
+      const tokenMap = { word: "docx", excel: "xlsx", powerpoint: "pptx", presentation: "pptx", spreadsheet: "xlsx", workbook: "xlsx", slide: "pptx", slides: "pptx" };
+      return tokenMap[token] || token;
+    }
+
+    const patterns = [
+      ["pdf", /\b(?:pdf|portable document format)\b|\.(?:pdf)\b/],
+      ["docx", /\b(?:docx|word document|word file|word format|microsoft word)\b|\.docx\b/],
+      ["xlsx", /\b(?:xlsx|excel|spreadsheet|workbook)\b|\.xlsx\b/],
+      ["pptx", /\b(?:pptx|powerpoint|slide deck|presentation deck|slides?)\b|\.pptx\b/],
+      ["csv", /\b(?:csv|comma[- ]separated(?: values)?)\b|\.csv\b/],
+      ["html", /\b(?:html|web page)\b|\.html?\b/],
+      ["txt", /\b(?:txt|plain[- ]text(?: file| format| output)?)\b|\.txt\b/]
+    ];
+    const hits = patterns.filter(([, pattern]) => pattern.test(value));
+    return hits.length ? hits[hits.length - 1][0] : null;
+  }
+
+  function qovarkIsExportFormatAvailable(format) {
+    const safe = String(format || "").toLowerCase();
+    if (!qovarkReportFormatOrder.includes(safe)) return false;
+    return qovarkExportCapabilities
+      ? Boolean(qovarkExportCapabilities[safe]?.available)
+      : ["html", "txt", "csv"].includes(safe);
+  }
+
+  function qovarkFirstAvailableExportFormat(preferred = "pdf") {
+    const safe = String(preferred || "pdf").toLowerCase();
+    if (qovarkIsExportFormatAvailable(safe)) return safe;
+    return qovarkReportFormatOrder.find(format => qovarkIsExportFormatAvailable(format)) || "txt";
+  }
+
+  function applyQovarkExportCapabilities() {
+    if (!qovarkExportCapabilities) return;
+    document.querySelectorAll("#reportFormatOptions [data-output-format], #reportExportModalOptions [data-export-format]").forEach(option => {
+      const format = String(option.dataset.outputFormat || option.dataset.exportFormat || "").toLowerCase();
+      const available = Boolean(qovarkExportCapabilities[format]?.available);
+      option.disabled = !available;
+      option.setAttribute("aria-disabled", String(!available));
+      option.title = available ? "" : (qovarkExportCapabilities[format]?.reason || (qovarkReportFormatLabels[format] || format.toUpperCase()) + " export is not installed on the active server.");
+      const detail = option.querySelector("small");
+      if (detail) {
+        if (!detail.dataset.defaultCopy) detail.dataset.defaultCopy = detail.textContent || "";
+        detail.textContent = available ? detail.dataset.defaultCopy : "Unavailable on the active server";
+      }
+    });
+    document.querySelectorAll("#reportExportFormat option").forEach(option => {
+      option.disabled = !Boolean(qovarkExportCapabilities[option.value]?.available);
+    });
+  }
+
+  async function ensureQovarkExportCapabilities() {
+    if (qovarkExportCapabilities) return qovarkExportCapabilities;
+    if (!qovarkExportCapabilitiesPromise) {
+      qovarkExportCapabilitiesPromise = (async () => {
+        const response = await fetch(PXXL_BASE + "/api/exports/formats", {
+          method: "GET",
+          headers: { Accept: "application/json" },
+          cache: "no-store"
+        });
+        if (!response.ok) throw new Error("QOVARK could not verify report export support (" + response.status + ").");
+        const payload = await response.json();
+        if (!payload || !payload.formats || typeof payload.formats !== "object") {
+          throw new Error("The report export service returned an invalid capability list.");
+        }
+        qovarkExportCapabilities = payload.formats;
+        applyQovarkExportCapabilities();
+        return qovarkExportCapabilities;
+      })().catch(error => {
+        qovarkExportCapabilitiesPromise = null;
+        throw error;
+      });
+    }
+    return qovarkExportCapabilitiesPromise;
+  }
+
+  function syncDeepAnalysisOutputFormatButtons() {
     document.querySelectorAll("#reportFormatOptions .format-option").forEach(button => {
-      const selected = button === option;
+      const selected = button.dataset.outputFormat === selectedReportOutputFormat;
       button.classList.toggle("selected", selected);
       button.setAttribute("aria-pressed", selected ? "true" : "false");
     });
+  }
+
+  function updateReportFormatPromptHint(manualSelection = false) {
+    const hint = document.getElementById("reportFormatPromptHint");
+    if (!hint) return;
+    const detected = detectReportOutputFormatFromPrompt(document.getElementById("dwPromptInput")?.value || "");
+    if (manualSelection) {
+      hint.textContent = "Manual selection: " + (qovarkReportFormatLabels[selectedReportOutputFormat] || "PDF") + ". This choice overrides the format requested in your instructions.";
+    } else if (detected) {
+      hint.textContent = "Detected from your instructions: " + qovarkReportFormatLabels[detected] + ". You can change it below.";
+    } else {
+      hint.textContent = "No file type was specified in your instructions. PDF is selected by default; you can choose another format below.";
+    }
+  }
+
+  document.getElementById("dwPromptInput")?.addEventListener("input", () => updateReportFormatPromptHint(selectedReportOutputFormatSource === "manual"));
+
+  document.getElementById("reportFormatOptions")?.addEventListener("click", event => {
+    const option = event.target.closest("[data-output-format]");
+    if (!option || option.disabled) return;
+    selectedReportOutputFormat = String(option.dataset.outputFormat || "").toLowerCase();
+    selectedReportOutputFormatSource = "manual";
+    syncDeepAnalysisOutputFormatButtons();
+    updateReportFormatPromptHint(true);
     document.getElementById("reportFormatValidation")?.classList.remove("visible");
     const start = document.getElementById("confirmReportFormatBtn");
     if (start) {
@@ -15125,6 +15253,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       document.getElementById("selectedCategoryIcon").className = "fa-solid fa-layer-group";
       document.getElementById("secureDeepReportToggle").checked = false;
       selectedReportOutputFormat = null;
+      selectedReportOutputFormatSource = "default";
       pendingDeepAnalysisSubmit = false;
       document.getElementById("reportFormatModal")?.classList.remove("active");
       document.querySelectorAll("#reportFormatOptions .format-option").forEach(option => {
@@ -15190,13 +15319,23 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         return;
       }
       if (!requireSignedIn()) return;
-      selectedReportOutputFormat = selectedReportOutputFormat || "pdf";
+      try {
+        await ensureQovarkExportCapabilities();
+      } catch (error) {
+        showToast(error.message || "QOVARK could not verify the available report formats.");
+        return;
+      }
+      const promptDetectedFormat = detectReportOutputFormatFromPrompt(document.getElementById("dwPromptInput")?.value || "");
+      const manualFormatSelected = selectedReportOutputFormatSource === "manual" && selectedReportOutputFormat;
+      const requestedFormat = manualFormatSelected ? selectedReportOutputFormat : (promptDetectedFormat || selectedReportOutputFormat || "pdf");
+      selectedReportOutputFormat = qovarkFirstAvailableExportFormat(requestedFormat);
+      selectedReportOutputFormatSource = manualFormatSelected ? "manual" : (promptDetectedFormat ? "prompt" : "default");
+      if (promptDetectedFormat && selectedReportOutputFormat !== promptDetectedFormat) {
+        showToast((qovarkReportFormatLabels[promptDetectedFormat] || promptDetectedFormat.toUpperCase()) + " export is not available on the active server. " + (qovarkReportFormatLabels[selectedReportOutputFormat] || selectedReportOutputFormat.toUpperCase()) + " is selected instead.");
+      }
+      syncDeepAnalysisOutputFormatButtons();
+      updateReportFormatPromptHint(false);
       pendingDeepAnalysisSubmit = true;
-      document.querySelectorAll("#reportFormatOptions .format-option").forEach(option => {
-        const selected = option.dataset.outputFormat === selectedReportOutputFormat;
-        option.classList.toggle("selected", selected);
-        option.setAttribute("aria-pressed", selected ? "true" : "false");
-      });
       const confirm = document.getElementById("confirmReportFormatBtn");
       if (confirm) {
         confirm.disabled = false;
