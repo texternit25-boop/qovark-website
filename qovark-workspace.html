@@ -8581,6 +8581,7 @@
     };
     const formatTableCell = cell => {
       let value = String(cell || "").replace(/\\\|/g, "|");
+      value = value.replace(/[✦✧★☆✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽]/g, "");
       value = value.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
       value = value.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
       value = value.replace(/https?:\/\/[^\s<]+/g, raw => {
@@ -11334,7 +11335,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       preserved.push(html);
       return token;
     };
-    let source = String(value || "");
+    let source = String(value || "").replace(/[✦✧★☆✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽]/g, "");
 
     source = source.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_match, alt) =>
       keep('<span class="report-image-note">[Image: ' + escapeHTML(alt || "embedded image") + ']</span>')
@@ -11628,6 +11629,22 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         showToast("No valid file was prepared for this format.");
         return;
       }
+      // On Android, hand off immediately to the real installed-app resolver.
+      // The Save dialog remains a separate action and is not used for Open With.
+      const nativeOpenBridge = window.TexterAndroid || window.Android || window.TEXTER;
+      if (nativeOpenBridge && typeof nativeOpenBridge.openFileInAppChooser === "function") {
+        if (file.size > 16 * 1024 * 1024) {
+          showToast("This file exceeds the 16 MB native app-transfer limit. Use the browser workspace to download it.");
+          return;
+        }
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let binary = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        const accepted = nativeOpenBridge.openFileInAppChooser(file.name, file.type || "application/octet-stream", btoa(binary));
+        if (accepted === false) throw new Error("Android could not open the app chooser.");
+        return;
+      }
+
       pendingNativeOpenFile = file;
       const sheet = document.getElementById("openWithChooserSheet");
       const overlay = document.getElementById("openWithChooserOverlay");
