@@ -15323,6 +15323,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (qovarkDeepAnalysisSubmitting) return;
     qovarkDeepAnalysisSubmitting = true;
 
+    // Recheck the live prompt and confirmed generator at the final submission boundary.
     const promptText = document.getElementById("dwPromptInput")?.value.trim() || "";
     syncDeepWorkFileSelection();
     let liveCapabilities;
