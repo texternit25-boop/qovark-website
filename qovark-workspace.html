@@ -6166,6 +6166,7 @@
     <div class="custom-modal" style="max-width:390px;">
       <h3 id="reportFormatTitle" style="color:var(--text);font-size:18px;font-weight:800;margin-bottom:6px;">Choose your report format</h3>
       <p style="color:var(--text-muted);font-size:12.5px;line-height:1.5;">Choose the format QOVARK should prepare for this analysis. You can also download another format after the report is ready.</p>
+      <p id="reportFormatPromptHint" style="color:var(--text-muted);font-size:11px;line-height:1.45;margin-top:8px;" aria-live="polite">QOVARK checks your instructions for a requested file type. You can change the highlighted format before starting.</p>
       <div class="format-option-grid" id="reportFormatOptions">
         <button type="button" class="format-option selected" data-output-format="pdf" aria-pressed="true"><i class="fa-solid fa-file-pdf"></i><span><strong>PDF document</strong><small>.pdf · Recommended for reading and sharing</small></span></button>
         <button type="button" class="format-option" data-output-format="docx" aria-pressed="false"><i class="fa-solid fa-file-word"></i><span><strong>Word document</strong><small>.docx · Editable report</small></span></button>
@@ -8774,17 +8775,70 @@
   function detectChatOutputPreference(prompt) {
     const text = String(prompt || "").toLowerCase();
     const rules = [
-      ["pdf", /\b(pdf|portable document)\b/], ["docx", /\b(docx|word document|ms word|microsoft word|as a doc|as a document|word file|\.docx)\b/],
-      ["xlsx", /\b(xlsx|excel workbook|spreadsheet)\b/], ["pptx", /\b(pptx|powerpoint|slide deck|presentation slides)\b/],
-      ["txt", /\b(plain text|\.txt|text file)\b/], ["html", /\b(html file|web page|webpage)\b/]
+      ["pdf", /\b(pdf|portable document)\b/],
+      ["docx", /\b(docx|word document|ms word|microsoft word|as a doc|as a document|word file|\.docx)\b/],
+      ["xlsx", /\b(xlsx|excel workbook|spreadsheet)\b/],
+      ["pptx", /\b(pptx|powerpoint|slide deck|presentation slides)\b/],
+      ["txt", /\b(plain text|\.txt|text file)\b/],
+      ["html", /\b(html file|web page|webpage)\b/],
+      ["csv", /\b(csv file|comma[- ]separated values?|\.csv)\b/]
     ];
     for (const [format, regex] of rules) if (regex.test(text)) return format;
     return null;
   }
 
+  // Detect an explicitly requested *deliverable* format, not the type of an
+  // uploaded/source file. This avoids choosing PDF when the user asks for DOCX
+  // generated from a PDF, for example.
+  function detectDeepAnalysisOutputPreference(prompt) {
+    const text = String(prompt || "").toLowerCase();
+    const candidates = [
+      ["pdf", /\b(pdf|portable document format)\b/g],
+      ["docx", /\b(docx|word document|microsoft word|ms word|word file|\.docx)\b/g],
+      ["xlsx", /\b(xlsx|excel workbook|excel|spreadsheet|workbook)\b/g],
+      ["pptx", /\b(pptx|powerpoint|slide deck|presentation(?: deck)?|slides)\b/g],
+      ["html", /\b(html|web page|webpage)\b/g],
+      ["txt", /\b(plain text|text file|\.txt)\b/g],
+      ["csv", /\b(csv|comma[- ]separated values?)\b/g]
+    ];
+    const intentPattern = /\b(create|make|generate|produce|write|prepare|export|download|save|deliver|provide|return|format|output|as|into|to|use|give|need|want|prefer|send|convert)\b/g;
+    const sourcePattern = /\b(from|attached|uploaded|source|input|original|analyse|analyze|review|read|inspect|summari[sz]e)\b/g;
+    let best = null;
+
+    for (const [format, pattern] of candidates) {
+      pattern.lastIndex = 0;
+      let match;
+      while ((match = pattern.exec(text))) {
+        const prefixStart = Math.max(0, match.index - 85);
+        const prefix = text.slice(prefixStart, match.index);
+        const suffix = text.slice(match.index + match[0].length, match.index + match[0].length + 30);
+        const intents = [...prefix.matchAll(intentPattern)];
+        const sources = [...prefix.matchAll(sourcePattern)];
+        const nearestIntent = intents.length ? intents[intents.length - 1] : null;
+        const nearestSource = sources.length ? sources[sources.length - 1] : null;
+        const suffixSignalsOutput = /^\s*(?:file|document|report|format|output|version|workbook|deck|slides)\b/.test(suffix);
+        let score = -Infinity;
+
+        if (nearestIntent) {
+          const intentPosition = prefixStart + nearestIntent.index;
+          const gap = match.index - (intentPosition + nearestIntent[0].length);
+          const sourcePosition = nearestSource ? prefixStart + nearestSource.index : -1;
+          if (gap <= 85 && sourcePosition < intentPosition) score = 100 - gap;
+        } else if (suffixSignalsOutput && !nearestSource) {
+          score = 35;
+        }
+
+        if (score > -Infinity && (!best || score > best.score || (score === best.score && match.index > best.index))) {
+          best = { format, score, index: match.index };
+        }
+      }
+    }
+    return best?.format || null;
+  }
+
   function addFastChatExportPreference(messageElement, answerText, format) {
     if (!messageElement || !format) return;
-    const names = { pdf: "PDF", docx: "Word document", xlsx: "Excel workbook", pptx: "PowerPoint", txt: "text file", html: "web document" };
+    const names = { pdf: "PDF", docx: "Word document", xlsx: "Excel workbook", pptx: "PowerPoint", txt: "text file", html: "web document", csv: "CSV data" };
     const card = document.createElement("div"); card.className = "fast-export-card";
     const note = document.createElement("span"); note.textContent = `You requested a ${names[format]} version of this response.`;
     const button = document.createElement("button"); button.type = "button"; button.textContent = `Prepare ${names[format]}`;
@@ -10217,6 +10271,7 @@
   let selectedFilesForDeepWork = [];
   let isSelectingFilesForDeepWork = false;
   let selectedReportOutputFormat = null;
+  let isReportOutputFormatManuallySelected = false;
   let pendingDeepAnalysisSubmit = false;
   let activeReaderPage = null;
   let activeBookingAnalyst = null;
@@ -11108,6 +11163,80 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     return ({ doc: "doc", docx: "docx", pdf: "pdf", xls: "xls", xlsx: "xlsx", ppt: "ppt", pptx: "pptx", txt: "txt", csv: "csv", html: "html", htm: "html", png: "png", jpg: "jpg", jpeg: "jpeg", webp: "webp", gif: "gif" })[ext] || "txt";
   }
 
+  function qovarkBuildCSVDocument(content) {
+    const lines = String(content || "").replace(/\r\n?/g, "\n").split("\n");
+    const splitRow = line => {
+      let value = String(line || "").trim();
+      if (value.startsWith("|")) value = value.slice(1);
+      if (value.endsWith("|")) value = value.slice(0, -1);
+      const cells = [];
+      let cell = "", inCode = false;
+      for (let index = 0; index < value.length; index++) {
+        const char = value[index];
+        if (char === "\`") inCode = !inCode;
+        if (char === "\\" && value[index + 1] === "|") {
+          cell += "|"; index++; continue;
+        }
+        if (char === "|" && !inCode) {
+          cells.push(cell.trim()); cell = ""; continue;
+        }
+        cell += char;
+      }
+      cells.push(cell.trim());
+      return cells;
+    };
+    const isSeparator = line => {
+      const cells = splitRow(line);
+      return cells.length > 0 && cells.every(cell => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")));
+    };
+    const tables = [];
+    for (let index = 0; index < lines.length - 1; index++) {
+      if (!String(lines[index]).includes("|") || !isSeparator(lines[index + 1])) continue;
+      const rows = [splitRow(lines[index])];
+      index += 2;
+      while (index < lines.length && String(lines[index]).trim() && String(lines[index]).includes("|")) {
+        rows.push(splitRow(lines[index]));
+        index++;
+      }
+      if (rows.length > 1) tables.push(rows);
+    }
+
+    let rows;
+    if (tables.length === 1) {
+      rows = tables[0];
+    } else {
+      rows = [["Section", "Content"]];
+      let section = "Overview";
+      let paragraph = [];
+      const flush = () => {
+        const value = paragraph.join(" ").trim();
+        if (value) rows.push([section, value]);
+        paragraph = [];
+      };
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        const heading = line.match(/^#{1,6}\s+(.+)$/);
+        if (heading) {
+          flush();
+          section = heading[1].trim();
+        } else if (!line) {
+          flush();
+        } else if (!line.startsWith("\`")) {
+          paragraph.push(line.replace(/^[-*+]\s+/, "• ").replace(/^(\d+)[.)]\s+/, "$1. "));
+        }
+      }
+      flush();
+    }
+
+    const escapeCell = value => {
+      let cell = String(value ?? "");
+      const looksNumeric = /^[\s]*-?\d+(?:\.\d+)?%?$/.test(cell);
+      if (/^[\t\r ]*[=+\-@]/.test(cell) && !looksNumeric) cell = "'" + cell;
+      return '"' + cell.replace(/"/g, '""') + '"';
+    };
+    return "\uFEFF" + rows.map(row => row.map(escapeCell).join(",")).join("\r\n") + "\r\n";
+  }
+
   let pendingNativeOpenFile = null;
   async function triggerAndroidAppChooser(fileObj, fallbackTitle, fallbackText, outputFormat = "txt", fileUrl = "", exportSource = "report", documentId = null) {
     const base = String(fallbackTitle || "QOVARK_Report").replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|]+/g, "_").slice(0, 90) || "QOVARK_Report";
@@ -11140,6 +11269,10 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       if (!file && format === "html") {
         const html = qovarkBuildMarkdownHtmlDocument(base, fallbackText);
         file = new File([html], base + ".html", { type: "text/html;charset=utf-8" });
+      }
+      if (!file && format === "csv") {
+        const csv = qovarkBuildCSVDocument(fallbackText);
+        file = new File([csv], base + ".csv", { type: "text/csv;charset=utf-8" });
       }
 
       // A requested binary export must be created by Pxxl (or supplied by the document record).
@@ -11302,7 +11435,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     const format = String(page.outputFormat || page.output_format || "pdf").toUpperCase();
     document.getElementById('readerFormatBadge').textContent = format;
     const previewLabel = document.getElementById("readerReportPreviewLabel");
-    if (previewLabel) previewLabel.textContent = "Report preview · " + format + " export";
+    if (previewLabel) previewLabel.textContent = "Report content preview";
     document.getElementById('readerOverviewCategory').textContent = page.category || "Not specified";
     document.getElementById('readerOverviewStatus').textContent = (page.status === 'ready' || page.status === 'completed') ? 'Ready' : 'In Progress';
     document.getElementById('readerOverviewFormat').textContent = format;
@@ -15013,6 +15146,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const option = event.target.closest("[data-output-format]");
     if (!option) return;
     selectedReportOutputFormat = String(option.dataset.outputFormat || "").toLowerCase();
+    isReportOutputFormatManuallySelected = true;
     document.querySelectorAll("#reportFormatOptions .format-option").forEach(button => {
       const selected = button === option;
       button.classList.toggle("selected", selected);
@@ -15030,6 +15164,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   document.getElementById("cancelReportFormatBtn")?.addEventListener("click", () => {
     document.getElementById("reportFormatModal")?.classList.remove("active");
     pendingDeepAnalysisSubmit = false;
+    selectedReportOutputFormat = null;
+    isReportOutputFormatManuallySelected = false;
   });
 
   async function actuallySubmitDeepAnalysis() {
@@ -15125,6 +15261,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       document.getElementById("selectedCategoryIcon").className = "fa-solid fa-layer-group";
       document.getElementById("secureDeepReportToggle").checked = false;
       selectedReportOutputFormat = null;
+      isReportOutputFormatManuallySelected = false;
       pendingDeepAnalysisSubmit = false;
       document.getElementById("reportFormatModal")?.classList.remove("active");
       document.querySelectorAll("#reportFormatOptions .format-option").forEach(option => {
@@ -15190,7 +15327,14 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         return;
       }
       if (!requireSignedIn()) return;
-      selectedReportOutputFormat = selectedReportOutputFormat || "pdf";
+      const promptRequestedFormat = detectDeepAnalysisOutputPreference(document.getElementById("dwPromptInput")?.value || "");
+      if (!isReportOutputFormatManuallySelected) selectedReportOutputFormat = promptRequestedFormat || "pdf";
+      const promptHint = document.getElementById("reportFormatPromptHint");
+      if (promptHint) {
+        promptHint.textContent = promptRequestedFormat
+          ? `Detected ${promptRequestedFormat.toUpperCase()} in your instructions and selected it. You can choose a different format below.`
+          : "No clear output type was found in your instructions. PDF is selected by default; you can change it below.";
+      }
       pendingDeepAnalysisSubmit = true;
       document.querySelectorAll("#reportFormatOptions .format-option").forEach(option => {
         const selected = option.dataset.outputFormat === selectedReportOutputFormat;
@@ -15505,6 +15649,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     selectedTaskCategory = null;
     pendingModalTaskCategory = null;
     selectedReportOutputFormat = null;
+    isReportOutputFormatManuallySelected = false;
     pendingDeepAnalysisSubmit = false;
     deepValidationAttempted = false;
     currentFolderId = null;
