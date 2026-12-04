@@ -6219,7 +6219,7 @@
     <div class="sheet-handle"></div>
     <h3 style="color:var(--text);padding:0 24px 8px;font-size:16px;">Save file to this device</h3>
     <div class="app-chooser-file" id="openWithChooserFileName">Document</div>
-    <p style="padding:0 24px 14px;color:var(--text-muted);font-size:12px;line-height:1.5;">Android will ask where to save this file. After saving, open it with a compatible installed app such as Word, WPS Office, Excel or a PDF reader. In browser mode, QOVARK downloads the file instead.</p>
+    <p style="padding:0 24px 14px;color:var(--text-muted);font-size:12px;line-height:1.5;">Your device will save this file. After saving, choose a compatible document app. In browser mode, QOVARK downloads the file instead.</p>
     <div class="sheet-item" id="launchAndroidChooserBtn"><i class="fa-solid fa-arrow-up-right-from-square" style="color:var(--accent);"></i><span>Choose save location</span></div>
     <div class="sheet-item" id="cancelAndroidChooserBtn"><i class="fa-solid fa-xmark" style="color:var(--text-muted);"></i><span>Cancel</span></div>
   </div>
@@ -6288,7 +6288,7 @@
           <option value="pdf" selected>PDF</option><option value="docx">Word · DOCX</option><option value="xlsx">Excel · XLSX</option><option value="pptx">PowerPoint · PPTX</option><option value="html">HTML</option><option value="txt">Text</option><option value="csv">CSV</option>
         </select>
         <button type="button" id="downloadReportBtn" class="page-action-btn accent"><i class="fa-solid fa-download"></i> Download PDF</button>
-        <button type="button" id="openReportExternalBtn" class="page-action-btn"><i class="fa-solid fa-mobile-screen-button"></i> Open With App</button>
+        <button type="button" id="openReportExternalBtn" class="page-action-btn"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open with</button>
         <button type="button" id="sendReportToExpertBtn" class="page-action-btn"><i class="fa-solid fa-user-tie"></i> Analyst</button>
       </div>
     </div>
@@ -11551,7 +11551,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         const response = await fetch(resolvedUrl.href, { headers });
         if (!response.ok) throw new Error(`Could not fetch the generated file (${response.status}).`);
         const blob = await response.blob();
-        const name = `${base}${extensionForOutputFormat(format)}`;
+        const name = exportSource === "file" ? String(fallbackTitle || (base + extensionForOutputFormat(format))) : `${base}${extensionForOutputFormat(format)}`;
         file = new File([blob], name, { type: blob.type || mimeForOutputFormat(format) });
       }
 
