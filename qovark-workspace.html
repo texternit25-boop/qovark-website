@@ -6178,7 +6178,7 @@
         <button type="button" class="format-option" data-output-format="txt" aria-pressed="false"><i class="fa-solid fa-file-lines"></i><span><strong>Plain text</strong><small>.txt · Lightweight text</small></span></button>
         <button type="button" class="format-option" data-output-format="csv" aria-pressed="false"><i class="fa-solid fa-table"></i><span><strong>CSV data</strong><small>.csv · Exported tabular data</small></span></button>
       </div>
-      <p id="reportFormatCompatibilityHint" style="color:var(--text-muted);font-size:11.5px;line-height:1.5;margin:5px 0 8px;">The available formats will be checked against your prompt and the server.</p>
+      <p id="reportFormatCompatibilityHint" style="color:var(--text-muted);font-size:11.5px;line-height:1.5;margin:5px 0 8px;">QOVARK checks your instructions, source type and active file generators before analysis. The chosen format changes the report structure, not just the file extension.</p>
       <p id="reportFormatValidation" class="dw-validation-message" role="alert">Please choose an output format.</p>
       <div style="display:flex;gap:9px;margin-top:12px;">
         <button type="button" id="cancelReportFormatBtn" class="page-action-btn" style="padding:12px;">Back</button>
@@ -6211,10 +6211,10 @@
   <div class="bottom-sheet-overlay" id="openWithChooserOverlay"></div>
   <div class="bottom-sheet" id="openWithChooserSheet">
     <div class="sheet-handle"></div>
-    <h3 style="color:var(--text);padding:0 24px 8px;font-size:16px;">Open with another app</h3>
+    <h3 style="color:var(--text);padding:0 24px 8px;font-size:16px;">Save file to this device</h3>
     <div class="app-chooser-file" id="openWithChooserFileName">Document</div>
-    <p style="padding:0 24px 14px;color:var(--text-muted);font-size:12px;line-height:1.5;">With the Android Open With bridge enabled, your phone will show compatible installed apps such as WPS Office, Microsoft Word, or a PDF reader. Without that native bridge, QOVARK will save the file instead.</p>
-    <div class="sheet-item" id="launchAndroidChooserBtn"><i class="fa-solid fa-arrow-up-right-from-square" style="color:var(--accent);"></i><span>Choose an installed app</span></div>
+    <p style="padding:0 24px 14px;color:var(--text-muted);font-size:12px;line-height:1.5;">Android will ask where to save this file. After saving, open it with a compatible installed app such as Word, WPS Office, Excel or a PDF reader. In browser mode, QOVARK downloads the file instead.</p>
+    <div class="sheet-item" id="launchAndroidChooserBtn"><i class="fa-solid fa-arrow-up-right-from-square" style="color:var(--accent);"></i><span>Choose save location</span></div>
     <div class="sheet-item" id="cancelAndroidChooserBtn"><i class="fa-solid fa-xmark" style="color:var(--text-muted);"></i><span>Cancel</span></div>
   </div>
 
@@ -8831,13 +8831,13 @@
 
   const qovarkFormatNames = { pdf: "PDF", docx: "Word", xlsx: "Excel", pptx: "PowerPoint", html: "HTML", txt: "plain text", csv: "CSV" };
   const qovarkFormatHints = {
-    pdf: ".pdf · Fixed-layout report for reading and sharing",
-    docx: ".docx · Editable professional report",
-    xlsx: ".xlsx · Workbook with structured tables and sections",
-    pptx: ".pptx · Slide presentation, not a written report",
+    pdf: ".pdf · Paginated written report with headings and evidence tables",
+    docx: ".docx · Editable Word report with structured sections and formatted tables",
+    xlsx: ".xlsx · Workbook with an overview and separate data sheets",
+    pptx: ".pptx · Slide presentation with concise slide layouts",
     html: ".html · Browser-ready report",
     txt: ".txt · Plain-text version",
-    csv: ".csv · One structured table only"
+    csv: ".csv · One clean data table with column headings"
   };
   let qovarkExportCapabilities = null;
   let qovarkExportCapabilitiesPromise = null;
@@ -11449,6 +11449,11 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     const bridge = window.TexterAndroid || window.Android || window.TEXTER;
     if (bridge && typeof bridge.openFileWithChooser === "function") {
       try {
+        if (file.size > 16 * 1024 * 1024) {
+          closeAndroidChooser();
+          showToast("This file is larger than Android's 16 MB native transfer limit. Open QOVARK in a browser to download the larger file.");
+          return;
+        }
         const bytes = new Uint8Array(await file.arrayBuffer());
         let binary = "";
         const chunk = 0x8000;
@@ -15278,7 +15283,23 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   document.getElementById("reportFormatOptions")?.addEventListener("click", event => {
     const option = event.target.closest("[data-output-format]");
     if (!option || option.disabled) return;
-    selectedReportOutputFormat = String(option.dataset.outputFormat || "").toLowerCase();
+    const format = String(option.dataset.outputFormat || "").toLowerCase();
+    const prompt = document.getElementById("dwPromptInput")?.value.trim() || "";
+    const sourceNames = (selectedFilesForDeepWork || []).map(file => file.fileName || file.name || file.title || "");
+    const validation = qovarkBuildFormatPolicy(
+      prompt, sourceNames, selectedTaskCategory?.id || selectedTaskCategory?.label || "", qovarkExportCapabilities
+    );
+    if (validation.intent.conflict || !validation.policy[format]?.allowed) {
+      const message = validation.policy[format]?.reason || "Choose one output format that matches your instructions.";
+      const warning = document.getElementById("reportFormatValidation");
+      if (warning) {
+        warning.textContent = message;
+        warning.classList.add("visible");
+      }
+      syncQovarkDeepFormatOptions(prompt, selectedReportOutputFormat, qovarkExportCapabilities);
+      return;
+    }
+    selectedReportOutputFormat = format;
     document.querySelectorAll("#reportFormatOptions .format-option").forEach(button => {
       const selected = button === option;
       button.classList.toggle("selected", selected);
@@ -15302,9 +15323,44 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (qovarkDeepAnalysisSubmitting) return;
     qovarkDeepAnalysisSubmitting = true;
 
-    const outputFormat = String(selectedReportOutputFormat || "pdf").toLowerCase();
     const promptText = document.getElementById("dwPromptInput")?.value.trim() || "";
     syncDeepWorkFileSelection();
+    let liveCapabilities;
+    try {
+      liveCapabilities = await loadQovarkExportCapabilities(true);
+    } catch (error) {
+      qovarkDeepAnalysisSubmitting = false;
+      showToast(error.message || "QOVARK could not verify the active export formats. No task was submitted.");
+      return;
+    }
+
+    const sourceNames = (selectedFilesForDeepWork || []).map(file => file.fileName || file.name || file.title || "");
+    const currentFormat = String(selectedReportOutputFormat || "").toLowerCase();
+    const formatCheck = qovarkBuildFormatPolicy(
+      promptText, sourceNames, selectedTaskCategory?.id || selectedTaskCategory?.label || "", liveCapabilities
+    );
+    const selectedFormatState = formatCheck.policy[currentFormat];
+    if (formatCheck.intent.conflict || !selectedFormatState?.allowed) {
+      qovarkDeepAnalysisSubmitting = false;
+      const message = selectedFormatState?.reason ||
+        (formatCheck.intent.conflict
+          ? "Your prompt requests more than one output format. Specify one deliverable."
+          : "The selected output format no longer matches the current instructions.");
+      const warning = document.getElementById("reportFormatValidation");
+      if (warning) {
+        warning.textContent = message;
+        warning.classList.add("visible");
+      }
+      syncQovarkDeepFormatOptions(promptText, currentFormat, liveCapabilities);
+      document.getElementById("reportFormatModal")?.classList.add("active");
+      showToast(message + " No task was submitted.");
+      return;
+    }
+
+    const outputFormat = currentFormat;
+    const selected = [...selectedFilesForDeepWork];
+    const localFiles = selected.map(item => item.rawFile instanceof File ? item.rawFile : null).filter(Boolean);
+    const savedFileIds = selected.filter(item => !(item.rawFile instanceof File)).map(item => String(item.id));
     const selected = [...selectedFilesForDeepWork];
     const localFiles = selected.map(item => item.rawFile instanceof File ? item.rawFile : null).filter(Boolean);
     const savedFileIds = selected.filter(item => !(item.rawFile instanceof File)).map(item => String(item.id));
