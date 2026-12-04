@@ -29,16 +29,16 @@ jobs:
 
           const file = "qovark-workspace.html";
           const html = fs.readFileSync(file, "utf8");
-          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
           let checked = 0;
 
           for (let index = 0; index < scripts.length; index++) {
             const attrs = scripts[index][1] || "";
             const code = scripts[index][2] || "";
-            if (/\\bsrc\\s*=/.test(attrs) || /type\\s*=\\s*["'](?:application\\/(?:ld\\+json|json)|importmap)/i.test(attrs)) continue;
+            if (/\bsrc\s*=/.test(attrs) || /type\s*=\s*["'](?:application\/(?:ld\+json|json)|importmap)/i.test(attrs)) continue;
             if (!code.trim()) continue;
 
-            const isModule = /type\\s*=\\s*["']module["']/i.test(attrs);
+            const isModule = /type\s*=\s*["']module["']/i.test(attrs);
             const tempFile = path.join(os.tmpdir(), `qovark-workspace-${index}.${isModule ? "mjs" : "cjs"}`);
             fs.writeFileSync(tempFile, code);
             const result = spawnSync(process.execPath, ["--check", tempFile], { stdio: "inherit" });
