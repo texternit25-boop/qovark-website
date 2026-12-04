@@ -12570,6 +12570,73 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     }
   }
 
+
+  let pendingQovarkDesktopOpenFile = null;
+  function qovarkOpenDesktopFileDialog(file) {
+    pendingQovarkDesktopOpenFile = file;
+    const name = String(file?.name || "QOVARK file");
+    const ext = name.split(".").pop().toLowerCase();
+    const type = String(file?.type || "");
+    const canOpenInBrowser = type.startsWith("text/") || type.startsWith("image/") ||
+      type === "application/pdf" || ["html","htm","pdf","txt","csv","json","xml","svg","png","jpg","jpeg","webp","gif"].includes(ext);
+    const title = document.getElementById("qovarkDesktopOpenWithFileName");
+    const description = document.getElementById("qovarkDesktopOpenWithDescription");
+    const browserButton = document.getElementById("qovarkDesktopOpenInBrowserBtn");
+    if (title) title.textContent = name;
+    if (description) description.textContent = canOpenInBrowser
+      ? "Open a browser preview or download the original file."
+      : "This file needs a compatible desktop application.";
+    if (browserButton) {
+      browserButton.disabled = !canOpenInBrowser;
+      browserButton.title = canOpenInBrowser ? "Open this file in a browser tab" : "Download the file and use your computer's Open with command";
+    }
+    document.getElementById("qovarkDesktopOpenWithOverlay")?.classList.add("active");
+  }
+
+  function qovarkCloseDesktopFileDialog() {
+    document.getElementById("qovarkDesktopOpenWithOverlay")?.classList.remove("active");
+    pendingQovarkDesktopOpenFile = null;
+  }
+
+  function qovarkDownloadBlobFile(file) {
+    if (!(file instanceof File || file instanceof Blob)) return;
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file.name || "QOVARK_file";
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  document.getElementById("qovarkDesktopOpenInBrowserBtn")?.addEventListener("click", () => {
+    const file = pendingQovarkDesktopOpenFile;
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.referrerPolicy = "no-referrer";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
+    qovarkCloseDesktopFileDialog();
+  });
+
+  document.getElementById("qovarkDesktopDownloadBtn")?.addEventListener("click", () => {
+    const file = pendingQovarkDesktopOpenFile;
+    if (!file) return;
+    qovarkDownloadBlobFile(file);
+    qovarkCloseDesktopFileDialog();
+  });
+
+  document.getElementById("qovarkDesktopOpenWithCloseBtn")?.addEventListener("click", qovarkCloseDesktopFileDialog);
+  document.getElementById("qovarkDesktopOpenWithOverlay")?.addEventListener("click", event => {
+    if (event.target.id === "qovarkDesktopOpenWithOverlay") qovarkCloseDesktopFileDialog();
+  });
+
   async function openFileViewer(item) {
     if (!item || item.type === "folder") return;
     activeViewedFile = item;
