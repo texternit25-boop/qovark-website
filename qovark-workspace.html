@@ -12478,6 +12478,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     if (!(file instanceof File)) throw new Error("The selected file is no longer available.");
     if (!auth.currentUser) throw new Error("Sign in to preview this file securely.");
     if (!qovarkIsOnline()) throw new Error("Reconnect to preview this file.");
+    if (file.size > 20 * 1024 * 1024) throw new Error("Preview files must be 20 MB or smaller. Use Open with for larger files.");
     const form = new FormData();
     form.append("file", file, file.name || "QOVARK file");
     return await pxxlRequest("/api/preview/local", { method: "POST", body: form });
