@@ -1712,6 +1712,7 @@
   .format-option-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:14px 0; }
   .format-option { min-width:0; border:1px solid var(--border); border-radius:14px; background:var(--bg); color:var(--text); padding:13px 10px; display:flex; align-items:center; gap:10px; text-align:left; cursor:pointer; }
   .format-option.selected { border-color:var(--accent); background:var(--primary-soft); box-shadow:0 0 0 1px var(--accent) inset; }
+  .format-option:disabled { opacity:.42; cursor:not-allowed; filter:saturate(.55); }
   .format-option i { width:28px; flex:0 0 28px; color:var(--accent); font-size:19px; text-align:center; }
   .format-option span { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; }
   .format-option strong { display:block; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -15079,6 +15080,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       option.disabled = !available;
       option.setAttribute("aria-disabled", String(!available));
       option.title = available ? "" : (qovarkExportCapabilities[format]?.reason || (qovarkReportFormatLabels[format] || format.toUpperCase()) + " export is not installed on the active server.");
+      const detail = option.querySelector("small");
+      if (detail) {
+        if (!detail.dataset.defaultCopy) detail.dataset.defaultCopy = detail.textContent || "";
+        detail.textContent = available ? detail.dataset.defaultCopy : "Unavailable on the active server";
+      }
     });
     document.querySelectorAll("#reportExportFormat option").forEach(option => {
       option.disabled = !Boolean(qovarkExportCapabilities[option.value]?.available);
