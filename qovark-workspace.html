@@ -5420,13 +5420,12 @@
 
 
 <style id="qovark-composer-field-preserved-v4">
-  /* Keep the composer strip transparent: only the textarea and + button are visible controls. */
+  /* The full-width input area is only a transparent positioner, never a panel. */
   #inputArea {
     background: transparent !important;
     background-color: transparent !important;
     background-image: none !important;
     border: 0 !important;
-    border-top: 0 !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -5437,35 +5436,43 @@
     display: none !important;
   }
 
-  /* The wrapper only arranges the textarea, attachment preview, and utility buttons. */
+  /* One familiar oval field contains the typing area and all right-side controls. */
   #inputArea .input-box {
     display: flex !important;
     flex: 1 1 auto !important;
     min-width: 0 !important;
     width: auto !important;
     max-width: none !important;
-    min-height: 0 !important;
-    padding: 0 !important;
+    min-height: 54px !important;
+    padding: 5px 7px 5px 16px !important;
     margin: 0 !important;
-    align-items: flex-end !important;
-    gap: 8px !important;
+    align-items: center !important;
+    gap: 7px !important;
     flex-wrap: wrap !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: transparent !important;
+    border: 1px solid rgba(25, 211, 255, 0.22) !important;
+    border-radius: 999px !important;
+    background: var(--surface) !important;
     outline: none !important;
     box-shadow: none !important;
+  }
+  #inputArea .input-box:focus-within {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 2px var(--primary-soft) !important;
   }
   #inputArea #attachmentPreview {
     flex: 1 0 100% !important;
     min-width: 0 !important;
   }
   #inputArea .input-tools {
+    display: flex !important;
     flex: 0 0 auto !important;
-    align-self: flex-end !important;
+    align-items: center !important;
+    align-self: center !important;
+    gap: 4px !important;
+    margin-left: auto !important;
   }
 
-  /* Preserve the separate circular attachment button. */
+  /* Keep the + button outside the oval and preserve its existing circular style. */
   #inputArea .plus-btn {
     flex: 0 0 46px !important;
     width: 46px !important;
@@ -5479,26 +5486,23 @@
     border: 1px solid var(--border) !important;
     box-shadow: none !important;
   }
-  body.light-theme #inputArea .plus-btn {
-    background: #f1f5f9 !important;
-    border: 1px solid rgba(15, 23, 42, 0.1) !important;
-  }
 
-  /* Give the textarea its own border and an internal scrollbar for longer messages. */
+  /* The textarea is transparent and borderless inside the pill; long text scrolls within it. */
   #inputArea #userInput,
   #inputArea #userInput:focus {
     display: block !important;
-    flex: 1 1 140px !important;
+    flex: 1 1 120px !important;
     min-width: 0 !important;
     width: auto !important;
     max-width: 100% !important;
-    min-height: 46px !important;
+    min-height: 36px !important;
     max-height: 96px !important;
-    padding: 9px 12px !important;
+    padding: 7px 0 !important;
+    margin: 0 !important;
     color: var(--text) !important;
-    background: var(--surface) !important;
-    border: 1px solid rgba(25, 211, 255, 0.34) !important;
-    border-radius: 14px !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
     outline: none !important;
     box-shadow: none !important;
     resize: none !important;
@@ -5509,12 +5513,8 @@
     scrollbar-width: thin;
     scrollbar-color: var(--muted) transparent;
   }
-  #inputArea #userInput:focus {
-    border-color: var(--accent) !important;
-    box-shadow: 0 0 0 2px var(--primary-soft) !important;
-  }
   #inputArea #userInput::-webkit-scrollbar {
-    width: 6px;
+    width: 5px;
   }
   #inputArea #userInput::-webkit-scrollbar-track {
     background: transparent;
@@ -5526,23 +5526,37 @@
   #inputArea #userInput::-webkit-scrollbar-thumb:hover {
     background: var(--accent);
   }
-  body.light-theme #inputArea #userInput,
-  body.light-theme #inputArea #userInput:focus {
+  body.light-theme #inputArea .input-box {
     background: #ffffff !important;
-    border-color: rgba(14, 165, 233, 0.32) !important;
+    border-color: rgba(14, 165, 233, 0.28) !important;
   }
-  body.light-theme #inputArea #userInput:focus {
+  body.light-theme #inputArea .input-box:focus-within {
     border-color: var(--accent) !important;
+  }
+  body.light-theme #inputArea .plus-btn {
+    background: #f1f5f9 !important;
+    border: 1px solid rgba(15, 23, 42, 0.1) !important;
   }
 
   @media (max-width: 767px) {
     #inputArea { gap: 8px !important; }
+    #inputArea .input-box {
+      min-height: 48px !important;
+      padding: 4px 5px 4px 13px !important;
+      gap: 5px !important;
+    }
     #inputArea .plus-btn {
       flex-basis: 40px !important;
       width: 40px !important;
       min-width: 40px !important;
       height: 40px !important;
     }
+    #inputArea #userInput {
+      min-height: 34px !important;
+      flex-basis: 80px !important;
+      font-size: 15px !important;
+    }
+    #inputArea .input-tools { gap: 3px !important; }
   }
 </style>
 
