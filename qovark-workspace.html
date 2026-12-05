@@ -6115,6 +6115,46 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 #navChatDesktop,.desktop-nav-label{display:none!important}
 #securityOverlay .security-overlay-panel{display:contents!important}
 }
+
+/* Keep the positioning layer only as large as the controls it contains. */
+@media(min-width:900px){
+ #inputArea{
+   left:calc(var(--qovark-desktop-rail) + (100% - var(--qovark-desktop-rail))/2)!important;
+   right:auto!important;
+   bottom:20px!important;
+   width:min(820px,calc(100% - var(--qovark-desktop-rail) - 32px))!important;
+   min-width:0!important;
+   min-height:0!important;
+   height:auto!important;
+   padding:0!important;
+   gap:10px!important;
+   transform:translateX(-50%)!important;
+   box-sizing:border-box!important;
+ }
+ #inputArea .input-box{
+   flex:1 1 auto!important;
+   width:auto!important;
+   min-width:0!important;
+   max-width:760px!important;
+ }
+ #chatArea{bottom:94px!important}
+}
+@media(max-width:899px){
+ #inputArea{
+   left:50%!important;
+   right:auto!important;
+   bottom:calc(74px + env(safe-area-inset-bottom,0px))!important;
+   width:calc(100% - 20px)!important;
+   min-width:0!important;
+   min-height:0!important;
+   height:auto!important;
+   padding:0!important;
+   gap:8px!important;
+   transform:translateX(-50%)!important;
+   box-sizing:border-box!important;
+ }
+ #inputArea .input-box{flex:1 1 auto!important;min-width:0!important;width:auto!important}
+}
 </style>
 
 </head>
