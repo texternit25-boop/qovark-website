@@ -6249,6 +6249,60 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       .verified-expert-status { margin-left:46px; }
     }
   </style>
+<style id="qovark-chat-bottom-fade-and-safe-composer-v1">
+  /* A soft workspace fade: visual only, never a scroll or touch hit target. */
+  #qovarkChatBottomFade {
+    position:absolute!important;
+    left:0!important;
+    right:0!important;
+    bottom:0!important;
+    height:188px!important;
+    z-index:5200!important;
+    pointer-events:none!important;
+    background:linear-gradient(
+      to bottom,
+      transparent 0%,
+      color-mix(in srgb,var(--bg) 16%,transparent) 24%,
+      color-mix(in srgb,var(--bg) 58%,transparent) 66%,
+      var(--bg) 100%
+    )!important;
+  }
+  #chatArea[style*="display: none"] ~ #qovarkChatBottomFade {
+    display:none!important;
+  }
+  #scrollToBottomBtn {
+    width:40px!important;
+    height:40px!important;
+  }
+  @media (min-width:900px) {
+    #qovarkChatBottomFade { bottom:0!important; height:188px!important; }
+    #scrollToBottomBtn { right:26px!important; bottom:88px!important; }
+  }
+  @media (max-width:899px) {
+    /* Keep a real gap between the composer and the 74px phone navigation. */
+    #inputArea {
+      bottom:calc(74px + env(safe-area-inset-bottom,0px) + 14px)!important;
+    }
+    #qovarkChatBottomFade {
+      bottom:calc(74px + env(safe-area-inset-bottom,0px))!important;
+      height:188px!important;
+    }
+    #scrollToBottomBtn {
+      right:16px!important;
+      bottom:calc(74px + env(safe-area-inset-bottom,0px) + 14px + 54px + 12px)!important;
+    }
+    body.keyboard-open #qovarkChatBottomFade,
+    body.qovark-editing #qovarkChatBottomFade {
+      bottom:0!important;
+      height:146px!important;
+    }
+    body.keyboard-open #scrollToBottomBtn,
+    body.qovark-editing #scrollToBottomBtn {
+      bottom:calc(54px + 12px + env(safe-area-inset-bottom,0px))!important;
+    }
+  }
+</style>
+
 </head>
 <body>
 
@@ -6348,6 +6402,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   <button type="button" class="scroll-bottom-btn" id="scrollToBottomBtn" aria-label="Scroll to latest message">
     <i class="fa-solid fa-chevron-down"></i>
   </button>
+  <div id="qovarkChatBottomFade" aria-hidden="true"></div>
 
   <!-- INPUT AREA -->
   <div class="input-area" id="inputArea">
@@ -9020,8 +9075,36 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   const actionBtn = document.getElementById('actionBtn');
   const speakToggle = document.getElementById('speakToggle');
   const attachmentPreviewDiv = document.getElementById('attachmentPreview');
+  const composerArea = document.getElementById('inputArea');
+
+  function positionScrollBottomButton() {
+    if (!scrollToBottomBtn || !composerArea) return;
+    const appRoot = document.getElementById("appContent") || document.querySelector(".app");
+    if (!appRoot) return;
+    const composerStyle = window.getComputedStyle(composerArea);
+    if (composerStyle.display === "none" || composerArea.offsetHeight === 0) {
+      scrollToBottomBtn.style.removeProperty("bottom");
+      return;
+    }
+    const appRect = appRoot.getBoundingClientRect();
+    const composerRect = composerArea.getBoundingClientRect();
+    const gap = window.matchMedia?.("(max-width: 899px)")?.matches ? 12 : 14;
+    const bottomOffset = Math.max(56, Math.ceil(appRect.bottom - composerRect.top + gap));
+    scrollToBottomBtn.style.setProperty("bottom", bottomOffset + "px", "important");
+  }
+
+  if (composerArea && typeof ResizeObserver === "function") {
+    const composerResizeObserver = new ResizeObserver(positionScrollBottomButton);
+    composerResizeObserver.observe(composerArea);
+  }
+  window.addEventListener("resize", positionScrollBottomButton, { passive: true });
+  window.visualViewport?.addEventListener("resize", positionScrollBottomButton, { passive: true });
+  window.visualViewport?.addEventListener("scroll", positionScrollBottomButton, { passive: true });
+  document.addEventListener("focusin", () => requestAnimationFrame(positionScrollBottomButton), true);
+  document.addEventListener("focusout", () => requestAnimationFrame(positionScrollBottomButton), true);
 
   function updateScrollBottomButton() {
+    positionScrollBottomButton();
     if (!chatContainer || !scrollToBottomBtn) return;
     if (chatContainer.style.display === 'none') {
       scrollToBottomBtn.classList.remove('visible');
