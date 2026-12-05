@@ -5842,7 +5842,7 @@
     #deepWorkPage.has-selected-preview .deep-work-preview-pane { width:100%!important; }
     .qovark-desktop-nav-overlay { overflow-y:auto; overscroll-behavior:contain; }
     .qovark-desktop-nav-card, .custom-modal, .help-detail-content, .qovark-share-body { overscroll-behavior:contain; scrollbar-width:thin; }
-    .report-reader-body, .file-preview-rich { min-width:0!important; max-width:100%!important; overflow-x:auto!important; }
+    .report-reader-body, .file-preview-rich { min-width:0!important; max-width:100%!important; overflow-x:hidden!important; }
   }
   .report-reader-body table, .file-preview-document table, .file-preview-sheet table { width:100%; max-width:100%; border-collapse:collapse; table-layout:auto; }
   .report-reader-body th, .report-reader-body td, .file-preview-document th, .file-preview-document td, .file-preview-sheet th, .file-preview-sheet td { white-space:normal!important; overflow-wrap:anywhere!important; word-break:normal; vertical-align:top; max-width:36rem; }
@@ -5897,6 +5897,21 @@
 #filesView .view-topbar .dw-back-btn,
 #alertsView .view-topbar .dw-back-btn,
 #servicesView .view-topbar .dw-back-btn { display:none!important; }
+</style>
+<style id="qovark-report-layout-stability-2026-12">
+#reportReaderModal .report-reader-scroll{min-width:0!important;max-width:min(100%,1220px)!important;overflow-x:hidden!important}
+#reportReaderModal .report-reader-body{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:hidden!important;overflow-y:visible!important;white-space:normal!important;overflow-wrap:anywhere!important;box-sizing:border-box!important}
+#reportReaderModal .report-reader-body>*{max-width:100%}
+#reportReaderModal .report-reader-body .ai-table-region,#reportReaderModal .report-reader-body .report-table-wrap{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+#reportReaderModal .report-reader-body .ai-table-scroll{display:block!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important}
+#reportReaderModal .report-reader-body .ai-markdown-table,#reportReaderModal .report-reader-body .report-table-wrap table{width:max-content!important;min-width:100%!important;max-width:none!important;table-layout:auto!important}
+#reportReaderModal .report-reader-body th,#reportReaderModal .report-reader-body td{max-width:360px!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;vertical-align:top!important}
+.file-preview-rich{width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important}
+.file-preview-document,.file-preview-sheet{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.qovark-preview-table-wrap{display:block;width:100%;max-width:100%;min-width:0;margin:10px 0 14px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.qovark-preview-table-wrap table{width:max-content!important;min-width:100%!important;max-width:none!important;table-layout:auto!important}
+.file-preview-rich th,.file-preview-rich td{max-width:360px;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;vertical-align:top!important}
+@media(max-width:899px){#reportReaderModal .report-reader-scroll{max-width:100%!important}#reportReaderModal .report-reader-body{padding:14px!important}}
 </style>
 </head>
 <body>
@@ -12689,6 +12704,19 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     target.appendChild(wrapper);
   }
 
+  function qovarkWrapPreviewTables(markup) {
+    const host = document.createElement("div");
+    host.innerHTML = String(markup || "");
+    host.querySelectorAll("table").forEach(table => {
+      if (table.parentElement?.classList.contains("qovark-preview-table-wrap")) return;
+      const wrap = document.createElement("div");
+      wrap.className = "qovark-preview-table-wrap";
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
+    return host.innerHTML;
+  }
+
   function qovarkRenderHtmlSourcePreview(target, source, title = "HTML preview") {
     if (!target) return;
     const frame = document.createElement("iframe");
@@ -12696,9 +12724,9 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     frame.setAttribute("referrerpolicy", "no-referrer");
     frame.title = String(title || "HTML preview");
     frame.style.cssText = "display:block;width:100%;height:100%;min-height:420px;border:0;border-radius:10px;background:#fff";
-    const safeMarkup = qovarkSafePreviewMarkup(String(source || ""));
+    const safeMarkup = qovarkWrapPreviewTables(qovarkSafePreviewMarkup(String(source || "")));
     const policy = "default-src 'none'; img-src data: blob:; media-src data: blob:; style-src 'unsafe-inline'; font-src data:";
-    frame.srcdoc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="' + policy + '"><style>html,body{margin:0;padding:12px;font:13px/1.6 system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#1e293b;background:#fff;overflow-wrap:anywhere}img,svg,video{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}th,td{padding:7px 9px;border:1px solid #d9e1eb;vertical-align:top;text-align:left;white-space:normal;overflow-wrap:anywhere}th{background:#eaf1fa}</style></head><body>' + safeMarkup + '</body></html>';
+    frame.srcdoc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="' + policy + '"><style>*{box-sizing:border-box}html,body{width:100%;min-width:0;max-width:100%;margin:0;padding:12px;font:13px/1.6 system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#1e293b;background:#fff;overflow-x:hidden;overflow-wrap:anywhere}img,svg,video{max-width:100%;height:auto}.qovark-preview-table-wrap{display:block;width:100%;max-width:100%;margin:10px 0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}table{width:max-content;min-width:100%;max-width:none;table-layout:auto;border-collapse:collapse}th,td{min-width:100px;max-width:360px;padding:7px 9px;border:1px solid #d9e1eb;vertical-align:top;text-align:left;white-space:normal;overflow-wrap:anywhere;word-break:normal}th{background:#eaf1fa}</style></head><body>' + safeMarkup + '</body></html>';
     target.replaceChildren(frame);
   }
 
@@ -12740,13 +12768,13 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     if(kind==="office-html"){
       activeViewedTextContent=String(preview.html||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
       contentBox.classList.add("file-preview-rich");
-      contentBox.innerHTML=`<div class="file-preview-document">${qovarkSafePreviewMarkup(preview.html)}</div>`;return;
+      contentBox.innerHTML=`<div class="file-preview-document">${qovarkWrapPreviewTables(qovarkSafePreviewMarkup(preview.html))}</div>`;return;
     }
     if(kind==="workbook"){
       const sheets=Array.isArray(preview.sheets)?preview.sheets:[];
       activeViewedTextContent=sheets.map(sheet=>sheet.name+"\n"+String(sheet.html||"").replace(/<[^>]+>/g," ")).join("\n\n");
       contentBox.classList.add("file-preview-rich");
-      contentBox.innerHTML=sheets.length?sheets.map((sheet,index)=>`<section class="file-preview-sheet"><h4>${escapeHTML(sheet.name||("Sheet "+(index+1)))}</h4>${qovarkSafePreviewMarkup(sheet.html)}</section>`).join(""):"This workbook contains no visible worksheets.";return;
+      contentBox.innerHTML=sheets.length?sheets.map((sheet,index)=>`<section class="file-preview-sheet"><h4>${escapeHTML(sheet.name||("Sheet "+(index+1)))}</h4>${qovarkWrapPreviewTables(qovarkSafePreviewMarkup(sheet.html))}</section>`).join(""):"This workbook contains no visible worksheets.";return;
     }
     if(kind==="slides"){
       const slides=Array.isArray(preview.slides)?preview.slides:[];
