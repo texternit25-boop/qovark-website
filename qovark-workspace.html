@@ -8814,6 +8814,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       chatContainer.style.display = 'flex';
       fastInputArea.style.display = 'flex';
       [navPages, navFiles, centerNavBtn, navAlerts, navServices, navChatDesktop].forEach(nav => nav?.classList.remove('active'));
+      document.getElementById('navChatDesktop')?.classList.add('active');
       hideHUD();
       if (pendingPostContinueAction === "returnMainAfterLogout") {
         showToast("Signed out");
