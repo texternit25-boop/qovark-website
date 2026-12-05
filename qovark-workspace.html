@@ -6320,9 +6320,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 </style>
 
 
-<style id="qovark-desktop-composer-and-settings-v1">
+<style id="qovark-desktop-composer-and-settings-v2">
 @media (min-width:900px) {
-  /* Keep the composer textarea usable for long prompts without a visible scrollbar. */
+  /* Hide the text area's scrollbar without disabling internal prompt scrolling. */
   #inputArea #userInput,
   #inputArea #userInput:focus {
     scrollbar-width:none!important;
@@ -6334,7 +6334,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     height:0!important;
   }
 
-  /* Settings follows the same full-height, left-drawer pattern as Chat History. */
+  /* Full-height RIGHT-side Settings drawer. */
   #settingsBackdrop {
     background:rgba(2,6,23,.64)!important;
     -webkit-backdrop-filter:blur(9px)!important;
@@ -6343,10 +6343,11 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   #settingsPanel {
     position:fixed!important;
     top:0!important;
-    left:0!important;
-    right:auto!important;
+    right:-400px!important;
+    left:auto!important;
     bottom:0!important;
     width:min(90vw,380px)!important;
+    height:100vh!important;
     height:100dvh!important;
     min-height:100dvh!important;
     max-height:100dvh!important;
@@ -6359,17 +6360,17 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     overscroll-behavior:contain!important;
     -webkit-overflow-scrolling:touch!important;
     border-top:0!important;
-    border-right:1px solid var(--border)!important;
-    border-left:0!important;
+    border-right:0!important;
+    border-left:1px solid var(--border)!important;
     box-sizing:border-box!important;
-    box-shadow:18px 0 48px rgba(0,0,0,.18)!important;
-    transform:translateX(-102%)!important;
-    transition:transform .25s ease!important;
+    box-shadow:-18px 0 48px rgba(0,0,0,.18)!important;
+    transform:none!important;
+    transition:right .25s ease!important;
   }
   #settingsPanel.open {
-    left:0!important;
-    right:auto!important;
-    transform:translateX(0)!important;
+    right:0!important;
+    left:auto!important;
+    transform:none!important;
   }
   #settingsPanel .settings-header {
     flex:0 0 auto!important;
@@ -6395,37 +6396,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 </style>
 
 
-<style id="qovark-settings-right-full-height-v2">
-  /* Keep Settings on the RIGHT, fully covering the screen height. */
-  #settingsBackdrop {
-    position: fixed !important;
-    inset: 0 !important;
-  }
-  #settingsPanel.settings-panel {
-    position: fixed !important;
-    top: 0 !important;
-    bottom: 0 !important;
-    right: -400px !important;
-    left: auto !important;
-    width: min(90vw, 380px) !important;
-    height: 100vh !important;
-    height: 100dvh !important;
-    min-height: 100dvh !important;
-    max-height: 100dvh !important;
-    transform: none !important;
-    transition: right .25s ease !important;
-    border-top: 0 !important;
-    border-right: 0 !important;
-    border-left: 1px solid var(--border) !important;
-    box-shadow: -18px 0 48px rgba(0,0,0,.18) !important;
-    box-sizing: border-box !important;
-  }
-  #settingsPanel.settings-panel.open {
-    right: 0 !important;
-    left: auto !important;
-    transform: none !important;
-  }
-</style>
+
 
 </head>
 <body>
