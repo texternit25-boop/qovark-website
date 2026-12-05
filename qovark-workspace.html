@@ -7052,10 +7052,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <textarea id="bookingNotesInput" class="dw-textarea" required aria-required="true" style="min-height:100px;margin-bottom:12px;" placeholder="Explain exactly what the expert should examine and what questions you need answered. Example: Review the attached contract for payment obligations, termination clauses, unusual risks and missing protections..."></textarea>
       <p style="font-size:10.5px;line-height:1.5;color:var(--text-muted);margin:-5px 0 12px;">This review brief is encrypted on your device with the attachment. The assigned expert can read it only after their case access is authorized and the submission is decrypted in their session.</p>
 
-      <label class="dw-label" for="blindDeliveryPassphrase" style="display:block;margin-bottom:6px;">5. Private delivery passphrase <span style="color:var(--danger);">*</span></label>
-      <input id="blindDeliveryPassphrase" type="password" autocomplete="new-password" minlength="16" class="dw-textarea" style="min-height:44px;height:44px;margin-bottom:6px;" placeholder="Create a passphrase (16+ characters)">
-      <p style="font-size:10.5px;color:var(--text-muted);line-height:1.45;margin:0 0 12px;">This protects the private key used to open your returned report. QOVARK does not receive this passphrase. You must remember it and keep your QOVARK Recovery File private.</p>
-      <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text-muted);margin-bottom:13px;"><input type="checkbox" id="showBlindPassphrase"> Show passphrase</label>
+      <div id="blindLegacyPassphraseFallback" style="display:none;">
+        <label class="dw-label" for="blindDeliveryPassphrase" style="display:block;margin-bottom:6px;">5. Legacy delivery passphrase (older app compatibility)</label>
+        <input id="blindDeliveryPassphrase" type="password" autocomplete="new-password" minlength="16" class="dw-textarea" style="min-height:44px;height:44px;margin-bottom:6px;" placeholder="Legacy passphrase (16+ characters)">
+        <p style="font-size:10.5px;color:var(--text-muted);line-height:1.45;margin:0 0 12px;">This fallback is shown only when the current browser or embedded app cannot use passkey-based key protection. Use QOVARK in a passkey-capable browser or updated app when available.</p>
+        <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text-muted);margin-bottom:13px;"><input type="checkbox" id="showBlindPassphrase"> Show passphrase</label>
+      </div>
+      <p id="blindPasskeyProtectionHint" style="font-size:10.5px;color:var(--text-muted);line-height:1.5;margin:0 0 12px;">QOVARK will protect this request with your device passkey. You will not need to create or remember a delivery passphrase. Use a passkey that is available on the devices where you may open this report.</p>
       <p style="font-size:10.5px;color:var(--text-muted);line-height:1.4;margin:0 0 12px;">Do not upload passwords, PINs, or unrelated login secrets. A reviewer can read the document after you assign access, so redact details you do not want that reviewer to see.</p>
 
       <div class="booking-modal-actions" style="display: flex; gap: 10px;">
@@ -7099,7 +7102,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         <div style="font-size:11.5px;color:var(--text-muted);line-height:1.45;">Your encrypted file and instructions are stored under a random case reference. The coordinator can route the case and issue an access code, but cannot decrypt its contents. The assigned expert must sign the returned report; your device verifies that signature before download.</div>
       </div>
       <button type="button" id="downloadBlindRecoveryBundleBtn" class="dw-btn primary-submit" style="width:100%;padding:12px;margin-bottom:7px;"><i class="fa-solid fa-download"></i> Save QOVARK Recovery File</button>
-      <p style="font-size:10.5px;color:var(--text-muted);line-height:1.45;margin:0 0 10px;text-align:left;">This QOVARK Recovery File contains a case access token and an encrypted private-key backup. The access token is not encrypted, so keep the file private and do not share it. To restore the case on another device, open Services and choose Import Recovery File. Keep your 16+ character delivery passphrase separately; QOVARK cannot reset it.</p>
+      <p style="font-size:10.5px;color:var(--text-muted);line-height:1.45;margin:0 0 10px;text-align:left;">This QOVARK Recovery File contains a case access token and an encrypted private-key backup. The access token is not encrypted, so keep the file private and do not share it. To restore the case on another device, open Services and choose Import Recovery File. Passkey-protected cases require the same synced QOVARK recovery passkey; older cases may still require their original delivery passphrase.</p>
       <button type="button" id="closeServiceRequestSentBtn" class="page-action-btn" style="width:100%;padding:12px;">Done</button>
     </div>
   </div>
@@ -13859,6 +13862,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   const blindServiceFileInput = document.getElementById('serviceBlindFileInput');
   const blindDeliveryPassphrase = document.getElementById('blindDeliveryPassphrase');
   const BLIND_USER_KEY_BACKUP_KEY = 'texter_blind_user_key_backup_v1'; // legacy single-key import compatibility
+  const BLIND_PASSKEY_CREDENTIAL_KEY = 'qovark_blind_passkey_prf_v2';
+  let blindPassphraseFallbackActive = false;
   const BLIND_USER_CASE_KEYS_KEY = 'texter_blind_user_case_keys_v1';
   const BLIND_RECEIPTS_KEY = 'texter_blind_case_receipts_v1';
   const BLIND_VERIFICATION_PROOFS_KEY = 'texter_blind_verification_proofs_v1';
@@ -13897,12 +13902,24 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     try { localStorage.setItem('texter_blind_expert_fingerprint_' + expertRef, fingerprint); return true; } catch { return false; }
   }
 
+  function setBlindPassphraseFallback(active) {
+    blindPassphraseFallbackActive = Boolean(active);
+    const panel = document.getElementById('blindLegacyPassphraseFallback');
+    if (panel) panel.style.display = blindPassphraseFallbackActive ? 'block' : 'none';
+    const hint = document.getElementById('blindPasskeyProtectionHint');
+    if (hint) hint.textContent = blindPassphraseFallbackActive
+      ? 'This app environment does not currently expose passkey key protection. You can continue using the older private delivery passphrase here, or open QOVARK in a supported browser.'
+      : 'QOVARK will protect this request with your device passkey. You will not need to create or remember a delivery passphrase. Use a passkey that is available on the devices where you may open this report.';
+    if (!blindPassphraseFallbackActive && blindDeliveryPassphrase) blindDeliveryPassphrase.value = '';
+    validateServiceBookingForm();
+  }
+
   function validateServiceBookingForm() {
     const hasNotes = Boolean(bookingNotesInput && bookingNotesInput.value.trim().length >= 8);
     const hasFile = Boolean(blindServiceFileInput?.files?.[0]);
     const hasCategory = Boolean(document.getElementById('blindRequestCategory')?.value);
     const passphrase = String(blindDeliveryPassphrase?.value || '');
-    const hasPassphrase = passphrase.length >= 16;
+    const hasPassphrase = !blindPassphraseFallbackActive || passphrase.length >= 16;
     const isReady = hasNotes && hasFile && hasCategory && hasPassphrase;
     if (confirmBookingBtn) {
       confirmBookingBtn.disabled = !isReady;
@@ -13941,6 +13958,152 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   function blindRandomBytes(length) {
     const out = new Uint8Array(length); crypto.getRandomValues(out); return out;
   }
+  function blindBytesToBase64Url(bytes) {
+    return blindBytesToBase64(bytes).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/g, '');
+  }
+  function blindBase64UrlToBytes(value) {
+    const normalized = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
+    return blindBase64ToBytes(normalized + '='.repeat((4 - normalized.length % 4) % 4));
+  }
+  function blindPasskeyUnsupported(message) {
+    const error = new Error(message || 'This device or passkey provider does not support QOVARK passkey key protection yet.');
+    error.code = 'BLIND_PASSKEY_UNSUPPORTED';
+    return error;
+  }
+  function getLocalBlindPasskeyCredentialId() {
+    try {
+      const stored = localStorage.getItem(blindScopedStorageKey(BLIND_PASSKEY_CREDENTIAL_KEY));
+      if (stored && /^[A-Za-z0-9_-]{20,2048}$/.test(stored)) return stored;
+    } catch {}
+    const backups = Object.values(getLocalBlindCaseKeys());
+    const match = backups.find(item => item?.version === 2 && item?.algorithm === 'WEBAUTHN-PRF-HKDF-SHA256/AES-256-GCM' && /^[A-Za-z0-9_-]{20,2048}$/.test(item.credentialId || ''));
+    if (match?.credentialId) {
+      try { localStorage.setItem(blindScopedStorageKey(BLIND_PASSKEY_CREDENTIAL_KEY), match.credentialId); } catch {}
+      return match.credentialId;
+    }
+    return null;
+  }
+  function saveLocalBlindPasskeyCredentialId(credentialId) {
+    if (!/^[A-Za-z0-9_-]{20,2048}$/.test(String(credentialId || ''))) return false;
+    try { localStorage.setItem(blindScopedStorageKey(BLIND_PASSKEY_CREDENTIAL_KEY), credentialId); return true; }
+    catch { return false; }
+  }
+  function blindPasskeyRpId() {
+    const host = String(location.hostname || '').toLowerCase();
+    if (host === 'qovark.com' || host.endsWith('.qovark.com')) return 'qovark.com';
+    if (host === 'localhost' || host === '127.0.0.1') return host;
+    throw blindPasskeyUnsupported('Passkey protection must be set up from the secure QOVARK website.');
+  }
+  async function blindGetPasskeyPrfOutput(credentialId, prfSalt) {
+    if (!window.PublicKeyCredential || !navigator.credentials?.get) {
+      throw blindPasskeyUnsupported('This browser does not provide passkey key protection. Open QOVARK in a supported browser.');
+    }
+    const rawId = blindBase64UrlToBytes(credentialId);
+    let assertion;
+    try {
+      assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge: blindRandomBytes(32),
+          rpId: blindPasskeyRpId(),
+          allowCredentials: [{ type: 'public-key', id: rawId }],
+          userVerification: 'required',
+          timeout: 60000,
+          extensions: { prf: { evalByCredential: { [credentialId]: { first: prfSalt } } } }
+        }
+      });
+    } catch (error) {
+      if (error?.name === 'NotSupportedError' || error?.name === 'SecurityError') {
+        throw blindPasskeyUnsupported('This browser or passkey provider cannot release the QOVARK recovery key. Try a supported passkey provider or browser.');
+      }
+      throw error;
+    }
+    const first = assertion?.getClientExtensionResults?.()?.prf?.results?.first;
+    if (!first) throw blindPasskeyUnsupported('The selected passkey does not support secure key recovery (PRF). Choose another passkey provider or use QOVARK in a supported browser.');
+    return new Uint8Array(first);
+  }
+  async function blindCreatePasskeyPrfCredential(prfSalt) {
+    if (!window.PublicKeyCredential || !navigator.credentials?.create) {
+      throw blindPasskeyUnsupported('This browser does not provide passkey key protection. Open QOVARK in a supported browser.');
+    }
+    const user = auth.currentUser || null;
+    const display = String(user?.displayName || user?.email || 'QOVARK secure review').slice(0, 64);
+    let credential;
+    try {
+      credential = await navigator.credentials.create({
+        publicKey: {
+          challenge: blindRandomBytes(32),
+          rp: { id: blindPasskeyRpId(), name: 'QOVARK' },
+          user: { id: blindRandomBytes(32), name: String(user?.email || 'qovark-secure-review').slice(0, 64), displayName: display },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+          authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+          timeout: 60000,
+          attestation: 'none',
+          extensions: { prf: { eval: { first: prfSalt } } }
+        }
+      });
+    } catch (error) {
+      if (error?.name === 'NotSupportedError' || error?.name === 'SecurityError') {
+        throw blindPasskeyUnsupported('This browser or passkey provider cannot create a QOVARK recovery passkey. Try a supported browser or passkey provider.');
+      }
+      throw error;
+    }
+    if (!credential?.rawId) throw new Error('Passkey setup was cancelled.');
+    const credentialId = blindBytesToBase64Url(new Uint8Array(credential.rawId));
+    const prfResult = credential.getClientExtensionResults?.()?.prf;
+    if (prfResult?.enabled === false) {
+      throw blindPasskeyUnsupported('This passkey provider does not support the secure recovery feature QOVARK requires.');
+    }
+    const output = prfResult?.results?.first
+      ? new Uint8Array(prfResult.results.first)
+      : await blindGetPasskeyPrfOutput(credentialId, prfSalt);
+    saveLocalBlindPasskeyCredentialId(credentialId);
+    return { credentialId, output };
+  }
+  async function deriveBlindPasskeyBackupKey(prfOutput, prfSalt) {
+    const baseKey = await crypto.subtle.importKey('raw', prfOutput, 'HKDF', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({
+      name: 'HKDF', hash: 'SHA-256', salt: prfSalt,
+      info: new TextEncoder().encode('QOVARK-BLIND-PRIVATE-KEY-BACKUP-V2')
+    }, baseKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function createPasskeyProtectedBlindPrivateBackup(privateJwk, publicKeyJwk, legacyBackup = null) {
+    const prfSalt = blindRandomBytes(32);
+    const existingCredentialId = getLocalBlindPasskeyCredentialId();
+    const identity = existingCredentialId
+      ? { credentialId: existingCredentialId, output: await blindGetPasskeyPrfOutput(existingCredentialId, prfSalt) }
+      : await blindCreatePasskeyPrfCredential(prfSalt);
+    const key = await deriveBlindPasskeyBackupKey(identity.output, prfSalt);
+    const iv = blindRandomBytes(12);
+    const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(privateJwk)));
+    return {
+      version: 2,
+      algorithm: 'WEBAUTHN-PRF-HKDF-SHA256/AES-256-GCM',
+      credentialId: identity.credentialId,
+      prfSalt: blindBytesToBase64Url(prfSalt),
+      iv: blindBytesToBase64(iv),
+      ciphertext: blindBytesToBase64(ciphertext),
+      ...(legacyBackup?.version === 1 && legacyBackup?.algorithm === 'PBKDF2-SHA256/AES-256-GCM' ? { legacyBackup } : {}),
+      publicKeyJwk
+    };
+  }
+  async function unlockPasskeyProtectedBlindPrivateBackup(backup) {
+    if (!backup || backup.version !== 2 || backup.algorithm !== 'WEBAUTHN-PRF-HKDF-SHA256/AES-256-GCM' || !backup.credentialId || !backup.prfSalt) {
+      throw new Error('The passkey-protected private-key backup is invalid.');
+    }
+    const prfSalt = blindBase64UrlToBytes(backup.prfSalt);
+    if (prfSalt.length !== 32) throw new Error('The passkey-protected private-key backup has an invalid recovery salt.');
+    const prfOutput = await blindGetPasskeyPrfOutput(backup.credentialId, prfSalt);
+    const key = await deriveBlindPasskeyBackupKey(prfOutput, prfSalt);
+    let privateJwk;
+    try {
+      const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: blindBase64ToBytes(backup.iv) }, key, blindBase64ToBytes(backup.ciphertext));
+      privateJwk = JSON.parse(new TextDecoder().decode(plaintext));
+    } catch {
+      throw new Error('The passkey did not unlock this report. Use the same QOVARK recovery passkey that protected this case.');
+    }
+    const privateKey = await crypto.subtle.importKey('jwk', privateJwk, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+    return { privateKey, privateJwk, publicKeyJwk: backup.publicKeyJwk };
+  }
   async function deriveBlindBackupKey(passphrase, salt, iterations) {
     const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, baseKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
@@ -13962,7 +14125,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       privateJwk = JSON.parse(new TextDecoder().decode(plaintext));
     } catch { throw new Error('Incorrect private delivery passphrase or damaged recovery backup.'); }
     const privateKey = await crypto.subtle.importKey('jwk', privateJwk, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
-    return { privateKey, publicKeyJwk: backup.publicKeyJwk };
+    return { privateKey, privateJwk, publicKeyJwk: backup.publicKeyJwk };
   }
   function getLocalBlindCaseKeys() {
     try {
@@ -13985,13 +14148,15 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     try { const legacy = localStorage.getItem(BLIND_USER_KEY_BACKUP_KEY); return legacy ? JSON.parse(legacy) : null; }
     catch { return null; }
   }
-  async function createBlindUserIdentity(passphrase) {
-    // Generate a different RSA recipient key for every case. This prevents the
-    // same customer public key from linking several otherwise pseudonymous cases.
+  async function createBlindUserIdentity(passphrase = '') {
+    // A fresh, unlinkable RSA recipient key is still generated for every case.
     const pair = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']);
     const publicKeyJwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
     const privateJwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
-    const backup = await createEncryptedBlindPrivateBackup(privateJwk, publicKeyJwk, passphrase);
+    const legacyPassphrase = String(passphrase || '');
+    const backup = legacyPassphrase.length >= 16
+      ? await createEncryptedBlindPrivateBackup(privateJwk, publicKeyJwk, legacyPassphrase)
+      : await createPasskeyProtectedBlindPrivateBackup(privateJwk, publicKeyJwk);
     return { publicKeyJwk, backup };
   }
   function getLocalBlindReceipts() {
@@ -14078,12 +14243,17 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (!receipt) return false;
     const backup = backupOverride || receipt.encryptedPrivateKeyBackup || getLocalBlindCaseKey(receipt.caseRef);
     if (!backup) { showToast('This case private-key backup is unavailable on this device. Import its QOVARK Recovery File first.'); return false; }
+    const recoveryNote = backup.version === 2
+      ? (backup.legacyBackup
+        ? 'Keep this file private. It contains a case access token, a passkey-protected encrypted private-key backup, and the older encrypted fallback for this migrated case. Use the same QOVARK recovery passkey first; the original 16+ character delivery passphrase remains available only as a fallback.'
+        : 'Keep this file private. It contains a case access token and an encrypted private-key backup. Opening the report requires the same QOVARK recovery passkey (with PRF support) that protected this case.')
+      : 'Keep this file private. It contains a case access token and an encrypted private-key backup. This older backup still requires the original 16+ character delivery passphrase.';
     const bundle = {
       type: 'TEXTER_BLIND_REVIEW_RECOVERY', version: 1,
       caseRef: receipt.caseRef, receiptToken: receipt.receiptToken,
       desk: receipt.desk, category: receipt.category, createdAt: receipt.createdAt,
       encryptedPrivateKeyBackup: backup,
-      note: 'Keep this file private. It contains a case access token that is not encrypted and an encrypted private-key backup. A passphrase is still required to decrypt reports.'
+      note: recoveryNote
     };
     const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
     try { await deliverBlindFile(`${receipt.caseRef}-qovark-recovery.qovark`, blob, 'application/json'); return true; }
@@ -14109,22 +14279,26 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const open = () => {
       activeBlindReceiptToUnlock = { receipt, report };
       const alreadyUnlocked = unlockedBlindReportKeys.has(receipt.caseRef);
+      const backup = getLocalBlindCaseKey(receipt.caseRef);
+      const passkeyProtected = backup?.version === 2 && backup?.algorithm === 'WEBAUTHN-PRF-HKDF-SHA256/AES-256-GCM';
       const passphraseInput = document.getElementById('blindReceiptPassphrase');
       const hint = document.getElementById('blindReportUnlockHint');
       const button = document.getElementById('unlockBlindReportBtn');
       if (passphraseInput) {
         passphraseInput.value = '';
-        passphraseInput.style.display = alreadyUnlocked ? 'none' : '';
+        passphraseInput.style.display = (alreadyUnlocked || passkeyProtected) ? 'none' : '';
       }
       if (hint) hint.textContent = alreadyUnlocked
-        ? 'This report is already unlocked in your current QOVARK session. Open it again without entering the delivery passphrase.'
-        : 'Enter the private delivery passphrase you used when submitting this case. After the first successful unlock, QOVARK keeps the non-extractable key in this page session only.';
-      if (button) button.textContent = alreadyUnlocked ? 'Open report' : 'Decrypt & Open';
+        ? 'This report is already unlocked in your current QOVARK session.'
+        : passkeyProtected
+          ? 'Use the passkey that protected this case. QOVARK uses it locally to unlock the report key; your passkey secret is not sent to QOVARK.'
+          : 'This is an older recovery record. Enter the original delivery passphrase once to unlock it; QOVARK will offer to migrate its key to passkey protection on this device.';
+      if (button) button.textContent = alreadyUnlocked ? 'Open report' : passkeyProtected ? 'Unlock with passkey' : 'Unlock legacy report';
       document.getElementById('blindReportUnlockModal')?.classList.add('active');
     };
     if (texterSecurityScopes.reports) {
       if (!auth.currentUser) {
-        showToast('Sign in to use the report Security PIN setting. The report remains protected by its private delivery passphrase.');
+        showToast('Sign in to use the report Security PIN setting. The report remains protected by its case recovery key.');
         return;
       }
       requestPinAccess({ reason: `open verified expert report ${receipt.caseRef}`, alwaysVerify: true, onSuccess: open });
@@ -14182,12 +14356,20 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       !ownedRefs.has(item.caseRef)
     ).slice(-50);
 
+    const remoteBackupByRef = new Map(ownedCases.map(item => [item.caseRef, item.encryptedPrivateKeyBackup || null]));
+    const upgrades = localReceipts.filter(item => {
+      if (!ownedRefs.has(item.caseRef)) return false;
+      const localBackup = getLocalBlindCaseKey(item.caseRef);
+      const remoteBackup = remoteBackupByRef.get(item.caseRef);
+      return localBackup?.version === 2 && remoteBackup?.version !== 2;
+    });
+    const syncQueue = [...pending, ...upgrades].slice(-50);
     let rejected = [];
-    if (pending.length) {
+    if (syncQueue.length) {
       const syncResponse = await fetch(PXXL_BASE + '/api/blind-services/my-cases/sync', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + idToken, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ receipts: pending.map(item => ({
+        body: JSON.stringify({ receipts: syncQueue.map(item => ({
           caseRef: item.caseRef,
           receiptToken: item.receiptToken,
           encryptedPrivateKeyBackup: getLocalBlindCaseKey(item.caseRef) || null
@@ -14209,7 +14391,13 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     for (const item of ownedCases) {
       if (!item || !/^TXR-[A-F0-9]{20}$/.test(String(item.caseRef || '')) ||
           !/^[A-Za-z0-9_-]{40,100}$/.test(String(item.receiptToken || ''))) continue;
-      if (item.encryptedPrivateKeyBackup) saveLocalBlindCaseKey(item.caseRef, item.encryptedPrivateKeyBackup);
+      if (item.encryptedPrivateKeyBackup) {
+        const localBackup = getLocalBlindCaseKey(item.caseRef);
+        // Never replace a locally migrated version-2 backup with an older server copy.
+        if (!localBackup || Number(item.encryptedPrivateKeyBackup.version || 1) >= Number(localBackup.version || 1)) {
+          saveLocalBlindCaseKey(item.caseRef, item.encryptedPrivateKeyBackup);
+        }
+      }
       merged.set(item.caseRef, {
         ...(merged.get(item.caseRef) || {}),
         caseRef: item.caseRef,
@@ -14459,6 +14647,26 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     modal.style.display = 'flex';
   }
 
+  async function syncBlindCasePrivateBackup(receipt, backup) {
+    if (!auth.currentUser?.uid || !receipt?.caseRef || !receipt?.receiptToken || !backup) return false;
+    const idToken = await auth.currentUser.getIdToken();
+    const response = await fetch(PXXL_BASE + '/api/blind-services/my-cases/sync', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + idToken, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ receipts: [{
+        caseRef: receipt.caseRef,
+        receiptToken: receipt.receiptToken,
+        encryptedPrivateKeyBackup: backup
+      }] }),
+      cache: 'no-store'
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !(data.syncedCaseRefs || []).includes(receipt.caseRef)) {
+      throw new Error(data.error || 'The upgraded recovery key could not be synchronized to this account yet.');
+    }
+    return true;
+  }
+
   async function unlockAndDownloadBlindReport() {
     if (!activeBlindReceiptToUnlock) return;
     const { receipt, report } = activeBlindReceiptToUnlock;
@@ -14469,9 +14677,46 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     try {
       let privateKey = unlockedBlindReportKeys.get(receipt.caseRef) || null;
       if (!privateKey) {
-        if (passphrase.length < 16) throw new Error('Enter the private delivery passphrase (16+ characters).');
         if (!backup) throw new Error('Private key backup not found for this case. Import its QOVARK Recovery File first.');
-        const unlocked = await unlockBlindPrivateBackup(backup, passphrase);
+        let unlocked;
+        const passkeyProtected = backup.version === 2 && backup.algorithm === 'WEBAUTHN-PRF-HKDF-SHA256/AES-256-GCM';
+        if (passkeyProtected) {
+          try {
+            unlocked = await unlockPasskeyProtectedBlindPrivateBackup(backup);
+          } catch (passkeyError) {
+            if (!backup.legacyBackup) throw passkeyError;
+            const passphraseInput = document.getElementById('blindReceiptPassphrase');
+            const hint = document.getElementById('blindReportUnlockHint');
+            if (passphraseInput) { passphraseInput.style.display = ''; passphraseInput.focus(); }
+            if (hint) hint.textContent = 'This upgraded case also retains its older encrypted recovery backup. If this passkey is unavailable on this device, enter the original delivery passphrase to recover the report key.';
+            if (passphrase.length < 16) {
+              throw new Error('This case has a protected passkey and a retained legacy recovery backup. Enter the original 16+ character passphrase to use the fallback.');
+            }
+            unlocked = await unlockBlindPrivateBackup(backup.legacyBackup, passphrase);
+          }
+        } else {
+          if (passphrase.length < 16) throw new Error('Enter the original delivery passphrase (16+ characters) for this older report.');
+          unlocked = await unlockBlindPrivateBackup(backup, passphrase);
+          // Upgrade only after the old key has been successfully decrypted locally.
+          // A failed upgrade must never prevent the owner from opening the existing report.
+          try {
+            const upgradedBackup = await createPasskeyProtectedBlindPrivateBackup(unlocked.privateJwk, backup.publicKeyJwk, backup);
+            saveLocalBlindCaseKey(receipt.caseRef, upgradedBackup);
+            receipt.encryptedPrivateKeyBackup = upgradedBackup;
+            try {
+              const synced = await syncBlindCasePrivateBackup(receipt, upgradedBackup);
+              showToast(synced
+                ? 'This report key is now protected by your QOVARK passkey. The old passphrase is no longer needed for this case.'
+                : 'This report key is now protected by your QOVARK passkey on this device. Sign in to synchronize its recovery backup across your account.');
+            } catch (syncError) {
+              console.warn('QOVARK legacy report key migration sync:', syncError?.message || syncError);
+              showToast('Report unlocked. Its passkey-protected backup is saved on this device and will sync when the account connection is available.');
+            }
+          } catch (migrationError) {
+            console.warn('QOVARK legacy report key migration:', migrationError?.message || migrationError);
+            showToast('Report unlocked with its original passphrase. Passkey migration is not available in this app environment yet.');
+          }
+        }
         privateKey = unlocked.privateKey;
         unlockedBlindReportKeys.set(receipt.caseRef, privateKey);
         const passphraseInput = document.getElementById('blindReceiptPassphrase');
@@ -14717,7 +14962,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if(!submittedNotes||submittedNotes.length<8){showToast('Describe what you need reviewed (at least 8 characters).');bookingNotesInput?.focus();return;}
     if(!file){showToast('Choose the file you want reviewed.');blindServiceFileInput?.click();return;}
     if(file.size>(25*1024*1024)-64){showToast('The selected file must be slightly below 25 MB to allow encryption overhead.');return;}
-    if(passphrase.length<16){showToast('Use a private delivery passphrase of at least 16 characters.');blindDeliveryPassphrase?.focus();return;}
+    if(blindPassphraseFallbackActive && passphrase.length<16){showToast('Enter the legacy delivery passphrase (16+ characters), or use QOVARK in a passkey-capable browser.');blindDeliveryPassphrase?.focus();return;}
     if(!window.crypto?.subtle){showToast('This device does not support secure browser encryption.');return;}
     const btn=document.getElementById('confirmBookingBtn');btn.disabled=true;btn.textContent='Securing request…';
     try{
@@ -14726,8 +14971,13 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const routeData=await routeResponse.json();
       if(!routeResponse.ok||!routeData.publicKeyJwk)throw new Error(routeData.error||'No approved reviewer is available for this category.');
       const routingTarget={publicKeyJwk:routeData.publicKeyJwk};
+      btn.textContent='Checking existing recovery keys…';
+      if (auth.currentUser?.uid && !getLocalBlindPasskeyCredentialId()) {
+        try { await syncBlindCaseRegistry(); }
+        catch (syncError) { console.warn('QOVARK passkey recovery discovery:', syncError?.message || syncError); }
+      }
       btn.textContent='Encrypting on this device…';
-      const identity=await createBlindUserIdentity(passphrase);
+      const identity=await createBlindUserIdentity(blindPassphraseFallbackActive ? passphrase : '');
       const envelope=await encryptBlindSubmission(file,submittedNotes,routingTarget,identity.publicKeyJwk);
       const form=new FormData();
       form.append('encrypted_file',new Blob([envelope.fileCipher],{type:'application/octet-stream'}),'encrypted-case.bin');
@@ -14749,9 +14999,17 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const recoveryButton=document.getElementById('downloadBlindRecoveryBundleBtn');if(recoveryButton)recoveryButton.innerHTML='<i class="fa-solid fa-download"></i> Save QOVARK Recovery File';
       document.getElementById('serviceRequestSentModal')?.classList.add('active');
       bookingNotesInput.value='';blindServiceFileInput.value='';blindDeliveryPassphrase.value='';
+      setBlindPassphraseFallback(false);
       validateServiceBookingForm();await refreshBlindReceipts({ forceSync: true });
-    }catch(error){showToast('Something went wrong while submitting your request. Please try again.');}
-    finally{btn.disabled=false;btn.textContent='Send Encrypted Request';}
+    }catch(error){
+      if (error?.code === 'BLIND_PASSKEY_UNSUPPORTED' && !blindPassphraseFallbackActive) {
+        setBlindPassphraseFallback(true);
+        showToast('This app environment does not support passkey key protection yet. You can use the older fallback here, or open QOVARK in a supported browser.');
+      } else {
+        showToast(error?.message || 'Something went wrong while submitting your request. Please try again.');
+      }
+    }
+    finally{btn.textContent='Send Encrypted Request';validateServiceBookingForm();}
   });
   document.getElementById('downloadBlindRecoveryBundleBtn')?.addEventListener('click', async () => {
     const saved = await downloadBlindRecoveryBundle(latestBlindReceiptBundle, latestBlindRecoveryBackup);
@@ -14759,7 +15017,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     blindRecoveryBundleDownloadStarted = true;
     const button = document.getElementById('downloadBlindRecoveryBundleBtn');
     if (button) button.innerHTML = '<i class="fa-solid fa-check"></i> Save started';
-    showToast('Keep the QOVARK Recovery File private and store your 16+ character passphrase separately. QOVARK cannot reset a lost passphrase.');
+    const savedBackup = latestBlindRecoveryBackup || getLocalBlindCaseKey(latestBlindReceiptBundle?.caseRef);
+    showToast(savedBackup?.version === 2
+      ? 'Keep the recovery file private. Opening this case requires the same QOVARK passkey.'
+      : 'Keep the recovery file private and store its original 16+ character passphrase separately.');
   });
 
   document.getElementById('closeServiceRequestSentBtn')?.addEventListener('click', async () => {
@@ -18232,8 +18493,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Full report":"Ripoti Kamili", "Open with":"Fungua kwa Programu", "Analyst":"Mchambuzi",
     "Request Human Review":"Omba Ukaguzi wa Binadamu", "Selected service category":"Kundi la huduma lililochaguliwa",
     "2. Select the file for review":"2. Chagua faili ya kukaguliwa", "3. Instructions for the assigned expert — what should be reviewed?":"3. Maelekezo kwa mtaalamu aliyeteuliwa — ni nini kinapaswa kukaguliwa?",
-    "4. Private delivery passphrase":"4. Kauli-siri ya faragha ya kupokea ripoti", "Show passphrase":"Onyesha kauli-siri",
-    "Send Encrypted Request":"Tuma Ombi Lililosimbwa", "Encrypted case received":"Kesi iliyosimbwa imepokelewa",
+    "4. Private delivery passphrase":"4. Kauli-siri ya zamani ya kupokea ripoti", "5. Legacy delivery passphrase (older app compatibility)":"5. Kauli-siri ya zamani (kwa programu za awali)", "Show passphrase":"Onyesha kauli-siri",
+    "Send Encrypted Request":"Tuma Ombi Lililosimbwa", "Unlock with passkey":"Fungua kwa kutumia passkey", "Unlock legacy report":"Fungua ripoti ya zamani", "Encrypted case received":"Kesi iliyosimbwa imepokelewa",
     "Your encrypted request has been accepted by the case relay.":"Ombi lako lililosimbwa limepokelewa na mfumo wa kati wa kesi.",
     "Save QOVARK Recovery File":"Hifadhi Faili ya Urejeshaji ya QOVARK", "Import Recovery File":"Ingiza Faili ya Urejeshaji", "Create":"Unda", "Deep Analysis Required":"Uchambuzi wa Kina Unahitajika",
     "This document is best handled by the QOVARK Deep Analysis workspace. Open it there now?":"Hati hii inafaa kushughulikiwa kwenye nafasi ya Uchambuzi wa Kina ya QOVARK. Uifungue huko sasa?",
