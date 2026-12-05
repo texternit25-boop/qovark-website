@@ -14295,7 +14295,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     };
     if (texterSecurityScopes.reports) {
       if (!auth.currentUser) {
-        showToast('Sign in to use the report Security PIN setting. The report remains protected by its private delivery passphrase.');
+        showToast('Sign in to use the report Security PIN setting. The report remains protected by its case recovery key.');
         return;
       }
       requestPinAccess({ reason: `open verified expert report ${receipt.caseRef}`, alwaysVerify: true, onSuccess: open });
@@ -14954,6 +14954,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const routeData=await routeResponse.json();
       if(!routeResponse.ok||!routeData.publicKeyJwk)throw new Error(routeData.error||'No approved reviewer is available for this category.');
       const routingTarget={publicKeyJwk:routeData.publicKeyJwk};
+      btn.textContent='Checking existing recovery keys…';
+      if (auth.currentUser?.uid && !getLocalBlindPasskeyCredentialId()) {
+        try { await syncBlindCaseRegistry(); }
+        catch (syncError) { console.warn('QOVARK passkey recovery discovery:', syncError?.message || syncError); }
+      }
       btn.textContent='Encrypting on this device…';
       const identity=await createBlindUserIdentity(blindPassphraseFallbackActive ? passphrase : '');
       const envelope=await encryptBlindSubmission(file,submittedNotes,routingTarget,identity.publicKeyJwk);
