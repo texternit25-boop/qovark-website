@@ -6394,6 +6394,35 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 }
 </style>
 
+
+<style id="qovark-settings-right-full-height-v1">
+  /* Settings remains a right-side drawer, now spanning the full visible screen. */
+  #settingsBackdrop {
+    position: fixed !important;
+    inset: 0 !important;
+  }
+  #settingsPanel.settings-panel {
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
+    left: auto !important;
+    transform: none !important;
+    border-top: 0 !important;
+    border-right: 0 !important;
+    border-left: 1px solid var(--border) !important;
+    box-sizing: border-box !important;
+  }
+  #settingsPanel.settings-panel.open {
+    right: 0 !important;
+    left: auto !important;
+    transform: none !important;
+  }
+</style>
+
 </head>
 <body>
 
@@ -14137,13 +14166,90 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       node.textContent = seconds > 0 ? 'Time remaining: ' + hours + 'h ' + minutes + 'm ' + secs + 's' : 'Requested deadline reached';
     });
   }, 1000);
+
+  function getBlindOwnerSyncRefs(uid) {
+    try {
+      const value = JSON.parse(localStorage.getItem('qovark_blind_owner_synced_v1__' + uid) || '[]');
+      return Array.isArray(value) ? value.filter(x => typeof x === 'string').slice(-100) : [];
+    } catch { return []; }
+  }
+  function saveBlindOwnerSyncRefs(uid, refs) {
+    const safe = [...new Set((Array.isArray(refs) ? refs : []).filter(x => /^TXR-[A-F0-9]{20}$/.test(String(x))))].slice(-100);
+    try { localStorage.setItem('qovark_blind_owner_synced_v1__' + uid, JSON.stringify(safe)); } catch {}
+  }
+  async function syncBlindCaseRegistry(options = {}) {
+    const user = auth.currentUser;
+    if (!user?.uid) return getLocalBlindReceipts();
+    const uid = user.uid;
+    const idToken = await user.getIdToken();
+    const localReceipts = getLocalBlindReceipts();
+    const syncedRefs = new Set(getBlindOwnerSyncRefs(uid));
+    const pending = localReceipts.filter(item =>
+      /^TXR-[A-F0-9]{20}$/.test(String(item?.caseRef || '')) &&
+      /^[A-Za-z0-9_-]{40,100}$/.test(String(item?.receiptToken || '')) &&
+      (options.force === true || !syncedRefs.has(item.caseRef))
+    );
+    if (pending.length) {
+      const syncResponse = await fetch(PXXL_BASE + '/api/blind-services/my-cases/sync', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + idToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ receipts: pending.slice(-50).map(item => ({
+          caseRef: item.caseRef,
+          receiptToken: item.receiptToken,
+          encryptedPrivateKeyBackup: getLocalBlindCaseKey(item.caseRef) || null
+        })) }),
+        cache: 'no-store'
+      });
+      const syncData = await syncResponse.json().catch(() => ({}));
+      if (!syncResponse.ok) throw new Error(syncData.error || 'Could not link secure review cases to this account.');
+      const attempted = [
+        ...(Array.isArray(syncData.syncedCaseRefs) ? syncData.syncedCaseRefs : []),
+        ...(Array.isArray(syncData.rejected) ? syncData.rejected.map(item => item.caseRef) : [])
+      ];
+      saveBlindOwnerSyncRefs(uid, [...syncedRefs, ...attempted]);
+    }
+    const pullResponse = await fetch(PXXL_BASE + '/api/blind-services/my-cases', {
+      headers: { 'Authorization': 'Bearer ' + idToken },
+      cache: 'no-store'
+    });
+    const pullData = await pullResponse.json().catch(() => ({}));
+    if (!pullResponse.ok) throw new Error(pullData.error || 'Could not load secure review cases from this account.');
+    if (auth.currentUser?.uid !== uid) return getLocalBlindReceipts();
+    const merged = new Map(localReceipts.map(item => [item.caseRef, item]));
+    (Array.isArray(pullData.cases) ? pullData.cases : []).forEach(item => {
+      if (!item || !/^TXR-[A-F0-9]{20}$/.test(String(item.caseRef || '')) || !item.receiptToken) return;
+      if (item.encryptedPrivateKeyBackup) saveLocalBlindCaseKey(item.caseRef, item.encryptedPrivateKeyBackup);
+      merged.set(item.caseRef, {
+        ...(merged.get(item.caseRef) || {}),
+        caseRef: item.caseRef,
+        receiptToken: item.receiptToken,
+        desk: item.desk || merged.get(item.caseRef)?.desk || 'Unknown desk',
+        category: item.category || merged.get(item.caseRef)?.category || 'Human review',
+        createdAt: item.createdAt || merged.get(item.caseRef)?.createdAt || new Date().toISOString(),
+        lastKnownStatus: item.status || merged.get(item.caseRef)?.lastKnownStatus || 'submitted',
+        status: item.status || merged.get(item.caseRef)?.status || 'submitted'
+      });
+      syncedRefs.add(item.caseRef);
+    });
+    saveLocalBlindReceipts([...merged.values()].sort((a, b) => (Date.parse(a.createdAt || '') || 0) - (Date.parse(b.createdAt || '') || 0)).slice(-50));
+    saveBlindOwnerSyncRefs(uid, [...syncedRefs]);
+    return getLocalBlindReceipts();
+  }
+
   async function refreshBlindReceipts(options = {}) {
     const uidAtStart = auth.currentUser?.uid || null;
     const quiet = Boolean(options && options.quiet === true);
     const list = document.getElementById('blindReceiptsList');
     if (!list || blindReceiptsRefreshBusy) return;
     blindReceiptsRefreshBusy = true;
-    const receipts = getLocalBlindReceipts();
+    let receipts = getLocalBlindReceipts();
+    if (auth.currentUser) {
+      try { receipts = await syncBlindCaseRegistry({ force: options.forceSync === true }); }
+      catch (syncError) {
+        console.warn('QOVARK secure Services account sync:', syncError?.message || syncError);
+        receipts = getLocalBlindReceipts();
+      }
+    }
     if (!receipts.length) {
       list.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:10px 0;">No secure review receipts saved on this device. Keep your QOVARK Recovery File safe.</div>';
       completedServiceWorkItems = [];
@@ -14466,7 +14572,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         createdAt: bundle.createdAt || new Date().toISOString()
       });
       saveLocalBlindReceipts(receipts);
-      await refreshBlindReceipts();
+      await refreshBlindReceipts({ forceSync: true });
       showToast('QOVARK Recovery File imported. Your case is restored on this device.');
     } catch (error) { showToast(error.message || 'Could not import the QOVARK Recovery File.'); }
     finally { event.target.value = ''; }
@@ -14619,7 +14725,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const recoveryButton=document.getElementById('downloadBlindRecoveryBundleBtn');if(recoveryButton)recoveryButton.innerHTML='<i class="fa-solid fa-download"></i> Save QOVARK Recovery File';
       document.getElementById('serviceRequestSentModal')?.classList.add('active');
       bookingNotesInput.value='';blindServiceFileInput.value='';blindDeliveryPassphrase.value='';
-      validateServiceBookingForm();await refreshBlindReceipts();
+      validateServiceBookingForm();await refreshBlindReceipts({ forceSync: true });
     }catch(error){showToast('Something went wrong while submitting your request. Please try again.');}
     finally{btn.disabled=false;btn.textContent='Send Encrypted Request';}
   });
