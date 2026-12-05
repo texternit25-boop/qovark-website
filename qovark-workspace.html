@@ -12694,10 +12694,12 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         wrapper.appendChild(more);
       }
     } else {
-      const text = document.createElement("pre");
-      text.className = "file-preview-text";
-      text.textContent = String(fallbackText || "QOVARK could not render the PDF pages on this device. Use Open With to view the original PDF.");
-      wrapper.appendChild(text);
+      // Never display extracted PDF text as though it were the page layout.
+      // A text dump collapses multi-column tables and gives a misleading preview.
+      const note = document.createElement("p");
+      note.className = "qovark-pdf-preview-note";
+      note.textContent = "QOVARK could not render the original PDF pages in this viewer. The file is still available; use Open With to view it in a PDF reader.";
+      wrapper.appendChild(note);
     }
     target.appendChild(wrapper);
   }
