@@ -8715,6 +8715,8 @@
     const formatTableCell = cell => {
       let value = String(cell || "").replace(/\\\|/g, "|");
       value = value.replace(/[✦✧★☆✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽]/g, "");
+      value = value.replace(/^[\t ]{0,3}#{1,6}[\t ]+/, "");
+      value = value.replace(/^[\t ]{0,3}\*{1,3}[\t ]+/, "");
       value = value.replace(/^[#*]{1,6}$/, "");
       value = value.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
       value = value.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
@@ -8778,9 +8780,7 @@
     text = text.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
     text = text.replace(/__(.*?)__/g, "<strong>$1</strong>");
     text = text.replace(/~~(.*?)~~/g, "<del>$1</del>");
-    // Remove decorative star/spark ornaments, while retaining actual emoji such as ⭐.
-    text = text.replace(/[✦✧★☆✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽]/g, "");
-    // Remove decorative star/spark ornaments without touching actual emoji.
+    // Remove decorative star/spark ornaments while retaining actual emoji such as ⭐.
     text = text.replace(/[✦✧★☆✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽]/g, "");
     text = text.replace(/(^|[^\w_])_([^_\n]+)_(?!\w)/g, "$1<em>$2</em>");
     text = text.replace(/https?:\/\/[^\s<]+/g, raw => {
@@ -11526,6 +11526,9 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       return token;
     };
     let source = String(value || "").replace(/[✦✧★☆✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽]/g, "");
+    source = source.replace(/^[\t ]{0,3}#{1,6}[\t ]+/, "");
+    source = source.replace(/^[\t ]{0,3}\*{1,3}[\t ]+/, "");
+    source = source.replace(/^[#*]{1,6}$/, "");
 
     source = source.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_match, alt) =>
       keep('<span class="report-image-note">[Image: ' + escapeHTML(alt || "embedded image") + ']</span>')
@@ -11653,8 +11656,11 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         ).join("");
         const bodyRows = [];
         index += 2;
-        while (index < lines.length && lines[index].trim().startsWith("|")) {
-          const cells = qovarkSplitMarkdownTableRow(lines[index]);
+        while (index < lines.length) {
+          const candidate = String(lines[index] || "").trim();
+          if (!candidate || !candidate.includes("|")) break;
+          const cells = qovarkSplitMarkdownTableRow(candidate);
+          if (cells.length !== headers.length || qovarkIsMarkdownTableSeparator(candidate)) break;
           bodyRows.push("<tr>" + headers.map((_header, cellIndex) =>
             '<td style="text-align:' + (alignments[cellIndex] || "left") + '">' + qovarkMarkdownInlineHtml(cells[cellIndex] || "") + "</td>"
           ).join("") + "</tr>");
@@ -11696,7 +11702,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>' + safeTitle + '</title><style>' +
       ':root{color-scheme:light}*{box-sizing:border-box}body{font:16px/1.68 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;max-width:980px;margin:32px auto;padding:0 22px 48px;color:#182230;background:#fff;overflow-wrap:anywhere}' +
       'h1{font-size:28px;line-height:1.2;margin:0 0 28px;padding-bottom:16px;border-bottom:1px solid #dce2ea}h2{font-size:22px;margin:30px 0 12px}h3{font-size:19px;margin:24px 0 10px}h4,h5,h6{margin:20px 0 8px}p{margin:10px 0 16px}ul,ol{padding-left:28px;margin:9px 0 18px}li{padding-left:4px;margin:5px 0}' +
-      'blockquote{margin:15px 0;padding:10px 16px;border-left:4px solid #64748b;background:#f5f7fa;color:#334155}hr{border:0;border-top:1px solid #dce2ea;margin:22px 0}.report-table-wrap{width:100%;overflow-x:auto;margin:16px 0;border:1px solid #dce2ea;border-radius:10px}table{border-collapse:collapse;width:100%;min-width:440px;font-size:14px}td,th{border-bottom:1px solid #dce2ea;border-right:1px solid #e5e9ef;padding:9px 11px;text-align:left;vertical-align:top;white-space:pre-wrap}th{background:#f1f5f9;font-weight:700}tr:last-child td{border-bottom:0}td:last-child,th:last-child{border-right:0}' +
+      'blockquote{margin:15px 0;padding:10px 16px;border-left:4px solid #64748b;background:#f5f7fa;color:#334155}hr{border:0;border-top:1px solid #dce2ea;margin:22px 0}.report-table-wrap{width:100%;overflow-x:auto;margin:16px 0;border:1px solid #dce2ea;border-radius:10px}table{border-collapse:collapse;width:max-content;min-width:100%;max-width:none;table-layout:auto;font-size:14px}td,th{min-width:110px;max-width:380px;border-bottom:1px solid #dce2ea;border-right:1px solid #e5e9ef;padding:9px 11px;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}th{background:#f1f5f9;font-weight:700}tr:last-child td{border-bottom:0}td:last-child,th:last-child{border-right:0}' +
       '.report-code{margin:15px 0;padding:14px;border:1px solid #dce2ea;border-radius:10px;background:#f6f8fa;overflow:auto}.report-code code{font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}.report-math{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif;overflow-wrap:anywhere}.report-math-block{display:block;padding:12px 14px;margin:14px 0;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;white-space:pre-wrap}.report-image-note{color:#64748b;font-style:italic}a{color:#155eef;text-decoration:underline}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#f1f5f9;padding:2px 4px;border-radius:4px}' +
       '@media(max-width:600px){body{margin:18px auto;padding:0 14px 32px;font-size:15px}h1{font-size:23px}}' +
       '.qovark-brand{display:flex;align-items:center;gap:12px;margin:0 0 22px;padding:14px 16px;border:1px solid #dce2ea;border-radius:12px;background:#f8fafc}.qovark-brand strong{font-size:18px;letter-spacing:.08em;color:#0f2743}.qovark-brand span{color:#64748b;font-size:12px}' +
