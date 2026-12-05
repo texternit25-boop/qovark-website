@@ -14992,7 +14992,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         showToast(error?.message || 'Something went wrong while submitting your request. Please try again.');
       }
     }
-    finally{btn.disabled=false;btn.textContent='Send Encrypted Request';}
+    finally{btn.textContent='Send Encrypted Request';validateServiceBookingForm();}
   });
   document.getElementById('downloadBlindRecoveryBundleBtn')?.addEventListener('click', async () => {
     const saved = await downloadBlindRecoveryBundle(latestBlindReceiptBundle, latestBlindRecoveryBackup);
