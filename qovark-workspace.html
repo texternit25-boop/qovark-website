@@ -11064,6 +11064,11 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
   function switchTab(index, options = {}) {
     if (!Number.isInteger(index) || index < 0 || index > 4) return;
+    if (isDesktopWorkspace() && !auth.currentUser) {
+      showToast("Sign in to open this QOVARK workspace section.");
+      document.getElementById("accountBtn")?.click();
+      return;
+    }
     if (!isDeepModeActive && index !== 2 && !isDesktopWorkspace()) return;
     if (isDesktopWorkspace() && index !== 2 && !isDeepModeActive) {
       isDeepModeActive = true;
