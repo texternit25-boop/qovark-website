@@ -6173,6 +6173,24 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     outline: 0 !important;
   }
 </style>
+
+<style id="qovark-chat-feed-under-composer-v1">
+  /* ChatGPT-style feed: the conversation viewport continues behind the fixed composer.
+     Bottom padding preserves a scrollable end-stop above the composer so the last reply
+     can be brought fully into view without shrinking the scrolling viewport. */
+  #chatArea {
+    bottom: 0 !important;
+    padding-bottom: calc(164px + env(safe-area-inset-bottom, 0px)) !important;
+    scroll-padding-bottom: calc(164px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  @media (min-width: 900px) {
+    #chatArea {
+      padding-bottom: 126px !important;
+      scroll-padding-bottom: 126px !important;
+    }
+  }
+</style>
+
 </head>
 <body>
 
