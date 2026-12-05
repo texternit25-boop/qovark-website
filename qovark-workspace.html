@@ -6157,6 +6157,22 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 }
 </style>
 
+
+<style id="qovark-ai-reply-flat-surface-v1">
+  /* ChatGPT-style assistant replies: remove the full-width card behind the response,
+     while retaining the message node, its text, formatting, action controls and scroll flow. */
+  #chatArea > .ai-message:not(.error-message) {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+  }
+</style>
 </head>
 <body>
 
