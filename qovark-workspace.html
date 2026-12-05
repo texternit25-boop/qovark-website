@@ -6320,296 +6320,79 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 </style>
 
 
-<style id="qovark-composer-scrollbar-and-full-settings-v2">
-  /* Desktop: keep long composer text scrollable without showing a scrollbar. */
-  @media (min-width: 900px) {
-    #inputArea #userInput,
-    #inputArea #userInput:focus {
-      scrollbar-width: none !important;
-      -ms-overflow-style: none !important;
-    }
-    #inputArea #userInput::-webkit-scrollbar {
-      display: none !important;
-      width: 0 !important;
-      height: 0 !important;
-    }
+<style id="qovark-desktop-composer-and-settings-v1">
+@media (min-width:900px) {
+  /* Keep the composer textarea usable for long prompts without a visible scrollbar. */
+  #inputArea #userInput,
+  #inputArea #userInput:focus {
+    scrollbar-width:none!important;
+    -ms-overflow-style:none!important;
+  }
+  #inputArea #userInput::-webkit-scrollbar {
+    display:none!important;
+    width:0!important;
+    height:0!important;
   }
 
-  /* Settings opens as a full-height drawer, matching Chat History. */
+  /* Settings follows the same full-height, left-drawer pattern as Chat History. */
   #settingsBackdrop {
-    background: rgba(2, 6, 23, .64) !important;
-    -webkit-backdrop-filter: blur(9px) !important;
-    backdrop-filter: blur(9px) !important;
+    background:rgba(2,6,23,.64)!important;
+    -webkit-backdrop-filter:blur(9px)!important;
+    backdrop-filter:blur(9px)!important;
   }
   #settingsPanel {
-    position: fixed !important;
-    top: 0 !important;
-    right: auto !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    width: min(90vw, 380px) !important;
-    height: 100vh !important;
-    height: 100dvh !important;
-    min-height: 100dvh !important;
-    max-height: 100dvh !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 11px !important;
-    padding: max(18px, env(safe-area-inset-top, 0px)) 14px max(18px, env(safe-area-inset-bottom, 0px)) !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    overscroll-behavior: contain !important;
-    -webkit-overflow-scrolling: touch !important;
-    border-top: 0 !important;
-    border-right: 1px solid var(--border) !important;
-    border-bottom: 0 !important;
-    border-left: 0 !important;
-    box-sizing: border-box !important;
-    box-shadow: 18px 0 48px rgba(0, 0, 0, .18) !important;
-    transform: translateX(-102%) !important;
-    transition: transform .25s ease !important;
+    position:fixed!important;
+    top:0!important;
+    left:0!important;
+    right:auto!important;
+    bottom:0!important;
+    width:min(90vw,380px)!important;
+    height:100dvh!important;
+    min-height:100dvh!important;
+    max-height:100dvh!important;
+    display:flex!important;
+    flex-direction:column!important;
+    gap:11px!important;
+    padding:18px 14px 12px!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+    border-top:0!important;
+    border-right:1px solid var(--border)!important;
+    border-left:0!important;
+    box-sizing:border-box!important;
+    box-shadow:18px 0 48px rgba(0,0,0,.18)!important;
+    transform:translateX(-102%)!important;
+    transition:transform .25s ease!important;
   }
   #settingsPanel.open {
-    left: 0 !important;
-    right: auto !important;
-    transform: translateX(0) !important;
+    left:0!important;
+    right:auto!important;
+    transform:translateX(0)!important;
   }
   #settingsPanel .settings-header {
-    flex: 0 0 auto !important;
-    min-height: 44px !important;
-    margin: 0 0 4px !important;
-    gap: 12px !important;
+    flex:0 0 auto!important;
+    min-height:44px!important;
+    margin:0 0 4px!important;
+    gap:12px!important;
   }
   #settingsPanel .qovark-native-status,
   #settingsPanel .settings-list {
-    flex: 0 0 auto !important;
-    width: 100% !important;
-    min-width: 0 !important;
+    flex:0 0 auto!important;
+    width:100%!important;
+    min-width:0!important;
   }
-  #settingsPanel .settings-list { gap: 7px !important; }
+  #settingsPanel .settings-list { gap:7px!important; }
   #settingsPanel .settings-item {
-    width: 100% !important;
-    max-width: none !important;
-    min-height: 48px !important;
-    margin: 0 !important;
-    box-sizing: border-box !important;
-  }
-</style>
-
-<style id="qovark-phone-android-alignment-v1">
-/* Keep the latest Android touch layout in sync with the phone website only.
-   Desktop styling and the website's existing chat composer are intentionally untouched. */
-@media (max-width: 899px) {
-  /* Keep the jump-to-latest control clear of the safe-area edge.
-     Its vertical position continues to be calculated from the live composer. */
-  #scrollToBottomBtn {
-    right: max(14px, env(safe-area-inset-right, 0px)) !important;
-    z-index: 6501 !important;
-    pointer-events: none;
-  }
-  #scrollToBottomBtn.visible { pointer-events: auto !important; }
-
-  /* Expert category picker: one readable, scrollable column on phones. */
-  #expertCategoryPickerModal {
-    box-sizing: border-box !important;
-    padding: max(14px, env(safe-area-inset-top, 0px)) 14px max(14px, env(safe-area-inset-bottom, 0px)) !important;
-    overflow-y: auto !important;
-    overscroll-behavior: contain !important;
-  }
-  #expertCategoryPickerModal.active {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-  }
-  #expertCategoryPickerModal .expert-category-picker {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 13px !important;
-    box-sizing: border-box !important;
-    width: min(520px, calc(100vw - 28px)) !important;
-    max-width: 520px !important;
-    max-height: min(84dvh, 700px) !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-    padding: clamp(16px, 4vw, 24px) !important;
-    border: 1px solid var(--border) !important;
-    border-radius: 20px !important;
-    background: var(--surface) !important;
-    color: var(--text) !important;
-    box-shadow: 0 22px 60px rgba(0,0,0,.38) !important;
-    text-align: left !important;
-  }
-  #expertCategoryPickerModal .expert-category-picker-heading {
-    display: flex !important;
-    flex: 0 0 auto !important;
-    align-items: center !important;
-    gap: 12px !important;
-    margin: 0 !important;
-  }
-  #expertCategoryPickerModal .expert-category-picker-icon {
-    display: grid !important;
-    place-items: center !important;
-    flex: 0 0 42px !important;
-    width: 42px !important;
-    height: 42px !important;
-    border-radius: 12px !important;
-    background: var(--primary-soft) !important;
-    color: var(--accent) !important;
-    font-size: 17px !important;
-  }
-  #expertCategoryPickerModal .expert-category-picker-heading > div { min-width: 0 !important; }
-  #expertCategoryPickerModal .expert-category-picker-heading h3 {
-    margin: 0 0 4px !important;
-    color: var(--text) !important;
-    font-size: 18px !important;
-    line-height: 1.25 !important;
-  }
-  #expertCategoryPickerModal .expert-category-picker-heading p {
-    margin: 0 !important;
-    color: var(--text-muted) !important;
-    font-size: 11.5px !important;
-    line-height: 1.45 !important;
-  }
-  #expertCategoryPickerModal .expert-category-picker-grid {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    gap: 8px !important;
-    min-height: 0 !important;
-    overflow-y: auto !important;
-    overscroll-behavior: contain !important;
-    padding: 1px 3px 2px 1px !important;
-    -webkit-overflow-scrolling: touch !important;
-  }
-  #expertCategoryPickerModal .expert-category-option {
-    display: grid !important;
-    grid-template-columns: 40px minmax(0, 1fr) 20px !important;
-    align-items: center !important;
-    gap: 11px !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 68px !important;
-    box-sizing: border-box !important;
-    padding: 11px 12px !important;
-    border: 1px solid var(--border) !important;
-    border-radius: 13px !important;
-    background: var(--bg) !important;
-    color: var(--text) !important;
-    text-align: left !important;
-  }
-  #expertCategoryPickerModal .expert-category-option > i:first-child {
-    display: grid !important;
-    place-items: center !important;
-    width: 38px !important;
-    height: 38px !important;
-    border-radius: 11px !important;
-    background: var(--primary-soft) !important;
-    color: var(--accent) !important;
-    font-size: 16px !important;
-  }
-  #expertCategoryPickerModal .expert-category-option > span { display: block !important; min-width: 0 !important; }
-  #expertCategoryPickerModal .expert-category-option strong {
-    display: block !important;
-    color: var(--text) !important;
-    font-size: 12.5px !important;
-    line-height: 1.35 !important;
-    overflow-wrap: anywhere !important;
-  }
-  #expertCategoryPickerModal .expert-category-option small {
-    display: block !important;
-    margin-top: 4px !important;
-    color: var(--text-muted) !important;
-    font-size: 10.5px !important;
-    line-height: 1.35 !important;
-  }
-  #expertCategoryPickerModal .expert-category-option > i:last-child {
-    color: var(--accent) !important;
-    opacity: 0 !important;
-    font-size: 17px !important;
-  }
-  #expertCategoryPickerModal .expert-category-option.selected {
-    border-color: var(--accent) !important;
-    background: var(--primary-soft) !important;
-  }
-  #expertCategoryPickerModal .expert-category-option.selected > i:last-child { opacity: 1 !important; }
-  #expertCategoryPickerModal .expert-category-picker-actions {
-    display: flex !important;
-    flex: 0 0 auto !important;
-    gap: 9px !important;
-    margin: 0 !important;
-    padding-top: 12px !important;
-    border-top: 1px solid var(--border) !important;
-  }
-  #expertCategoryPickerModal .expert-category-picker-actions > button {
-    flex: 1 1 0 !important;
-    min-width: 0 !important;
-    min-height: 44px !important;
-  }
-
-  /* Restore the selected-file preview in Deep Analysis, as in the latest Android HTML. */
-  #deepWorkPage.has-selected-preview .deep-work-preview-pane {
-    display: flex !important;
-    position: relative !important;
-    inset: auto !important;
-    flex: 0 0 auto !important;
-    width: 100% !important;
-    max-width: none !important;
-    min-width: 0 !important;
-    min-height: min(390px, 56dvh) !important;
-    height: 60dvh !important;
-    max-height: min(68dvh, 620px) !important;
-    margin: 4px 0 max(20px, env(safe-area-inset-bottom, 0px)) !important;
-    padding: 13px !important;
-    gap: 10px !important;
-    overflow: hidden !important;
-    box-sizing: border-box !important;
-  }
-  #deepWorkPage.has-selected-preview .deep-work-preview-head strong {
-    max-width: min(72vw, 420px) !important;
-    font-size: 13px !important;
-  }
-  #deepWorkPage.has-selected-preview .deep-work-preview-select {
-    flex: 0 0 auto !important;
-    min-height: 42px !important;
-  }
-  #deepWorkPage.has-selected-preview .deep-work-preview-body {
-    flex: 1 1 auto !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    padding: 13px !important;
-    overflow: auto !important;
-    overscroll-behavior: contain !important;
-    -webkit-overflow-scrolling: touch !important;
-  }
-  #deepWorkPage.has-selected-preview .deep-work-preview-body img,
-  #deepWorkPage.has-selected-preview .deep-work-preview-body iframe,
-  #deepWorkPage.has-selected-preview .deep-work-preview-body video {
-    max-width: 100% !important;
-  }
-  #deepWorkPage.has-selected-preview .qovark-pdf-page-stack,
-  #deepWorkPage.has-selected-preview .file-preview-document,
-  #deepWorkPage.has-selected-preview .file-preview-sheet {
-    width: 100% !important;
-    max-width: none !important;
-  }
-  #deepWorkPage.has-selected-preview .qovark-pdf-page img {
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    height: auto !important;
-    object-fit: contain !important;
-  }
-}
-@media (max-height: 620px) and (max-width: 899px) {
-  #deepWorkPage.has-selected-preview .deep-work-preview-pane {
-    min-height: 300px !important;
-    height: 58dvh !important;
-    max-height: 440px !important;
+    width:100%!important;
+    max-width:none!important;
+    min-height:48px!important;
+    margin:0!important;
+    box-sizing:border-box!important;
   }
 }
 </style>
-
 
 </head>
 <body>
