@@ -6320,78 +6320,80 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 </style>
 
 
-<style id="qovark-desktop-composer-and-settings-v1">
-@media (min-width:900px) {
-  /* Keep the composer textarea usable for long prompts without a visible scrollbar. */
-  #inputArea #userInput,
-  #inputArea #userInput:focus {
-    scrollbar-width:none!important;
-    -ms-overflow-style:none!important;
-  }
-  #inputArea #userInput::-webkit-scrollbar {
-    display:none!important;
-    width:0!important;
-    height:0!important;
+<style id="qovark-composer-scrollbar-and-full-settings-v2">
+  /* Desktop: keep long composer text scrollable without showing a scrollbar. */
+  @media (min-width: 900px) {
+    #inputArea #userInput,
+    #inputArea #userInput:focus {
+      scrollbar-width: none !important;
+      -ms-overflow-style: none !important;
+    }
+    #inputArea #userInput::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+    }
   }
 
-  /* Settings follows the same full-height, left-drawer pattern as Chat History. */
+  /* Settings opens as a full-height drawer, matching Chat History. */
   #settingsBackdrop {
-    background:rgba(2,6,23,.64)!important;
-    -webkit-backdrop-filter:blur(9px)!important;
-    backdrop-filter:blur(9px)!important;
+    background: rgba(2, 6, 23, .64) !important;
+    -webkit-backdrop-filter: blur(9px) !important;
+    backdrop-filter: blur(9px) !important;
   }
   #settingsPanel {
-    position:fixed!important;
-    top:0!important;
-    left:0!important;
-    right:auto!important;
-    bottom:0!important;
-    width:min(90vw,380px)!important;
-    height:100dvh!important;
-    min-height:100dvh!important;
-    max-height:100dvh!important;
-    display:flex!important;
-    flex-direction:column!important;
-    gap:11px!important;
-    padding:18px 14px 12px!important;
-    overflow-x:hidden!important;
-    overflow-y:auto!important;
-    overscroll-behavior:contain!important;
-    -webkit-overflow-scrolling:touch!important;
-    border-top:0!important;
-    border-right:1px solid var(--border)!important;
-    border-left:0!important;
-    box-sizing:border-box!important;
-    box-shadow:18px 0 48px rgba(0,0,0,.18)!important;
-    transform:translateX(-102%)!important;
-    transition:transform .25s ease!important;
+    position: fixed !important;
+    top: 0 !important;
+    right: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: min(90vw, 380px) !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 11px !important;
+    padding: max(18px, env(safe-area-inset-top, 0px)) 14px max(18px, env(safe-area-inset-bottom, 0px)) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    border-top: 0 !important;
+    border-right: 1px solid var(--border) !important;
+    border-bottom: 0 !important;
+    border-left: 0 !important;
+    box-sizing: border-box !important;
+    box-shadow: 18px 0 48px rgba(0, 0, 0, .18) !important;
+    transform: translateX(-102%) !important;
+    transition: transform .25s ease !important;
   }
   #settingsPanel.open {
-    left:0!important;
-    right:auto!important;
-    transform:translateX(0)!important;
+    left: 0 !important;
+    right: auto !important;
+    transform: translateX(0) !important;
   }
   #settingsPanel .settings-header {
-    flex:0 0 auto!important;
-    min-height:44px!important;
-    margin:0 0 4px!important;
-    gap:12px!important;
+    flex: 0 0 auto !important;
+    min-height: 44px !important;
+    margin: 0 0 4px !important;
+    gap: 12px !important;
   }
   #settingsPanel .qovark-native-status,
   #settingsPanel .settings-list {
-    flex:0 0 auto!important;
-    width:100%!important;
-    min-width:0!important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
   }
-  #settingsPanel .settings-list { gap:7px!important; }
+  #settingsPanel .settings-list { gap: 7px !important; }
   #settingsPanel .settings-item {
-    width:100%!important;
-    max-width:none!important;
-    min-height:48px!important;
-    margin:0!important;
-    box-sizing:border-box!important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
   }
-}
 </style>
 
 </head>
