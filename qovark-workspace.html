@@ -14066,7 +14066,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       info: new TextEncoder().encode('QOVARK-BLIND-PRIVATE-KEY-BACKUP-V2')
     }, baseKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   }
-  async function createPasskeyProtectedBlindPrivateBackup(privateJwk, publicKeyJwk) {
+  async function createPasskeyProtectedBlindPrivateBackup(privateJwk, publicKeyJwk, legacyBackup = null) {
     const prfSalt = blindRandomBytes(32);
     const existingCredentialId = getLocalBlindPasskeyCredentialId();
     const identity = existingCredentialId
@@ -14082,6 +14082,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       prfSalt: blindBytesToBase64Url(prfSalt),
       iv: blindBytesToBase64(iv),
       ciphertext: blindBytesToBase64(ciphertext),
+      ...(legacyBackup?.version === 1 && legacyBackup?.algorithm === 'PBKDF2-SHA256/AES-256-GCM' ? { legacyBackup } : {}),
       publicKeyJwk
     };
   }
@@ -14243,7 +14244,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const backup = backupOverride || receipt.encryptedPrivateKeyBackup || getLocalBlindCaseKey(receipt.caseRef);
     if (!backup) { showToast('This case private-key backup is unavailable on this device. Import its QOVARK Recovery File first.'); return false; }
     const recoveryNote = backup.version === 2
-      ? 'Keep this file private. It contains a case access token and an encrypted private-key backup. Opening the report requires the same QOVARK recovery passkey (with PRF support) that protected this case.'
+      ? (backup.legacyBackup
+        ? 'Keep this file private. It contains a case access token, a passkey-protected encrypted private-key backup, and the older encrypted fallback for this migrated case. Use the same QOVARK recovery passkey first; the original 16+ character delivery passphrase remains available only as a fallback.'
+        : 'Keep this file private. It contains a case access token and an encrypted private-key backup. Opening the report requires the same QOVARK recovery passkey (with PRF support) that protected this case.')
       : 'Keep this file private. It contains a case access token and an encrypted private-key backup. This older backup still requires the original 16+ character delivery passphrase.';
     const bundle = {
       type: 'TEXTER_BLIND_REVIEW_RECOVERY', version: 1,
@@ -14678,14 +14681,26 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         let unlocked;
         const passkeyProtected = backup.version === 2 && backup.algorithm === 'WEBAUTHN-PRF-HKDF-SHA256/AES-256-GCM';
         if (passkeyProtected) {
-          unlocked = await unlockPasskeyProtectedBlindPrivateBackup(backup);
+          try {
+            unlocked = await unlockPasskeyProtectedBlindPrivateBackup(backup);
+          } catch (passkeyError) {
+            if (!backup.legacyBackup) throw passkeyError;
+            const passphraseInput = document.getElementById('blindReceiptPassphrase');
+            const hint = document.getElementById('blindReportUnlockHint');
+            if (passphraseInput) { passphraseInput.style.display = ''; passphraseInput.focus(); }
+            if (hint) hint.textContent = 'This upgraded case also retains its older encrypted recovery backup. If this passkey is unavailable on this device, enter the original delivery passphrase to recover the report key.';
+            if (passphrase.length < 16) {
+              throw new Error('This case has a protected passkey and a retained legacy recovery backup. Enter the original 16+ character passphrase to use the fallback.');
+            }
+            unlocked = await unlockBlindPrivateBackup(backup.legacyBackup, passphrase);
+          }
         } else {
           if (passphrase.length < 16) throw new Error('Enter the original delivery passphrase (16+ characters) for this older report.');
           unlocked = await unlockBlindPrivateBackup(backup, passphrase);
           // Upgrade only after the old key has been successfully decrypted locally.
           // A failed upgrade must never prevent the owner from opening the existing report.
           try {
-            const upgradedBackup = await createPasskeyProtectedBlindPrivateBackup(unlocked.privateJwk, backup.publicKeyJwk);
+            const upgradedBackup = await createPasskeyProtectedBlindPrivateBackup(unlocked.privateJwk, backup.publicKeyJwk, backup);
             saveLocalBlindCaseKey(receipt.caseRef, upgradedBackup);
             receipt.encryptedPrivateKeyBackup = upgradedBackup;
             try {
