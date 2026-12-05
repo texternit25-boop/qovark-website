@@ -376,8 +376,8 @@
     position: absolute;
     right: 16px;
     bottom: 154px;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     background: var(--surface);
     border: 1.5px solid var(--accent);
@@ -1736,7 +1736,9 @@
   .dw-selected-files { display:flex; flex-direction:column; gap:9px; margin-bottom:12px; }
   .dw-selected-files-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:2px; }
   .dw-selected-files-head strong { color:var(--text); font-size:12px; }
-  .dw-add-more-files { width:34px; height:34px; flex:0 0 34px; border-radius:11px; border:1px solid var(--accent); color:var(--accent); background:var(--primary-soft); font-size:15px; }
+  .dw-add-more-files { display:grid; place-items:center; width:40px; height:40px; flex:0 0 40px; padding:0; border-radius:12px; border:1px solid var(--accent); color:var(--accent); background:var(--primary-soft); font-size:15px; line-height:1; cursor:pointer; touch-action:manipulation; transition:background .18s,border-color .18s,transform .18s; }
+.dw-add-more-files:active { transform:scale(.96); }
+.dw-add-more-files:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
   .dw-selected-file-row { display:flex; align-items:center; gap:10px; min-width:0; padding:10px; border:1px solid var(--border); border-radius:13px; background:var(--surface); }
   .dw-selected-file-row .file-info { flex:1; min-width:0; }
   .dw-selected-file-row .file-name { max-width:100%; }
@@ -5745,7 +5747,7 @@
     #viewerFileContent{max-height:none!important}
     .fileViewerOverlay .custom-modal{max-width:min(90vw,1100px)!important;width:100%!important}
     .fileViewerOverlay .report-reader-body{max-height:calc(100dvh - 260px)!important}
-    #scrollToBottomBtn{right:26px!important;bottom:114px!important;width:42px!important;height:42px!important}
+    #scrollToBottomBtn{right:26px!important;bottom:114px!important;width:44px!important;height:44px!important}
     .plus-btn{width:42px!important;height:42px!important;flex-basis:42px!important}
     .user-action-bar button{width:32px!important;height:30px!important;padding:0!important;min-width:32px!important}
     #pagesView .view-topbar .dw-back-btn,#filesView .view-topbar .dw-back-btn,#alertsView .view-topbar .dw-back-btn,#servicesView .view-topbar .dw-back-btn{display:none!important}
@@ -11919,7 +11921,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         let binary = "";
         for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         const accepted = nativeOpenBridge.openFileInAppChooser(file.name, qovarkFileMimeType(file.name, file.type), btoa(binary));
-        if (accepted === false) throw new Error("Android could not open the app chooser.");
+        if (accepted === false) throw new Error("The phone app could not open the app chooser.");
         return;
       }
 
@@ -11967,10 +11969,10 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         const chunk = 0x8000;
         for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
         const accepted = bridge.openFileInAppChooser(file.name, qovarkFileMimeType(file.name, file.type), btoa(binary));
-        if (accepted === false) throw new Error("Android could not start the app chooser.");
+        if (accepted === false) throw new Error("The phone app could not start the app chooser.");
         closeAndroidChooser();
         return;
-      } catch (error) { showToast("Could not open the Android app chooser: " + (error.message || "unknown error")); return; }
+      } catch (error) { showToast("Could not open the phone app chooser: " + (error.message || "unknown error")); return; }
     }
 
     // Existing installed builds can still use their Save dialog until MainActivity is updated.
@@ -11988,7 +11990,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         closeAndroidChooser();
         showToast("Saved the file. Update the installed app to enable direct Open With.");
         return;
-      } catch (error) { showToast("Android file handoff failed: " + (error.message || "unknown error")); return; }
+      } catch (error) { showToast("Phone app file handoff failed: " + (error.message || "unknown error")); return; }
     }
 
     const ext = file.name.split(".").pop().toLowerCase();
@@ -12192,7 +12194,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     const bridge = window.TexterAndroid;
     if (bridge && typeof bridge.openFileWithChooser === "function") {
       if (file.size > 16 * 1024 * 1024) {
-        throw new Error("This report exceeds Android's 16 MB save limit. Use QOVARK in a browser to download the larger file.");
+        throw new Error("This report exceeds the phone app's 16 MB transfer limit. Use QOVARK in a browser to download the larger file.");
       }
       const bytes = new Uint8Array(await file.arrayBuffer());
       let binary = "";
@@ -12202,7 +12204,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       }
       const name = file.name || "QOVARK-Report.bin";
       const started = bridge.openFileWithChooser(name, file.type || "application/octet-stream", btoa(binary));
-      if (started === false) throw new Error("Android could not open the Save dialog.");
+      if (started === false) throw new Error("The phone app could not open the Save dialog.");
       return true;
     }
     return qovarkDownloadShareFile(file);
@@ -15182,7 +15184,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     try {
       const bridge = window.TexterAndroid;
       if (!bridge || typeof bridge.readSharedFileAsJson !== "function") {
-        throw new Error("Android shared-file access is unavailable.");
+        throw new Error("Phone app shared-file access is unavailable.");
       }
       const readResult = JSON.parse(bridge.readSharedFileAsJson(String(file.uri)) || "{}");
       if (readResult.error) throw new Error(String(readResult.error));
@@ -16405,7 +16407,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   async function requestNativeGoogleIdToken() {
     const bridge = window.TexterAndroid;
     if (!bridge || typeof bridge.startGoogleSignIn !== "function") {
-      throw new Error("Google sign-in needs the Android Credential Manager connection. Email sign-in is still available.");
+      throw new Error("Google sign-in needs the phone app's secure sign-in connection. Email sign-in is still available.");
     }
     return await new Promise((resolve, reject) => {
       let finished = false;
@@ -17580,11 +17582,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Microphone permission denied.":"Ruhusa ya maikrofoni imekataliwa.", "Starting microphone…":"Inaanzisha maikrofoni…",
     "Voice recognition is not supported on this browser.":"Utambuzi wa sauti hauhimiliwi kwenye kivinjari hiki.",
     "There is no readable text to play.":"Hakuna maandishi yanayoweza kusomwa kwa sauti.",
-    "Speech playback is not ready. Check that a Text-to-Speech engine and voice are installed on this device.":"Matamshi ya Android hayako tayari. Hakikisha simu yako ina injini na sauti ya Text-to-Speech iliyosakinishwa.",
+    "Speech playback is not ready. Check that a Text-to-Speech engine and voice are installed on this device.":"Matamshi hayako tayari. Hakikisha kifaa chako kina injini na sauti ya Text-to-Speech iliyosakinishwa.",
     "Read-aloud is on. New AI replies will be spoken automatically.":"Usomaji wa sauti umewashwa. Majibu mapya ya AI yatasomwa kiotomatiki.",
     "Automatic read-aloud is off.":"Usomaji wa sauti wa kiotomatiki umezimwa.", "Voice updated.":"Sauti imesasishwa.",
     "Camera is unavailable. Check device camera permission and try again.":"Kamera haipatikani. Angalia ruhusa ya kamera kwenye kifaa kisha ujaribu tena.",
-    "Camera permission was denied. Allow camera access for QOVARK in this device's settings.":"Ruhusa ya kamera imekataliwa. Ruhusu QOVARK kutumia kamera kwenye mipangilio ya Android.",
+    "Camera permission was denied. Allow camera access for QOVARK in this device's settings.":"Ruhusa ya kamera imekataliwa. Ruhusu QOVARK kutumia kamera kwenye mipangilio ya kifaa chako.",
     "Photo captured.":"Picha imepigwa kwa kamera ya simu!", "Photo capture was cancelled.":"Upigaji picha umeghairiwa.",
     "Select a larger area to crop.":"Chagua eneo kubwa zaidi ili kukata picha.", "Just now":"Sasa hivi", "1 min ago":"Dakika 1 iliyopita", "1 hr ago":"Saa 1 iliyopita", "1 day ago":"Siku 1 iliyopita",
     "In Progress":"Inaendelea", "In progress":"Inaendelea", "Completed review":"Ukaguzi umekamilika", "Confidential review":"Ukaguzi wa Siri",
@@ -17598,7 +17600,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Use fingerprint, supported face unlock or this device's secure screen lock to continue.":"Tumia alama ya kidole, ufunguaji wa uso unaoungwa mkono au kufuli ya skrini ya simu ili kuendelea.",
     "Enter your QOVARK Security PIN to continue.":"Weka PIN yako ya Usalama ya QOVARK ili kuendelea.",
     "Try biometric unlock":"Jaribu kufungua kwa bayometriki", "Enter Security PIN":"Weka PIN ya Usalama",
-    "Device authentication is not available. Check your device security settings.":"Uthibitishaji wa kifaa haupatikani. Angalia mipangilio ya usalama ya Android.",
+    "Device authentication is not available. Check your device security settings.":"Uthibitishaji wa kifaa haupatikani. Angalia mipangilio ya usalama ya kifaa chako.",
     "App Lock enabled with your QOVARK Security PIN.":"Kufunga Programu kumewashwa kwa PIN yako ya Usalama ya QOVARK.",
     "App Lock disabled.":"Kufunga Programu kumezimwa.", "Biometric app unlock disabled. App Lock will use your QOVARK Security PIN.":"Ufunguaji wa programu kwa bayometriki umezimwa. Kufunga Programu kutatumia PIN yako ya Usalama ya QOVARK.",
     "Share link revoked.":"Kiungo cha kushiriki kimebatilishwa.", "Revoke share link":"Batili Kiungo cha Kushiriki",
@@ -17655,13 +17657,13 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Recovery File not saved":"Faili ya Urejeshaji haijahifadhiwa", "Close anyway":"Funga hata hivyo",
     "Device authentication is unavailable in this app or on this device.":"Uthibitishaji wa kifaa haupatikani kwenye programu hii au kifaa hiki.",
     "A device authentication request is already open.":"Ombi la uthibitishaji wa kifaa tayari limefunguliwa.", "Verify it's you":"Thibitisha kuwa ni wewe",
-    "Device authentication could not be started.":"Android haikuweza kuanzisha uthibitishaji wa kifaa.", "Device authentication could not start.":"Uthibitishaji wa kifaa haukuweza kuanza.",
-    "Unavailable. Set up fingerprint or face unlock, or enable a secure screen lock in this device's settings.":"Haipatikani. Sanidi alama ya kidole, ufunguaji wa uso unaoungwa mkono au kufuli salama la skrini kwenye Mipangilio ya Android.",
+    "Device authentication could not be started.":"Programu ya simu haikuweza kuanzisha uthibitishaji wa kifaa.", "Device authentication could not start.":"Uthibitishaji wa kifaa haukuweza kuanza.",
+    "Unavailable. Set up fingerprint or face unlock, or enable a secure screen lock in this device's settings.":"Haipatikani. Sanidi alama ya kidole, ufunguaji wa uso unaoungwa mkono au kufuli salama la skrini kwenye mipangilio ya kifaa chako.",
     "Biometric-only app reopening is active. QOVARK will not stack an account PIN prompt after biometric authentication.":"Ufunguaji upya wa programu kwa bayometriki pekee umewashwa. QOVARK haitaomba tena PIN ya akaunti baada ya uthibitishaji wa bayometriki.",
     "Device authentication is verified. Enable App Lock to use it when reopening QOVARK.":"Uthibitishaji wa kifaa umethibitishwa. Washa Kufunga Programu ili uutumie unapofungua tena QOVARK.",
-    "App reopening currently uses your QOVARK Security PIN. Enable this switch to replace that prompt with device authentication.":"Kwa sasa kufungua tena programu hutumia PIN yako ya Usalama ya QOVARK. Washa swichi hii ili kutumia uthibitishaji wa Android badala yake.",
+    "App reopening currently uses your QOVARK Security PIN. Enable this switch to replace that prompt with device authentication.":"Kwa sasa kufungua tena programu hutumia PIN yako ya Usalama ya QOVARK. Washa swichi hii ili kutumia uthibitishaji wa kifaa badala yake.",
     "Verify device authentication first, then enable App Lock. The two methods will not prompt together.":"Thibitisha kwanza uthibitishaji wa kifaa, kisha washa Kufunga Programu. Mbinu hizi mbili hazitaombwa kwa wakati mmoja.",
-    "Device authentication is not available. Check your device security settings.":"Uthibitishaji wa kifaa haupatikani. Angalia mipangilio ya usalama ya Android.",
+    "Device authentication is not available. Check your device security settings.":"Uthibitishaji wa kifaa haupatikani. Angalia mipangilio ya usalama ya kifaa chako.",
     "Confirm fingerprint / face unlock for QOVARK":"Thibitisha kufungua kwa alama ya kidole / uso kwa QOVARK",
     "Biometric-only app unlock enabled. The QOVARK PIN will not be requested when reopening the app.":"Ufunguaji wa programu kwa bayometriki pekee umewashwa. PIN ya QOVARK haitaombwa unapofungua tena programu.",
     "Device authentication verified. Now enable App Lock to activate biometric-only reopening.":"Uthibitishaji wa kifaa umethibitishwa. Sasa washa Kufunga Programu ili kuamilisha ufunguaji kwa bayometriki pekee.",
