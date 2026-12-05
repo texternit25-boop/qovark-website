@@ -14689,8 +14689,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
             saveLocalBlindCaseKey(receipt.caseRef, upgradedBackup);
             receipt.encryptedPrivateKeyBackup = upgradedBackup;
             try {
-              await syncBlindCasePrivateBackup(receipt, upgradedBackup);
-              showToast('This report key is now protected by your QOVARK passkey. The old passphrase is no longer needed for this case.');
+              const synced = await syncBlindCasePrivateBackup(receipt, upgradedBackup);
+              showToast(synced
+                ? 'This report key is now protected by your QOVARK passkey. The old passphrase is no longer needed for this case.'
+                : 'This report key is now protected by your QOVARK passkey on this device. Sign in to synchronize its recovery backup across your account.');
             } catch (syncError) {
               console.warn('QOVARK legacy report key migration sync:', syncError?.message || syncError);
               showToast('Report unlocked. Its passkey-protected backup is saved on this device and will sync when the account connection is available.');
