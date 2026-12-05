@@ -11531,6 +11531,40 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     return ({ pdf: "application/pdf", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", txt: "text/plain", csv: "text/csv", html: "text/html", htm: "text/html", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif" })[String(format || "txt").toLowerCase()] || "application/octet-stream";
   }
 
+
+  async function qovarkValidateExportBlob(blob, format) {
+    const requested = String(format || "").toLowerCase();
+    if (!(blob instanceof Blob) || blob.size === 0) {
+      throw new Error("The export service returned an empty file. QOVARK has not saved it.");
+    }
+    const contentType = String(blob.type || "").toLowerCase();
+    if (contentType.includes("application/json") ||
+        (contentType.startsWith("text/html") && requested !== "html")) {
+      throw new Error("The export service returned an error response instead of the requested file. Please retry the export.");
+    }
+    if (["docx", "xlsx", "pptx"].includes(requested)) {
+      const bytes = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+      const isZipPackage = bytes.length === 4 && bytes[0] === 0x50 && bytes[1] === 0x4b &&
+        ((bytes[2] === 0x03 && bytes[3] === 0x04) ||
+         (bytes[2] === 0x05 && bytes[3] === 0x06) ||
+         (bytes[2] === 0x07 && bytes[3] === 0x08));
+      if (!isZipPackage) {
+        throw new Error("The server did not return a valid Office document package. QOVARK has not saved the damaged file.");
+      }
+    } else if (requested === "pdf") {
+      const signature = await blob.slice(0, 5).text();
+      if (signature !== "%PDF-") {
+        throw new Error("The server response is not a valid PDF file. QOVARK has not saved it.");
+      }
+    } else if (requested === "html") {
+      const sample = await blob.slice(0, 8192).text();
+      if (!/<html[\\s>]|<!doctype\\s+html/i.test(sample)) {
+        throw new Error("The server response is not a complete HTML document. QOVARK has not saved it.");
+      }
+    }
+    return blob;
+  }
+
   function qovarkMarkdownInlineHtml(value = "") {
     const preserved = [];
     const keep = html => {
@@ -11768,6 +11802,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         const response = await fetch(resolvedUrl.href, { headers });
         if (!response.ok) throw new Error(`Could not fetch the generated file (${response.status}).`);
         const blob = await response.blob();
+        if (exportSource === "report" || exportSource === "chat") await qovarkValidateExportBlob(blob, format);
         const name = `${base}${extensionForOutputFormat(format)}`;
         file = new File([blob], name, { type: blob.type || mimeForOutputFormat(format) });
       }
@@ -11827,9 +11862,11 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
           const download = await fetch(resolvedDownloadUrl.href, { headers: downloadHeaders });
           if (!download.ok) throw new Error("The generated export could not be downloaded.");
           const blob = await download.blob();
+          await qovarkValidateExportBlob(blob, format);
           file = new File([blob], data.file_name || `${base}${extensionForOutputFormat(format)}`, { type: blob.type || mimeForOutputFormat(format) });
         } else {
           const blob = await response.blob();
+          await qovarkValidateExportBlob(blob, format);
           file = new File([blob], `${base}${extensionForOutputFormat(format)}`, { type: blob.type || mimeForOutputFormat(format) });
         }
       }
@@ -12187,7 +12224,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       }
 
       const blob = await response.blob();
-      if (!blob.size) throw new Error("The export service returned an empty file.");
+      await qovarkValidateExportBlob(blob, safeFormat);
       const disposition = response.headers.get("content-disposition") || "";
       const nameMatch = disposition.match(/filename\*?=(?:UTF-8''|")?([^";]+)/i);
       let fileName = nameMatch ? decodeURIComponent(nameMatch[1].replace(/"$/, "")) : "";
