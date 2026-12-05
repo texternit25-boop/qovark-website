@@ -5420,8 +5420,7 @@
 
 
 <style id="qovark-composer-field-preserved-v4">
-  /* Preserve the bounded text-entry field and distinct + button.
-     Only the extra panel behind the entire composer is removed. */
+  /* Keep the composer strip transparent: only the textarea and + button are visible controls. */
   #inputArea {
     background: transparent !important;
     background-color: transparent !important;
@@ -5438,27 +5437,35 @@
     display: none !important;
   }
 
-  /* The input field remains a visible, rounded control. */
+  /* The wrapper only arranges the textarea, attachment preview, and utility buttons. */
   #inputArea .input-box {
     display: flex !important;
     flex: 1 1 auto !important;
     min-width: 0 !important;
     width: auto !important;
-    max-width: 1040px !important;
-    min-height: 46px !important;
-    padding: 4px 8px 4px 14px !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    padding: 0 !important;
     margin: 0 !important;
     align-items: flex-end !important;
-    gap: 6px !important;
+    gap: 8px !important;
     flex-wrap: wrap !important;
-    border-radius: 26px !important;
-    background: var(--surface) !important;
-    border: 1px solid rgba(25, 211, 255, 0.16) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
     outline: none !important;
     box-shadow: none !important;
   }
+  #inputArea #attachmentPreview {
+    flex: 1 0 100% !important;
+    min-width: 0 !important;
+  }
+  #inputArea .input-tools {
+    flex: 0 0 auto !important;
+    align-self: flex-end !important;
+  }
 
-  /* Restore the separate circular attachment button. */
+  /* Preserve the separate circular attachment button. */
   #inputArea .plus-btn {
     flex: 0 0 46px !important;
     width: 46px !important;
@@ -5472,26 +5479,62 @@
     border: 1px solid var(--border) !important;
     box-shadow: none !important;
   }
-
-  /* Light theme colors apply to the two controls, not to the outer strip. */
-  body.light-theme #inputArea .input-box {
-    background: #f1f5f9 !important;
-    border: 1px solid rgba(14, 165, 233, 0.28) !important;
-  }
   body.light-theme #inputArea .plus-btn {
     background: #f1f5f9 !important;
     border: 1px solid rgba(15, 23, 42, 0.1) !important;
   }
 
-  /* Keep the typing surface itself transparent inside its field. */
+  /* Give the textarea its own border and an internal scrollbar for longer messages. */
   #inputArea #userInput,
   #inputArea #userInput:focus {
-    background: transparent !important;
-    border: 0 !important;
-    border-radius: 0 !important;
+    display: block !important;
+    flex: 1 1 140px !important;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: 100% !important;
+    min-height: 46px !important;
+    max-height: 96px !important;
+    padding: 9px 12px !important;
+    color: var(--text) !important;
+    background: var(--surface) !important;
+    border: 1px solid rgba(25, 211, 255, 0.34) !important;
+    border-radius: 14px !important;
     outline: none !important;
     box-shadow: none !important;
+    resize: none !important;
+    line-height: 1.45 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted) transparent;
   }
+  #inputArea #userInput:focus {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 2px var(--primary-soft) !important;
+  }
+  #inputArea #userInput::-webkit-scrollbar {
+    width: 6px;
+  }
+  #inputArea #userInput::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  #inputArea #userInput::-webkit-scrollbar-thumb {
+    background: var(--muted);
+    border-radius: 10px;
+  }
+  #inputArea #userInput::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+  }
+  body.light-theme #inputArea #userInput,
+  body.light-theme #inputArea #userInput:focus {
+    background: #ffffff !important;
+    border-color: rgba(14, 165, 233, 0.32) !important;
+  }
+  body.light-theme #inputArea #userInput:focus {
+    border-color: var(--accent) !important;
+  }
+
   @media (max-width: 767px) {
     #inputArea { gap: 8px !important; }
     #inputArea .plus-btn {
@@ -6011,8 +6054,8 @@
 .desktop-workspace-menu-btn,#desktopWorkspaceMenuBtn,.qovark-desktop-nav-overlay,#qovarkDesktopNavModal{display:none!important}
 .chat-area,.input-area,.deep-work-page,.app-view{left:var(--qovark-desktop-rail)!important;right:0!important;width:auto!important;max-width:none!important}
 .chat-area{top:72px!important;bottom:116px!important;padding:26px clamp(22px,4vw,64px) 30px!important;gap:16px!important}
-.input-area{left:var(--qovark-desktop-rail)!important;right:0!important;bottom:0!important;width:auto!important;min-height:104px!important;padding:12px clamp(22px,4vw,64px) 18px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;box-sizing:border-box!important;z-index:6000!important}
-.input-area .input-box{width:min(100%,1080px)!important;max-width:1080px!important}
+.input-area{left:var(--qovark-desktop-rail)!important;right:0!important;bottom:0!important;width:auto!important;min-height:104px!important;padding:12px clamp(22px,4vw,64px) 18px!important;align-items:center!important;justify-content:center!important;gap:10px!important;box-sizing:border-box!important;z-index:6000!important}
+#inputArea .input-box{flex:0 1 760px!important;width:min(760px,calc(100% - 56px))!important;max-width:760px!important}
 .deep-work-page,.app-view{top:72px!important;bottom:0!important;padding:26px clamp(22px,3.5vw,54px) 38px!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain}
 .app-view>*{min-width:0}
 .view-header,.view-topbar,.files-header-row{width:min(100%,1200px)!important;max-width:1200px!important;margin-left:auto!important;margin-right:auto!important}
