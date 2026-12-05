@@ -6191,6 +6191,21 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   }
 </style>
 
+
+<style id="qovark-composer-hit-test-pass-through-v1">
+  /* The composer is a transparent positioner above the chat feed.
+     Its empty area must not intercept wheel/touch scrolling; only real controls stay interactive. */
+  #inputArea {
+    pointer-events: none !important;
+  }
+  #inputArea > .plus-btn,
+  #inputArea > .input-box,
+  #inputArea .input-box *,
+  #inputArea .plus-btn * {
+    pointer-events: auto !important;
+  }
+</style>
+
 </head>
 <body>
 
