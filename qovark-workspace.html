@@ -5990,6 +5990,76 @@
     }
   }
 </style>
+<style id="qovark-desktop-workspace-stability-v5">
+#navChatDesktop,.desktop-nav-label{display:none!important}
+@media(min-width:900px){
+.app{--qovark-desktop-rail:96px;width:100%!important;max-width:1600px!important;height:100dvh!important;margin:0 auto!important;border:0!important}
+.top-bar{left:0!important;right:0!important;width:100%!important;height:72px!important;padding:8px 24px!important;box-sizing:border-box!important;z-index:9001!important}
+.top-bar .top-icons{display:flex!important;align-items:center!important;gap:8px!important;margin-left:auto!important}
+.bottom-nav{display:flex!important;position:absolute!important;top:72px!important;left:0!important;right:auto!important;bottom:0!important;width:var(--qovark-desktop-rail)!important;height:auto!important;min-height:0!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;gap:7px!important;padding:18px 9px 22px!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;border:0!important;border-right:1px solid var(--border)!important;box-shadow:none!important;z-index:9000!important}
+.bottom-nav .nav-item{display:flex!important;width:100%!important;min-width:0!important;min-height:58px!important;flex:0 0 58px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;padding:7px 2px!important;margin:0!important;border:1px solid transparent!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;transform:none!important;box-sizing:border-box!important;text-align:center!important}
+.bottom-nav .nav-item i{font-size:18px!important;line-height:1!important}
+.bottom-nav .nav-item>span:not(.nav-badge){display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:10px!important;line-height:1.2!important;font-weight:650!important}
+.bottom-nav .nav-item.active{background:var(--surface)!important;border-color:var(--border)!important;color:var(--accent)!important;transform:none!important}
+.bottom-nav .nav-item.active i,.bottom-nav .nav-item.active>span:not(.nav-badge){color:var(--accent)!important}
+#navChatDesktop{display:flex!important;order:0!important;appearance:none!important;-webkit-appearance:none!important;color:var(--muted)!important;font:inherit!important;cursor:pointer!important}
+#centerNavBtn{display:flex!important;order:1!important;width:100%!important;min-width:0!important;height:60px!important;min-height:60px!important;flex:0 0 60px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;margin:0!important;padding:7px 2px!important;border:1px solid var(--border)!important;border-radius:12px!important;background:var(--surface)!important;color:var(--accent)!important;box-shadow:none!important;transform:none!important;box-sizing:border-box!important}
+#centerNavBtn i{font-size:18px!important;line-height:1!important}
+#centerNavBtn .desktop-nav-label{display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;color:var(--accent)!important;font-size:10px!important;line-height:1.2!important;font-weight:650!important}
+#navPages{order:2!important}#navFiles{order:3!important}#navAlerts{order:4!important}#navServices{order:5!important}
+#navPages .nav-badge,#navFiles .nav-badge,#navAlerts .nav-badge,#navServices .nav-badge{right:9px!important}
+.desktop-workspace-menu-btn,#desktopWorkspaceMenuBtn,.qovark-desktop-nav-overlay,#qovarkDesktopNavModal{display:none!important}
+.chat-area,.input-area,.deep-work-page,.app-view{left:var(--qovark-desktop-rail)!important;right:0!important;width:auto!important;max-width:none!important}
+.chat-area{top:72px!important;bottom:116px!important;padding:26px clamp(22px,4vw,64px) 30px!important;gap:16px!important}
+.input-area{left:var(--qovark-desktop-rail)!important;right:0!important;bottom:0!important;width:auto!important;min-height:104px!important;padding:12px clamp(22px,4vw,64px) 18px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;box-sizing:border-box!important;z-index:6000!important}
+.input-area .input-box{width:min(100%,1080px)!important;max-width:1080px!important}
+.deep-work-page,.app-view{top:72px!important;bottom:0!important;padding:26px clamp(22px,3.5vw,54px) 38px!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain}
+.app-view>*{min-width:0}
+.view-header,.view-topbar,.files-header-row{width:min(100%,1200px)!important;max-width:1200px!important;margin-left:auto!important;margin-right:auto!important}
+.pages-list,.file-list-container,.alerts-list-container,.experts-list,#servicesView .service-category-grid,#servicesView .service-intro-card,#servicesView .service-receipts-card,#filesView .search-container{width:min(100%,1200px)!important;max-width:1200px!important;margin-left:auto!important;margin-right:auto!important}
+#deepWorkPage.active{display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr)!important;grid-template-rows:auto minmax(0,1fr)!important;gap:16px!important;overflow:hidden!important;padding:20px 24px 24px!important}
+#deepWorkPage .dw-top-bar{grid-column:1/-1!important;grid-row:1!important}
+#deepWorkPage .dw-content{grid-column:1/-1;grid-row:2;width:min(100%,1160px)!important;max-width:1160px!important;min-width:0!important;max-height:100%!important;overflow-y:auto!important;margin:0 auto!important;padding:0 8px 24px!important;align-items:stretch!important}
+#deepWorkPage.has-selected-preview .dw-content{grid-column:1!important;width:100%!important;max-width:none!important;margin:0!important}
+#deepWorkPage.has-selected-preview .deep-work-preview-pane{display:flex!important;grid-column:2!important;grid-row:2!important;min-width:0!important;min-height:0!important;width:100%!important;overflow:hidden!important}
+#deepWorkPage.deep-preview-collapsed .deep-work-preview-pane{display:none!important}
+#filesView .files-workspace-grid{width:100%!important;max-width:1200px!important;margin:0 auto!important}
+#filesView .desktop-file-preview-pane{min-width:0!important}
+#viewerFileContent{min-width:0!important;max-width:100%!important}
+#reportReaderModal.report-reader-view{position:fixed!important;inset:72px 0 0 var(--qovark-desktop-rail)!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;padding:22px clamp(22px,3vw,54px) 28px!important;overflow:hidden!important}
+#reportReaderModal .report-reader-details,#reportReaderModal .report-reader-scroll{width:min(100%,1220px)!important;margin-left:auto!important;margin-right:auto!important}
+#scrollToBottomBtn{right:24px!important;bottom:118px!important}
+.settings-panel{top:72px!important;right:-390px!important;width:360px!important;height:calc(100dvh - 72px)!important;max-height:calc(100dvh - 72px)!important;padding:22px!important;border-top:1px solid var(--border)!important;box-shadow:-18px 18px 48px rgba(0,0,0,.18)!important;box-sizing:border-box!important}
+.settings-panel.open{right:0!important}
+#securityOverlay.overlay{inset:72px 0 0 var(--qovark-desktop-rail)!important;width:auto!important;height:auto!important;max-height:none!important;padding:22px clamp(18px,3vw,38px)!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;background:rgba(5,10,20,.54)!important;-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important}
+#securityOverlay .security-overlay-panel{position:relative!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:start!important;align-items:stretch!important;gap:12px!important;width:min(100%,980px)!important;max-height:calc(100dvh - 116px)!important;min-width:0!important;padding:26px clamp(20px,3vw,34px) 30px!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:1px solid var(--border)!important;border-radius:22px!important;background:var(--surface)!important;color:var(--text)!important;box-shadow:0 26px 90px rgba(0,0,0,.30)!important;box-sizing:border-box!important}
+#securityOverlay #securityBackBtn{position:absolute!important;top:24px!important;left:24px!important;z-index:3!important}
+#securityOverlay .security-overlay-panel>.overlay-title{grid-column:1/-1!important;width:100%!important;max-width:none!important;min-height:42px!important;margin:0 0 4px!important;padding:2px 0 0 58px!important;font-size:23px!important;line-height:1.25!important;box-sizing:border-box!important}
+#securityOverlay #qovarkSignInMethodsCard,#securityOverlay #qovarkSignInMethodsCard+.security-intro,#securityOverlay .security-overlay-panel>.security-intro:last-child{grid-column:1/-1!important;width:100%!important;max-width:none!important;justify-self:stretch!important}
+#securityOverlay #qovarkSignInMethodsCard{margin:0!important}
+#securityOverlay .security-overlay-panel>.security-intro{margin:0!important;font-size:12px!important;line-height:1.55!important}
+#securityOverlay .security-overlay-panel>.security-setting-card{display:flex!important;width:100%!important;min-width:0!important;min-height:112px!important;margin:0!important;padding:16px!important;align-items:center!important;box-sizing:border-box!important}
+#securityOverlay .security-overlay-panel>.security-action-btn{display:flex!important;align-items:center!important;width:100%!important;min-width:0!important;min-height:50px!important;margin:0!important;padding:13px 15px!important;box-sizing:border-box!important}
+#securityOverlay .security-overlay-panel>.security-action-btn i{flex:0 0 auto}
+body.keyboard-open .bottom-nav{display:flex!important}
+body.keyboard-open .input-area{left:var(--qovark-desktop-rail)!important}
+body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovark-desktop-rail)!important}
+}
+@media(min-width:900px) and (max-width:1100px){
+.app{--qovark-desktop-rail:84px}
+.bottom-nav{padding-left:7px!important;padding-right:7px!important}
+.bottom-nav .nav-item>span:not(.nav-badge),#centerNavBtn .desktop-nav-label{font-size:9px!important}
+.chat-area{padding-left:22px!important;padding-right:22px!important}
+.deep-work-page,.app-view{padding-left:20px!important;padding-right:20px!important}
+#deepWorkPage.active{grid-template-columns:minmax(0,1fr) minmax(280px,.9fr)!important}
+#securityOverlay .security-overlay-panel{width:min(100%,900px)!important}
+}
+@media(max-width:899px){
+#navChatDesktop,.desktop-nav-label{display:none!important}
+#securityOverlay .security-overlay-panel{display:contents!important}
+}
+</style>
+
 </head>
 <body>
 
@@ -6162,6 +6232,10 @@
 
   <!-- BOTTOM NAVIGATION -->
   <div class="bottom-nav">
+    <button type="button" class="nav-item desktop-chat-nav active" id="navChatDesktop" aria-label="Fast Chat" title="Fast Chat">
+      <i class="fa-solid fa-comments"></i>
+      <span>Fast Chat</span>
+    </button>
     <div class="nav-item" id="navPages">
       <i class="fa-solid fa-layer-group"></i>
       <span>Pages</span>
@@ -6174,6 +6248,7 @@
     </div>
     <div class="center-nav" id="centerNavBtn">
       <i class="fa-solid fa-robot"></i>
+      <span class="desktop-nav-label">Deep Analysis</span>
     </div>
     <div class="nav-item" id="navAlerts">
       <i class="fa-solid fa-bolt"></i>
@@ -6967,9 +7042,10 @@
     <button type="button" id="logoutBtn2">Logout</button>
   </div>
 
-  <div class="overlay" id="securityOverlay">
+  <div class="overlay" id="securityOverlay" role="dialog" aria-modal="true" aria-labelledby="securityOverlayTitle">
+    <div class="security-overlay-panel">
     <button type="button" id="securityBackBtn"><i class="fa-solid fa-chevron-left"></i></button>
-    <div class="overlay-title">Security &amp; Privacy</div>
+    <div class="overlay-title" id="securityOverlayTitle">Security &amp; Privacy</div>
     <section class="security-setting-card" id="qovarkSignInMethodsCard" style="margin:14px 0;">
       <strong style="display:block;margin-bottom:6px;">Sign-in methods</strong>
       <p id="qovarkSignInMethodsStatus" style="margin:0 0 12px;color:var(--text-muted);font-size:12px;line-height:1.5;">Sign in to manage the methods connected to this account.</p>
@@ -7004,6 +7080,7 @@
     <button type="button" class="security-action-btn" id="manageSecurityPinBtn"><i class="fa-solid fa-key"></i> Manage account Security PIN</button>
     <button type="button" class="security-action-btn" id="openSecurityScopesBtn"><i class="fa-solid fa-lock"></i> Choose protected areas</button>
     <p class="security-intro">For stronger device protection, use this device's secure screen lock and keep its operating system and QOVARK updated. App-level controls cannot protect a compromised device.</p>
+    </div>
   </div>
 
   <div class="overlay" id="aboutOverlay">
@@ -8736,7 +8813,7 @@
       [deepWorkPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
       chatContainer.style.display = 'flex';
       fastInputArea.style.display = 'flex';
-      [navPages, navFiles, centerNavBtn, navAlerts, navServices].forEach(nav => nav?.classList.remove('active'));
+      [navPages, navFiles, centerNavBtn, navAlerts, navServices, navChatDesktop].forEach(nav => nav?.classList.remove('active'));
       hideHUD();
       if (pendingPostContinueAction === "returnMainAfterLogout") {
         showToast("Signed out");
@@ -10859,6 +10936,7 @@
   const navFiles = document.getElementById('navFiles');
   const navAlerts = document.getElementById('navAlerts');
   const navServices = document.getElementById('navServices');
+  const navChatDesktop = document.getElementById('navChatDesktop');
   const desktopWorkspaceMenu = document.getElementById("qovarkDesktopNavModal");
   document.getElementById("desktopWorkspaceMenuBtn")?.addEventListener("click",()=>desktopWorkspaceMenu?.classList.add("open"));
   document.getElementById("closeDesktopWorkspaceMenuBtn")?.addEventListener("click",()=>desktopWorkspaceMenu?.classList.remove("open"));
@@ -10975,14 +11053,22 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   const analystsData = { local: [], global: [] };
 
   function updateNavLockState() {
+    const shouldLock = !isDeepModeActive && !isDesktopWorkspace();
     [navPages, navFiles, navAlerts, navServices].forEach(nav => {
       if (!nav) return;
-      nav.classList.toggle('disabled', !isDeepModeActive);
+      nav.classList.toggle('disabled', shouldLock);
     });
   }
+  const desktopNavBreakpoint = window.matchMedia?.('(min-width: 900px)');
+  desktopNavBreakpoint?.addEventListener?.('change', updateNavLockState);
 
   function switchTab(index, options = {}) {
-    if (!isDeepModeActive && index !== 2) return;
+    if (!Number.isInteger(index) || index < 0 || index > 4) return;
+    if (!isDeepModeActive && index !== 2 && !isDesktopWorkspace()) return;
+    if (isDesktopWorkspace() && index !== 2 && !isDeepModeActive) {
+      isDeepModeActive = true;
+      updateNavLockState();
+    }
     if (index === 2 && auth.currentUser && !texterProfile) {
       loadPxxlProfile().then(() => switchTab(index, options)).catch(error => showToast(error.message || "Could not load your security profile."));
       return;
@@ -11011,7 +11097,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     document.getElementById('folderOverlayView')?.classList.remove('active');
     currentFolderId = null;
 
-    [navPages, navFiles, centerNavBtn, navAlerts, navServices].forEach(nav => nav?.classList.remove('active'));
+    [navPages, navFiles, centerNavBtn, navAlerts, navServices, navChatDesktop].forEach(nav => nav?.classList.remove('active'));
 
     if (index === 0) {
       pagesView.classList.add('active'); navPages.classList.add('active'); renderPages(); selectPagesPane('deep', false);
@@ -11058,6 +11144,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   navFiles?.addEventListener('click', () => switchTab(1));
   navAlerts?.addEventListener('click', () => switchTab(3));
   navServices?.addEventListener('click', () => switchTab(4));
+  navChatDesktop?.addEventListener('click', () => document.getElementById('dwBackBtn')?.click());
 
   document.getElementById('dwBackBtn')?.addEventListener('click', () => {
     try { localStorage.setItem("texter_resume_deep_work", "false"); localStorage.removeItem("texter_last_workspace_tab"); } catch {}
@@ -11066,7 +11153,8 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     [deepWorkPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
     chatContainer.style.display = 'flex';
     fastInputArea.style.display = 'flex';
-    [navPages, navFiles, centerNavBtn, navAlerts, navServices].forEach(nav => nav?.classList.remove('active'));
+    [navPages, navFiles, centerNavBtn, navAlerts, navServices, navChatDesktop].forEach(nav => nav?.classList.remove('active'));
+    navChatDesktop?.classList.add('active');
     updateScrollBottomButton();
   });
 
