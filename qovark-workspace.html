@@ -8209,24 +8209,23 @@
     button.addEventListener("click", () => openOverlay(helpOverlay));
   });
 
-<script id="qovark-feedback-required-fields-v1">
 (() => {
   const form = document.getElementById("qovarkFeedbackForm");
   const message = document.getElementById("qovarkFeedbackMessage");
   const submit = document.getElementById("qovarkFeedbackSubmit");
-  if (!form || !message || !submit || form.dataset.requiredGuardReady === "true") return;
-  form.dataset.requiredGuardReady = "true";
-  const refresh = () => {
-    const valid = message.value.trim().length >= 10;
-    submit.disabled = !valid;
-    submit.setAttribute("aria-disabled", String(!valid));
-    submit.title = valid ? "Send feedback" : "Enter at least 10 characters of feedback to enable sending";
-  };
-  message.addEventListener("input", refresh);
-  form.addEventListener("reset", () => requestAnimationFrame(refresh));
-  refresh();
+  if (form && message && submit && form.dataset.requiredGuardReady !== "true") {
+    form.dataset.requiredGuardReady = "true";
+    const refresh = () => {
+      const valid = message.value.trim().length >= 10;
+      submit.disabled = !valid;
+      submit.setAttribute("aria-disabled", String(!valid));
+      submit.title = valid ? "Send feedback" : "Enter at least 10 characters of feedback to enable sending";
+    };
+    message.addEventListener("input", refresh);
+    form.addEventListener("reset", () => requestAnimationFrame(refresh));
+    refresh();
+  }
 })();
-</script>
 
   const qovarkFeedbackForm = document.getElementById("qovarkFeedbackForm");
   qovarkFeedbackForm?.addEventListener("submit", async event => {
