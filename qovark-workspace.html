@@ -5891,6 +5891,12 @@
     #deepWorkPage.deep-preview-collapsed .deep-work-preview-pane { display:none!important; }
     #deepWorkPage .deep-work-preview-body { min-height:180px!important; overflow:auto!important; }
   }
+
+/* Non-Deep-Analysis workspace tabs use the main navigation, not separate back arrows. */
+#pagesView .view-topbar .dw-back-btn,
+#filesView .view-topbar .dw-back-btn,
+#alertsView .view-topbar .dw-back-btn,
+#servicesView .view-topbar .dw-back-btn { display:none!important; }
 </style>
 </head>
 <body>
