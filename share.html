@@ -88,6 +88,11 @@
     .state.error { border-color: rgba(255,140,140,.3); }
     .state.error h2 { color: var(--danger); }
     .footer { padding-top: 26px; color: #8293a8; font-size: 11px; text-align: center; }
+    .qovark-share-principle {
+      margin:0 24px 22px; padding-top:13px;
+      border-top:1px solid var(--line); color:var(--muted);
+      font-size:11px; line-height:1.5;
+    }
     [hidden] { display: none !important; }
     @media (max-width: 860px) {
       .layout { grid-template-columns: minmax(0, 1fr); }
@@ -147,6 +152,7 @@
         </header>
         <div id="thread" class="thread" aria-live="polite"></div>
         <iframe id="reportFrame" class="report-frame" title="Shared QOVARK report" sandbox="allow-same-origin" hidden></iframe>
+        <p id="qovarkSharePrinciple" class="qovark-share-principle" role="note" hidden>QOVARK supports your workflow. Verification matters.</p>
       </article>
       <aside class="details">
         <h2>Share details</h2>
@@ -256,7 +262,9 @@
           el("truncatedNote").hidden = !share.truncated;
           el("thread").replaceChildren();
           const reportFrame = el("reportFrame");
+          const sharePrinciple = el("qovarkSharePrinciple");
           reportFrame.hidden = true;
+          sharePrinciple.hidden = true;
           el("thread").hidden = false;
           if (isReport) {
             if (typeof share.reportHtml !== "string" || !share.reportHtml.trim()) {
@@ -274,6 +282,7 @@
               } catch { reportFrame.style.height = "1100px"; }
             }, { once: true });
             reportFrame.hidden = false;
+            sharePrinciple.hidden = false;
           } else {
             const items = type === "chat"
               ? (Array.isArray(share.messages) ? share.messages : [])
@@ -283,6 +292,7 @@
             el("shareKind").textContent = type === "chat" ? "Conversation" : "Single message";
             el("attachmentsInfo").textContent = "Not included in this share";
             items.forEach(appendMessage);
+            if (items.some(item => item && item.role === "assistant")) sharePrinciple.hidden = false;
           }
 
           el("copyLinkButton").addEventListener("click", async () => {
