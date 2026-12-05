@@ -5854,6 +5854,43 @@
     body.keyboard-open #dwPromptInput:focus { scroll-margin-bottom:190px; }
     .plus-btn { flex:0 0 42px; width:42px; height:42px; }
   }
+
+  /* A real file-content preview is available on touch layouts too; it stays below the attachment controls. */
+  @media (max-width:899px) {
+    #deepWorkPage.active {
+      display:flex!important;
+      flex-direction:column!important;
+      align-items:stretch!important;
+      overflow-y:auto!important;
+      overflow-x:hidden!important;
+    }
+    #deepWorkPage .dw-content {
+      flex:0 0 auto!important;
+      width:100%!important;
+      max-width:none!important;
+      max-height:none!important;
+      overflow:visible!important;
+      margin:0!important;
+      align-items:stretch!important;
+    }
+    #deepWorkPage.has-selected-preview .deep-work-preview-pane {
+      display:flex!important;
+      position:relative!important;
+      inset:auto!important;
+      grid-column:auto!important;
+      grid-row:auto!important;
+      flex:0 0 auto!important;
+      width:100%!important;
+      min-width:0!important;
+      min-height:260px!important;
+      height:min(44dvh,420px)!important;
+      max-height:480px!important;
+      overflow:hidden!important;
+      margin:12px 0 max(18px,env(safe-area-inset-bottom))!important;
+    }
+    #deepWorkPage.deep-preview-collapsed .deep-work-preview-pane { display:none!important; }
+    #deepWorkPage .deep-work-preview-body { min-height:180px!important; overflow:auto!important; }
+  }
 </style>
 </head>
 <body>
@@ -6261,7 +6298,7 @@
   <div class="bottom-sheet" id="filesActionSheet">
     <div class="sheet-handle"></div>
     <div class="sheet-item" id="fileCameraCaptureBtn"><i class="fa-solid fa-camera" style="color: #10b981;"></i><span>Take Photo</span></div>
-    <div class="sheet-item" id="fileUploadLocal"><i class="fa-solid fa-mobile-screen" style="color: var(--accent);"></i><span>Upload from Device</span></div>
+    <div class="sheet-item" id="fileUploadLocal"><i class="fa-solid fa-upload" style="color: var(--accent);"></i><span>Upload from Device</span></div>
     <div class="sheet-item" id="createFolderBtn"><i class="fa-solid fa-folder-plus" style="color: #FFB703;"></i><span>Create New Folder</span></div>
   </div>
 
@@ -6597,7 +6634,7 @@
     </div>
   </div>
 
-  <!-- FILE REVIEW & PHONE APP CHOOSER OVERLAY -->
+  <!-- FILE REVIEW & OPEN WITH CHOOSER OVERLAY -->
   <div class="custom-modal-overlay" id="fileViewerOverlay">
     <div class="custom-modal" style="max-width: 400px;">
       <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
@@ -6810,7 +6847,7 @@
       <h2>Settings</h2>
       <button type="button" id="closeSettingsBtn"><i class="fa-solid fa-xmark"></i></button>
     </div>
-    <div class="qovark-native-status" role="status" aria-live="polite"><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i><span>Device integration</span><small id="qovarkNativeConnectionStatus" data-state="browser">Browser mode</small></div>
+    <div class="qovark-native-status" role="status" aria-live="polite"><i class="fa-solid fa-plug" aria-hidden="true"></i><span>Device integration</span><small id="qovarkNativeConnectionStatus" data-state="browser">Browser mode</small></div>
     <div class="settings-list">
       <div class="settings-item" id="accountSettingsBtn"><i class="fa-regular fa-user"></i><span>Account</span></div>
       <div class="settings-item" id="voiceSettingsBtn"><i class="fa-solid fa-volume-high"></i><span>Voice Settings</span></div>
@@ -11787,7 +11824,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         const bytes = new Uint8Array(await file.arrayBuffer());
         let binary = "";
         for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-        const accepted = nativeOpenBridge.openFileInAppChooser(file.name, file.type || "application/octet-stream", btoa(binary));
+        const accepted = nativeOpenBridge.openFileInAppChooser(file.name, qovarkFileMimeType(file.name, file.type), btoa(binary));
         if (accepted === false) throw new Error("Android could not open the app chooser.");
         return;
       }
@@ -11835,7 +11872,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         let binary = "";
         const chunk = 0x8000;
         for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-        const accepted = bridge.openFileInAppChooser(file.name, file.type || "application/octet-stream", btoa(binary));
+        const accepted = bridge.openFileInAppChooser(file.name, qovarkFileMimeType(file.name, file.type), btoa(binary));
         if (accepted === false) throw new Error("Android could not start the app chooser.");
         closeAndroidChooser();
         return;
@@ -11853,7 +11890,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         const bytes = new Uint8Array(await file.arrayBuffer());
         let binary = "";
         for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-        bridge.openFileWithChooser(file.name, file.type || "application/octet-stream", btoa(binary));
+        bridge.openFileWithChooser(file.name, qovarkFileMimeType(file.name, file.type), btoa(binary));
         closeAndroidChooser();
         showToast("Saved the file. Update the installed app to enable direct Open With.");
         return;
@@ -17352,7 +17389,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Save QOVARK Recovery File":"Hifadhi Faili ya Urejeshaji ya QOVARK", "Import Recovery File":"Ingiza Faili ya Urejeshaji", "Create":"Unda", "Deep Analysis Required":"Uchambuzi wa Kina Unahitajika",
     "This document is best handled by the QOVARK Deep Analysis workspace. Open it there now?":"Hati hii inafaa kushughulikiwa kwenye nafasi ya Uchambuzi wa Kina ya QOVARK. Uifungue huko sasa?",
     "Open Deep Work":"Fungua Uchambuzi wa Kina", "Review":"Kagua", "Analyze":"Chambua", "Document Preview":"Hakikisho la Hati",
-    "Open With Phone App":"Fungua kwa programu", "Google Web Research":"Utafiti wa Wavuti wa Google",
+    "Open With":"Fungua kwa programu", "Google Web Research":"Utafiti wa Wavuti wa Google",
     "Search live Google sources & attach findings directly to your Deep Analysis prompt.":"Tafuta vyanzo vya moja kwa moja vya Google na uambatishe matokeo kwenye ombi lako la Uchambuzi wa Kina.",
     "Google Search":"Tafuta kwenye Google", "Add to Prompt":"Ongeza kwenye Ombi", "Message":"Ujumbe", "Confirm action":"Thibitisha kitendo",
     "Continue with this action?":"Ungependa kuendelea na kitendo hiki?", "Sign Up":"Jisajili", "Login":"Ingia",
@@ -17543,7 +17580,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     ,"Crop & attach":"Kata na uambatishe"
     ,"✨ WELCOME":"✨ KARIBU"
     ,"Deep Analysis & Multi-Engine Synthesis":"Uchambuzi wa Kina na Usanisi wa Injini Nyingi"
-    ,"Review in-app, open with a phone app, or attach to Deep Analysis?":"Kagua ndani ya programu, fungua kwa programu ya simu, au ambatisha kwenye Uchambuzi wa Kina?"
+    ,"Review in QOVARK, open with another app, or attach to Deep Analysis?":"Hakiki ndani ya QOVARK, fungua kwa programu nyingine, au ambatisha kwenye Uchambuzi wa Kina?"
     ,"Please choose an output format.":"Tafadhali chagua muundo wa matokeo."
     ,"Create a new folder":"Unda folda mpya"
     ,"Your profile has been updated.":"Wasifu wako umesasishwa."
