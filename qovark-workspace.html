@@ -6033,17 +6033,24 @@
   }
 </style>
 
-<style id="qovark-keyboard-feedback-guard-v1">
-  /* Do not let the phone navigation ride upward with the resized keyboard viewport. */
+<style id="qovark-keyboard-feedback-guard-v2">
+  /* The phone navigation is anchored to the app viewport, never to chat scroll or input focus. */
   @media (max-width: 899px) {
-    body.keyboard-open .bottom-nav,
-    body.qovark-editing .bottom-nav {
+    .bottom-nav {
+      position: absolute !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+    }
+    body.keyboard-open .bottom-nav {
       display: none !important;
       visibility: hidden !important;
       pointer-events: none !important;
     }
-    body.qovark-editing .input-area {
-      bottom: 0 !important;
+    body:not(.keyboard-open) .bottom-nav {
+      display: flex !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
     }
   }
 </style>
@@ -6279,9 +6286,20 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     #scrollToBottomBtn { right:26px!important; bottom:88px!important; }
   }
   @media (max-width:899px) {
-    /* Keep a real gap between the composer and the 74px phone navigation. */
+    /* Dock the composer close to the navigation whenever the keyboard is closed. */
     #inputArea {
-      bottom:calc(74px + env(safe-area-inset-bottom,0px) + 14px)!important;
+      position:absolute!important;
+      bottom:calc(74px + env(safe-area-inset-bottom,0px) + 8px)!important;
+      padding:0!important;
+    }
+    /* The app viewport is resized to the visible area, so this is the keyboard edge. */
+    body.keyboard-open #inputArea {
+      position:absolute!important;
+      bottom:8px!important;
+      padding:0!important;
+    }
+    body:not(.keyboard-open) #inputArea {
+      bottom:calc(74px + env(safe-area-inset-bottom,0px) + 8px)!important;
     }
     #qovarkChatBottomFade {
       bottom:calc(74px + env(safe-area-inset-bottom,0px))!important;
@@ -6291,13 +6309,11 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       right:16px!important;
       bottom:calc(74px + env(safe-area-inset-bottom,0px) + 14px + 54px + 12px)!important;
     }
-    body.keyboard-open #qovarkChatBottomFade,
-    body.qovark-editing #qovarkChatBottomFade {
+    body.keyboard-open #qovarkChatBottomFade {
       bottom:0!important;
       height:146px!important;
     }
-    body.keyboard-open #scrollToBottomBtn,
-    body.qovark-editing #scrollToBottomBtn {
+    body.keyboard-open #scrollToBottomBtn {
       bottom:calc(54px + 12px + env(safe-area-inset-bottom,0px))!important;
     }
   }
