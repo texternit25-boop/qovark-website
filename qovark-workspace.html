@@ -6817,6 +6817,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     <div class="report-reader-scroll">
       <div class="reader-report-label" id="readerReportPreviewLabel">Report preview</div>
       <div class="report-reader-body" id="readerReportContent"></div>
+      <p id="qovarkDeepReportPrinciple" class="qovark-ai-principle qovark-ai-principle--report" role="note" hidden>QOVARK supports your workflow. Verification matters.</p>
       <div id="deepReportRatingMount"></div>
       <div class="report-reader-actions">
         <button type="button" id="copyReportBtn" class="page-action-btn"><i class="fa-solid fa-copy"></i> Copy</button>
@@ -9611,6 +9612,19 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
   }
 
+  function createQovarkAIPrinciple() {
+    const note = document.createElement("p");
+    note.className = "qovark-ai-principle";
+    note.setAttribute("role", "note");
+    note.textContent = "QOVARK supports your workflow. Verification matters.";
+    return note;
+  }
+
+  function addQovarkAIPrinciple(target) {
+    if (!target || target.querySelector(":scope > .qovark-ai-principle")) return;
+    target.appendChild(createQovarkAIPrinciple());
+  }
+
   async function addMessageWithTyping(text, sender, originalPrompt = "", imageData = null, expectedChatId = null, expectedSendToken = null) {
     const msgDiv = document.createElement("div");
     msgDiv.classList.add("message", sender === "user" ? "user-message" : "ai-message");
@@ -9653,6 +9667,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     };
     msgDiv.dataset.messageId = assistantEntry.id;
     msgDiv.innerHTML = formatAIText(text);
+    addQovarkAIPrinciple(msgDiv);
     msgDiv.appendChild(buildAIActionBar(assistantEntry.id));
     const outputIntent = analyzeQovarkOutputIntent(originalPrompt);
     if (outputIntent.conflict) addFastChatFormatConflictNotice(msgDiv);
@@ -9880,10 +9895,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       const answer = await getAIResponse(altPrompt, meta.imageData);
       if (answer === null) {
         message.innerHTML = formatAIText(previousAnswer || "Could not get a new response.");
+        addQovarkAIPrinciple(message);
         message.appendChild(buildAIActionBar(message.dataset.messageId || ""));
         showToast("Reload failed. Check connection.");
       } else {
         message.innerHTML = formatAIText(answer);
+        addQovarkAIPrinciple(message);
         message.appendChild(buildAIActionBar(message.dataset.messageId || ""));
         aiMessageMeta.set(message, meta);
         latestAIText = answer;
@@ -12481,6 +12498,12 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       : String(page.content ?? page.final_report ?? "This report is still being prepared. Its status will update automatically when it is ready.");
     const reportBody = document.getElementById('readerReportContent');
     reportBody.innerHTML = formatAIText(content);
+    const reportPrinciple = document.getElementById("qovarkDeepReportPrinciple");
+    if (reportPrinciple) {
+      const reportText = String(page.content ?? page.final_report ?? "").trim();
+      const reportFailed = page.status === "failed" || page.sourceStatus === "failed";
+      reportPrinciple.hidden = !reportText || reportFailed;
+    }
     const reportScroll = reader.querySelector('.report-reader-scroll');
     if (reportScroll) reportScroll.scrollTop = 0;
     [deepWorkPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
@@ -13146,7 +13169,50 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     frame.style.cssText = "display:block;width:100%;height:100%;min-height:420px;border:0;border-radius:10px;background:#fff";
     const safeMarkup = qovarkWrapPreviewTables(qovarkSafePreviewMarkup(String(source || "")));
     const policy = "default-src 'none'; img-src data: blob:; media-src data: blob:; style-src 'unsafe-inline'; font-src data:";
-    frame.srcdoc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="' + policy + '"><style>*{box-sizing:border-box}html,body{width:100%;min-width:0;max-width:100%;margin:0;padding:12px;font:13px/1.6 system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#1e293b;background:#fff;overflow-x:hidden;overflow-wrap:anywhere}img,svg,video{max-width:100%;height:auto}.qovark-preview-table-wrap{display:block;width:100%;max-width:100%;margin:10px 0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}table{width:max-content;min-width:100%;max-width:none;table-layout:auto;border-collapse:collapse}th,td{min-width:100px;max-width:360px;padding:7px 9px;border:1px solid #d9e1eb;vertical-align:top;text-align:left;white-space:normal;overflow-wrap:anywhere;word-break:normal}th{background:#eaf1fa}</style></head><body>' + safeMarkup + '</body></html>';
+    frame.srcdoc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="' + policy + '"><style>*{box-sizing:border-box}html,body{width:100%;min-width:0;max-width:100%;margin:0;padding:12px;font:13px/1.6 system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#1e293b;background:#fff;overflow-x:hidden;overflow-wrap:anywhere}img,svg,video{max-width:100%;height:auto}.qovark-preview-table-wrap{display:block;width:100%;max-width:100%;margin:10px 0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}table{width:max-content;min-width:100%;max-width:none;table-layout:auto;border-collapse:collapse}th,td{min-width:100px;max-width:360px;padding:7px 9px;border:1px solid #d9e1eb;vertical-align:top;text-align:left;white-space:normal;overflow-wrap:anywhere;word-break:normal}th{background:#eaf1fa}</style>  <style id="qovark-verification-identity-v1">
+    .qovark-ai-principle {
+      display:flex; align-items:center; gap:8px;
+      margin:13px 0 2px; padding-top:9px;
+      border-top:1px solid color-mix(in srgb, var(--border) 62%, transparent);
+      color:var(--text-muted); font-size:10px; line-height:1.45;
+      font-weight:550; letter-spacing:.005em;
+    }
+    .qovark-ai-principle::before {
+      content:"Q"; display:inline-grid; place-items:center;
+      width:17px; height:17px; flex:0 0 17px;
+      border-radius:6px; color:var(--accent);
+      background:color-mix(in srgb, var(--primary-soft) 82%, transparent);
+      font-size:9px; font-weight:900; letter-spacing:0;
+    }
+    .qovark-ai-principle--report { margin:13px 1px 4px; }
+    .qovark-ai-principle--standalone { margin:12px 0 0; padding:12px 2px 2px; }
+    .verified-expert-identity {
+      display:flex; align-items:center; gap:11px; min-width:0;
+      margin:0 0 13px; padding:13px 14px;
+      border:1px solid color-mix(in srgb, var(--success, #16a36a) 28%, var(--border));
+      border-radius:15px;
+      background:color-mix(in srgb, var(--success, #16a36a) 5%, var(--surface));
+    }
+    .verified-expert-identity-mark {
+      display:grid; place-items:center; width:38px; height:38px; flex:0 0 38px;
+      border-radius:12px; color:var(--success, #16a36a);
+      background:color-mix(in srgb, var(--success, #16a36a) 11%, var(--surface));
+      font-size:16px;
+    }
+    .verified-expert-identity-copy { display:grid; gap:3px; min-width:0; flex:1 1 auto; }
+    .verified-expert-identity-copy strong { color:var(--text); font-size:10px; font-weight:850; letter-spacing:.075em; }
+    .verified-expert-identity-copy small { color:var(--text-muted); font-size:10.5px; line-height:1.4; }
+    .verified-expert-status {
+      display:inline-flex; align-items:center; gap:5px; flex:0 0 auto;
+      color:var(--success, #16a36a); font-size:10px; font-weight:800;
+    }
+    @media(max-width:520px) {
+      .verified-expert-identity { align-items:flex-start; flex-wrap:wrap; gap:8px; padding:11px; }
+      .verified-expert-identity-copy { flex-basis:calc(100% - 48px); }
+      .verified-expert-status { margin-left:46px; }
+    }
+  </style>
+</head><body>' + safeMarkup + '</body></html>';
     target.replaceChildren(frame);
   }
 
@@ -14002,13 +14068,18 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         <section class="verified-expert-dialog" role="dialog" aria-modal="true" aria-labelledby="texterVerifiedReportHeading">
           <header class="verified-expert-head">
             <div>
-              <div class="verified-expert-kicker"><i class="fa-solid fa-shield-halved"></i> Verified report</div>
+              <div class="verified-expert-kicker"><i class="fa-solid fa-shield-halved"></i> QOVARK HUMAN REVIEW</div>
               <h2 id="texterVerifiedReportHeading">Expert feedback</h2>
               <div id="texterVerifiedReportCase" class="verified-expert-case"></div>
             </div>
             <button id="texterCloseVerifiedReport" class="verified-expert-close" type="button" aria-label="Close report"><i class="fa-solid fa-xmark"></i></button>
           </header>
           <div class="verified-expert-content">
+            <div class="verified-expert-identity" role="status" aria-label="Verified human-review report">
+              <span class="verified-expert-identity-mark"><i class="fa-solid fa-user-check" aria-hidden="true"></i></span>
+              <span class="verified-expert-identity-copy"><strong>SIGNED HUMAN-REVIEW REPORT</strong><small>Report signature and file integrity checks passed on this device</small></span>
+              <span class="verified-expert-status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verified</span>
+            </div>
             <section class="verified-expert-section">
               <div class="verified-expert-section-title">Written feedback</div>
               <div id="texterVerifiedReportBody" class="verified-expert-feedback"></div>
@@ -14028,19 +14099,19 @@ Size: ${activeViewedFile.size || 'N/A'}`,
             <button id="texterSaveVerifiedFeedback" type="button"><i class="fa-solid fa-file-arrow-down"></i> Save .md</button>
           </div>
           <div id="verifiedHumanReportRating"></div>
-          <p class="verified-expert-note">Your device displayed this report after completing the signature, integrity and reviewer-record checks.</p>
+          <p class="verified-expert-note">QOVARK checked the report signature and file integrity on this device. Reviewer credential details reflect coordinator records. These checks do not guarantee that the report's conclusions are error-free.</p>
         </section>`;
       document.body.appendChild(modal);
       modal.querySelector('#texterCloseVerifiedReport').onclick = () => modal.remove();
       modal.addEventListener('click', event => { if (event.target === modal) modal.remove(); });
       modal.querySelector('#texterCopyVerifiedFeedback').onclick = async () => {
-        const value = String(modal.dataset.feedback || '');
+        const value = String(modal.dataset.reportText || modal.dataset.feedback || '');
         if (!value) return;
         try { await navigator.clipboard.writeText(value); showToast('Feedback copied.'); }
         catch { showToast('Copy is unavailable on this device.'); }
       };
       modal.querySelector('#texterShareVerifiedFeedback').onclick = async () => {
-        const value = String(modal.dataset.feedback || '');
+        const value = String(modal.dataset.reportText || modal.dataset.feedback || '');
         if (!value) return;
         try {
           if (navigator.share) await navigator.share({ title: 'Verified expert feedback', text: value });
@@ -14050,6 +14121,12 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     }
     const feedbackText = typeof description === 'string' ? description.trim() : '';
     modal.dataset.feedback = feedbackText;
+    modal.dataset.reportText = [
+      "QOVARK HUMAN REVIEW · VERIFIED",
+      `Case ${String(caseRef || "")}`,
+      feedbackText,
+      "QOVARK checked the report signature and file integrity on this device. Reviewer credential details reflect coordinator records. These checks do not guarantee that the report's conclusions are error-free."
+    ].filter(Boolean).join("\n\n");
     const humanRatingMount = modal.querySelector('#verifiedHumanReportRating');
     if (humanRatingMount) {
       humanRatingMount.replaceChildren();
@@ -14065,7 +14142,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const button = modal.querySelector('#' + id);
       if (button) button.disabled = !feedbackText;
     });
-    modal.querySelector('#texterSaveVerifiedFeedback').onclick = () => deliverBlindFile(`${caseRef}-expert-feedback.md`, new Blob([feedbackText], { type: 'text/markdown;charset=utf-8' }), 'text/markdown');
+    modal.querySelector('#texterSaveVerifiedFeedback').onclick = () => deliverBlindFile(`${caseRef}-expert-feedback.md`, new Blob([modal.dataset.reportText || feedbackText], { type: 'text/markdown;charset=utf-8' }), 'text/markdown');
     const attachmentBox = modal.querySelector('#texterVerifiedReportAttachment');
     if (attachment && attachment.blob) {
       attachmentBox.style.display = 'block';
@@ -15273,6 +15350,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         frame.style.borderRadius = "12px";
         frame.srcdoc = share.reportHtml;
         qovarkShareBody.appendChild(frame);
+        const reportPrinciple = createQovarkAIPrinciple();
+        reportPrinciple.classList.add("qovark-ai-principle--standalone");
+        qovarkShareBody.appendChild(reportPrinciple);
       } else {
         const thread = document.createElement("div");
         thread.className = "qovark-share-thread";
@@ -15297,6 +15377,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
           thread.appendChild(empty);
         }
         qovarkShareBody.appendChild(thread);
+        if (items.some(item => item?.role === "assistant")) {
+          const conversationPrinciple = createQovarkAIPrinciple();
+          conversationPrinciple.classList.add("qovark-ai-principle--standalone");
+          qovarkShareBody.appendChild(conversationPrinciple);
+        }
       }
       addQovarkShareAction("Close", "fa-solid fa-check", closeQovarkShareDialog, true);
     } catch (error) {
@@ -16435,7 +16520,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       d.className = `message ${m.sender === "user" ? "user-message" : "ai-message"}`;
       if (m.sender === "ai") {
         d.dataset.messageId = String(m.id || m.timestamp || "");
-        d.innerHTML = formatAIText(m.text); d.appendChild(buildAIActionBar(d.dataset.messageId));
+        d.innerHTML = formatAIText(m.text); addQovarkAIPrinciple(d); d.appendChild(buildAIActionBar(d.dataset.messageId));
         const requestedFormat = detectChatOutputPreference(previousUserPrompt);
         if (requestedFormat) addFastChatExportPreference(d, m.text || "", requestedFormat);
       } else { renderUserMessageElement(d, m); previousUserPrompt = m.text || ""; }
