@@ -5975,6 +5975,21 @@
     }
   }
 </style>
+
+<style id="qovark-keyboard-feedback-guard-v1">
+  /* Do not let the phone navigation ride upward with the resized keyboard viewport. */
+  @media (max-width: 899px) {
+    body.keyboard-open .bottom-nav,
+    body.qovark-editing .bottom-nav {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    body.qovark-editing .input-area {
+      bottom: 0 !important;
+    }
+  }
+</style>
 </head>
 <body>
 
@@ -8193,6 +8208,26 @@
   document.querySelectorAll("[data-help-back]").forEach(button => {
     button.addEventListener("click", () => openOverlay(helpOverlay));
   });
+
+<script id="qovark-feedback-required-fields-v1">
+(() => {
+  const form = document.getElementById("qovarkFeedbackForm");
+  const message = document.getElementById("qovarkFeedbackMessage");
+  const submit = document.getElementById("qovarkFeedbackSubmit");
+  if (!form || !message || !submit || form.dataset.requiredGuardReady === "true") return;
+  form.dataset.requiredGuardReady = "true";
+  const refresh = () => {
+    const valid = message.value.trim().length >= 10;
+    submit.disabled = !valid;
+    submit.setAttribute("aria-disabled", String(!valid));
+    submit.title = valid ? "Send feedback" : "Enter at least 10 characters of feedback to enable sending";
+  };
+  message.addEventListener("input", refresh);
+  form.addEventListener("reset", () => requestAnimationFrame(refresh));
+  refresh();
+})();
+</script>
+
   const qovarkFeedbackForm = document.getElementById("qovarkFeedbackForm");
   qovarkFeedbackForm?.addEventListener("submit", async event => {
     event.preventDefault();
@@ -8227,8 +8262,9 @@
       status.textContent = error?.message || "Feedback could not be sent. Please try again or email contact@qovark.com.";
       status.dataset.state = "error";
     } finally {
-      submit.disabled = false;
       submit.textContent = "Send feedback";
+      submit.disabled = (document.getElementById("qovarkFeedbackMessage")?.value?.trim().length || 0) < 10;
+      submit.setAttribute("aria-disabled", String(submit.disabled));
     }
   });
 
@@ -10749,6 +10785,21 @@
       appEl.style.bottom = isKbOpen ? "auto" : "";
     }
   }
+  // Hide the phone bottom navigation as soon as an editable control receives focus,
+  // even on browsers whose VisualViewport keyboard resize is delayed or incomplete.
+  document.addEventListener("focusin", event => {
+    if (event.target?.matches?.("input, textarea, select, [contenteditable='true']")) {
+      document.body.classList.add("qovark-editing");
+    }
+  }, true);
+  document.addEventListener("focusout", () => {
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!active?.matches?.("input, textarea, select, [contenteditable='true']")) {
+        document.body.classList.remove("qovark-editing");
+      }
+    });
+  }, true);
   window.addEventListener("resize", updateKeyboardState);
   window.visualViewport?.addEventListener("resize", updateKeyboardState);
   window.visualViewport?.addEventListener("scroll", updateKeyboardState);
