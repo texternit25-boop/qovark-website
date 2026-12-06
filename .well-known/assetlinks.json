@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.example.qovark",
+      "sha256_cert_fingerprints": [
+        "D2:D1:FE:2F:CE:B1:FF:D0:EC:A5:D6:1C:97:B3:68:08:F8:A8:A8:28:C4:75:F1:62:DA:83:1E:A9:29:0B:A2:8B"
+      ]
+    }
+  }
+]
