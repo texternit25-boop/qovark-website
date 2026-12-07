@@ -4258,6 +4258,161 @@
 }
 </style>
 
+<style id="qovark-desktop-bottom-sheets-to-modals-v1">
+.sheet-popover-head { display:none; }
+@media (min-width: 900px) {
+  /* All former phone sheets become centered desktop dialogs. */
+  .bottom-sheet-overlay {
+    z-index: 64000 !important;
+    background: rgba(2, 6, 23, .58) !important;
+    backdrop-filter: blur(7px) !important;
+    -webkit-backdrop-filter: blur(7px) !important;
+  }
+  .bottom-sheet:not(#bottomSheet) {
+    top: 50% !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: min(460px, calc(100vw - 48px)) !important;
+    max-width: 460px !important;
+    max-height: min(82dvh, 720px) !important;
+    overflow: auto !important;
+    margin: 0 !important;
+    padding: 12px 0 14px !important;
+    border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border)) !important;
+    border-radius: 22px !important;
+    background: var(--surface) !important;
+    box-shadow: 0 28px 90px rgba(0,0,0,.42) !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    transform: translate(-50%, -47%) scale(.985) !important;
+    transition: opacity .18s ease, transform .18s ease, visibility .18s ease !important;
+    z-index: 64001 !important;
+    pointer-events: none !important;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+  }
+  .bottom-sheet:not(#bottomSheet).open {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translate(-50%, -50%) scale(1) !important;
+    pointer-events: auto !important;
+  }
+  .bottom-sheet:not(#bottomSheet) .sheet-handle { display: none !important; }
+  .bottom-sheet:not(#bottomSheet) > .sheet-item {
+    min-height: 54px;
+    padding: 14px 22px !important;
+    border-top: 1px solid var(--border);
+    transition: background .15s ease, color .15s ease;
+  }
+  .bottom-sheet:not(#bottomSheet) > .sheet-item:hover,
+  .bottom-sheet:not(#bottomSheet) > .sheet-item:focus-visible {
+    background: var(--primary-soft);
+    outline: none;
+  }
+  #fileContextSheet { width: min(440px, calc(100vw - 48px)) !important; }
+  #filesActionSheet { width: min(390px, calc(100vw - 48px)) !important; }
+  #alertContextSheet { width: min(360px, calc(100vw - 48px)) !important; }
+  #openWithChooserSheet { width: min(470px, calc(100vw - 48px)) !important; }
+
+  /* Fast Chat +: a refined attachment popover positioned above the actual button. */
+  #bottomSheet {
+    position: fixed !important;
+    top: auto;
+    left: 0;
+    right: auto;
+    bottom: auto;
+    width: min(400px, calc(100vw - 32px)) !important;
+    max-width: 400px !important;
+    max-height: min(68dvh, 460px) !important;
+    overflow: auto !important;
+    margin: 0 !important;
+    padding: 16px !important;
+    border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border)) !important;
+    border-radius: 20px !important;
+    background: var(--surface) !important;
+    box-shadow: 0 22px 70px rgba(0,0,0,.42), 0 0 0 1px rgba(255,255,255,.025) inset !important;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(8px) scale(.985) !important;
+    transition: opacity .16s ease, transform .16s ease, visibility .16s ease !important;
+    z-index: 65100 !important;
+    pointer-events: none;
+    padding-bottom: 16px !important;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+  }
+  #bottomSheet.open {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translateY(0) scale(1) !important;
+    pointer-events: auto !important;
+  }
+  #bottomSheet .sheet-handle { display: none !important; }
+  #bottomSheet .sheet-popover-head {
+    display: block !important;
+    padding: 1px 2px 13px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  #bottomSheet .sheet-popover-head strong {
+    display: block;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+  }
+  #bottomSheet .sheet-popover-head p {
+    margin: 4px 0 0;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+  #bottomSheet .sheet-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 9px !important;
+    padding: 0 !important;
+  }
+  #bottomSheet .sheet-grid .sheet-item {
+    min-width: 0;
+    min-height: 70px;
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    gap: 11px !important;
+    padding: 11px 12px !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 14px !important;
+    background: var(--surface-2, var(--bg)) !important;
+    text-align: left;
+    transition: border-color .15s ease, background .15s ease, transform .15s ease;
+  }
+  #bottomSheet .sheet-grid .sheet-item:hover,
+  #bottomSheet .sheet-grid .sheet-item:focus-visible {
+    border-color: var(--accent) !important;
+    background: var(--primary-soft) !important;
+    outline: none;
+    transform: translateY(-1px);
+  }
+  #bottomSheet .sheet-icon {
+    width: 38px !important;
+    height: 38px !important;
+    flex: 0 0 38px;
+    border-radius: 12px !important;
+    background: var(--primary-soft) !important;
+    font-size: 16px !important;
+  }
+  #bottomSheet .sheet-grid .sheet-item span {
+    color: var(--text) !important;
+    font-size: 12px !important;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+}
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+  .bottom-sheet:not(#bottomSheet), #bottomSheet { transition: none !important; }
+}
+</style>
+
 
 <style id="qovark-responsive-web-workspace-v2">
   /* Shared responsive shell for the independent browser workspace.
@@ -6781,7 +6936,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   <!-- INPUT AREA -->
   <div class="input-area" id="inputArea">
-    <button type="button" class="plus-btn" id="plusBtn"><i class="fa-solid fa-plus"></i></button>
+    <button type="button" class="plus-btn" id="plusBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="bottomSheet"><i class="fa-solid fa-plus"></i></button>
     <div class="input-box">
       <div id="attachmentPreview" class="attachment-preview"></div>
       <textarea id="userInput" rows="1" placeholder="Ask QOVARK..."></textarea>
@@ -7073,7 +7228,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   <input type="file" id="filesUploadInput" style="display: none;" multiple>
 
   <div class="bottom-sheet-overlay" id="fileContextOverlay"></div>
-  <div class="bottom-sheet" id="fileContextSheet">
+  <div class="bottom-sheet" id="fileContextSheet" role="dialog" aria-modal="true" aria-labelledby="contextFileName" aria-hidden="true">
     <div class="sheet-handle"></div>
     <h3 id="contextFileName" style="color:var(--text); padding: 0 24px 14px; font-size: 16px; text-align: center;">File Name</h3>
     <div class="sheet-item" id="ctxOpenFileBtn" style="color:var(--text);"><i class="fa-solid fa-up-right-from-square" style="color:var(--accent);"></i><span>Open / Review File</span></div>
@@ -7084,7 +7239,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   </div>
 
   <div class="bottom-sheet-overlay" id="filesActionOverlay"></div>
-  <div class="bottom-sheet" id="filesActionSheet">
+  <div class="bottom-sheet" id="filesActionSheet" role="dialog" aria-modal="true" aria-label="Add to Files" aria-hidden="true">
     <div class="sheet-handle"></div>
     <div class="sheet-item" id="fileCameraCaptureBtn"><i class="fa-solid fa-camera" style="color: #10b981;"></i><span>Take Photo</span></div>
     <div class="sheet-item" id="fileUploadLocal"><i class="fa-solid fa-upload" style="color: var(--accent);"></i><span>Upload from Device</span></div>
@@ -7092,7 +7247,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   </div>
 
   <div class="bottom-sheet-overlay" id="alertContextOverlay"></div>
-  <div class="bottom-sheet" id="alertContextSheet">
+  <div class="bottom-sheet" id="alertContextSheet" role="dialog" aria-modal="true" aria-labelledby="ctxAlertTitle" aria-hidden="true">
     <div class="sheet-handle"></div>
     <h3 id="ctxAlertTitle" style="color:var(--text); padding: 0 24px 14px; font-size: 16px; text-align: center;">Alert</h3>
     <div class="sheet-item" id="ctxDeleteAlertBtn" style="color:var(--danger);"><i class="fa-solid fa-trash"></i><span>Delete Alert</span></div>
@@ -7100,8 +7255,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   <!-- ATTACHMENT BOTTOM SHEET -->
   <div class="bottom-sheet-overlay" id="sheetOverlay"></div>
-  <div class="bottom-sheet" id="bottomSheet">
+  <div class="bottom-sheet" id="bottomSheet" role="dialog" aria-label="Attach to Fast Chat" aria-hidden="true">
     <div class="sheet-handle"></div>
+    <div class="sheet-popover-head"><strong>Attach to Fast Chat</strong><p>Choose what to add to your message.</p></div>
     <div class="sheet-grid">
       <div class="sheet-item" id="cameraOption"><div class="sheet-icon"><i class="fa-solid fa-camera"></i></div><span>Camera</span></div>
       <div class="sheet-item" id="imageOption"><div class="sheet-icon"><i class="fa-solid fa-image"></i></div><span>Gallery</span></div>
@@ -7242,7 +7398,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   <!-- Android-compatible app handoff sheet. Native Android bridge supplies the real installed-app chooser. -->
   <div class="bottom-sheet-overlay" id="openWithChooserOverlay"></div>
-  <div class="bottom-sheet" id="openWithChooserSheet">
+  <div class="bottom-sheet" id="openWithChooserSheet" role="dialog" aria-modal="true" aria-labelledby="openWithChooserTitle" aria-hidden="true">
     <div class="sheet-handle"></div>
     <h3 id="openWithChooserTitle" style="color:var(--text);padding:0 24px 8px;font-size:16px;">Open with</h3>
     <div class="app-chooser-file" id="openWithChooserFileName">Document</div>
@@ -8061,15 +8217,45 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     if (list && !appState.messages.length) list.innerHTML = '<div class="history-empty">Your conversations will appear here.</div>';
   }
   function closeSheet(sheetId, overlayId) {
-    $(sheetId)?.classList.remove("open");
+    const panel = $(sheetId);
+    panel?.classList.remove("open");
+    panel?.setAttribute("aria-hidden", "true");
     const overlay = $(overlayId);
     if (overlay) overlay.style.display = "none";
+    if (sheetId === "bottomSheet") $("plusBtn")?.setAttribute("aria-expanded", "false");
   }
   function openSheet(sheetId, overlayId) {
-    $(sheetId)?.classList.add("open");
+    const panel = $(sheetId);
+    panel?.classList.add("open");
+    panel?.setAttribute("aria-hidden", "false");
     const overlay = $(overlayId);
-    if (overlay) overlay.style.display = "block";
+    const desktop = window.matchMedia && window.matchMedia("(min-width: 900px)").matches;
+    if (sheetId === "bottomSheet" && desktop) {
+      if (overlay) overlay.style.display = "none";
+      $("plusBtn")?.setAttribute("aria-expanded", "true");
+      requestAnimationFrame(() => window.__qovarkPositionFastChatAttachmentMenu?.());
+    } else if (overlay) {
+      overlay.style.display = "block";
+    }
   }
+
+  // Desktop dialogs close with Escape; phone sheets keep their existing touch behavior.
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || !(window.matchMedia && window.matchMedia("(min-width: 900px)").matches)) return;
+    const openIds = ["bottomSheet", "fileContextSheet", "filesActionSheet", "alertContextSheet", "openWithChooserSheet"];
+    const openId = openIds.find(id => $(id)?.classList.contains("open"));
+    if (!openId) return;
+    event.preventDefault();
+    const overlayIds = {
+      bottomSheet: "sheetOverlay",
+      fileContextSheet: "fileContextOverlay",
+      filesActionSheet: "filesActionOverlay",
+      alertContextSheet: "alertContextOverlay",
+      openWithChooserSheet: "openWithChooserOverlay"
+    };
+    closeSheet(openId, overlayIds[openId]);
+  });
+  $("alertContextOverlay")?.addEventListener("click", () => closeSheet("alertContextSheet", "alertContextOverlay"));
   function updateNavLocks() {
     ["navPages", "navFiles", "navAlerts", "navServices"].forEach(id => $(id)?.classList.toggle("disabled", !appState.deepActive));
   }
@@ -11879,14 +12065,42 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   let qovarkCropNextGalleryImage = false;
 
   function closeAttachSheet() {
-    bottomSheet?.classList.remove('open');
-    if (sheetOverlay) sheetOverlay.style.display = 'none';
+    closeSheet("bottomSheet", "sheetOverlay");
+    if (window.matchMedia && window.matchMedia("(min-width: 900px)").matches) {
+      bottomSheet?.style.removeProperty("left");
+      bottomSheet?.style.removeProperty("top");
+    }
   }
 
-  plusBtn?.addEventListener('click', () => {
-    bottomSheet?.classList.add('open');
-    if (sheetOverlay) sheetOverlay.style.display = 'block';
-  });
+  function positionFastChatAttachmentMenu() {
+    if (!bottomSheet || !plusBtn || !(window.matchMedia && window.matchMedia("(min-width: 900px)").matches) || !bottomSheet.classList.contains("open")) return;
+    const anchor = plusBtn.getBoundingClientRect();
+    const panel = bottomSheet.getBoundingClientRect();
+    const panelWidth = panel.width || Math.min(400, window.innerWidth - 32);
+    const panelHeight = panel.height || 240;
+    const left = Math.max(16, Math.min(anchor.left, window.innerWidth - panelWidth - 16));
+    let top = anchor.top - panelHeight - 12;
+    if (top < 12) {
+      const below = anchor.bottom + 12;
+      top = below + panelHeight <= window.innerHeight - 12
+        ? below
+        : Math.max(12, window.innerHeight - panelHeight - 12);
+    }
+    bottomSheet.style.left = String(Math.round(left)) + "px";
+    bottomSheet.style.top = String(Math.round(top)) + "px";
+  }
+  window.__qovarkPositionFastChatAttachmentMenu = positionFastChatAttachmentMenu;
+  window.addEventListener("resize", positionFastChatAttachmentMenu, { passive: true });
+  window.visualViewport?.addEventListener("resize", positionFastChatAttachmentMenu, { passive: true });
+
+  // The desktop attachment picker is a small anchored popover, not a dimmed full-screen sheet.
+  document.addEventListener("pointerdown", event => {
+    if (!(window.matchMedia && window.matchMedia("(min-width: 900px)").matches) || !bottomSheet?.classList.contains("open")) return;
+    if (bottomSheet.contains(event.target) || plusBtn?.contains(event.target)) return;
+    closeAttachSheet();
+  }, true);
+
+  plusBtn?.addEventListener('click', () => openSheet("bottomSheet", "sheetOverlay"));
   sheetOverlay?.addEventListener('click', closeAttachSheet);
   bottomSheet?.querySelector('.sheet-handle')?.addEventListener('click', closeAttachSheet);
 
@@ -13355,13 +13569,16 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         : (browserCanPreview ? "This browser can preview the file directly. You can also download it from the browser." : "Websites cannot launch installed desktop programs directly. Download the original file, then open it with Word, Excel, PowerPoint or another compatible app.");
       overlay.style.display = "block";
       sheet.classList.add("open");
+      sheet.setAttribute("aria-hidden", "false");
     } catch (error) {
       showToast(error.message || "Could not prepare this file.");
     }
   }
 
   function closeAndroidChooser() {
-    document.getElementById("openWithChooserSheet")?.classList.remove("open");
+    const chooser = document.getElementById("openWithChooserSheet");
+    chooser?.classList.remove("open");
+    chooser?.setAttribute("aria-hidden", "true");
     document.getElementById("openWithChooserOverlay").style.display = "none";
   }
   document.getElementById("cancelAndroidChooserBtn")?.addEventListener("click", closeAndroidChooser);
@@ -14148,6 +14365,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
             shareContextButton.style.display = item.type === 'folder' ? "none" : "";
           }
           document.getElementById('fileContextSheet').classList.add('open');
+          document.getElementById('fileContextSheet').setAttribute('aria-hidden', 'false');
           document.getElementById('fileContextOverlay').style.display = 'block';
           return;
         }
@@ -14172,6 +14390,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
   function closeFileContext() {
     document.getElementById('fileContextSheet').classList.remove('open');
+    document.getElementById('fileContextSheet').setAttribute('aria-hidden', 'true');
     document.getElementById('fileContextOverlay').style.display = 'none';
   }
 
@@ -14601,14 +14820,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     }
   });
 
-  function openFilesAddSheet() {
-    document.getElementById('filesActionSheet').classList.add('open');
-    document.getElementById('filesActionOverlay').style.display = 'block';
-  }
-  function closeFilesAddSheet() {
-    document.getElementById('filesActionSheet').classList.remove('open');
-    document.getElementById('filesActionOverlay').style.display = 'none';
-  }
+  function openFilesAddSheet() { openSheet("filesActionSheet", "filesActionOverlay"); }
+  function closeFilesAddSheet() { closeSheet("filesActionSheet", "filesActionOverlay"); }
   document.getElementById('filesAddBtn')?.addEventListener('click', openFilesAddSheet);
   document.getElementById('folderAddBtn')?.addEventListener('click', openFilesAddSheet);
   document.getElementById('filesActionOverlay')?.addEventListener('click', closeFilesAddSheet);
