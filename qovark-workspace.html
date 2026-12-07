@@ -8293,7 +8293,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     else if (hit("#imageOption") || hit("#fileOption") || hit("#documentOption")) doHandle(() => {
       const input = $("globalFileInput");
       if (!input) { toast("The device file picker is unavailable in this browser."); return; }
-      input.accept = hit("#imageOption") ? "image/*" : hit("#documentOption") ? ".pdf,.doc,.docx,.txt,.xls,.xlsx" : "*/*";
+      input.accept = hit("#imageOption") ? "image/*" : hit("#documentOption") ? ".pdf,.docx,.pptx,.xlsx,.xls,.csv,.txt,.md,.rtf,.json,.xml,.py,.js,.ts,.html" : "*/*";
       closeSheet("bottomSheet", "sheetOverlay"); input.click();
     });
     else if (hit("#cameraOption")) doHandle(() => {
@@ -8302,7 +8302,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     });
     else if (hit("#scannerOption")) doHandle(() => {
       closeSheet("bottomSheet", "sheetOverlay");
-      openNativePhoneCamera("scan");
+      $("qovarkCropSourceModal")?.classList.add("active");
+      $("qovarkCropSourceModal")?.setAttribute("aria-hidden", "false");
     });
     else if (hit("#filesAddBtn") || hit("#folderAddBtn")) doHandle(() => openSheet("filesActionSheet", "filesActionOverlay"));
     else if (hit("#filesActionOverlay")) doHandle(() => closeSheet("filesActionSheet", "filesActionOverlay"));
@@ -10555,6 +10556,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         addQovarkAIPrinciple(message);
         message.appendChild(buildAIActionBar(message.dataset.messageId || ""));
         aiMessageMeta.set(message, meta);
+        if (meta.file && !String(meta.file.type || "").startsWith("image/")) addFastChatDeepAnalysisHandoff(message, meta.file, meta.prompt || "");
         latestAIText = answer;
         if (autoSpeakEnabled) speakText(answer);
         if (chatHistory.length && chatHistory[chatHistory.length - 1].sender === "ai") {
@@ -10604,6 +10606,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   // into the existing Fast Chat attachment preview.
   window.__qovarkMediaPickerResult = function(items, errorMessage) {
     if (!Array.isArray(items) || items.length === 0) {
+      if (qovarkCropNextPickedImage) qovarkCropNextPickedImage = false;
       if (errorMessage && errorMessage !== "No media was selected.") {
         showToast(String(errorMessage));
       }
