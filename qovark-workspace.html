@@ -6442,6 +6442,38 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
 
 
+<style id="qovark-service-submission-design">
+  /* Consistent designed controls for confidential service submission */
+  .qovark-service-file-picker{display:flex;align-items:center;gap:12px;width:100%;min-width:0;padding:13px;border:1px solid var(--border);border-radius:15px;background:linear-gradient(135deg,var(--surface-2),var(--surface));color:var(--text);text-align:left;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+  .qovark-service-file-picker:hover,.qovark-service-file-picker:focus-visible{border-color:var(--accent);outline:none}
+  .qovark-service-file-picker:active{transform:scale(.99)}
+  .qovark-service-file-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--border));border-radius:12px;background:var(--primary-soft);color:var(--accent);font-size:17px}
+  .qovark-service-file-copy{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+  .qovark-service-file-copy strong{font-size:12px;font-weight:800}
+  .qovark-service-file-copy small{overflow:hidden;color:var(--text-muted);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+  .qovark-service-file-action{flex:0 0 auto;color:var(--accent);font-size:11px;font-weight:800}
+  .qovark-service-file-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+  .qovark-service-file-input:focus-visible + .qovark-service-file-picker{outline:2px solid var(--accent);outline-offset:3px}
+  .qovark-service-file-meta{display:flex;align-items:center;gap:7px;min-width:0;margin:8px 2px 12px;color:var(--text-muted);font-size:10.5px;line-height:1.4}
+  .qovark-service-file-meta i{flex:0 0 auto;color:var(--accent)}
+  .qovark-service-turnaround{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:8px 0 9px}
+  .qovark-service-turnaround-option{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-width:0;min-height:78px;padding:11px 10px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2);color:var(--text);text-align:left;cursor:pointer;transition:border-color .18s,background .18s,box-shadow .18s}
+  .qovark-service-turnaround-option:hover{border-color:color-mix(in srgb,var(--accent) 65%,var(--border))}
+  .qovark-service-turnaround-option[aria-pressed="true"]{border-color:var(--accent);background:var(--primary-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 25%,transparent)}
+  .qovark-service-turnaround-option strong{font-size:13px;font-weight:850;line-height:1.15}
+  .qovark-service-turnaround-option span{color:var(--text-muted);font-size:9.5px;line-height:1.25}
+  .qovark-service-turnaround-option[aria-pressed="true"] span{color:var(--accent)}
+  .qovark-service-turnaround-state{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+  @media(max-width:480px){
+    .qovark-service-file-picker{gap:9px;padding:11px}
+    .qovark-service-file-icon{flex-basis:38px;width:38px;height:38px}
+    .qovark-service-turnaround{gap:6px}
+    .qovark-service-turnaround-option{min-height:74px;padding:9px 7px}
+    .qovark-service-turnaround-option strong{font-size:12px}
+    .qovark-service-turnaround-option span{font-size:8.5px}
+  }
+  @media(prefers-reduced-motion:reduce){.qovark-service-file-picker,.qovark-service-turnaround-option{transition:none}}
+</style>
 </head>
 <body>
 
@@ -7109,12 +7141,22 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div id="selectedReviewCategoryLabel" class="dw-textarea" aria-live="polite" style="min-height:44px;height:auto;margin-bottom:13px;display:flex;align-items:center;font-weight:700;"></div>
       <select id="blindRequestCategory" class="dw-textarea" aria-hidden="true" tabindex="-1" style="display:none;"></select>
       <label class="dw-label" for="serviceBlindFileInput" style="display:block; margin-bottom:6px;">2. Select the file for review <span style="color:var(--danger);">*</span></label>
-      <input type="file" id="serviceBlindFileInput" style="display:block;width:100%;padding:11px;border:1px dashed var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);font-size:12px;margin-bottom:7px;">
-      <div id="serviceBlindFileSize" aria-live="polite" style="font-size:11px;color:var(--text-muted);margin:0 0 8px;">File size will appear here when you select a document.</div>
+      <input type="file" id="serviceBlindFileInput" class="qovark-service-file-input">
+      <button type="button" id="qovarkServiceChooseFile" class="qovark-service-file-picker" aria-controls="serviceBlindFileInput">
+        <span class="qovark-service-file-icon"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i></span>
+        <span class="qovark-service-file-copy"><strong id="qovarkServiceFileTitle">Choose a file to review</strong><small id="qovarkServiceFileSubtitle">Select a document from this device · Maximum 25 MB</small></span>
+        <span class="qovark-service-file-action">Browse</span>
+      </button>
+      <div id="serviceBlindFileSize" class="qovark-service-file-meta" aria-live="polite"><i class="fa-solid fa-lock" aria-hidden="true"></i><span>File is encrypted locally before upload.</span></div>
       <label class="dw-label" for="blindRequestedTurnaround" style="display:block;margin:10px 0 6px;">3. Preferred review time limit <span style="color:var(--danger);">*</span></label>
-      <select id="blindRequestedTurnaround" class="dw-textarea" style="height:44px;margin-bottom:7px;">
+      <select id="blindRequestedTurnaround" class="qovark-service-turnaround-state" aria-hidden="true" tabindex="-1">
         <option value="24">Within 24 hours</option><option value="72" selected>Within 3 days</option><option value="168">Within 7 days</option>
       </select>
+      <div class="qovark-service-turnaround" role="group" aria-label="Preferred review turnaround">
+        <button type="button" class="qovark-service-turnaround-option" data-qovark-turnaround="24" aria-pressed="false"><strong>24 hours</strong><span>Fastest request</span></button>
+        <button type="button" class="qovark-service-turnaround-option" data-qovark-turnaround="72" aria-pressed="true"><strong>3 days</strong><span>Recommended</span></button>
+        <button type="button" class="qovark-service-turnaround-option" data-qovark-turnaround="168" aria-pressed="false"><strong>7 days</strong><span>More flexibility</span></button>
+      </div>
       <p style="font-size:10.5px;color:var(--text-muted);line-height:1.4;margin:0 0 12px;">This is your requested turnaround. The countdown starts only after the assigned expert confirms the case and begins work. The confirmed deadline will appear in your case status.</p>
       <p id="serviceBlindFileHint" style="font-size:10.5px;color:var(--text-muted);line-height:1.4;margin:0 0 13px;">Choose a file stored on this device. It is encrypted in your browser before the upload reaches QOVARK. Maximum 25 MB, with a small allowance for encryption overhead. For a workspace report, download it first and select the downloaded copy.</p>
 
@@ -14194,6 +14236,28 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   }
 
   bookingNotesInput?.addEventListener('input', validateServiceBookingForm);
+  document.getElementById('qovarkServiceChooseFile')?.addEventListener('click', () => blindServiceFileInput?.click());
+  blindServiceFileInput?.addEventListener('change', () => {
+    const file = blindServiceFileInput.files?.[0];
+    const title = document.getElementById('qovarkServiceFileTitle');
+    const subtitle = document.getElementById('qovarkServiceFileSubtitle');
+    if (title) title.textContent = file ? file.name : 'Choose a file to review';
+    if (subtitle) subtitle.textContent = file
+      ? ((file.size / 1024 / 1024).toFixed(2) + ' MB · Ready for local encryption')
+      : 'Select a document from this device · Maximum 25 MB';
+  });
+  document.querySelectorAll('[data-qovark-turnaround]').forEach(option => {
+    option.addEventListener('click', () => {
+      const select = document.getElementById('blindRequestedTurnaround');
+      if (!select) return;
+      select.value = option.dataset.qovarkTurnaround;
+      document.querySelectorAll('[data-qovark-turnaround]').forEach(item => item.setAttribute('aria-pressed', String(item === option)));
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  });
+  const qovarkServiceFileTitle = document.getElementById('qovarkServiceFileTitle');
+  const qovarkServiceFileSubtitle = document.getElementById('qovarkServiceFileSubtitle');
+  
   blindServiceFileInput?.addEventListener('change', () => {
     const file = blindServiceFileInput.files?.[0];
     const hint = document.getElementById('serviceBlindFileHint');
