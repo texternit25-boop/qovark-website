@@ -1711,6 +1711,48 @@
   .report-export-modal-actions { display:flex; gap:9px; margin-top:14px; }
   .report-export-modal-actions button { flex:1; min-height:44px; }
 
+  /* QOVARK export HUD: live server-wait, byte receipt, validation and save handoff. */
+  .qovark-export-hud{position:fixed;inset:0;z-index:66000;display:none;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:rgba(5,12,24,.76);backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px)}
+  .qovark-export-hud.active{display:flex}
+  .qovark-export-hud-card{position:relative;width:min(100%,520px);max-height:min(88dvh,720px);overflow:hidden;padding:24px;border:1px solid var(--border);border-radius:24px;background:var(--surface);color:var(--text);box-shadow:0 26px 90px rgba(0,0,0,.34);isolation:isolate}
+  .qovark-export-hud-card:before{content:"";position:absolute;z-index:-1;width:280px;height:230px;right:-110px;top:-145px;border-radius:50%;background:radial-gradient(circle,var(--primary-soft),transparent 72%);pointer-events:none}
+  .qovark-export-hud-head{display:grid;grid-template-columns:66px minmax(0,1fr) auto;align-items:center;gap:14px}
+  .qovark-export-hud-orbit{position:relative;width:64px;height:64px;display:grid;place-items:center;border-radius:19px;color:var(--accent);background:var(--primary-soft);border:1px solid var(--border)}
+  .qovark-export-hud-orbit:before,.qovark-export-hud-orbit:after{content:"";position:absolute;inset:5px;border:1px solid color-mix(in srgb,var(--accent) 58%,transparent);border-radius:15px;animation:qovarkExportOrbit 3.4s linear infinite}
+  .qovark-export-hud-orbit:after{inset:11px;border-style:dashed;opacity:.65;animation-duration:5.2s;animation-direction:reverse}
+  .qovark-export-hud-orbit i{position:relative;z-index:1;font-size:25px}
+  .qovark-export-hud-copy{min-width:0}
+  .qovark-export-hud-kicker{display:flex;align-items:center;gap:7px;margin:0 0 5px;color:var(--accent);font-size:9px;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
+  .qovark-export-hud-kicker span{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent);animation:qovarkExportPulse 1.65s ease-out infinite}
+  .qovark-export-hud-copy h3{margin:0;color:var(--text);font-size:21px;line-height:1.18;font-weight:900}
+  .qovark-export-hud-copy p{margin:7px 0 0;color:var(--text-muted);font-size:12px;line-height:1.5}
+  .qovark-export-hud-chip{align-self:start;padding:6px 8px;border:1px solid var(--border);border-radius:999px;color:var(--accent);background:var(--primary-soft);font-size:9px;font-weight:900;letter-spacing:.08em;white-space:nowrap}
+  .qovark-export-hud-file{display:flex;align-items:center;gap:10px;min-width:0;margin:19px 0 14px;padding:11px 12px;border:1px solid var(--border);border-radius:13px;background:var(--bg)}
+  .qovark-export-hud-file i{flex:0 0 auto;color:var(--accent);font-size:17px}
+  .qovark-export-hud-file span{min-width:0;overflow:hidden;color:var(--text);font-size:11px;font-weight:750;text-overflow:ellipsis;white-space:nowrap}
+  .qovark-export-hud-progress{position:relative;height:7px;overflow:hidden;border-radius:99px;background:var(--surface-2);border:1px solid var(--border)}
+  .qovark-export-hud-progress span{display:block;width:36%;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--text-soft),var(--accent));transform:translateX(-115%);animation:qovarkExportSweep 1.55s ease-in-out infinite}
+  .qovark-export-hud.is-ready .qovark-export-hud-progress span{width:100%;transform:none;animation:none}
+  .qovark-export-hud.is-error .qovark-export-hud-progress span{width:100%;transform:none;opacity:.35;animation:none}
+  .qovark-export-hud-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:9px 0 17px;color:var(--text-muted);font-size:9px;font-weight:900;letter-spacing:.09em;text-transform:uppercase}
+  .qovark-export-hud-meta span:last-child{color:var(--accent);text-align:right}
+  .qovark-export-hud-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+  .qovark-export-hud-step{min-width:0;display:flex;flex-direction:column;gap:6px;padding:9px 8px;border:1px solid var(--border);border-radius:11px;background:var(--bg);opacity:.55}
+  .qovark-export-hud-step b{font-size:9px;color:var(--text-muted);letter-spacing:.08em}
+  .qovark-export-hud-step span{overflow:hidden;color:var(--text-muted);font-size:9px;font-weight:850;text-overflow:ellipsis;white-space:nowrap}
+  .qovark-export-hud-step.is-current{opacity:1;border-color:var(--accent);background:var(--primary-soft)}
+  .qovark-export-hud-step.is-current b,.qovark-export-hud-step.is-current span{color:var(--accent)}
+  .qovark-export-hud-step.is-complete{opacity:1}
+  .qovark-export-hud-step.is-complete b{color:var(--accent)}
+  .qovark-export-hud-foot{display:flex;align-items:center;gap:8px;margin:15px 0 0;color:var(--text-muted);font-size:10px;line-height:1.45}
+  .qovark-export-hud-foot i{color:var(--accent)}
+  .qovark-export-hud.is-error .qovark-export-hud-chip,.qovark-export-hud.is-error .qovark-export-hud-meta span:last-child{color:var(--danger)}
+  @keyframes qovarkExportOrbit{to{transform:rotate(360deg)}}
+  @keyframes qovarkExportPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 40%,transparent)}75%,100%{box-shadow:0 0 0 7px transparent}}
+  @keyframes qovarkExportSweep{0%{transform:translateX(-115%)}55%{transform:translateX(80%)}100%{transform:translateX(290%)}}
+  @media(max-width:460px){.qovark-export-hud-card{padding:19px;border-radius:20px}.qovark-export-hud-head{grid-template-columns:54px minmax(0,1fr) auto;gap:11px}.qovark-export-hud-orbit{width:52px;height:52px;border-radius:15px}.qovark-export-hud-orbit:before{inset:4px;border-radius:12px}.qovark-export-hud-orbit:after{inset:9px;border-radius:10px}.qovark-export-hud-orbit i{font-size:21px}.qovark-export-hud-copy h3{font-size:18px}.qovark-export-hud-chip{padding:5px 6px;font-size:8px}.qovark-export-hud-step{padding:8px 6px}.qovark-export-hud-step span{font-size:8px}}
+  @media(prefers-reduced-motion:reduce){.qovark-export-hud-orbit:before,.qovark-export-hud-orbit:after,.qovark-export-hud-kicker span,.qovark-export-hud-progress span{animation:none!important}.qovark-export-hud-progress span{transform:none;width:40%}.qovark-export-hud.is-ready .qovark-export-hud-progress span{width:100%}}
+
   /* REQUIRED OUTPUT FORMAT PICKER */
   .format-option-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:14px 0; }
   .format-option { min-width:0; border:1px solid var(--border); border-radius:14px; background:var(--bg); color:var(--text); padding:13px 10px; display:flex; align-items:center; gap:10px; text-align:left; cursor:pointer; }
@@ -6982,6 +7024,31 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         <button type="button" id="confirmReportExportBtn" class="dw-btn primary-submit"><i class="fa-solid fa-download"></i> Prepare PDF</button>
       </div>
     </div>
+  </div>
+
+  <!-- Live QOVARK export HUD. The meter is indeterminate during server work and reports real received bytes. -->
+  <div class="qovark-export-hud" id="qovarkExportHud" aria-hidden="true" aria-busy="false">
+    <section class="qovark-export-hud-card" role="dialog" aria-modal="true" aria-labelledby="qovarkExportHudTitle" aria-describedby="qovarkExportHudMessage" tabindex="-1">
+      <div class="qovark-export-hud-head">
+        <div class="qovark-export-hud-orbit" aria-hidden="true"><i id="qovarkExportHudIcon" class="fa-solid fa-file-pdf"></i></div>
+        <div class="qovark-export-hud-copy">
+          <p class="qovark-export-hud-kicker"><span></span> QOVARK / EXPORT SYSTEM</p>
+          <h3 id="qovarkExportHudTitle">Preparing PDF</h3>
+          <p id="qovarkExportHudMessage" role="status" aria-live="polite">QOVARK is preparing your selected file.</p>
+        </div>
+        <span class="qovark-export-hud-chip" id="qovarkExportHudChip">LIVE</span>
+      </div>
+      <div class="qovark-export-hud-file"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i><span id="qovarkExportHudFileName">QOVARK report</span></div>
+      <div class="qovark-export-hud-progress" id="qovarkExportHudProgress" role="progressbar" aria-label="Export preparation" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Waiting for the export service"><span id="qovarkExportHudProgressBar"></span></div>
+      <div class="qovark-export-hud-meta"><span id="qovarkExportHudStage">SERVER PREPARATION</span><span id="qovarkExportHudDetail">WAITING FOR SERVER</span></div>
+      <div class="qovark-export-hud-steps" aria-hidden="true">
+        <div class="qovark-export-hud-step is-current" data-qovark-export-step="prepare"><b>01</b><span>Prepare</span></div>
+        <div class="qovark-export-hud-step" data-qovark-export-step="receive"><b>02</b><span>Receive</span></div>
+        <div class="qovark-export-hud-step" data-qovark-export-step="verify"><b>03</b><span>Verify</span></div>
+        <div class="qovark-export-hud-step" data-qovark-export-step="save"><b>04</b><span>Save</span></div>
+      </div>
+      <p class="qovark-export-hud-foot"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Keep this window open while QOVARK prepares and checks your file.</span></p>
+    </section>
   </div>
 
   <!-- FULL-SCREEN REPORT READER -->
@@ -12803,6 +12870,130 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     return qovarkDownloadShareFile(file);
   }
 
+
+  const qovarkExportHudFormatIcons = {
+    pdf: "fa-file-pdf", docx: "fa-file-word", xlsx: "fa-file-excel",
+    pptx: "fa-file-powerpoint", html: "fa-globe", txt: "fa-file-lines", csv: "fa-table"
+  };
+
+  function qovarkExportHudFormatName(format) {
+    return qovarkReportExportLabels[String(format || "").toLowerCase()] || String(format || "file").toUpperCase();
+  }
+
+  function qovarkFormatExportBytes(value) {
+    const bytes = Math.max(0, Number(value) || 0);
+    if (bytes < 1024) return Math.round(bytes) + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  }
+
+  function openQovarkExportHud(format, fileName) {
+    const hud = document.getElementById("qovarkExportHud");
+    if (!hud) return;
+    const safeFormat = String(format || "pdf").toLowerCase();
+    const label = qovarkExportHudFormatName(safeFormat);
+    const title = document.getElementById("qovarkExportHudTitle");
+    const icon = document.getElementById("qovarkExportHudIcon");
+    const name = document.getElementById("qovarkExportHudFileName");
+    if (title) title.textContent = "Preparing " + label;
+    if (icon) icon.className = "fa-solid " + (qovarkExportHudFormatIcons[safeFormat] || "fa-file-arrow-down");
+    if (name) name.textContent = String(fileName || "QOVARK report").replace(/\.[^.]+$/, "") + extensionForOutputFormat(safeFormat);
+    hud.dataset.format = safeFormat;
+    hud.dataset.lastStepIndex = "0";
+    hud.classList.remove("is-ready", "is-error");
+    hud.classList.add("active");
+    hud.setAttribute("aria-hidden", "false");
+    hud.setAttribute("aria-busy", "true");
+    updateQovarkExportHud("prepare");
+    hud.querySelector(".qovark-export-hud-card")?.focus({ preventScroll: true });
+  }
+
+  function updateQovarkExportHud(stage, details = {}) {
+    const hud = document.getElementById("qovarkExportHud");
+    if (!hud?.classList.contains("active")) return;
+    const format = hud.dataset.format || "pdf";
+    const label = qovarkExportHudFormatName(format);
+    const title = document.getElementById("qovarkExportHudTitle");
+    const message = document.getElementById("qovarkExportHudMessage");
+    const chip = document.getElementById("qovarkExportHudChip");
+    const stageText = document.getElementById("qovarkExportHudStage");
+    const detail = document.getElementById("qovarkExportHudDetail");
+    const fileName = document.getElementById("qovarkExportHudFileName");
+    const progress = document.getElementById("qovarkExportHudProgress");
+    const progressBar = document.getElementById("qovarkExportHudProgressBar");
+    if (details.fileName && fileName) fileName.textContent = details.fileName;
+    const activeIndex = ({ prepare: 0, receive: 1, verify: 2, save: 3, ready: 4, error: -1 })[stage] ?? 0;
+    if (activeIndex >= 0) hud.dataset.lastStepIndex = String(Math.min(3, activeIndex));
+    const lastStep = Math.max(0, Math.min(3, Number(hud.dataset.lastStepIndex) || 0));
+    const copy = {
+      prepare: { heading:"Preparing " + label, message:"Secure request sent. QOVARK is generating your file on the server.", status:"SERVER PREPARATION", detail:"WAITING FOR SERVER", chip:"WORKING" },
+      receive: { heading:"Receiving " + label, message:"The export is ready on the server. Receiving the file now.", status:"FILE TRANSFER", detail:details.received ? qovarkFormatExportBytes(details.received) + " RECEIVED" : "CONNECTING", chip:"TRANSFER" },
+      verify: { heading:"Checking " + label, message:"The file has arrived. QOVARK is checking its format and integrity.", status:"FILE VERIFICATION", detail:"CHECKING FILE", chip:"VERIFY" },
+      save: { heading:"Opening save options", message:"The file passed validation. Preparing your device's save destination.", status:"SAVE HANDOFF", detail:"READY TO SAVE", chip:"HANDOFF" },
+      ready: { heading:label + " ready", message:"The export passed validation and has been handed to your save destination.", status:"EXPORT COMPLETE", detail:"READY", chip:"READY" },
+      error: { heading:"Export interrupted", message:"QOVARK could not finish preparing this file. Please try again.", status:"NEEDS ATTENTION", detail:"FAILED", chip:"ERROR" }
+    };
+    const state = copy[stage] || copy.prepare;
+    if (title) title.textContent = state.heading;
+    if (message) message.textContent = state.message;
+    if (chip) chip.textContent = state.chip;
+    if (stageText) stageText.textContent = state.status;
+    if (detail) detail.textContent = stage === "receive" && details.received
+      ? qovarkFormatExportBytes(details.received) + " RECEIVED" : state.detail;
+    hud.classList.toggle("is-ready", stage === "ready");
+    hud.classList.toggle("is-error", stage === "error");
+    hud.setAttribute("aria-busy", stage === "ready" || stage === "error" ? "false" : "true");
+    if (progressBar) progressBar.style.width = stage === "ready" ? "100%" : "";
+    if (progress) {
+      if (stage === "ready") {
+        progress.setAttribute("aria-valuenow", "100");
+        progress.setAttribute("aria-valuetext", "Export complete");
+      } else {
+        progress.removeAttribute("aria-valuenow");
+        progress.setAttribute("aria-valuetext", stage === "receive" && details.received
+          ? qovarkFormatExportBytes(details.received) + " received; total size not reported" : state.status.toLowerCase());
+      }
+    }
+    hud.querySelectorAll("[data-qovark-export-step]").forEach((node,index) => {
+      node.classList.toggle("is-complete", stage === "ready" || (activeIndex >= 0 && index < activeIndex));
+      node.classList.toggle("is-current", stage !== "ready" && stage !== "error" && index === lastStep);
+    });
+  }
+
+  function closeQovarkExportHud() {
+    const hud = document.getElementById("qovarkExportHud");
+    if (!hud) return;
+    hud.classList.remove("active", "is-ready", "is-error");
+    hud.setAttribute("aria-hidden", "true");
+    hud.setAttribute("aria-busy", "false");
+  }
+
+  async function readQovarkExportBlob(response, format) {
+    if (!response.body || typeof response.body.getReader !== "function") {
+      updateQovarkExportHud("receive");
+      return response.blob();
+    }
+    const reader = response.body.getReader();
+    const chunks = [];
+    let received = 0;
+    try {
+      while (true) {
+        const result = await reader.read();
+        if (result.done) break;
+        if (!result.value?.byteLength) continue;
+        chunks.push(result.value);
+        received += result.value.byteLength;
+        updateQovarkExportHud("receive", { received });
+      }
+    } catch (error) {
+      try { await reader.cancel(error); } catch {}
+      throw error;
+    } finally {
+      try { reader.releaseLock(); } catch {}
+    }
+    return new Blob(chunks, { type:response.headers.get("content-type") || mimeForOutputFormat(format) });
+  }
+
   async function downloadActiveQovarkReport(format = "pdf") {
     const page = activeReaderPage;
     if (!page?.id || !(page.content || page.final_report)) {
@@ -12834,8 +13025,10 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
     const button = document.getElementById("downloadReportBtn");
     if (button) button.disabled = true;
+    openQovarkExportHud(safeFormat, page.title || page.file_name || "QOVARK report");
     try {
       const token = await user.getIdToken();
+      updateQovarkExportHud("prepare");
       const headers = { "Content-Type": "application/json", Authorization: "Bearer " + token };
       if (protectedReport && texterSecurityPin) headers["x-security-pin"] = texterSecurityPin;
       const response = await fetch(`${PXXL_BASE}/api/documents/${encodeURIComponent(page.id)}/export`, {
@@ -12850,7 +13043,9 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         throw new Error(message || `Could not generate ${safeFormat.toUpperCase()} download (${response.status}).`);
       }
 
-      const blob = await response.blob();
+      updateQovarkExportHud("receive");
+      const blob = await readQovarkExportBlob(response, safeFormat);
+      updateQovarkExportHud("verify");
       await qovarkValidateExportBlob(blob, safeFormat);
       const disposition = response.headers.get("content-disposition") || "";
       const nameMatch = disposition.match(/filename\*?=(?:UTF-8''|")?([^";]+)/i);
@@ -12873,12 +13068,20 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         exportBlob = new Blob([brandedSource], { type: "text/html;charset=utf-8" });
       }
       const file = new File([exportBlob], fileName, { type: exportBlob.type || mimeForOutputFormat(safeFormat) });
+      updateQovarkExportHud("save", { fileName });
       await qovarkSaveReportFile(file);
+      updateQovarkExportHud("ready");
+      await new Promise(resolve => window.setTimeout(resolve, 420));
+      closeQovarkExportHud();
       return true;
     } catch (error) {
+      updateQovarkExportHud("error");
+      await new Promise(resolve => window.setTimeout(resolve, 700));
+      closeQovarkExportHud();
       showToast(error?.message || "Could not download this report.");
       return false;
     } finally {
+      closeQovarkExportHud();
       if (button) button.disabled = false;
     }
   }
