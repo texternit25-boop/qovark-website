@@ -10832,7 +10832,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
           qovarkPendingSharedChatId = null;
           await openFastChatById(pendingId, sendingUid, { publish: false });
         }
-        if (sendingUid) refreshCurrentFastChatFromSupabase(sendingUid, true).catch(() => {});
+        if (sendingUid && !attachedFile) refreshCurrentFastChatFromSupabase(sendingUid, true).catch(() => {});
       }
     }
   }
