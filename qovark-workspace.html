@@ -12179,7 +12179,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       }
     } else if (requested === "html") {
       const sample = await blob.slice(0, 8192).text();
-      if (!/<html[\\s>]|<!doctype\\s+html/i.test(sample)) {
+      if (!/<html(?:\s|>)|<!doctype\s+html/i.test(sample)) {
         throw new Error("The server response is not a complete HTML document. QOVARK has not saved it.");
       }
     }
