@@ -6345,7 +6345,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     /* The app viewport is resized to the visible area, so this is the keyboard edge. */
     body.keyboard-open #inputArea {
       position:absolute!important;
-      bottom:16px!important;
+      bottom:8px!important;
       padding:0!important;
     }
     body:not(.keyboard-open) #inputArea {
@@ -11968,44 +11968,97 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   });
 
   // ==================== KEYBOARD RESIZE ====================
+  // Track the pre-keyboard viewport so Android WebView works with either
+  // adjustResize (window.innerHeight changes) or VisualViewport-only resizing.
+  const qovarkEditableSelector = "input, textarea, select, [contenteditable='true']";
+  let qovarkBaselineViewportHeight = Math.max(240, Math.min(
+    window.innerHeight || 0,
+    window.visualViewport?.height || window.innerHeight || 0
+  ));
+  let qovarkBaselineViewportWidth = window.innerWidth || 0;
+
+  function readQovarkAvailableViewportHeight() {
+    const layoutHeight = Math.max(240, window.innerHeight || 0);
+    const visualHeight = Math.max(240, window.visualViewport?.height || layoutHeight);
+    return Math.max(240, Math.min(layoutHeight, visualHeight));
+  }
+
   function updateKeyboardState() {
     const vv = window.visualViewport;
-    const currentHeight = Math.max(240, vv ? vv.height : window.innerHeight);
+    const currentHeight = readQovarkAvailableViewportHeight();
     const visibleTop = Math.max(0, vv ? vv.offsetTop : 0);
-    const keyboardInset = vv ? Math.max(0, window.innerHeight - (currentHeight + visibleTop)) : 0;
-    const phoneLayout = window.matchMedia?.("(max-width: 899px)")?.matches === true;
-    const fastChatComposerFocused = phoneLayout && document.activeElement === userInput;
-    const isKbOpen = keyboardInset > 110 || fastChatComposerFocused;
-    document.documentElement.style.setProperty("--qovark-visual-height", currentHeight + "px");
-    document.documentElement.style.setProperty("--qovark-visual-top", visibleTop + "px");
-    document.body.classList.toggle("keyboard-open", isKbOpen);
+    const active = document.activeElement;
+    const hasEditableFocus = Boolean(active?.matches?.(qovarkEditableSelector));
+    const wasKeyboardOpen = document.body.classList.contains("keyboard-open");
+    const isPhoneViewport = window.matchMedia?.("(max-width: 899px)")?.matches ?? true;
+
+    let isKbOpen = false;
+    if (isPhoneViewport) {
+      const widthChanged = Math.abs((window.innerWidth || 0) - qovarkBaselineViewportWidth) > 80;
+      if (widthChanged && !hasEditableFocus && !wasKeyboardOpen) {
+        qovarkBaselineViewportHeight = currentHeight;
+        qovarkBaselineViewportWidth = window.innerWidth || 0;
+      }
+
+      const baselineLoss = Math.max(0, qovarkBaselineViewportHeight - currentHeight);
+      const visualViewportInset = vv
+        ? Math.max(0, (window.innerHeight || currentHeight) - (vv.height + visibleTop))
+        : 0;
+      const keyboardViewportLoss = Math.max(baselineLoss, visualViewportInset);
+      // Keep the open state during the closing animation; field focus by itself
+      // never hides the navigation or moves the composer.
+      isKbOpen = keyboardViewportLoss > 110 && (hasEditableFocus || wasKeyboardOpen);
+
+      document.documentElement.style.setProperty("--qovark-visual-height", currentHeight + "px");
+      document.documentElement.style.setProperty("--qovark-visual-top", visibleTop + "px");
+      document.body.classList.toggle("keyboard-open", isKbOpen);
+
+      if (!isKbOpen && !hasEditableFocus) {
+        qovarkBaselineViewportHeight = currentHeight;
+        qovarkBaselineViewportWidth = window.innerWidth || 0;
+      }
+    } else {
+      document.body.classList.remove("keyboard-open");
+      qovarkBaselineViewportHeight = currentHeight;
+      qovarkBaselineViewportWidth = window.innerWidth || 0;
+    }
 
     const appEl = document.getElementById("appContent");
-    if (appEl && vv) {
-      appEl.style.height = isKbOpen ? currentHeight + "px" : "";
-      appEl.style.top = isKbOpen ? visibleTop + "px" : "";
-      appEl.style.bottom = isKbOpen ? "auto" : "";
+    if (appEl) {
+      if (isKbOpen) {
+        appEl.style.height = currentHeight + "px";
+        appEl.style.top = visibleTop + "px";
+        appEl.style.bottom = "auto";
+      } else {
+        appEl.style.removeProperty("height");
+        appEl.style.removeProperty("top");
+        appEl.style.removeProperty("bottom");
+      }
     }
+    window.__qovarkRefreshScrollBottomButton?.();
   }
-  // Hide the phone bottom navigation as soon as an editable control receives focus,
-  // even on browsers whose VisualViewport keyboard resize is delayed or incomplete.
+
   document.addEventListener("focusin", event => {
-    if (event.target?.matches?.("input, textarea, select, [contenteditable='true']")) {
+    if (event.target?.matches?.(qovarkEditableSelector)) {
       document.body.classList.add("qovark-editing");
+      requestAnimationFrame(updateKeyboardState);
+      // Android WebView may report the resized viewport after the focus event.
+      setTimeout(updateKeyboardState, 140);
+      setTimeout(updateKeyboardState, 320);
     }
   }, true);
   document.addEventListener("focusout", () => {
     requestAnimationFrame(() => {
       const active = document.activeElement;
-      if (!active?.matches?.("input, textarea, select, [contenteditable='true']")) {
+      if (!active?.matches?.(qovarkEditableSelector)) {
         document.body.classList.remove("qovark-editing");
-        updateKeyboardState();
       }
+      updateKeyboardState();
     });
   }, true);
-  window.addEventListener("resize", updateKeyboardState);
-  window.visualViewport?.addEventListener("resize", updateKeyboardState);
-  window.visualViewport?.addEventListener("scroll", updateKeyboardState);
+  window.addEventListener("resize", updateKeyboardState, { passive: true });
+  window.visualViewport?.addEventListener("resize", updateKeyboardState, { passive: true });
+  window.visualViewport?.addEventListener("scroll", updateKeyboardState, { passive: true });
   window.addEventListener("orientationchange", () => window.requestAnimationFrame(updateKeyboardState));
   updateKeyboardState();
 
@@ -13116,7 +13169,32 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       '.report-code{margin:15px 0;padding:14px;border:1px solid #dce2ea;border-radius:10px;background:#f6f8fa;overflow:auto}.report-code code{font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}.report-math{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif;overflow-wrap:anywhere}.report-math-block{display:block;padding:12px 14px;margin:14px 0;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;white-space:pre-wrap}.report-image-note{color:#64748b;font-style:italic}a{color:#155eef;text-decoration:underline}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#f1f5f9;padding:2px 4px;border-radius:4px}' +
       '@media(max-width:600px){body{margin:18px auto;padding:0 14px 32px;font-size:15px}h1{font-size:23px}}' +
       '.qovark-brand{display:flex;align-items:center;gap:12px;margin:0 0 22px;padding:14px 16px;border:1px solid #dce2ea;border-radius:12px;background:#f8fafc}.qovark-brand strong{font-size:18px;letter-spacing:.08em;color:#0f2743}.qovark-brand span{color:#64748b;font-size:12px}' +
-      '</style></head><body><header class="qovark-brand"><strong>QOVARK</strong><span>From a question to considered work</span></header><h1>' + safeTitle + '</h1>' + blocks.join("\n") + '</body></html>';
+      '</style></head><body><header class="qovark-brand"><strong>QOVARK</strong><span>From a question to considered work</span></header><h1>' + safeTitle + '</h1>' + blocks.join("\n") + '
+<style id="qovark-mobile-keyboard-viewport-parity-v1">
+  /* Keep the mobile website composer at the same keyboard-edge spacing as Android. */
+  @media (max-width: 899px) {
+    #inputArea {
+      position: absolute !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: calc(74px + env(safe-area-inset-bottom, 0px) + 8px) !important;
+      padding: 0 !important;
+    }
+    body.keyboard-open #inputArea {
+      position: absolute !important;
+      bottom: 8px !important;
+      padding: 0 !important;
+    }
+    body.keyboard-open #scrollToBottomBtn {
+      display: none !important;
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+  }
+</style>
+
+</body></html>';
   }
 
   function extensionForOutputFormat(format) {
