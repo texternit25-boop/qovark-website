@@ -10807,6 +10807,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (answer === null) {
         streamedMessageNode?.remove();
         showConnectionError();
+        if (attachedFile) {
+          const fallbackNode = document.createElement("div");
+          fallbackNode.classList.add("message", "ai-message");
+          fallbackNode.textContent = "Fast Chat could not complete this file. Continue with a fuller review in Deep Analysis.";
+          chatContainer.appendChild(fallbackNode);
+          addFastChatDeepAnalysisAction(fallbackNode, attachedFile, message);
+        }
       } else {
         const assistantNode = await addMessageWithTyping(answer, "ai", message, attachedImage, sendingChatId, sendToken, streamedMessageNode);
         if (attachedFile) addFastChatDeepAnalysisAction(assistantNode, attachedFile, message);
