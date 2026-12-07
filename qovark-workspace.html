@@ -10227,7 +10227,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       return msgDiv;
     }
     aiMessageMeta.set(msgDiv, { prompt: originalPrompt, imageData });
-    if (existingMessage || instant) {
+    if (instant) {
       msgDiv.textContent = String(text || "");
     } else {
       msgDiv.textContent = "";
