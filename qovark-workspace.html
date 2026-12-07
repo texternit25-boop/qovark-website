@@ -6325,6 +6325,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     width:40px!important;
     height:40px!important;
   }
+  body.qovark-fastchat-typing #scrollToBottomBtn {
+    opacity:0!important;
+    visibility:hidden!important;
+    pointer-events:none!important;
+    transform:translateY(10px) scale(.9)!important;
+  }
   @media (min-width:900px) {
     #qovarkChatBottomFade { bottom:0!important; height:188px!important; }
     #scrollToBottomBtn { right:26px!important; bottom:88px!important; }
@@ -6339,7 +6345,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     /* The app viewport is resized to the visible area, so this is the keyboard edge. */
     body.keyboard-open #inputArea {
       position:absolute!important;
-      bottom:8px!important;
+      bottom:16px!important;
       padding:0!important;
     }
     body:not(.keyboard-open) #inputArea {
@@ -9531,7 +9537,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   function updateScrollBottomButton() {
     positionScrollBottomButton();
     if (!chatContainer || !scrollToBottomBtn) return;
-    if (chatContainer.style.display === 'none') {
+    if (chatContainer.style.display === 'none' ||
+        document.activeElement === userInput ||
+        document.body.classList.contains("qovark-fastchat-typing")) {
       scrollToBottomBtn.classList.remove('visible');
       return;
     }
@@ -9540,6 +9548,18 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   }
 
   chatContainer?.addEventListener('scroll', updateScrollBottomButton);
+  userInput?.addEventListener("focus", () => {
+    document.body.classList.add("qovark-fastchat-typing");
+    updateScrollBottomButton();
+    updateKeyboardState();
+  });
+  userInput?.addEventListener("blur", () => {
+    requestAnimationFrame(() => {
+      document.body.classList.remove("qovark-fastchat-typing");
+      updateKeyboardState();
+      updateScrollBottomButton();
+    });
+  });
   scrollToBottomBtn?.addEventListener('click', () => {
     chatContainer.scrollTo({
       top: chatContainer.scrollHeight,
@@ -11907,7 +11927,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const currentHeight = Math.max(240, vv ? vv.height : window.innerHeight);
     const visibleTop = Math.max(0, vv ? vv.offsetTop : 0);
     const keyboardInset = vv ? Math.max(0, window.innerHeight - (currentHeight + visibleTop)) : 0;
-    const isKbOpen = keyboardInset > 110;
+    const phoneLayout = window.matchMedia?.("(max-width: 899px)")?.matches === true;
+    const fastChatComposerFocused = phoneLayout && document.activeElement === userInput;
+    const isKbOpen = keyboardInset > 110 || fastChatComposerFocused;
     document.documentElement.style.setProperty("--qovark-visual-height", currentHeight + "px");
     document.documentElement.style.setProperty("--qovark-visual-top", visibleTop + "px");
     document.body.classList.toggle("keyboard-open", isKbOpen);
@@ -11931,6 +11953,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       const active = document.activeElement;
       if (!active?.matches?.("input, textarea, select, [contenteditable='true']")) {
         document.body.classList.remove("qovark-editing");
+        updateKeyboardState();
       }
     });
   }, true);
