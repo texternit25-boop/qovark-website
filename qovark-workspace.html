@@ -1711,48 +1711,73 @@
   .report-export-modal-actions { display:flex; gap:9px; margin-top:14px; }
   .report-export-modal-actions button { flex:1; min-height:44px; }
 
-  /* QOVARK export HUD: live server-wait, byte receipt, validation and save handoff. */
-  .qovark-export-hud{position:fixed;inset:0;z-index:66000;display:none;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:rgba(5,12,24,.76);backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px)}
+  /* CIRCULAR QOVARK export HUD: preserve the canonical three-ring identity and remove rectangular UI panels. */
+  .qovark-export-hud{position:fixed;inset:0;z-index:66000;display:none;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:rgba(5,12,24,.78);backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px)}
   .qovark-export-hud.active{display:flex}
-  .qovark-export-hud-card{position:relative;width:min(100%,520px);max-height:min(88dvh,720px);overflow:hidden;padding:24px;border:1px solid var(--border);border-radius:24px;background:var(--surface);color:var(--text);box-shadow:0 26px 90px rgba(0,0,0,.34);isolation:isolate}
-  .qovark-export-hud-card:before{content:"";position:absolute;z-index:-1;width:280px;height:230px;right:-110px;top:-145px;border-radius:50%;background:radial-gradient(circle,var(--primary-soft),transparent 72%);pointer-events:none}
-  .qovark-export-hud-head{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:14px}
-  .qovark-export-hud-orbit{position:relative;width:64px;height:64px;display:grid;place-items:center;border-radius:50%;background:transparent;border:0;flex:0 0 auto}
-  /* Reuse the same QOVARK ring construction and colours as the main workspace HUD. */
-  .qovark-export-hud-orbit .ring1{width:62px;height:62px;border-width:2.4px;box-shadow:0 0 7px var(--accent)}
-  .qovark-export-hud-orbit .ring2{width:46px;height:46px;border-width:2.2px;box-shadow:0 0 7px #ff00ff}
-  .qovark-export-hud-orbit .ring3{width:31px;height:31px;border-width:1.8px;box-shadow:0 0 6px #0022ff}
-  .qovark-export-hud-orbit .center-logo{width:27px;height:27px;padding:0;font-size:5.5px;line-height:1;letter-spacing:.12px;border-width:1px;box-shadow:0 0 5px rgba(0,217,255,.2)}
-  .qovark-export-hud-copy{min-width:0}
-  .qovark-export-hud-kicker{display:flex;align-items:center;gap:7px;margin:0 0 5px;color:var(--accent);font-size:9px;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
-  .qovark-export-hud-kicker span{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent);animation:qovarkExportPulse 1.65s ease-out infinite}
-  .qovark-export-hud-copy h3{margin:0;color:var(--text);font-size:21px;line-height:1.18;font-weight:900}
-  .qovark-export-hud-copy p{margin:7px 0 0;color:var(--text-muted);font-size:12px;line-height:1.5}
-  .qovark-export-hud-chip{align-self:start;padding:6px 8px;border:1px solid var(--border);border-radius:999px;color:var(--accent);background:var(--primary-soft);font-size:9px;font-weight:900;letter-spacing:.08em;white-space:nowrap}
-  .qovark-export-hud-file{display:flex;align-items:center;gap:10px;min-width:0;margin:19px 0 14px;padding:11px 12px;border:1px solid var(--border);border-radius:13px;background:var(--bg)}
-  .qovark-export-hud-file i{flex:0 0 auto;color:var(--accent);font-size:17px}
-  .qovark-export-hud-file span{min-width:0;overflow:hidden;color:var(--text);font-size:11px;font-weight:750;text-overflow:ellipsis;white-space:nowrap}
-  .qovark-export-hud-progress{position:relative;height:7px;overflow:hidden;border-radius:99px;background:var(--surface-2);border:1px solid var(--border)}
-  .qovark-export-hud-progress span{display:block;width:36%;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--text-soft),var(--accent));transform:translateX(-115%);animation:qovarkExportSweep 1.55s ease-in-out infinite}
-  .qovark-export-hud.is-ready .qovark-export-hud-progress span{width:100%;transform:none;animation:none}
-  .qovark-export-hud.is-error .qovark-export-hud-progress span{width:100%;transform:none;opacity:.35;animation:none}
-  .qovark-export-hud-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:9px 0 17px;color:var(--text-muted);font-size:9px;font-weight:900;letter-spacing:.09em;text-transform:uppercase}
-  .qovark-export-hud-meta span:last-child{color:var(--accent);text-align:right}
-  .qovark-export-hud-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-  .qovark-export-hud-step{min-width:0;display:flex;flex-direction:column;gap:6px;padding:9px 8px;border:1px solid var(--border);border-radius:11px;background:var(--bg);opacity:.55}
-  .qovark-export-hud-step b{font-size:9px;color:var(--text-muted);letter-spacing:.08em}
-  .qovark-export-hud-step span{overflow:hidden;color:var(--text-muted);font-size:9px;font-weight:850;text-overflow:ellipsis;white-space:nowrap}
-  .qovark-export-hud-step.is-current{opacity:1;border-color:var(--accent);background:var(--primary-soft)}
-  .qovark-export-hud-step.is-current b,.qovark-export-hud-step.is-current span{color:var(--accent)}
-  .qovark-export-hud-step.is-complete{opacity:1}
-  .qovark-export-hud-step.is-complete b{color:var(--accent)}
-  .qovark-export-hud-foot{display:flex;align-items:center;gap:8px;margin:15px 0 0;color:var(--text-muted);font-size:10px;line-height:1.45}
+  .qovark-export-hud-card{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:min(88vw,480px,78dvh);height:auto;aspect-ratio:1/1;max-height:78dvh;overflow:hidden;padding:clamp(24px,5.5vw,38px);border:1px solid color-mix(in srgb,var(--accent) 38%,var(--border));border-radius:50%;background:radial-gradient(circle at 50% 42%,var(--surface) 0%,var(--bg) 76%,rgba(5,12,24,.98) 100%);color:var(--text);box-shadow:0 0 0 8px rgba(0,217,255,.035),0 26px 90px rgba(0,0,0,.38);text-align:center}
+  .qovark-export-hud-card:before{content:"";position:absolute;z-index:-1;width:76%;aspect-ratio:1/1;left:12%;top:9%;border-radius:50%;background:radial-gradient(circle,var(--primary-soft),transparent 72%);pointer-events:none}
+  .qovark-export-hud-copy{width:100%;min-width:0;position:relative}
+  .qovark-export-hud-kicker{display:flex;align-items:center;justify-content:center;gap:7px;margin:0 0 6px;color:var(--accent);font-size:9px;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
+  .qovark-export-hud-kicker .qovark-export-hud-pulse{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent);animation:qovarkExportPulse 1.65s ease-out infinite}
+  .qovark-export-hud-copy h3{margin:0;color:var(--text);font-size:21px;line-height:1.16;font-weight:900}
+  .qovark-export-hud-copy p:not(.qovark-export-hud-kicker){max-width:310px;margin:6px auto 0;color:var(--text-muted);font-size:11px;line-height:1.42}
+  .qovark-export-hud-chip{display:inline;color:var(--accent);font-size:8px;font-weight:900;letter-spacing:.12em;white-space:nowrap}
+  .qovark-export-hud-orbit{position:relative;width:236px;height:236px;display:grid;place-items:center;border-radius:50%;background:transparent;border:0;flex:0 0 auto;margin:2px 0}
+  /* Exact concentric ring proportions from the QOVARK workspace HUD. */
+  .qovark-export-hud-orbit .ring1{width:220px;height:220px;border-width:8px}
+  .qovark-export-hud-orbit .ring2{width:165px;height:165px;border-width:8px}
+  .qovark-export-hud-orbit .ring3{width:112px;height:112px;border-width:6px}
+  .qovark-export-hud-orbit .center-logo{width:98px;height:98px;padding:8px;font-size:13px;letter-spacing:.5px}
+  .qovark-export-hud-progress{position:absolute;inset:0;width:100%;height:100%;overflow:visible;border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);border-radius:50%;background:transparent}
+  .qovark-export-hud-progress span{position:absolute;inset:-1px;display:block;width:100%!important;height:100%;border:2px solid transparent;border-top-color:var(--accent);border-right-color:var(--accent);border-radius:50%;background:transparent!important;transform:rotate(0deg);animation:qovarkExportSweep 1.8s linear infinite}
+  .qovark-export-hud.is-ready .qovark-export-hud-progress span{border-color:var(--accent);transform:none;opacity:.8;animation:none}
+  .qovark-export-hud.is-error .qovark-export-hud-progress span{border-color:var(--danger);transform:none;opacity:.7;animation:none}
+  .qovark-export-hud-file{display:flex;align-items:center;justify-content:center;gap:8px;width:86%;min-width:0;margin:3px 0 0;padding:0;border:0;border-radius:0;background:transparent}
+  .qovark-export-hud-file i{display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border:1px solid var(--border);border-radius:50%;color:var(--accent);font-size:11px}
+  .qovark-export-hud-file span{min-width:0;overflow:hidden;color:var(--text);font-size:10px;font-weight:750;text-overflow:ellipsis;white-space:nowrap}
+  .qovark-export-hud-meta{display:flex;justify-content:center;align-items:center;gap:9px;margin:7px 0 8px;color:var(--text-muted);font-size:8px;font-weight:900;letter-spacing:.09em;text-align:center;text-transform:uppercase}
+  .qovark-export-hud-meta span:last-child{color:var(--accent)}
+  .qovark-export-hud-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:88%}
+  .qovark-export-hud-step{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:0;border:0;border-radius:0;background:transparent;opacity:.55;text-align:center}
+  .qovark-export-hud-step b{display:grid;place-items:center;width:22px;height:22px;border:1px solid var(--border);border-radius:50%;color:var(--text-muted);font-size:8px;font-weight:900;letter-spacing:0}
+  .qovark-export-hud-step span{max-width:100%;overflow:hidden;color:var(--text-muted);font-size:8px;font-weight:850;text-overflow:ellipsis;white-space:nowrap}
+  .qovark-export-hud-step.is-current,.qovark-export-hud-step.is-complete{opacity:1}
+  .qovark-export-hud-step.is-current b,.qovark-export-hud-step.is-complete b{border-color:var(--accent);color:var(--accent)}
+  .qovark-export-hud-step.is-current span,.qovark-export-hud-step.is-complete span{color:var(--accent)}
+  .qovark-export-hud-step.is-complete b{background:var(--primary-soft)}
+  .qovark-export-hud-foot{display:flex;align-items:center;justify-content:center;gap:7px;max-width:88%;margin:9px 0 0;color:var(--text-muted);font-size:9px;line-height:1.35;text-align:center}
   .qovark-export-hud-foot i{color:var(--accent)}
   .qovark-export-hud.is-error .qovark-export-hud-chip,.qovark-export-hud.is-error .qovark-export-hud-meta span:last-child{color:var(--danger)}
   @keyframes qovarkExportPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 40%,transparent)}75%,100%{box-shadow:0 0 0 7px transparent}}
-  @keyframes qovarkExportSweep{0%{transform:translateX(-115%)}55%{transform:translateX(80%)}100%{transform:translateX(290%)}}
-  @media(max-width:460px){.qovark-export-hud-card{padding:19px;border-radius:20px}.qovark-export-hud-head{grid-template-columns:52px minmax(0,1fr) auto;gap:11px}.qovark-export-hud-orbit{width:52px;height:52px}.qovark-export-hud-orbit .ring1{width:50px;height:50px}.qovark-export-hud-orbit .ring2{width:37px;height:37px}.qovark-export-hud-orbit .ring3{width:25px;height:25px}.qovark-export-hud-orbit .center-logo{width:21px;height:21px;font-size:4.4px}.qovark-export-hud-copy h3{font-size:18px}.qovark-export-hud-chip{padding:5px 6px;font-size:8px}.qovark-export-hud-step{padding:8px 6px}.qovark-export-hud-step span{font-size:8px}}
-  @media(prefers-reduced-motion:reduce){.qovark-export-hud-orbit .ring1,.qovark-export-hud-orbit .ring2,.qovark-export-hud-orbit .ring3,.qovark-export-hud-kicker span,.qovark-export-hud-progress span{animation:none!important}.qovark-export-hud-progress span{transform:none;width:40%}.qovark-export-hud.is-ready .qovark-export-hud-progress span{width:100%}}
+  @keyframes qovarkExportSweep{to{transform:rotate(360deg)}}
+  @media(max-width:460px){
+    .qovark-export-hud-card{width:min(92vw,390px,84dvh);max-height:84dvh;padding:20px}
+    .qovark-export-hud-copy h3{font-size:17px}
+    .qovark-export-hud-copy p:not(.qovark-export-hud-kicker){font-size:10px}
+    .qovark-export-hud-orbit{width:190px;height:190px;margin:1px 0}
+    .qovark-export-hud-orbit .ring1{width:180px;height:180px;border-width:6.5px}
+    .qovark-export-hud-orbit .ring2{width:135px;height:135px;border-width:6.5px}
+    .qovark-export-hud-orbit .ring3{width:92px;height:92px;border-width:5px}
+    .qovark-export-hud-orbit .center-logo{width:80px;height:80px;padding:5px;font-size:11px}
+    .qovark-export-hud-file{width:90%}
+    .qovark-export-hud-meta{margin:5px 0 7px;font-size:7px}
+    .qovark-export-hud-steps{width:92%;gap:5px}
+    .qovark-export-hud-step b{width:20px;height:20px}
+    .qovark-export-hud-step span{font-size:7px}
+    .qovark-export-hud-foot{margin-top:7px;font-size:8px}
+  }
+  @media(max-height:560px) and (min-width:461px){
+    .qovark-export-hud-card{width:min(76vh,430px);padding:18px}
+    .qovark-export-hud-orbit{width:190px;height:190px}
+    .qovark-export-hud-orbit .ring1{width:180px;height:180px;border-width:6.5px}
+    .qovark-export-hud-orbit .ring2{width:135px;height:135px;border-width:6.5px}
+    .qovark-export-hud-orbit .ring3{width:92px;height:92px;border-width:5px}
+    .qovark-export-hud-orbit .center-logo{width:80px;height:80px;padding:5px;font-size:11px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .qovark-export-hud-orbit .ring1,.qovark-export-hud-orbit .ring2,.qovark-export-hud-orbit .ring3,.qovark-export-hud-kicker .qovark-export-hud-pulse,.qovark-export-hud-progress span{animation:none!important}
+    .qovark-export-hud-progress span{transform:none}
+  }
 
   /* REQUIRED OUTPUT FORMAT PICKER */
   .format-option-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:14px 0; }
@@ -7027,20 +7052,19 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </div>
   </div>
 
-  <!-- Live QOVARK export HUD. The meter is indeterminate during server work and reports real received bytes. -->
+  <!-- Circular QOVARK export HUD. Real server/transfer/verification/save stages remain connected. -->
   <div class="qovark-export-hud" id="qovarkExportHud" aria-hidden="true" aria-busy="false">
     <section class="qovark-export-hud-card" role="dialog" aria-modal="true" aria-labelledby="qovarkExportHudTitle" aria-describedby="qovarkExportHudMessage" tabindex="-1">
-      <div class="qovark-export-hud-head">
-        <div class="qovark-export-hud-orbit thinking" aria-hidden="true"><div class="ring ring1"></div><div class="ring ring2"></div><div class="ring ring3"></div><div class="center-logo">QOVARK</div></div>
-        <div class="qovark-export-hud-copy">
-          <p class="qovark-export-hud-kicker"><span></span> QOVARK / EXPORT SYSTEM</p>
-          <h3 id="qovarkExportHudTitle">Preparing PDF</h3>
-          <p id="qovarkExportHudMessage" role="status" aria-live="polite">QOVARK is preparing your selected file.</p>
-        </div>
-        <span class="qovark-export-hud-chip" id="qovarkExportHudChip">LIVE</span>
+      <div class="qovark-export-hud-copy">
+        <p class="qovark-export-hud-kicker"><span class="qovark-export-hud-pulse"></span> QOVARK / EXPORT SYSTEM <span class="qovark-export-hud-chip" id="qovarkExportHudChip">LIVE</span></p>
+        <h3 id="qovarkExportHudTitle">Preparing PDF</h3>
+        <p id="qovarkExportHudMessage" role="status" aria-live="polite">QOVARK is preparing your selected file.</p>
+      </div>
+      <div class="qovark-export-hud-orbit thinking">
+        <div class="qovark-export-hud-progress" id="qovarkExportHudProgress" role="progressbar" aria-label="Export preparation" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Waiting for the export service"><span id="qovarkExportHudProgressBar"></span></div>
+        <div class="ring ring1"></div><div class="ring ring2"></div><div class="ring ring3"></div><div class="center-logo">QOVARK</div>
       </div>
       <div class="qovark-export-hud-file"><i id="qovarkExportHudFileIcon" class="fa-solid fa-file-arrow-down" aria-hidden="true"></i><span id="qovarkExportHudFileName">QOVARK report</span></div>
-      <div class="qovark-export-hud-progress" id="qovarkExportHudProgress" role="progressbar" aria-label="Export preparation" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Waiting for the export service"><span id="qovarkExportHudProgressBar"></span></div>
       <div class="qovark-export-hud-meta"><span id="qovarkExportHudStage">SERVER PREPARATION</span><span id="qovarkExportHudDetail">WAITING FOR SERVER</span></div>
       <div class="qovark-export-hud-steps" aria-hidden="true">
         <div class="qovark-export-hud-step is-current" data-qovark-export-step="prepare"><b>01</b><span>Prepare</span></div>
