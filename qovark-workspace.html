@@ -10255,8 +10255,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   function shouldStreamFastChat(message, imageData = null, fileAttachment = null) {
     if (imageData || fileAttachment) return true;
     const prompt = String(message || "").trim();
-    if (prompt.length >= 220 || prompt.split(/\\s+/).length >= 38) return true;
-    return /\\b(?:compare|contrast|analyse|analyze|summari[sz]e|detailed|comprehensive|in[- ]depth|step[- ]by[- ]step|pros and cons|write|draft|compose|generate|create|design|build|debug|refactor|research|outline|evaluate|review|break down|walk me through|multiple options|implementation plan)\\b/i.test(prompt);
+    if (prompt.length >= 220 || prompt.split(/\s+/).length >= 38) return true;
+    return /\b(?:compare|contrast|analyse|analyze|summari[sz]e|detailed|comprehensive|in[- ]depth|step[- ]by[- ]step|pros and cons|write|draft|compose|generate|create|design|build|debug|refactor|research|outline|evaluate|review|break down|walk me through|multiple options|implementation plan)\b/i.test(prompt);
   }
 
   async function getAIResponse(userMessage, imageData = null, clientRequestId = null, onDelta = null, fileAttachment = null) {
@@ -10366,13 +10366,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       const dispatch = block => {
         let eventName = "message";
         const dataLines = [];
-        for (const line of block.split(/\\r?\\n/)) {
+        for (const line of block.split(/\r?\n/)) {
           if (line.startsWith("event:")) eventName = line.slice(6).trim();
           else if (line.startsWith("data:")) dataLines.push(line.slice(5).trimStart());
         }
         if (!dataLines.length) return;
         let payload;
-        try { payload = JSON.parse(dataLines.join("\\n")); } catch { return; }
+        try { payload = JSON.parse(dataLines.join("\n")); } catch { return; }
         if (eventName === "delta" && typeof payload.content === "string") {
           answer += payload.content;
           if (!firstDeltaReceived && payload.content) {
@@ -10395,9 +10395,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         const item = await reader.read();
         streamEnded = item.done;
         buffer += decoder.decode(item.value || new Uint8Array(), { stream: !item.done });
-        buffer = buffer.replace(/\\r\\n/g, "\\n");
+        buffer = buffer.replace(/\r\n/g, "\n");
         let boundary;
-        while ((boundary = buffer.indexOf("\\n\\n")) >= 0) {
+        while ((boundary = buffer.indexOf("\n\n")) >= 0) {
           const block = buffer.slice(0, boundary);
           buffer = buffer.slice(boundary + 2);
           dispatch(block);
