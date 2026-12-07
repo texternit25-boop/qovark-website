@@ -7107,7 +7107,20 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div class="sheet-item" id="imageOption"><div class="sheet-icon"><i class="fa-solid fa-image"></i></div><span>Gallery</span></div>
       <div class="sheet-item" id="documentOption"><div class="sheet-icon"><i class="fa-solid fa-file-pdf"></i></div><span>Document</span></div>
       <div class="sheet-item" id="fileOption"><div class="sheet-icon"><i class="fa-solid fa-file"></i></div><span>File</span></div>
-      <div class="sheet-item" id="scannerOption"><div class="sheet-icon"><i class="fa-solid fa-expand"></i></div><span>Scanner</span></div>
+      <div class="sheet-item" id="scannerOption"><div class="sheet-icon"><i class="fa-solid fa-crop-simple"></i></div><span>Crop &amp; Attach</span></div>
+    </div>
+  </div>
+
+  <div class="custom-modal-overlay" id="qovarkCropSourceOverlay" aria-hidden="true">
+    <div class="custom-modal" style="max-width:390px;text-align:center;">
+      <div style="width:54px;height:54px;border-radius:16px;background:var(--primary-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:22px;"><i class="fa-solid fa-crop-simple"></i></div>
+      <h3 style="color:var(--text);font-size:18px;margin-bottom:7px;">Crop &amp; Attach</h3>
+      <p style="color:var(--text-muted);font-size:13px;line-height:1.5;margin-bottom:16px;">Choose a photo source. You can crop the camera capture or a photo already on your phone.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
+        <button type="button" id="qovarkCropCameraBtn" class="dw-btn primary-submit" style="padding:12px;"><i class="fa-solid fa-camera"></i> Take a photo</button>
+        <button type="button" id="qovarkCropGalleryBtn" class="page-action-btn" style="padding:12px;"><i class="fa-solid fa-images"></i> Choose a photo</button>
+      </div>
+      <button type="button" id="qovarkCropCancelBtn" class="page-action-btn" style="width:100%;margin-top:9px;padding:10px;">Cancel</button>
     </div>
   </div>
 
@@ -8285,7 +8298,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     else if (hit("#imageOption") || hit("#fileOption") || hit("#documentOption")) doHandle(() => {
       const input = $("globalFileInput");
       if (!input) { toast("The device file picker is unavailable in this browser."); return; }
-      input.accept = hit("#imageOption") ? "image/*" : hit("#documentOption") ? ".pdf,.doc,.docx,.txt,.xls,.xlsx" : "*/*";
+      input.accept = hit("#imageOption") ? "image/*" : hit("#documentOption") ? ".pdf,.doc,.docx,.pptx,.xls,.xlsx,.xlsm,.xlsb,.ods,.odt,.odp,.txt,.md,.csv,.tsv,.json,.xml,.yaml,.yml,.rtf,.eml,.js,.ts,.py,.java,.kt,.sql,.html,.css,.zip" : "*/*";
       closeSheet("bottomSheet", "sheetOverlay"); input.click();
     });
     else if (hit("#cameraOption")) doHandle(() => {
@@ -8294,7 +8307,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     });
     else if (hit("#scannerOption")) doHandle(() => {
       closeSheet("bottomSheet", "sheetOverlay");
-      openNativePhoneCamera("scan");
+      document.getElementById("qovarkCropSourceOverlay")?.classList.add("active");
     });
     else if (hit("#filesAddBtn") || hit("#folderAddBtn")) doHandle(() => openSheet("filesActionSheet", "filesActionOverlay"));
     else if (hit("#filesActionOverlay")) doHandle(() => closeSheet("filesActionSheet", "filesActionOverlay"));
@@ -11705,10 +11718,30 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     openPicker('image/*');
   });
   document.getElementById('fileOption')?.addEventListener('click', () => openPicker('*/*'));
-  document.getElementById('documentOption')?.addEventListener('click', () => openPicker('.pdf,.doc,.docx,.txt,.xls,.xlsx'));
+  document.getElementById('documentOption')?.addEventListener('click', () => openPicker('.pdf,.doc,.docx,.pptx,.xls,.xlsx,.xlsm,.xlsb,.ods,.odt,.odp,.txt,.md,.csv,.tsv,.json,.xml,.yaml,.yml,.rtf,.eml,.js,.ts,.py,.java,.kt,.sql,.html,.css,.zip'));
   document.getElementById('scannerOption')?.addEventListener('click', () => {
     closeAttachSheet();
+    document.getElementById('qovarkCropSourceOverlay')?.classList.add('active');
+  });
+  document.getElementById('qovarkCropCancelBtn')?.addEventListener('click', () => {
+    document.getElementById('qovarkCropSourceOverlay')?.classList.remove('active');
+  });
+  document.getElementById('qovarkCropSourceOverlay')?.addEventListener('click', event => {
+    if (event.target.id === "qovarkCropSourceOverlay") event.currentTarget.classList.remove("active");
+  });
+  document.getElementById('qovarkCropCameraBtn')?.addEventListener('click', () => {
+    document.getElementById('qovarkCropSourceOverlay')?.classList.remove('active');
     openNativePhoneCamera('scan');
+  });
+  document.getElementById('qovarkCropGalleryBtn')?.addEventListener('click', () => {
+    document.getElementById('qovarkCropSourceOverlay')?.classList.remove('active');
+    qovarkCropNextGalleryImage = true;
+    const bridge = window.TexterAndroid;
+    if (bridge && typeof bridge.openNativeMediaPicker === 'function') {
+      try { bridge.openNativeMediaPicker('images'); return; }
+      catch (error) { console.warn('Native crop gallery picker failed; using browser picker:', error); }
+    }
+    openPicker('image/*');
   });
 
   globalFileInput?.addEventListener('change', e => {
@@ -11718,13 +11751,19 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const isImage = file.type.startsWith('image/');
     const isSmall = file.size < 5 * 1024 * 1024;
 
-    if (isImage && isSmall) {
+    if (isImage && qovarkCropNextGalleryImage) {
+      qovarkCropNextGalleryImage = false;
+      const reader = new FileReader();
+      reader.onload = ev => openQovarkScanCropper(ev.target.result, file.name);
+      reader.onerror = () => showToast("Could not read that photo.");
+      reader.readAsDataURL(file);
+    } else if (isImage && isSmall) {
       const reader = new FileReader();
       reader.onload = ev => setAttachment(ev.target.result, file.name);
+      reader.onerror = () => showToast("Could not read that image.");
       reader.readAsDataURL(file);
     } else {
-      pendingFastChatFile = file;
-      redirectModalOverlay?.classList.add('active');
+      setFileAttachment(file);
     }
     globalFileInput.value = '';
   });
@@ -19818,6 +19857,19 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
 
 <!-- QOVARK Pages deployment refresh: 2026-11-27 -->
+
+
+  <style id="qovark-fastchat-attachment-controls">
+    .qovark-file-attachment-chip{display:flex;align-items:center;gap:10px;min-width:0;flex:1;padding:9px 11px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);}
+    .qovark-file-attachment-chip>i{flex:0 0 auto;color:var(--accent);font-size:19px;}
+    .qovark-file-attachment-info{display:flex;flex-direction:column;min-width:0;gap:2px;text-align:left;}
+    .qovark-file-attachment-info strong{font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(64vw,420px);}
+    .qovark-file-attachment-info small{font-size:10px;color:var(--text-muted);}
+    .qovark-deep-analysis-handoff{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:13px;background:var(--surface-2);}
+    .qovark-deep-analysis-handoff span{flex:1 1 190px;color:var(--text-muted);font-size:12px;line-height:1.45;}
+    .qovark-deep-analysis-handoff button{flex:0 0 auto;min-height:36px;padding:8px 12px;border:1px solid var(--accent);border-radius:10px;background:var(--primary-soft);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;}
+    @media(max-width:600px){.qovark-deep-analysis-handoff{align-items:stretch;}.qovark-deep-analysis-handoff button{width:100%;}}
+  </style>
 
 </body>
 </html>
