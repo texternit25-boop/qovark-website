@@ -10454,23 +10454,31 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   function showConnectionError() {
     const msgDiv = document.createElement("div");
     msgDiv.classList.add("message", "ai-message", "error-message");
+    const attachmentCode = String(lastAIError?.code || "");
+    const isAttachmentError = attachmentCode.startsWith("CHAT_ATTACHMENT_");
+    const title = isAttachmentError ? "Attachment issue"
+      : lastAIError?.code === "AUTH_REQUIRED" ? "Sign in required"
+      : lastAIError?.status === 429 ? "QOVARK is busy" : "Connection issue";
+    const description = isAttachmentError
+      ? attachmentCode === "CHAT_ATTACHMENT_TOO_LARGE"
+        ? "This file is larger than the Fast Chat upload limit. Try a smaller copy or a compressed export."
+        : attachmentCode === "CHAT_ATTACHMENT_IMAGE_UNREADABLE"
+          ? "QOVARK couldn't open this image. Try a JPEG or PNG photo."
+          : "QOVARK couldn't read this file. Try a supported PDF, DOCX, PPTX, spreadsheet, image or text file. Password-protected PDFs are not supported in Fast Chat."
+      : lastAIError?.code === "AUTH_REQUIRED"
+        ? "Sign in to your QOVARK account to use Fast Chat, then resend your message. Your message is still saved on this device."
+        : lastAIError?.status === 429
+          ? "QOVARK is busy right now. Please try again shortly."
+          : "We couldn't complete your request. Please check your connection and try again.";
     msgDiv.innerHTML = `
       <div class="error-card">
         <div class="error-icon"><i class="fa-solid fa-wifi"></i></div>
-        <div class="error-content">
-          <h4>${lastAIError?.code === "AUTH_REQUIRED" ? "Sign in required" : lastAIError?.status === 429 ? "QOVARK is busy" : "Connection issue"}</h4>
-          <p>${lastAIError?.code === "AUTH_REQUIRED"
-            ? "Sign in to your QOVARK account to use Fast Chat, then resend your message. Your message is still saved on this device."
-            : lastAIError?.status === 429
-              ? "QOVARK is busy right now. Please try again shortly."
-              : "We couldn't complete your request. Please check your connection and try again."}</p>
-        </div>
+        <div class="error-content"><h4>${title}</h4><p>${description}</p></div>
       </div>`;
     chatContainer.appendChild(msgDiv);
     chatContainer.scrollTop = chatContainer.scrollHeight;
     updateScrollBottomButton();
   }
-
   chatContainer.addEventListener("click", async event => {
     const codeButton = event.target.closest("[data-copy-code]");
     if (codeButton) {
@@ -10747,6 +10755,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if ((auth.currentUser?.uid || null) !== sendingUid || activeFastChatId !== sendingChatId || sendToken !== activeFastChatSendToken) return;
       if (answer === null) {
         streamedMessageNode?.remove();
+        if (attachedFile) setFileAttachment(attachedFile);
+        else if (attachedImage) setAttachment(attachedImage, "QOVARK-image");
+        if (attachedFile || attachedImage) {
+          userInput.value = message;
+          userInput.dispatchEvent(new Event("input", { bubbles: true }));
+          updateActionButton();
+        }
         showConnectionError();
       } else {
         await addMessageWithTyping(answer, "ai", message, attachedImage, sendingChatId, sendToken, streamedMessageNode, attachedFile);
