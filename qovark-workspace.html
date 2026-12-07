@@ -9695,7 +9695,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     if (!value.trim()) return { ok: false, reason: "The report content is not ready yet. Wait until QOVARK finishes preparing it." };
     if (["pdf", "docx", "html", "txt"].includes(format)) return { ok: true, reason: "" };
     const tables = qovarkTableStats(value);
-    const headings = (value.match(/^#{1,2}\s+.+$/gm) || []).length;
+    const headings = (value.match(/^#{1,3}\s+.+$/gm) || []).length;
     const bullets = (value.match(/^\s*(?:[-*+]|\d+[.)])\s+/gm) || []).length;
     const paragraphs = (value.match(/^(?!\s*(?:#{1,6}\s|[-*+]\s|\d+[.)]\s|\|)).+$/gm) || []).length;
     const slideContentUnits = bullets + paragraphs + tables.length;
