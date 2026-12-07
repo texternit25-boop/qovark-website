@@ -6678,6 +6678,34 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 }
 </style>
 
+<style id="qovark-fast-chat-attachments-v1">
+.qovark-fast-file-chip{display:flex;align-items:center;gap:10px;min-width:0;width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:var(--text)}
+.qovark-fast-file-chip>i{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:var(--primary-soft);color:var(--accent);font-size:15px}
+.qovark-fast-file-copy{display:flex;flex:1 1 auto;flex-direction:column;gap:2px;min-width:0}
+.qovark-fast-file-copy strong{overflow:hidden;color:var(--text);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.qovark-fast-file-copy small{color:var(--text-muted);font-size:9px;line-height:1.35}
+.qovark-fast-file-remove{flex:0 0 30px;width:30px;height:30px;border:0;border-radius:9px;background:transparent;color:var(--danger);cursor:pointer}
+.qovark-chat-file-attachment{display:flex;align-items:center;gap:8px;max-width:min(100%,320px);margin:3px 0 7px;padding:8px 10px;border:1px solid var(--user-border);border-radius:11px;background:color-mix(in srgb,var(--surface) 65%,transparent);color:var(--text);font-size:11px}
+.qovark-chat-file-attachment i{color:var(--accent);font-size:14px}
+.qovark-chat-file-attachment span{min-width:0;overflow-wrap:anywhere}
+.qovark-deep-handoff-card{display:grid;gap:6px;margin-top:14px;padding:13px;border:1px solid color-mix(in srgb,var(--accent) 28%,var(--border));border-radius:15px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 7%,var(--surface)),var(--surface))}
+.qovark-deep-handoff-card strong{color:var(--text);font-size:12px}
+.qovark-deep-handoff-card p{margin:0;color:var(--text-muted);font-size:10.5px;line-height:1.45}
+.qovark-deep-handoff-card button{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:100%;min-height:37px;margin-top:3px;padding:8px 13px;border:1px solid var(--accent);border-radius:10px;background:var(--primary-soft);color:var(--accent);font-size:11px;font-weight:800;cursor:pointer}
+.qovark-crop-source-overlay{position:fixed;inset:0;z-index:100610;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,23,.76);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.qovark-crop-source-overlay.active{display:flex}
+.qovark-crop-source-card{width:min(100%,420px);padding:20px;border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--text);box-shadow:0 24px 80px rgba(0,0,0,.38)}
+.qovark-crop-source-head{display:flex;align-items:center;gap:11px;margin-bottom:8px}
+.qovark-crop-source-mark{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:var(--primary-soft);color:var(--accent);font-size:18px}
+.qovark-crop-source-head strong{display:block;font-size:15px}
+.qovark-crop-source-head small{display:block;margin-top:3px;color:var(--text-muted);font-size:10px}
+.qovark-crop-source-copy{margin:0 0 15px;color:var(--text-muted);font-size:11px;line-height:1.5}
+.qovark-crop-source-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.qovark-crop-source-actions button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:43px;padding:9px;border:1px solid var(--border);border-radius:11px;background:var(--bg);color:var(--text);font-size:11px;font-weight:750;cursor:pointer}
+.qovark-crop-source-actions button.primary{border-color:var(--accent);background:var(--primary-soft);color:var(--accent)}
+.qovark-crop-source-cancel{display:block;width:100%;margin-top:10px;padding:9px;border:0;background:transparent;color:var(--text-muted);font-size:11px;cursor:pointer}
+@media(max-width:480px){.qovark-crop-source-card{padding:17px}.qovark-crop-source-actions{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 
@@ -7107,8 +7135,16 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div class="sheet-item" id="imageOption"><div class="sheet-icon"><i class="fa-solid fa-image"></i></div><span>Gallery</span></div>
       <div class="sheet-item" id="documentOption"><div class="sheet-icon"><i class="fa-solid fa-file-pdf"></i></div><span>Document</span></div>
       <div class="sheet-item" id="fileOption"><div class="sheet-icon"><i class="fa-solid fa-file"></i></div><span>File</span></div>
-      <div class="sheet-item" id="scannerOption"><div class="sheet-icon"><i class="fa-solid fa-expand"></i></div><span>Scanner</span></div>
+      <div class="sheet-item" id="scannerOption"><div class="sheet-icon"><i class="fa-solid fa-crop-simple"></i></div><span>Crop &amp; attach</span></div>
     </div>
+  </div>
+  <div class="qovark-crop-source-overlay" id="qovarkCropSourceModal" aria-hidden="true">
+    <section class="qovark-crop-source-card" role="dialog" aria-modal="true" aria-labelledby="qovarkCropSourceTitle">
+      <div class="qovark-crop-source-head"><span class="qovark-crop-source-mark"><i class="fa-solid fa-crop-simple"></i></span><div><strong id="qovarkCropSourceTitle">Crop &amp; attach</strong><small>Choose where the picture comes from</small></div></div>
+      <p class="qovark-crop-source-copy">Take a new photo or choose an existing picture. QOVARK will open the same crop editor so you can frame the part you want to send.</p>
+      <div class="qovark-crop-source-actions"><button type="button" id="qovarkCropFromCameraBtn" class="primary"><i class="fa-solid fa-camera"></i> Use camera</button><button type="button" id="qovarkCropFromPhotosBtn"><i class="fa-solid fa-images"></i> Choose photo</button></div>
+      <button type="button" id="qovarkCropSourceCancelBtn" class="qovark-crop-source-cancel">Cancel</button>
+    </section>
   </div>
 
   <!-- WEB RESEARCH ENGINE PICKER MODAL (Google with multicolor G & Safari with realistic compass icon) -->
@@ -7436,11 +7472,11 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div style="width: 56px; height: 56px; background: var(--primary-soft); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; color: var(--accent); font-size: 22px;">
         <i class="fa-solid fa-brain"></i>
       </div>
-      <h3 style="color: var(--text); margin-bottom: 8px; font-size: 18px;">Deep Analysis Required</h3>
-      <p style="color: var(--text-muted); font-size: 13.5px; margin-bottom: 18px; line-height: 1.5;">This file has not been sent in your Fast Chat message. Open Deep Analysis separately if you want QOVARK to examine the document.</p>
+      <h3 style="color: var(--text); margin-bottom: 8px; font-size: 18px;">Attach this file to Fast Chat</h3>
+      <p style="color: var(--text-muted); font-size: 13.5px; margin-bottom: 18px; line-height: 1.5;">QOVARK will send this file with your next Fast Chat message. After the response, you can optionally continue in Deep Analysis.</p>
       <div style="display: flex; gap: 10px;">
         <button type="button" id="cancelRedirectBtn" style="flex: 1; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: transparent; color: var(--text); font-weight: 600; cursor: pointer;">Cancel</button>
-        <button type="button" id="confirmRedirectBtn" style="flex: 1; padding: 12px; border-radius: 12px; border: none; background: var(--accent); color: #000; font-weight: 600; cursor: pointer;">Open Deep Work</button>
+        <button type="button" id="confirmRedirectBtn" style="flex: 1; padding: 12px; border-radius: 12px; border: none; background: var(--accent); color: #000; font-weight: 600; cursor: pointer;">Attach to Fast Chat</button>
       </div>
     </div>
   </div>
@@ -8285,7 +8321,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     else if (hit("#imageOption") || hit("#fileOption") || hit("#documentOption")) doHandle(() => {
       const input = $("globalFileInput");
       if (!input) { toast("The device file picker is unavailable in this browser."); return; }
-      input.accept = hit("#imageOption") ? "image/*" : hit("#documentOption") ? ".pdf,.doc,.docx,.txt,.xls,.xlsx" : "*/*";
+      input.accept = hit("#imageOption") ? "image/*" : hit("#documentOption") ? ".pdf,.docx,.pptx,.odt,.odp,.xlsx,.xls,.xlsm,.xlsb,.ods,.csv,.txt,.md,.rtf,.json,.xml,.yaml,.yml,.py,.js,.ts,.html,.css,.sql" : "*/*";
       closeSheet("bottomSheet", "sheetOverlay"); input.click();
     });
     else if (hit("#cameraOption")) doHandle(() => {
@@ -8294,7 +8330,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     });
     else if (hit("#scannerOption")) doHandle(() => {
       closeSheet("bottomSheet", "sheetOverlay");
-      openNativePhoneCamera("scan");
+      $("qovarkCropSourceModal")?.classList.add("active");
+      $("qovarkCropSourceModal")?.setAttribute("aria-hidden", "false");
     });
     else if (hit("#filesAddBtn") || hit("#folderAddBtn")) doHandle(() => openSheet("filesActionSheet", "filesActionOverlay"));
     else if (hit("#filesActionOverlay")) doHandle(() => closeSheet("filesActionSheet", "filesActionOverlay"));
@@ -9859,6 +9896,16 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     element.dataset.messageId = messageId;
     const imageData = chatImageCache.get(messageId) || null;
     const text = String(entry.text || '');
+    if (entry.attachmentName && !imageData) {
+      const fileChip = document.createElement("div");
+      fileChip.className = "qovark-chat-file-attachment";
+      const icon = document.createElement("i");
+      icon.className = "fa-solid fa-file-lines";
+      const name = document.createElement("span");
+      name.textContent = entry.attachmentName;
+      fileChip.append(icon, name);
+      element.appendChild(fileChip);
+    }
     if (imageData) {
       const frame = document.createElement('div');
       frame.className = 'user-image-frame';
@@ -9888,12 +9935,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     element.appendChild(buildUserActionBar(entry));
   }
 
-  function addMessage(text, sender, imageUrl = null) {
+  function addMessage(text, sender, imageUrl = null, attachmentName = "") {
     hideWelcomeHudImmediate();
     const msgDiv = document.createElement('div');
     msgDiv.classList.add('message', sender === 'user' ? 'user-message' : 'ai-message');
     if (sender === 'user') {
-      const entry = { id: `msg_${Date.now()}_${Math.random().toString(36).slice(2,7)}`, text: String(text || ''), sender, timestamp: new Date().toISOString() };
+      const entry = { id: `msg_${Date.now()}_${Math.random().toString(36).slice(2,7)}`, text: String(text || ''), sender, timestamp: new Date().toISOString(), ...(attachmentName ? { attachmentName: String(attachmentName).slice(0, 180) } : {}) };
       if (imageUrl) chatImageCache.set(entry.id, imageUrl);
       chatHistory.push(entry);
       renderUserMessageElement(msgDiv, entry);
@@ -10163,48 +10210,69 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     target.appendChild(createQovarkAIPrinciple());
   }
 
-  async function addMessageWithTyping(text, sender, originalPrompt = "", imageData = null, expectedChatId = null, expectedSendToken = null, existingMessage = null) {
+  function addFastChatDeepAnalysisHandoff(messageElement, file, originalPrompt = "") {
+    if (!messageElement || !file || String(file.type || "").startsWith("image/") || messageElement.querySelector(".qovark-deep-handoff-card")) return;
+    const card = document.createElement("div");
+    card.className = "qovark-deep-handoff-card";
+    const title = document.createElement("strong");
+    title.textContent = "Need a more extensive report?";
+    const description = document.createElement("p");
+    description.textContent = "Continue with this same file in Deep Analysis. Choose a task category and review your instructions there; nothing starts until you submit.";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i><span>Continue in Deep Analysis</span>';
+    button.addEventListener("click", () => {
+      if (!Array.isArray(selectedFilesForDeepWork)) selectedFilesForDeepWork = [];
+      let item = selectedFilesForDeepWork.find(candidate => candidate && candidate.rawFile === file);
+      if (!item) {
+        item = {
+          id: "fast-chat-file-" + Date.now().toString(36),
+          type: "file",
+          name: String(file.name || "Fast Chat attachment").slice(0, 180),
+          parentId: null,
+          date: "Just now",
+          size: Math.max(1, Math.round(Number(file.size || 0) / 1024)) + " KB",
+          rawFile: file
+        };
+        selectedFilesForDeepWork.push(item);
+      }
+      selectedFileForDeepWork = item;
+      const promptField = document.getElementById("dwPromptInput");
+      if (promptField && !promptField.value.trim() && String(originalPrompt || "").trim()) {
+        promptField.value = String(originalPrompt).slice(0, 12000);
+        promptField.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      isDeepModeActive = true;
+      updateNavLockState();
+      switchTab(2);
+      renderDeepWorkFileZone();
+      validateDeepAnalysisForm();
+      showToast("File added to Deep Analysis. Choose a category and continue when ready.");
+    });
+    card.append(title, description, button);
+    messageElement.appendChild(card);
+  }
+
+  async function addMessageWithTyping(text, sender, originalPrompt = "", imageData = null, expectedChatId = null, expectedSendToken = null, existingMessage = null, attachedFile = null) {
     const msgDiv = existingMessage || document.createElement("div");
     if (!existingMessage) {
       msgDiv.classList.add("message", sender === "user" ? "user-message" : "ai-message");
       chatContainer.appendChild(msgDiv);
     }
-
     if (sender === "user") {
       msgDiv.textContent = text;
       chatContainer.scrollTop = chatContainer.scrollHeight;
       updateScrollBottomButton();
       return;
     }
-
-    aiMessageMeta.set(msgDiv, { prompt: originalPrompt, imageData });
-    if (existingMessage) {
-      msgDiv.textContent = String(text || "");
-    } else {
-      msgDiv.textContent = "";
-      await new Promise(resolve => {
-        let i = 0;
-        const step = Math.max(1, Math.ceil(text.length / 180));
-        const interval = setInterval(() => {
-          if (i < text.length) {
-            msgDiv.textContent += text.slice(i, i + step);
-            i += step;
-            chatContainer.scrollTop = chatContainer.scrollHeight;
-          } else {
-            clearInterval(interval);
-            resolve();
-          }
-        }, 12);
-      });
-    }
-
-    if((expectedChatId&&activeFastChatId!==expectedChatId)||
-       (expectedSendToken!==null&&expectedSendToken!==activeFastChatSendToken)){
+    aiMessageMeta.set(msgDiv, { prompt: originalPrompt, imageData, file: attachedFile });
+    if ((expectedChatId && activeFastChatId !== expectedChatId) ||
+        (expectedSendToken !== null && expectedSendToken !== activeFastChatSendToken)) {
       msgDiv.remove();
       return;
     }
     const assistantEntry = {
-      id: `msg_${Date.now()}_${Math.random().toString(36).slice(2,7)}`,
+      id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
       text: String(text || ""),
       sender: "ai",
       timestamp: new Date().toISOString()
@@ -10216,6 +10284,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const outputIntent = analyzeQovarkOutputIntent(originalPrompt);
     if (outputIntent.conflict) addFastChatFormatConflictNotice(msgDiv);
     else if (outputIntent.format) addFastChatExportPreference(msgDiv, text, outputIntent.format, originalPrompt);
+    if (attachedFile && !String(attachedFile.type || "").startsWith("image/")) {
+      addFastChatDeepAnalysisHandoff(msgDiv, attachedFile, originalPrompt);
+    }
     latestAIText = text;
     chatHistory.push(assistantEntry);
     persistFastChat();
@@ -10238,74 +10309,94 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     return "qv_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 14);
   }
 
-  async function getAIResponse(userMessage, imageData = null, clientRequestId = null, onDelta = null) {
+  function shouldStreamFastChat(message, imageData = null, attachedFile = null) {
+    if (imageData || attachedFile) return true;
+    const prompt = String(message || "").replace(/\s+/g, " ").trim();
+    if (!prompt) return false;
+    if (/^(?:hi|hey|hello|yo|good morning|good afternoon|good evening|thanks|thank you|ok|okay|cool|great|bye)(?: there)?[!.?,\s]*$/i.test(prompt)) return false;
+    const wordCount = (prompt.match(/\b[\w'-]+\b/g) || []).length;
+    const complexIntent = /\b(?:explain|analyse|analyze|review|compare|contrast|summari[sz]e|draft|write|create|build|design|debug|implement|calculate|derive|research|investigate|evaluate|prepare|generate|step[- ]by[- ]step|detailed|in depth|pros and cons|break down|how do i|how can i)\b/i.test(prompt);
+    return complexIntent || prompt.length > 105 || wordCount >= 15;
+  }
+
+  async function getAIResponse(userMessage, imageData = null, clientRequestId = null, onDelta = null, attachmentFile = null) {
     const requestUser = auth.currentUser;
     const requestUid = requestUser?.uid || null;
     const requestToken = ++activeFastChatRequestToken;
-    showHUD(imageData ? "Reading image…" : "Thinking…", true);
+    const shouldStream = shouldStreamFastChat(userMessage, imageData, attachmentFile);
+    showHUD(attachmentFile ? "Reading document…" : imageData ? "Reading image…" : "Thinking…", true);
     lastAIError = null;
     if (!requestUser) {
-      lastAIError = Object.assign(
-        new Error("Sign in to your QOVARK account to use Fast Chat."),
-        { status: 401, code: "AUTH_REQUIRED" }
-      );
+      hideHUD();
+      lastAIError = Object.assign(new Error("Sign in to your QOVARK account to use Fast Chat."), { status: 401, code: "AUTH_REQUIRED" });
       openOverlay(accountOverlay);
       return null;
     }
     const controller = new AbortController();
     activeFastChatController = controller;
-    const timeoutId = setTimeout(() => controller.abort(), 5 * 60 * 1000);
+    const timeoutId = setTimeout(() => controller.abort(), shouldStream ? 5 * 60 * 1000 : 90000);
+    let hudDismissTimer = setTimeout(() => {
+      if (requestToken === activeFastChatRequestToken) hideHUD();
+    }, 450);
     let reader = null;
-
     try {
       const requestChatId = activeFastChatId;
       const body = {
-        message: userMessage || (imageData ? "What's in this image?" : ""),
+        message: userMessage || (attachmentFile ? "Please review the attached file." : imageData ? "What's in this image?" : ""),
         personality: aiPersonality,
         language: currentLanguage,
-        userId: requestUid || "guest",
+        userId: requestUid,
         chatId: requestChatId || null,
         clientRequestId: String(clientRequestId || createQovarkClientRequestId())
       };
       if (imageData) body.imageData = imageData;
-
-      const headers = { "Content-Type": "application/json" };
-      headers.Authorization = "Bearer " + await requestUser.getIdToken();
-      const response = await fetch(FAST_CHAT_STREAM_URL, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body),
-        signal: controller.signal
-      });
+      const headers = { Authorization: "Bearer " + await requestUser.getIdToken() };
+      let requestBody;
+      if (attachmentFile) {
+        const form = new FormData();
+        Object.keys(body).forEach(key => form.append(key, String(body[key] ?? "")));
+        form.append("file", attachmentFile, attachmentFile.name || "QOVARK-attachment");
+        requestBody = form;
+      } else {
+        headers["Content-Type"] = "application/json";
+        requestBody = JSON.stringify(body);
+      }
+      const endpoint = shouldStream ? FAST_CHAT_STREAM_URL : FAST_CHAT_API_URL;
+      const response = await fetch(endpoint, { method: "POST", headers, body: requestBody, signal: controller.signal });
       const isCurrentRequest = () =>
         (auth.currentUser?.uid || null) === requestUid &&
         activeFastChatId === requestChatId &&
         requestToken === activeFastChatRequestToken;
       if (!isCurrentRequest()) return null;
-
       if (!response.ok) {
         let failure = {};
         try { failure = await response.json(); } catch {}
-        const error = new Error(failure.error || failure.message || "The AI request could not be started.");
+        const error = new Error(failure.response || failure.error || failure.message || "The AI request could not be started.");
         error.status = response.status;
         error.code = failure.code || null;
         throw error;
       }
+      if (!shouldStream) {
+        let data = {};
+        try { data = await response.json(); } catch { throw new Error("QOVARK returned an unreadable response."); }
+        if (!isCurrentRequest()) return null;
+        if (requestUser && data.historyPersisted !== true) {
+          const error = new Error("QOVARK could not confirm that this conversation was saved. Your device copy has been preserved; please retry.");
+          error.status = 503; error.code = "CHAT_HISTORY_SAVE_FAILED"; throw error;
+        }
+        if (requestUid) clearQovarkNewChatPending(requestUid);
+        const answer = data.response ?? data.reply ?? data.answer;
+        if (typeof answer !== "string" || !answer.trim()) throw new Error("The AI server returned no response text.");
+        chatExpanded = true; chatContainer.classList.add("expanded");
+        return answer.trim();
+      }
       if (!(response.headers.get("content-type") || "").toLowerCase().includes("text/event-stream")) {
-        const error = new Error("The streaming endpoint returned an unexpected response.");
-        error.status = response.status;
-        throw error;
+        throw Object.assign(new Error("The streaming endpoint returned an unexpected response."), { status: response.status });
       }
-      if (!response.body || typeof response.body.getReader !== "function") {
-        throw new Error("Streaming responses are not supported by this browser.");
-      }
-
+      if (!response.body || typeof response.body.getReader !== "function") throw new Error("Streaming responses are not supported by this browser.");
       reader = response.body.getReader();
       const decoder = new TextDecoder();
-      let buffer = "";
-      let answer = "";
-      let completed = null;
-      let streamFailure = null;
+      let buffer = "", answer = "", completed = null, streamFailure = null, firstDelta = true;
       const dispatch = block => {
         let eventName = "message";
         const dataLines = [];
@@ -10318,17 +10409,11 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         try { payload = JSON.parse(dataLines.join("\n")); } catch { return; }
         if (eventName === "delta" && typeof payload.content === "string") {
           answer += payload.content;
+          if (firstDelta) { firstDelta = false; clearTimeout(hudDismissTimer); if (isCurrentRequest()) hideHUD(); }
           if (typeof onDelta === "function" && payload.content && isCurrentRequest()) onDelta(payload.content);
-        } else if (eventName === "done") {
-          completed = payload;
-        } else if (eventName === "error") {
-          streamFailure = Object.assign(new Error(payload.message || "The AI response could not be generated."), {
-            status: response.status,
-            code: payload.code || "STREAM_FAILED"
-          });
-        }
+        } else if (eventName === "done") completed = payload;
+        else if (eventName === "error") streamFailure = Object.assign(new Error(payload.message || "The AI response could not be generated."), { status: response.status, code: payload.code || "STREAM_FAILED" });
       };
-
       let streamEnded = false;
       while (!streamEnded && !streamFailure) {
         const item = await reader.read();
@@ -10348,47 +10433,52 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (!completed) throw new Error("The streaming connection ended before QOVARK confirmed completion.");
       if (requestUser && completed.historyPersisted !== true) {
         const error = new Error("QOVARK could not confirm that this conversation was saved. Your device copy has been preserved; please retry.");
-        error.status = 503;
-        error.code = "CHAT_HISTORY_SAVE_FAILED";
-        throw error;
+        error.status = 503; error.code = "CHAT_HISTORY_SAVE_FAILED"; throw error;
       }
       if (requestUid) clearQovarkNewChatPending(requestUid);
       const finalAnswer = completed.response ?? answer;
       if (typeof finalAnswer !== "string" || !finalAnswer.trim()) throw new Error("The AI server returned no response text.");
-      chatExpanded = true;
-      chatContainer.classList.add("expanded");
+      chatExpanded = true; chatContainer.classList.add("expanded");
       return finalAnswer.trim();
     } catch (error) {
       lastAIError = error;
       return null;
     } finally {
       try { await reader?.cancel(); } catch {}
-      clearTimeout(timeoutId);
+      clearTimeout(timeoutId); clearTimeout(hudDismissTimer);
       if (activeFastChatController === controller) activeFastChatController = null;
       if (requestToken === activeFastChatRequestToken) hideHUD();
     }
   }
 
-    function showConnectionError() {
+  function showConnectionError() {
     const msgDiv = document.createElement("div");
     msgDiv.classList.add("message", "ai-message", "error-message");
+    const attachmentCode = String(lastAIError?.code || "");
+    const isAttachmentError = attachmentCode.startsWith("CHAT_ATTACHMENT_");
+    const title = isAttachmentError ? "Attachment issue"
+      : lastAIError?.code === "AUTH_REQUIRED" ? "Sign in required"
+      : lastAIError?.status === 429 ? "QOVARK is busy" : "Connection issue";
+    const description = isAttachmentError
+      ? attachmentCode === "CHAT_ATTACHMENT_TOO_LARGE"
+        ? "This file is larger than the Fast Chat upload limit. Try a smaller copy or a compressed export."
+        : attachmentCode === "CHAT_ATTACHMENT_IMAGE_UNREADABLE"
+          ? "QOVARK couldn't open this image. Try a JPEG or PNG photo."
+          : "QOVARK couldn't read this file. Try a supported PDF, DOCX, PPTX, spreadsheet, image or text file. Password-protected PDFs are not supported in Fast Chat."
+      : lastAIError?.code === "AUTH_REQUIRED"
+        ? "Sign in to your QOVARK account to use Fast Chat, then resend your message. Your message is still saved on this device."
+        : lastAIError?.status === 429
+          ? "QOVARK is busy right now. Please try again shortly."
+          : "We couldn't complete your request. Please check your connection and try again.";
     msgDiv.innerHTML = `
       <div class="error-card">
         <div class="error-icon"><i class="fa-solid fa-wifi"></i></div>
-        <div class="error-content">
-          <h4>${lastAIError?.code === "AUTH_REQUIRED" ? "Sign in required" : lastAIError?.status === 429 ? "QOVARK is busy" : "Connection issue"}</h4>
-          <p>${lastAIError?.code === "AUTH_REQUIRED"
-            ? "Sign in to your QOVARK account to use Fast Chat, then resend your message. Your message is still saved on this device."
-            : lastAIError?.status === 429
-              ? "QOVARK is busy right now. Please try again shortly."
-              : "We couldn't complete your request. Please check your connection and try again."}</p>
-        </div>
+        <div class="error-content"><h4>${title}</h4><p>${description}</p></div>
       </div>`;
     chatContainer.appendChild(msgDiv);
     chatContainer.scrollTop = chatContainer.scrollHeight;
     updateScrollBottomButton();
   }
-
   chatContainer.addEventListener("click", async event => {
     const codeButton = event.target.closest("[data-copy-code]");
     if (codeButton) {
@@ -10491,7 +10581,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       const altPrompt = `${meta.prompt}
 
 [System note: The user requested a fresh, alternative response with a different angle or phrasing than before.]`;
-      const answer = await getAIResponse(altPrompt, meta.imageData);
+      const answer = await getAIResponse(altPrompt, meta.imageData, null, null, meta.file || null);
       if (answer === null) {
         message.innerHTML = formatAIText(previousAnswer || "Could not get a new response.");
         addQovarkAIPrinciple(message);
@@ -10502,6 +10592,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         addQovarkAIPrinciple(message);
         message.appendChild(buildAIActionBar(message.dataset.messageId || ""));
         aiMessageMeta.set(message, meta);
+        if (meta.file && !String(meta.file.type || "").startsWith("image/")) addFastChatDeepAnalysisHandoff(message, meta.file, meta.prompt || "");
         latestAIText = answer;
         if (autoSpeakEnabled) speakText(answer);
         if (chatHistory.length && chatHistory[chatHistory.length - 1].sender === "ai") {
@@ -10535,10 +10626,23 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     updateActionButton();
   }
 
+  function setFileAttachment(file) {
+    if (!(file instanceof File)) return;
+    pendingAttachment = { file, name: file.name || "QOVARK-attachment" };
+    attachmentPreviewDiv.style.display = "flex";
+    const bytes = Number(file.size || 0);
+    const sizeLabel = bytes >= 1024 * 1024 ? (bytes / (1024 * 1024)).toFixed(1) + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB";
+    attachmentPreviewDiv.innerHTML = '<div class="qovark-fast-file-chip"><i class="fa-solid fa-file-lines" aria-hidden="true"></i><span class="qovark-fast-file-copy"><strong></strong><small>' + escapeHTML(sizeLabel + " · Ready for Fast Chat") + '</small></span><button type="button" id="removeAttachmentBtn" class="qovark-fast-file-remove" aria-label="Remove attachment"><i class="fa-solid fa-xmark"></i></button></div>';
+    attachmentPreviewDiv.querySelector(".qovark-fast-file-copy strong").textContent = pendingAttachment.name;
+    document.getElementById("removeAttachmentBtn")?.addEventListener("click", clearAttachment);
+    updateActionButton();
+  }
+
   // Receives the Android native gallery result and loads the selected image
   // into the existing Fast Chat attachment preview.
   window.__qovarkMediaPickerResult = function(items, errorMessage) {
     if (!Array.isArray(items) || items.length === 0) {
+      if (qovarkCropNextPickedImage) qovarkCropNextPickedImage = false;
       if (errorMessage && errorMessage !== "No media was selected.") {
         showToast(String(errorMessage));
       }
@@ -10564,6 +10668,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         return;
       }
 
+      if (qovarkCropNextPickedImage) {
+        qovarkCropNextPickedImage = false;
+        openQovarkScanCropper(result.dataUrl, result.name || "QOVARK-photo.jpg");
+        showToast("Adjust the crop, then attach the selected area.");
+        return;
+      }
       setAttachment(result.dataUrl, result.name || "QOVARK-image");
       if (items.length > 1) {
         showToast("One image has been attached. You can add another after sending it.");
@@ -10593,7 +10703,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const originalEntry = editingIndex >= 0 ? chatHistory[editingIndex] : null;
     const message = userInput.value.trim() || (originalEntry ? String(originalEntry.text || '') : '');
     const attachedImage = pendingAttachment?.dataUrl || (originalEntry ? (chatImageCache.get(String(originalEntry.id || originalEntry.timestamp || '')) || null) : null);
-    if (!message && !attachedImage) return;
+    const attachedFile = pendingAttachment?.file || null;
+    if (!message && !attachedImage && !attachedFile) return;
 
     // Lock synchronously before the edit/truncate request or any other await.
     const sendToken = ++activeFastChatSendToken;
@@ -10628,8 +10739,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
       // One local user entry and one /api/chat request contain both text and image.
       // The backend receives them together as a single multimodal user turn.
-      addMessage(message, "user", attachedImage);
-      if (attachedImage) clearAttachment();
+      addMessage(message, "user", attachedImage, attachedFile?.name || "");
+      if (attachedImage || attachedFile) clearAttachment();
       const answer = await getAIResponse(message, attachedImage, clientRequestId, delta => {
         if ((auth.currentUser?.uid || null) !== sendingUid || activeFastChatId !== sendingChatId || sendToken !== activeFastChatSendToken) return;
         if (!streamedMessageNode) {
@@ -10640,14 +10751,31 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         }
         streamedMessageNode.textContent += delta;
         chatContainer.scrollTop = chatContainer.scrollHeight;
-      });
+      }, attachedFile);
       if ((auth.currentUser?.uid || null) !== sendingUid || activeFastChatId !== sendingChatId || sendToken !== activeFastChatSendToken) return;
       if (answer === null) {
         streamedMessageNode?.remove();
+        if (attachedFile) setFileAttachment(attachedFile);
+        else if (attachedImage) setAttachment(attachedImage, "QOVARK-image");
+        if (attachedFile || attachedImage) {
+          userInput.value = message;
+          userInput.dispatchEvent(new Event("input", { bubbles: true }));
+          updateActionButton();
+        }
         showConnectionError();
       } else {
-        await addMessageWithTyping(answer, "ai", message, attachedImage, sendingChatId, sendToken, streamedMessageNode);
-        if (sendingUid) await refreshCurrentFastChatFromSupabase(sendingUid, true);
+        await addMessageWithTyping(answer, "ai", message, attachedImage, sendingChatId, sendToken, streamedMessageNode, attachedFile);
+        if (sendingUid) {
+          await refreshCurrentFastChatFromSupabase(sendingUid, true);
+          if (attachedFile) {
+            const aiMessages = chatContainer.querySelectorAll(".ai-message:not(.error-message)");
+            const latestAiMessage = aiMessages[aiMessages.length - 1];
+            if (latestAiMessage) {
+              aiMessageMeta.set(latestAiMessage, { prompt: message, imageData: attachedImage, file: attachedFile });
+              addFastChatDeepAnalysisHandoff(latestAiMessage, attachedFile, message);
+            }
+          }
+        }
       }
     } catch (error) {
       if ((auth.currentUser?.uid || null) === sendingUid && activeFastChatId === sendingChatId && sendToken === activeFastChatSendToken) {
@@ -11552,6 +11680,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   const globalFileInput = document.getElementById('globalFileInput');
   const redirectModalOverlay = document.getElementById('redirectModalOverlay');
   let pendingFastChatFile = null;
+  let qovarkCropNextPickedImage = false;
+  const qovarkCropSourceModal = document.getElementById("qovarkCropSourceModal");
 
   function closeAttachSheet() {
     bottomSheet?.classList.remove('open');
@@ -11590,28 +11720,58 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     openPicker('image/*');
   });
   document.getElementById('fileOption')?.addEventListener('click', () => openPicker('*/*'));
-  document.getElementById('documentOption')?.addEventListener('click', () => openPicker('.pdf,.doc,.docx,.txt,.xls,.xlsx'));
+  document.getElementById('documentOption')?.addEventListener('click', () => openPicker('.pdf,.docx,.pptx,.odt,.odp,.xlsx,.xls,.xlsm,.xlsb,.ods,.csv,.txt,.md,.rtf,.json,.xml,.yaml,.yml,.py,.js,.ts,.html,.css,.sql'));
   document.getElementById('scannerOption')?.addEventListener('click', () => {
     closeAttachSheet();
-    openNativePhoneCamera('scan');
+    qovarkCropSourceModal?.classList.add("active");
+    qovarkCropSourceModal?.setAttribute("aria-hidden", "false");
+  });
+  document.getElementById("qovarkCropSourceCancelBtn")?.addEventListener("click", () => {
+    qovarkCropSourceModal?.classList.remove("active");
+    qovarkCropSourceModal?.setAttribute("aria-hidden", "true");
+    qovarkCropNextPickedImage = false;
+  });
+  document.getElementById("qovarkCropFromCameraBtn")?.addEventListener("click", () => {
+    qovarkCropSourceModal?.classList.remove("active");
+    qovarkCropSourceModal?.setAttribute("aria-hidden", "true");
+    qovarkCropNextPickedImage = false;
+    openNativePhoneCamera("scan");
+  });
+  document.getElementById("qovarkCropFromPhotosBtn")?.addEventListener("click", () => {
+    qovarkCropSourceModal?.classList.remove("active");
+    qovarkCropSourceModal?.setAttribute("aria-hidden", "true");
+    qovarkCropNextPickedImage = true;
+    const bridge = window.TexterAndroid;
+    if (bridge && typeof bridge.openNativeMediaPicker === "function") {
+      try { bridge.openNativeMediaPicker("images"); return; }
+      catch (error) { console.warn("Native crop photo picker failed; using browser picker:", error); }
+    }
+    openPicker("image/*");
   });
 
   globalFileInput?.addEventListener('change', e => {
     const file = e.target.files[0];
+    globalFileInput.value = '';
     if (!file) return;
-
-    const isImage = file.type.startsWith('image/');
-    const isSmall = file.size < 5 * 1024 * 1024;
-
-    if (isImage && isSmall) {
+    const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|tiff?|avif|heic|heif)$/i.test(file.name || "");
+    if (qovarkCropNextPickedImage) {
+      qovarkCropNextPickedImage = false;
+      if (!isImage) { showToast("Choose an image to crop."); return; }
+      const reader = new FileReader();
+      reader.onload = ev => openQovarkScanCropper(String(ev.target.result || ""), file.name || "QOVARK-photo.jpg");
+      reader.onerror = () => showToast("Could not load that photo for cropping.");
+      reader.readAsDataURL(file);
+      return;
+    }
+    if (isImage && file.size < 5 * 1024 * 1024) {
       const reader = new FileReader();
       reader.onload = ev => setAttachment(ev.target.result, file.name);
+      reader.onerror = () => showToast("Could not read this image. Try again.");
       reader.readAsDataURL(file);
     } else {
-      pendingFastChatFile = file;
-      redirectModalOverlay?.classList.add('active');
+      setFileAttachment(file);
+      showToast("File attached to Fast Chat. Add your instruction and send it.");
     }
-    globalFileInput.value = '';
   });
 
   document.getElementById('cancelRedirectBtn')?.addEventListener('click', () => {
@@ -11942,26 +12102,9 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   document.getElementById('confirmRedirectBtn')?.addEventListener('click', () => {
     redirectModalOverlay?.classList.remove('active');
     if (pendingFastChatFile) {
-      const newFile = {
-        id: 'file_' + Date.now(),
-        type: 'file',
-        name: pendingFastChatFile.name,
-        parentId: null,
-        date: 'Just now',
-        rawFile: pendingFastChatFile
-      };
-      myFilesData.unshift(newFile);
-      selectedFilesForDeepWork = [newFile]; selectedFileForDeepWork = newFile;
+      setFileAttachment(pendingFastChatFile);
       pendingFastChatFile = null;
-      if (!isDeepModeActive) {
-        showHUD("Opening Deep Analysis...", true);
-        isDeepModeActive = true;
-        updateNavLockState();
-        switchTab(2);
-        setTimeout(hideHUD, 550);
-      } else {
-        switchTab(2);
-      }
+      showToast("File attached to Fast Chat. Add your instruction and send it.");
     }
   });
 
@@ -16494,9 +16637,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         };
         reader.readAsDataURL(sharedFile);
       } else {
-        pendingFastChatFile = sharedFile;
-        redirectModalOverlay?.classList.add("active");
-        showToast("Shared document ready. It has not been sent to Fast Chat.");
+        setFileAttachment(sharedFile);
+        showToast("Shared file attached to Fast Chat. Review it before sending.");
       }
     } catch (error) {
       console.warn("QOVARK incoming share could not be loaded:", error);
