@@ -4259,6 +4259,7 @@
 </style>
 
 <style id="qovark-desktop-bottom-sheets-to-modals-v1">
+.sheet-popover-head { display:none; }
 @media (min-width: 900px) {
   /* All former phone sheets become centered desktop dialogs. */
   .bottom-sheet-overlay {
@@ -4407,10 +4408,8 @@
     line-height: 1.35;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  @media (min-width: 900px) {
-    .bottom-sheet:not(#bottomSheet), #bottomSheet { transition: none !important; }
-  }
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+  .bottom-sheet:not(#bottomSheet), #bottomSheet { transition: none !important; }
 }
 </style>
 
@@ -7229,7 +7228,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   <input type="file" id="filesUploadInput" style="display: none;" multiple>
 
   <div class="bottom-sheet-overlay" id="fileContextOverlay"></div>
-  <div class="bottom-sheet" id="fileContextSheet">
+  <div class="bottom-sheet" id="fileContextSheet" role="dialog" aria-modal="true" aria-labelledby="contextFileName" aria-hidden="true">
     <div class="sheet-handle"></div>
     <h3 id="contextFileName" style="color:var(--text); padding: 0 24px 14px; font-size: 16px; text-align: center;">File Name</h3>
     <div class="sheet-item" id="ctxOpenFileBtn" style="color:var(--text);"><i class="fa-solid fa-up-right-from-square" style="color:var(--accent);"></i><span>Open / Review File</span></div>
@@ -7240,7 +7239,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   </div>
 
   <div class="bottom-sheet-overlay" id="filesActionOverlay"></div>
-  <div class="bottom-sheet" id="filesActionSheet">
+  <div class="bottom-sheet" id="filesActionSheet" role="dialog" aria-modal="true" aria-label="Add to Files" aria-hidden="true">
     <div class="sheet-handle"></div>
     <div class="sheet-item" id="fileCameraCaptureBtn"><i class="fa-solid fa-camera" style="color: #10b981;"></i><span>Take Photo</span></div>
     <div class="sheet-item" id="fileUploadLocal"><i class="fa-solid fa-upload" style="color: var(--accent);"></i><span>Upload from Device</span></div>
@@ -7248,7 +7247,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   </div>
 
   <div class="bottom-sheet-overlay" id="alertContextOverlay"></div>
-  <div class="bottom-sheet" id="alertContextSheet">
+  <div class="bottom-sheet" id="alertContextSheet" role="dialog" aria-modal="true" aria-labelledby="ctxAlertTitle" aria-hidden="true">
     <div class="sheet-handle"></div>
     <h3 id="ctxAlertTitle" style="color:var(--text); padding: 0 24px 14px; font-size: 16px; text-align: center;">Alert</h3>
     <div class="sheet-item" id="ctxDeleteAlertBtn" style="color:var(--danger);"><i class="fa-solid fa-trash"></i><span>Delete Alert</span></div>
@@ -7399,7 +7398,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   <!-- Android-compatible app handoff sheet. Native Android bridge supplies the real installed-app chooser. -->
   <div class="bottom-sheet-overlay" id="openWithChooserOverlay"></div>
-  <div class="bottom-sheet" id="openWithChooserSheet">
+  <div class="bottom-sheet" id="openWithChooserSheet" role="dialog" aria-modal="true" aria-labelledby="openWithChooserTitle" aria-hidden="true">
     <div class="sheet-handle"></div>
     <h3 id="openWithChooserTitle" style="color:var(--text);padding:0 24px 8px;font-size:16px;">Open with</h3>
     <div class="app-chooser-file" id="openWithChooserFileName">Document</div>
@@ -13570,13 +13569,16 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         : (browserCanPreview ? "This browser can preview the file directly. You can also download it from the browser." : "Websites cannot launch installed desktop programs directly. Download the original file, then open it with Word, Excel, PowerPoint or another compatible app.");
       overlay.style.display = "block";
       sheet.classList.add("open");
+      sheet.setAttribute("aria-hidden", "false");
     } catch (error) {
       showToast(error.message || "Could not prepare this file.");
     }
   }
 
   function closeAndroidChooser() {
-    document.getElementById("openWithChooserSheet")?.classList.remove("open");
+    const chooser = document.getElementById("openWithChooserSheet");
+    chooser?.classList.remove("open");
+    chooser?.setAttribute("aria-hidden", "true");
     document.getElementById("openWithChooserOverlay").style.display = "none";
   }
   document.getElementById("cancelAndroidChooserBtn")?.addEventListener("click", closeAndroidChooser);
@@ -14363,6 +14365,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
             shareContextButton.style.display = item.type === 'folder' ? "none" : "";
           }
           document.getElementById('fileContextSheet').classList.add('open');
+          document.getElementById('fileContextSheet').setAttribute('aria-hidden', 'false');
           document.getElementById('fileContextOverlay').style.display = 'block';
           return;
         }
@@ -14387,6 +14390,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
   function closeFileContext() {
     document.getElementById('fileContextSheet').classList.remove('open');
+    document.getElementById('fileContextSheet').setAttribute('aria-hidden', 'true');
     document.getElementById('fileContextOverlay').style.display = 'none';
   }
 
@@ -14816,14 +14820,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     }
   });
 
-  function openFilesAddSheet() {
-    document.getElementById('filesActionSheet').classList.add('open');
-    document.getElementById('filesActionOverlay').style.display = 'block';
-  }
-  function closeFilesAddSheet() {
-    document.getElementById('filesActionSheet').classList.remove('open');
-    document.getElementById('filesActionOverlay').style.display = 'none';
-  }
+  function openFilesAddSheet() { openSheet("filesActionSheet", "filesActionOverlay"); }
+  function closeFilesAddSheet() { closeSheet("filesActionSheet", "filesActionOverlay"); }
   document.getElementById('filesAddBtn')?.addEventListener('click', openFilesAddSheet);
   document.getElementById('folderAddBtn')?.addEventListener('click', openFilesAddSheet);
   document.getElementById('filesActionOverlay')?.addEventListener('click', closeFilesAddSheet);
