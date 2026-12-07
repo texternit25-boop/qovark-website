@@ -7107,7 +7107,20 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div class="sheet-item" id="imageOption"><div class="sheet-icon"><i class="fa-solid fa-image"></i></div><span>Gallery</span></div>
       <div class="sheet-item" id="documentOption"><div class="sheet-icon"><i class="fa-solid fa-file-pdf"></i></div><span>Document</span></div>
       <div class="sheet-item" id="fileOption"><div class="sheet-icon"><i class="fa-solid fa-file"></i></div><span>File</span></div>
-      <div class="sheet-item" id="scannerOption"><div class="sheet-icon"><i class="fa-solid fa-expand"></i></div><span>Scanner</span></div>
+      <div class="sheet-item" id="scannerOption"><div class="sheet-icon"><i class="fa-solid fa-crop-simple"></i></div><span>Crop &amp; Attach</span></div>
+    </div>
+  </div>
+
+  <div class="custom-modal-overlay" id="qovarkCropSourceOverlay" aria-hidden="true">
+    <div class="custom-modal" style="max-width:390px;text-align:center;">
+      <div style="width:54px;height:54px;border-radius:16px;background:var(--primary-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:22px;"><i class="fa-solid fa-crop-simple"></i></div>
+      <h3 style="color:var(--text);font-size:18px;margin-bottom:7px;">Crop &amp; Attach</h3>
+      <p style="color:var(--text-muted);font-size:13px;line-height:1.5;margin-bottom:16px;">Choose a photo source. You can crop the camera capture or a photo already on your phone.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
+        <button type="button" id="qovarkCropCameraBtn" class="dw-btn primary-submit" style="padding:12px;"><i class="fa-solid fa-camera"></i> Take a photo</button>
+        <button type="button" id="qovarkCropGalleryBtn" class="page-action-btn" style="padding:12px;"><i class="fa-solid fa-images"></i> Choose a photo</button>
+      </div>
+      <button type="button" id="qovarkCropCancelBtn" class="page-action-btn" style="width:100%;margin-top:9px;padding:10px;">Cancel</button>
     </div>
   </div>
 
@@ -8285,7 +8298,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     else if (hit("#imageOption") || hit("#fileOption") || hit("#documentOption")) doHandle(() => {
       const input = $("globalFileInput");
       if (!input) { toast("The device file picker is unavailable in this browser."); return; }
-      input.accept = hit("#imageOption") ? "image/*" : hit("#documentOption") ? ".pdf,.doc,.docx,.txt,.xls,.xlsx" : "*/*";
+      input.accept = hit("#imageOption") ? "image/*" : hit("#documentOption") ? ".pdf,.docx,.pptx,.xls,.xlsx,.xlsm,.xlsb,.ods,.odt,.odp,.txt,.md,.csv,.tsv,.json,.xml,.yaml,.yml,.toml,.rtf,.eml,.js,.mjs,.cjs,.ts,.jsx,.tsx,.py,.java,.c,.h,.cpp,.hpp,.cs,.php,.rb,.go,.rs,.swift,.kt,.kts,.dart,.sql,.html,.htm,.css,.scss,.less,.sh,.bat,.ps1,.log,.ini,.conf,.graphql,.proto" : "*/*";
       closeSheet("bottomSheet", "sheetOverlay"); input.click();
     });
     else if (hit("#cameraOption")) doHandle(() => {
@@ -8294,7 +8307,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     });
     else if (hit("#scannerOption")) doHandle(() => {
       closeSheet("bottomSheet", "sheetOverlay");
-      openNativePhoneCamera("scan");
+      document.getElementById("qovarkCropSourceOverlay")?.classList.add("active");
     });
     else if (hit("#filesAddBtn") || hit("#folderAddBtn")) doHandle(() => openSheet("filesActionSheet", "filesActionOverlay"));
     else if (hit("#filesActionOverlay")) doHandle(() => closeSheet("filesActionSheet", "filesActionOverlay"));
@@ -10150,6 +10163,44 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
   }
 
+  function addFastChatDeepAnalysisHandoff(messageElement, file) {
+    if (!messageElement || !file) return;
+    const card = document.createElement("div");
+    card.className = "fast-export-card qovark-deep-analysis-handoff";
+    const note = document.createElement("span");
+    note.textContent = "Need a deeper, multi-step review? Continue with this original file in Deep Analysis.";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Continue in Deep Analysis";
+    button.addEventListener("click", () => {
+      const newFile = {
+        id: "fastchat_handoff_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        type: "file",
+        name: String(file.name || "Attached file"),
+        parentId: null,
+        date: "Just now",
+        rawFile: file,
+        size: Number(file.size || 0),
+        mimeType: String(file.type || "application/octet-stream")
+      };
+      myFilesData.unshift(newFile);
+      selectedFilesForDeepWork = [newFile];
+      selectedFileForDeepWork = newFile;
+      isSelectingFilesForDeepWork = false;
+      isDeepModeActive = true;
+      updateNavLockState();
+      switchTab(2);
+      renderDeepWorkFileZone();
+      updateDeepFileSelectionUI();
+      document.getElementById("dwPromptInput")?.focus();
+      button.disabled = true;
+      button.textContent = "File added to Deep Analysis";
+      showToast("Your original file is attached. Complete the remaining Deep Analysis fields to continue.");
+    });
+    card.append(note, button);
+    messageElement.appendChild(card);
+  }
+
   function createQovarkAIPrinciple() {
     const note = document.createElement("p");
     note.className = "qovark-ai-principle";
@@ -10163,22 +10214,20 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     target.appendChild(createQovarkAIPrinciple());
   }
 
-  async function addMessageWithTyping(text, sender, originalPrompt = "", imageData = null, expectedChatId = null, expectedSendToken = null, existingMessage = null) {
+  async function addMessageWithTyping(text, sender, originalPrompt = "", imageData = null, expectedChatId = null, expectedSendToken = null, existingMessage = null, instant = false) {
     const msgDiv = existingMessage || document.createElement("div");
     if (!existingMessage) {
       msgDiv.classList.add("message", sender === "user" ? "user-message" : "ai-message");
       chatContainer.appendChild(msgDiv);
     }
-
     if (sender === "user") {
       msgDiv.textContent = text;
       chatContainer.scrollTop = chatContainer.scrollHeight;
       updateScrollBottomButton();
-      return;
+      return msgDiv;
     }
-
     aiMessageMeta.set(msgDiv, { prompt: originalPrompt, imageData });
-    if (existingMessage) {
+    if (existingMessage || instant) {
       msgDiv.textContent = String(text || "");
     } else {
       msgDiv.textContent = "";
@@ -10197,14 +10246,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         }, 12);
       });
     }
-
-    if((expectedChatId&&activeFastChatId!==expectedChatId)||
-       (expectedSendToken!==null&&expectedSendToken!==activeFastChatSendToken)){
+    if ((expectedChatId && activeFastChatId !== expectedChatId) ||
+        (expectedSendToken !== null && expectedSendToken !== activeFastChatSendToken)) {
       msgDiv.remove();
-      return;
+      return null;
     }
     const assistantEntry = {
-      id: `msg_${Date.now()}_${Math.random().toString(36).slice(2,7)}`,
+      id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
       text: String(text || ""),
       sender: "ai",
       timestamp: new Date().toISOString()
@@ -10222,6 +10270,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     if (autoSpeakEnabled) speakText(text);
     chatContainer.scrollTop = chatContainer.scrollHeight;
     updateScrollBottomButton();
+    return msgDiv;
   }
 
   let activeFastChatController = null;
@@ -10238,29 +10287,39 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     return "qv_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 14);
   }
 
-  async function getAIResponse(userMessage, imageData = null, clientRequestId = null, onDelta = null) {
+  function shouldStreamFastChat(message, imageData = null, attachedFile = null) {
+    if (imageData || attachedFile) return true;
+    const text = String(message || "").trim();
+    if (!text) return false;
+    if (/^(?:hi|hey|hello|hiya|good morning|good afternoon|good evening|thanks|thank you|ok|okay|yes|no|sure|got it|bye)[.!?,\s]*$/i.test(text)) return false;
+    if (text.length >= 260) return true;
+    return /\b(?:analy[sz]e|explain|compare|summari[sz]e|review|debug|rewrite|draft|write|generate|calculate|reason|step[- ]by[- ]step|detailed|comprehensive|plan|outline|design|create|build|refactor|translate|transcribe|extract|research|evaluate|assess|recommend|investigate|walk me through)\b/i.test(text);
+  }
+
+  async function getAIResponse(userMessage, imageData = null, clientRequestId = null, onDelta = null, attachedFile = null, forceStreaming = null) {
     const requestUser = auth.currentUser;
     const requestUid = requestUser?.uid || null;
     const requestToken = ++activeFastChatRequestToken;
-    showHUD(imageData ? "Reading image…" : "Thinking…", true);
+    const useStreaming = typeof forceStreaming === "boolean" ? forceStreaming : shouldStreamFastChat(userMessage, imageData, attachedFile);
+    showHUD(attachedFile ? "Reading file…" : imageData ? "Reading image…" : "Thinking…", true);
+    const hudTimer = setTimeout(() => { if (requestToken === activeFastChatRequestToken) hideHUD(); }, 380);
     lastAIError = null;
     if (!requestUser) {
-      lastAIError = Object.assign(
-        new Error("Sign in to your QOVARK account to use Fast Chat."),
-        { status: 401, code: "AUTH_REQUIRED" }
-      );
+      lastAIError = Object.assign(new Error("Sign in to your QOVARK account to use Fast Chat."), { status: 401, code: "AUTH_REQUIRED" });
       openOverlay(accountOverlay);
+      hideHUD();
+      clearTimeout(hudTimer);
       return null;
     }
     const controller = new AbortController();
     activeFastChatController = controller;
-    const timeoutId = setTimeout(() => controller.abort(), 5 * 60 * 1000);
+    const timeoutId = setTimeout(() => controller.abort(), attachedFile || useStreaming ? 5 * 60 * 1000 : 90000);
     let reader = null;
 
     try {
       const requestChatId = activeFastChatId;
       const body = {
-        message: userMessage || (imageData ? "What's in this image?" : ""),
+        message: userMessage || (imageData ? "What's in this image?" : attachedFile ? "Please inspect the attached file." : ""),
         personality: aiPersonality,
         language: currentLanguage,
         userId: requestUid || "guest",
@@ -10269,12 +10328,21 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       };
       if (imageData) body.imageData = imageData;
 
-      const headers = { "Content-Type": "application/json" };
-      headers.Authorization = "Bearer " + await requestUser.getIdToken();
-      const response = await fetch(FAST_CHAT_STREAM_URL, {
+      const headers = { Authorization: "Bearer " + await requestUser.getIdToken() };
+      let requestBody = JSON.stringify(body);
+      if (attachedFile) {
+        const form = new FormData();
+        Object.entries(body).forEach(([key, value]) => form.append(key, value == null ? "" : String(value)));
+        form.append("file", attachedFile, attachedFile.name || "attachment");
+        requestBody = form;
+      } else {
+        headers["Content-Type"] = "application/json";
+      }
+
+      const response = await fetch(useStreaming ? FAST_CHAT_STREAM_URL : FAST_CHAT_API_URL, {
         method: "POST",
         headers,
-        body: JSON.stringify(body),
+        body: requestBody,
         signal: controller.signal
       });
       const isCurrentRequest = () =>
@@ -10286,19 +10354,35 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (!response.ok) {
         let failure = {};
         try { failure = await response.json(); } catch {}
-        const error = new Error(failure.error || failure.message || "The AI request could not be started.");
+        const error = new Error(failure.error || failure.message || failure.response || "The AI request could not be started.");
         error.status = response.status;
         error.code = failure.code || null;
         throw error;
       }
+
+      if (!useStreaming) {
+        const data = await response.json().catch(() => ({}));
+        if (!isCurrentRequest()) return null;
+        if (requestUser && data.historyPersisted !== true) {
+          const error = new Error("QOVARK could not confirm that this conversation was saved. Your device copy has been preserved; please retry.");
+          error.status = 503;
+          error.code = "CHAT_HISTORY_SAVE_FAILED";
+          throw error;
+        }
+        if (requestUid) clearQovarkNewChatPending(requestUid);
+        const answer = data.response ?? data.reply ?? data.answer;
+        if (typeof answer !== "string" || !answer.trim()) throw new Error("The AI server returned no response text.");
+        chatExpanded = true;
+        chatContainer.classList.add("expanded");
+        return answer.trim();
+      }
+
       if (!(response.headers.get("content-type") || "").toLowerCase().includes("text/event-stream")) {
         const error = new Error("The streaming endpoint returned an unexpected response.");
         error.status = response.status;
         throw error;
       }
-      if (!response.body || typeof response.body.getReader !== "function") {
-        throw new Error("Streaming responses are not supported by this browser.");
-      }
+      if (!response.body || typeof response.body.getReader !== "function") throw new Error("Streaming responses are not supported by this browser.");
 
       reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -10319,9 +10403,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         if (eventName === "delta" && typeof payload.content === "string") {
           answer += payload.content;
           if (typeof onDelta === "function" && payload.content && isCurrentRequest()) onDelta(payload.content);
-        } else if (eventName === "done") {
-          completed = payload;
-        } else if (eventName === "error") {
+        } else if (eventName === "done") completed = payload;
+        else if (eventName === "error") {
           streamFailure = Object.assign(new Error(payload.message || "The AI response could not be generated."), {
             status: response.status,
             code: payload.code || "STREAM_FAILED"
@@ -10364,6 +10447,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     } finally {
       try { await reader?.cancel(); } catch {}
       clearTimeout(timeoutId);
+      clearTimeout(hudTimer);
       if (activeFastChatController === controller) activeFastChatController = null;
       if (requestToken === activeFastChatRequestToken) hideHUD();
     }
@@ -10513,14 +10597,14 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   });
 
   function updateActionButton() {
-    if (userInput.value.trim() !== "" || pendingAttachment) {
+    if (userInput.value.trim() !== "" || pendingAttachment || pendingFastChatFile) {
       speakToggle.style.display = "none";
-      actionBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i>`;
+      actionBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i>';
       actionBtn.classList.remove("recording-mode");
       actionBtn.classList.add("send-mode");
     } else {
       speakToggle.style.display = "flex";
-      actionBtn.innerHTML = `<i class="fa-solid fa-microphone"></i>`;
+      actionBtn.innerHTML = '<i class="fa-solid fa-microphone"></i>';
       actionBtn.classList.remove("send-mode", "recording-mode");
     }
   }
@@ -10534,6 +10618,38 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     document.getElementById('removeAttachmentBtn')?.addEventListener('click', clearAttachment);
     updateActionButton();
   }
+
+  function setFileAttachment(file) {
+    pendingFastChatFile = file;
+    pendingAttachment = null;
+    attachmentPreviewDiv.style.display = "flex";
+    attachmentPreviewDiv.replaceChildren();
+    const chip = document.createElement("div");
+    chip.className = "qovark-file-attachment-chip";
+    const icon = document.createElement("i");
+    icon.className = "fa-solid fa-file-lines";
+    const info = document.createElement("div");
+    info.className = "qovark-file-attachment-info";
+    const title = document.createElement("strong");
+    title.textContent = String(file?.name || "Attached file");
+    const subtitle = document.createElement("small");
+    const bytes = Number(file?.size || 0);
+    subtitle.textContent = bytes >= 1024 * 1024
+      ? (bytes / (1024 * 1024)).toFixed(1) + " MB · Ready for Fast Chat"
+      : Math.max(1, Math.round(bytes / 1024)) + " KB · Ready for Fast Chat";
+    info.append(title, subtitle);
+    chip.append(icon, info);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.id = "removeAttachmentBtn";
+    remove.className = "remove-attachment";
+    remove.setAttribute("aria-label", "Remove attached file");
+    remove.innerHTML = '<i class="fa-solid fa-times"></i>';
+    remove.addEventListener("click", clearAttachment);
+    attachmentPreviewDiv.append(chip, remove);
+    updateActionButton();
+  }
+
 
   // Receives the Android native gallery result and loads the selected image
   // into the existing Fast Chat attachment preview.
@@ -10564,6 +10680,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         return;
       }
 
+      if (qovarkCropNextGalleryImage) {
+        qovarkCropNextGalleryImage = false;
+        openQovarkScanCropper(result.dataUrl, result.name || "QOVARK-image");
+        showToast("Select the area you want to attach.");
+        return;
+      }
       setAttachment(result.dataUrl, result.name || "QOVARK-image");
       if (items.length > 1) {
         showToast("One image has been attached. You can add another after sending it.");
@@ -10578,6 +10700,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   function clearAttachment() {
     pendingAttachment = null;
+    pendingFastChatFile = null;
     attachmentPreviewDiv.style.display = 'none';
     attachmentPreviewDiv.innerHTML = '';
     updateActionButton();
@@ -10593,7 +10716,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const originalEntry = editingIndex >= 0 ? chatHistory[editingIndex] : null;
     const message = userInput.value.trim() || (originalEntry ? String(originalEntry.text || '') : '');
     const attachedImage = pendingAttachment?.dataUrl || (originalEntry ? (chatImageCache.get(String(originalEntry.id || originalEntry.timestamp || '')) || null) : null);
-    if (!message && !attachedImage) return;
+    const attachedFile = pendingFastChatFile || null;
+    if (!message && !attachedImage && !attachedFile) return;
 
     // Lock synchronously before the edit/truncate request or any other await.
     const sendToken = ++activeFastChatSendToken;
@@ -10628,8 +10752,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
       // One local user entry and one /api/chat request contain both text and image.
       // The backend receives them together as a single multimodal user turn.
-      addMessage(message, "user", attachedImage);
-      if (attachedImage) clearAttachment();
+      const displayMessage = attachedFile ? [message, "📎 " + attachedFile.name].filter(Boolean).join("\n") : message;
+      addMessage(displayMessage, "user", attachedImage);
+      if (attachedImage || attachedFile) clearAttachment();
+      const useStreaming = shouldStreamFastChat(message, attachedImage, attachedFile);
       const answer = await getAIResponse(message, attachedImage, clientRequestId, delta => {
         if ((auth.currentUser?.uid || null) !== sendingUid || activeFastChatId !== sendingChatId || sendToken !== activeFastChatSendToken) return;
         if (!streamedMessageNode) {
@@ -10640,14 +10766,18 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         }
         streamedMessageNode.textContent += delta;
         chatContainer.scrollTop = chatContainer.scrollHeight;
-      });
+      }, attachedFile, useStreaming);
       if ((auth.currentUser?.uid || null) !== sendingUid || activeFastChatId !== sendingChatId || sendToken !== activeFastChatSendToken) return;
       if (answer === null) {
         streamedMessageNode?.remove();
         showConnectionError();
       } else {
-        await addMessageWithTyping(answer, "ai", message, attachedImage, sendingChatId, sendToken, streamedMessageNode);
+        const answerNode = await addMessageWithTyping(answer, "ai", message, attachedImage, sendingChatId, sendToken, streamedMessageNode, !useStreaming);
         if (sendingUid) await refreshCurrentFastChatFromSupabase(sendingUid, true);
+        if (attachedFile) {
+          const latestAnswerNode = Array.from(chatContainer.querySelectorAll(".message.ai-message")).pop() || answerNode;
+          if (latestAnswerNode) addFastChatDeepAnalysisHandoff(latestAnswerNode, attachedFile);
+        }
       }
     } catch (error) {
       if ((auth.currentUser?.uid || null) === sendingUid && activeFastChatId === sendingChatId && sendToken === activeFastChatSendToken) {
@@ -10687,7 +10817,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   userInput.addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.shiftKey && !texterPhoneKeyboard) {
       e.preventDefault();
-      if (userInput.value.trim() || pendingAttachment) sendMessage();
+      if (userInput.value.trim() || pendingAttachment || pendingFastChatFile) sendMessage();
     }
     // On phones, Enter remains the keyboard's newline action. Users send with the send button.
   });
@@ -11552,6 +11682,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   const globalFileInput = document.getElementById('globalFileInput');
   const redirectModalOverlay = document.getElementById('redirectModalOverlay');
   let pendingFastChatFile = null;
+  let qovarkCropNextGalleryImage = false;
 
   function closeAttachSheet() {
     bottomSheet?.classList.remove('open');
@@ -11590,10 +11721,30 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     openPicker('image/*');
   });
   document.getElementById('fileOption')?.addEventListener('click', () => openPicker('*/*'));
-  document.getElementById('documentOption')?.addEventListener('click', () => openPicker('.pdf,.doc,.docx,.txt,.xls,.xlsx'));
+  document.getElementById('documentOption')?.addEventListener('click', () => openPicker('.pdf,.docx,.pptx,.xls,.xlsx,.xlsm,.xlsb,.ods,.odt,.odp,.txt,.md,.csv,.tsv,.json,.xml,.yaml,.yml,.toml,.rtf,.eml,.js,.mjs,.cjs,.ts,.jsx,.tsx,.py,.java,.c,.h,.cpp,.hpp,.cs,.php,.rb,.go,.rs,.swift,.kt,.kts,.dart,.sql,.html,.htm,.css,.scss,.less,.sh,.bat,.ps1,.log,.ini,.conf,.graphql,.proto'));
   document.getElementById('scannerOption')?.addEventListener('click', () => {
     closeAttachSheet();
+    document.getElementById('qovarkCropSourceOverlay')?.classList.add('active');
+  });
+  document.getElementById('qovarkCropCancelBtn')?.addEventListener('click', () => {
+    document.getElementById('qovarkCropSourceOverlay')?.classList.remove('active');
+  });
+  document.getElementById('qovarkCropSourceOverlay')?.addEventListener('click', event => {
+    if (event.target.id === "qovarkCropSourceOverlay") event.currentTarget.classList.remove("active");
+  });
+  document.getElementById('qovarkCropCameraBtn')?.addEventListener('click', () => {
+    document.getElementById('qovarkCropSourceOverlay')?.classList.remove('active');
     openNativePhoneCamera('scan');
+  });
+  document.getElementById('qovarkCropGalleryBtn')?.addEventListener('click', () => {
+    document.getElementById('qovarkCropSourceOverlay')?.classList.remove('active');
+    qovarkCropNextGalleryImage = true;
+    const bridge = window.TexterAndroid;
+    if (bridge && typeof bridge.openNativeMediaPicker === 'function') {
+      try { bridge.openNativeMediaPicker('images'); return; }
+      catch (error) { console.warn('Native crop gallery picker failed; using browser picker:', error); }
+    }
+    openPicker('image/*');
   });
 
   globalFileInput?.addEventListener('change', e => {
@@ -11603,13 +11754,19 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const isImage = file.type.startsWith('image/');
     const isSmall = file.size < 5 * 1024 * 1024;
 
-    if (isImage && isSmall) {
+    if (isImage && qovarkCropNextGalleryImage) {
+      qovarkCropNextGalleryImage = false;
+      const reader = new FileReader();
+      reader.onload = ev => openQovarkScanCropper(ev.target.result, file.name);
+      reader.onerror = () => showToast("Could not read that photo.");
+      reader.readAsDataURL(file);
+    } else if (isImage && isSmall) {
       const reader = new FileReader();
       reader.onload = ev => setAttachment(ev.target.result, file.name);
+      reader.onerror = () => showToast("Could not read that image.");
       reader.readAsDataURL(file);
     } else {
-      pendingFastChatFile = file;
-      redirectModalOverlay?.classList.add('active');
+      setFileAttachment(file);
     }
     globalFileInput.value = '';
   });
@@ -18999,7 +19156,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Cancel":"Ghairi", "Continue":"Endelea", "Back":"Rudi", "Done":"Imekamilika",
     "Create":"Unda", "Save":"Hifadhi", "Edit":"Hariri", "Delete":"Futa", "Refresh":"Onyesha upya",
     "Import":"Ingiza", "Copy":"Nakili", "Share":"Shiriki", "Close":"Funga", "Open":"Fungua",
-    "Search":"Tafuta", "Camera":"Kamera", "Gallery":"Matunzio", "Document":"Hati", "File":"Faili", "Scanner":"Kichanganuzi",
+    "Search":"Tafuta", "Camera":"Kamera", "Gallery":"Matunzio", "Document":"Hati", "File":"Faili", "Crop & Attach":"Punguza na Ambatisha",
     "QOVARK — AI Workspace":"QOVARK — Nafasi ya Kazi ya AI",
     "Think. Create. Explore.":"Fikiri. Unda. Chunguza.", "Ask questions":"Uliza maswali", "Write documents":"Andika nyaraka",
     "Generate code":"Tengeneza msimbo", "Think and explore ideas":"Fikiri na chunguza mawazo",
@@ -19311,7 +19468,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "App language":"應用程式語言", "System default":"系統預設", "Follow this device's language when supported":"使用支援的手機語言",
     "Settings":"設定", "Account":"帳戶", "Voice Settings":"語音設定", "Security & Privacy":"安全與隱私", "About QOVARK":"關於 QOVARK", "Help":"說明",
     "Cancel":"取消", "Continue":"繼續", "Back":"返回", "Done":"完成", "Create":"建立", "Save":"儲存", "Edit":"編輯", "Delete":"刪除", "Refresh":"重新整理", "Import":"匯入", "Copy":"複製", "Share":"分享", "Close":"關閉", "Open":"開啟", "Search":"搜尋",
-    "Camera":"相機", "Gallery":"相簿", "Document":"文件", "File":"檔案", "Scanner":"掃描器", "Deep Analysis":"深度分析", "Fast Chat":"快速聊天", "Task Category":"任務類別",
+    "Camera":"相機", "Gallery":"相簿", "Document":"文件", "File":"檔案", "Crop & Attach":"裁切並附加", "Deep Analysis":"深度分析", "Fast Chat":"快速聊天", "Task Category":"任務類別",
     "Pages":"頁面", "Files":"檔案", "Alerts":"提醒", "Services":"服務", "My Pages":"我的頁面", "No pages yet":"目前沒有頁面", "Start Deep Analysis":"開始深度分析", "Expert Review":"專家審查",
     "Sign in":"登入", "Sign out":"登出", "Email":"電子郵件", "Password":"密碼", "Notifications":"通知", "Privacy":"隱私", "Language":"語言", "Home":"首頁", "New chat":"新對話", "Chat history":"聊天記錄",
     "Send":"傳送", "Stop":"停止", "Loading...":"載入中...", "Error":"錯誤", "Success":"成功", "Try again":"重試", "Upload":"上傳", "Download":"下載", "Today":"今天", "Yesterday":"昨天", "No files yet":"目前沒有檔案", "No messages yet":"目前沒有訊息"
@@ -19703,6 +19860,19 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
 
 <!-- QOVARK Pages deployment refresh: 2026-11-27 -->
+
+
+  <style id="qovark-fastchat-attachment-controls">
+    .qovark-file-attachment-chip{display:flex;align-items:center;gap:10px;min-width:0;flex:1;padding:9px 11px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);}
+    .qovark-file-attachment-chip>i{flex:0 0 auto;color:var(--accent);font-size:19px;}
+    .qovark-file-attachment-info{display:flex;flex-direction:column;min-width:0;gap:2px;text-align:left;}
+    .qovark-file-attachment-info strong{font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(64vw,420px);}
+    .qovark-file-attachment-info small{font-size:10px;color:var(--text-muted);}
+    .qovark-deep-analysis-handoff{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:13px;background:var(--surface-2);}
+    .qovark-deep-analysis-handoff span{flex:1 1 190px;color:var(--text-muted);font-size:12px;line-height:1.45;}
+    .qovark-deep-analysis-handoff button{flex:0 0 auto;min-height:36px;padding:8px 12px;border:1px solid var(--accent);border-radius:10px;background:var(--primary-soft);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;}
+    @media(max-width:600px){.qovark-deep-analysis-handoff{align-items:stretch;}.qovark-deep-analysis-handoff button{width:100%;}}
+  </style>
 
 </body>
 </html>
