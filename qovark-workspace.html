@@ -10352,11 +10352,54 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         (auth.currentUser?.uid || null) === requestUid &&
         activeFastChatId === requestChatId &&
         requestToken === activeFastChatRequestToken;
+
+      const fetchStaticChatFallback = async () => {
+        const fallbackResponse = await fetch(FAST_CHAT_API_URL, {
+          method: "POST",
+          headers,
+          body: requestBody,
+          signal: controller.signal
+        });
+        let fallbackData = {};
+        try { fallbackData = await fallbackResponse.json(); } catch {}
+        if (!fallbackResponse.ok) {
+          const fallbackError = new Error(fallbackData.error || fallbackData.message || fallbackData.response || "Fast Chat could not complete the backup request.");
+          fallbackError.status = fallbackResponse.status;
+          fallbackError.code = fallbackData.code || "STATIC_FALLBACK_FAILED";
+          throw fallbackError;
+        }
+        if (!isCurrentRequest()) return null;
+        if (requestUser && fallbackData.historyPersisted !== true) {
+          const persistenceError = new Error("QOVARK could not confirm that this conversation was saved. Your device copy has been preserved; please retry.");
+          persistenceError.status = 503;
+          persistenceError.code = "CHAT_HISTORY_SAVE_FAILED";
+          throw persistenceError;
+        }
+        const fallbackAnswer = fallbackData.response ?? fallbackData.reply ?? fallbackData.answer;
+        if (typeof fallbackAnswer !== "string" || !fallbackAnswer.trim()) {
+          throw new Error("Fast Chat's backup endpoint returned no response text.");
+        }
+        if (requestUid) clearQovarkNewChatPending(requestUid);
+        chatExpanded = true;
+        chatContainer.classList.add("expanded");
+        return fallbackAnswer.trim();
+      };
+
       if (!isCurrentRequest()) return null;
 
       if (!response.ok) {
         let failure = {};
         try { failure = await response.json(); } catch {}
+        const providerBusy = [429, 502, 503, 504].includes(response.status) ||
+          ["RATE_LIMITED", "PROVIDER_BUSY"].includes(String(failure.code || ""));
+        if (useStreaming && providerBusy && isCurrentRequest()) {
+          try {
+            const fallbackAnswer = await fetchStaticChatFallback();
+            if (fallbackAnswer) return fallbackAnswer;
+          } catch (fallbackError) {
+            lastAIError = fallbackError;
+          }
+        }
         const error = new Error(failure.error || failure.message || failure.response || "The AI request could not be started.");
         error.status = response.status;
         error.code = failure.code || null;
@@ -10380,7 +10423,24 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         return answer.trim();
       }
 
-      if (!(response.headers.get("content-type") || "").toLowerCase().includes("text/event-stream")) {
+      const responseContentType = (response.headers.get("content-type") || "").toLowerCase();
+      if (!responseContentType.includes("text/event-stream")) {
+        if (responseContentType.includes("application/json")) {
+          const fallbackData = await response.json().catch(() => ({}));
+          if (!isCurrentRequest()) return null;
+          if (requestUser && fallbackData.historyPersisted !== true) {
+            const persistenceError = new Error("QOVARK could not confirm that this conversation was saved. Your device copy has been preserved; please retry.");
+            persistenceError.status = 503;
+            persistenceError.code = "CHAT_HISTORY_SAVE_FAILED";
+            throw persistenceError;
+          }
+          const fallbackAnswer = fallbackData.response ?? fallbackData.reply ?? fallbackData.answer;
+          if (typeof fallbackAnswer !== "string" || !fallbackAnswer.trim()) throw new Error("The streaming endpoint returned no response text.");
+          if (requestUid) clearQovarkNewChatPending(requestUid);
+          chatExpanded = true;
+          chatContainer.classList.add("expanded");
+          return fallbackAnswer.trim();
+        }
         const error = new Error("The streaming endpoint returned an unexpected response.");
         error.status = response.status;
         throw error;
@@ -10430,7 +10490,20 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       }
       if (buffer.trim()) dispatch(buffer);
       if (!isCurrentRequest()) return null;
-      if (streamFailure) throw streamFailure;
+      if (streamFailure) {
+        const canUseStaticBackup = !answer.trim() &&
+          ["RATE_LIMITED", "PROVIDER_BUSY", "STREAM_FAILED"].includes(String(streamFailure.code || ""));
+        if (canUseStaticBackup && isCurrentRequest()) {
+          try {
+            const fallbackAnswer = await fetchStaticChatFallback();
+            if (fallbackAnswer) return fallbackAnswer;
+          } catch (fallbackError) {
+            lastAIError = fallbackError;
+            throw fallbackError;
+          }
+        }
+        throw streamFailure;
+      }
       if (!completed) throw new Error("The streaming connection ended before QOVARK confirmed completion.");
       if (requestUser && completed.historyPersisted !== true) {
         const error = new Error("QOVARK could not confirm that this conversation was saved. Your device copy has been preserved; please retry.");
