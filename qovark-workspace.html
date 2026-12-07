@@ -20336,15 +20336,24 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 <style id="qovark-mobile-keyboard-viewport-parity-v1">
   /* Keep the mobile website composer at the same keyboard-edge spacing as Android. */
   @media (max-width: 899px) {
+    /* Keep the composer fully inside the phone viewport.
+       Reset the older centered positioning transform as well as the offsets. */
     #inputArea {
       position: absolute !important;
-      left: 0 !important;
-      right: 0 !important;
+      left: max(10px, env(safe-area-inset-left, 0px)) !important;
+      right: max(10px, env(safe-area-inset-right, 0px)) !important;
+      width: auto !important;
+      min-width: 0 !important;
+      transform: none !important;
       bottom: calc(74px + env(safe-area-inset-bottom, 0px) + 8px) !important;
       padding: 0 !important;
     }
     body.keyboard-open #inputArea {
       position: absolute !important;
+      left: max(10px, env(safe-area-inset-left, 0px)) !important;
+      right: max(10px, env(safe-area-inset-right, 0px)) !important;
+      width: auto !important;
+      transform: none !important;
       bottom: 8px !important;
       padding: 0 !important;
     }
