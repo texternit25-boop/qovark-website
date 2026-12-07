@@ -10227,7 +10227,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       return msgDiv;
     }
     aiMessageMeta.set(msgDiv, { prompt: originalPrompt, imageData });
-    if (existingMessage || instant) {
+    if (instant) {
       msgDiv.textContent = String(text || "");
     } else {
       msgDiv.textContent = "";
@@ -10257,6 +10257,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       sender: "ai",
       timestamp: new Date().toISOString()
     };
+    msgDiv.classList.remove("is-streaming");
+    msgDiv.removeAttribute("role");
+    msgDiv.removeAttribute("aria-live");
     msgDiv.dataset.messageId = assistantEntry.id;
     msgDiv.innerHTML = formatAIText(text);
     addQovarkAIPrinciple(msgDiv);
@@ -10351,9 +10354,52 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         requestToken === activeFastChatRequestToken;
       if (!isCurrentRequest()) return null;
 
+
+      const fetchStaticChatFallback = async () => {
+        const fallbackResponse = await fetch(FAST_CHAT_API_URL, {
+          method: "POST",
+          headers,
+          body: requestBody,
+          signal: controller.signal
+        });
+        let fallbackData = {};
+        try { fallbackData = await fallbackResponse.json(); } catch {}
+        if (!fallbackResponse.ok) {
+          const fallbackError = new Error(fallbackData.error || fallbackData.message || fallbackData.response || "Fast Chat could not complete the backup request.");
+          fallbackError.status = fallbackResponse.status;
+          fallbackError.code = fallbackData.code || "STATIC_FALLBACK_FAILED";
+          throw fallbackError;
+        }
+        if (!isCurrentRequest()) return null;
+        if (requestUser && fallbackData.historyPersisted !== true) {
+          const persistenceError = new Error("QOVARK could not confirm that this conversation was saved. Your device copy has been preserved; please retry.");
+          persistenceError.status = 503;
+          persistenceError.code = "CHAT_HISTORY_SAVE_FAILED";
+          throw persistenceError;
+        }
+        const fallbackAnswer = fallbackData.response ?? fallbackData.reply ?? fallbackData.answer;
+        if (typeof fallbackAnswer !== "string" || !fallbackAnswer.trim()) {
+          throw new Error("Fast Chat's backup endpoint returned no response text.");
+        }
+        if (requestUid) clearQovarkNewChatPending(requestUid);
+        chatExpanded = true;
+        chatContainer.classList.add("expanded");
+        return fallbackAnswer.trim();
+      };
+
       if (!response.ok) {
         let failure = {};
         try { failure = await response.json(); } catch {}
+        const providerBusy = [429, 502, 503, 504].includes(response.status) ||
+          ["RATE_LIMITED", "PROVIDER_BUSY"].includes(String(failure.code || ""));
+        if (useStreaming && providerBusy && isCurrentRequest()) {
+          try {
+            const fallbackAnswer = await fetchStaticChatFallback();
+            if (fallbackAnswer) return fallbackAnswer;
+          } catch (fallbackError) {
+            lastAIError = fallbackError;
+          }
+        }
         const error = new Error(failure.error || failure.message || failure.response || "The AI request could not be started.");
         error.status = response.status;
         error.code = failure.code || null;
@@ -10377,7 +10423,24 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         return answer.trim();
       }
 
-      if (!(response.headers.get("content-type") || "").toLowerCase().includes("text/event-stream")) {
+      const responseContentType = (response.headers.get("content-type") || "").toLowerCase();
+      if (!responseContentType.includes("text/event-stream")) {
+        if (responseContentType.includes("application/json")) {
+          const fallbackData = await response.json().catch(() => ({}));
+          if (!isCurrentRequest()) return null;
+          if (requestUser && fallbackData.historyPersisted !== true) {
+            const persistenceError = new Error("QOVARK could not confirm that this conversation was saved. Your device copy has been preserved; please retry.");
+            persistenceError.status = 503;
+            persistenceError.code = "CHAT_HISTORY_SAVE_FAILED";
+            throw persistenceError;
+          }
+          const fallbackAnswer = fallbackData.response ?? fallbackData.reply ?? fallbackData.answer;
+          if (typeof fallbackAnswer !== "string" || !fallbackAnswer.trim()) throw new Error("The streaming endpoint returned no response text.");
+          if (requestUid) clearQovarkNewChatPending(requestUid);
+          chatExpanded = true;
+          chatContainer.classList.add("expanded");
+          return fallbackAnswer.trim();
+        }
         const error = new Error("The streaming endpoint returned an unexpected response.");
         error.status = response.status;
         throw error;
@@ -10427,7 +10490,20 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       }
       if (buffer.trim()) dispatch(buffer);
       if (!isCurrentRequest()) return null;
-      if (streamFailure) throw streamFailure;
+      if (streamFailure) {
+        const canUseStaticBackup = !answer.trim() &&
+          ["RATE_LIMITED", "PROVIDER_BUSY", "STREAM_FAILED"].includes(String(streamFailure.code || ""));
+        if (canUseStaticBackup && isCurrentRequest()) {
+          try {
+            const fallbackAnswer = await fetchStaticChatFallback();
+            if (fallbackAnswer) return fallbackAnswer;
+          } catch (fallbackError) {
+            lastAIError = fallbackError;
+            throw fallbackError;
+          }
+        }
+        throw streamFailure;
+      }
       if (!completed) throw new Error("The streaming connection ended before QOVARK confirmed completion.");
       if (requestUser && completed.historyPersisted !== true) {
         const error = new Error("QOVARK could not confirm that this conversation was saved. Your device copy has been preserved; please retry.");
@@ -10502,8 +10578,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         editingUserMessageId = messageId;
         userInput.value = String(entry.text || '');
         userInput.focus();
-        userInput.style.height = 'auto';
-        userInput.style.height = Math.min(userInput.scrollHeight, 96) + 'px';
+        resizeFastChatComposer();
         updateActionButton();
         showToast('Edit your message, then tap Send to replace it and get a new response.');
       } else if (userButton.dataset.userAction === 'resend') {
@@ -10595,6 +10670,20 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       }
     }
   });
+
+  function resizeFastChatComposer() {
+    if (!userInput) return;
+    userInput.style.height = "auto";
+    const computed = window.getComputedStyle(userInput);
+    const minHeight = Number.parseFloat(computed.minHeight) || 40;
+    const maxHeight = Number.parseFloat(computed.maxHeight) || 144;
+    const nextHeight = Math.min(Math.max(userInput.scrollHeight, minHeight), maxHeight);
+    userInput.style.height = nextHeight + "px";
+    requestAnimationFrame(() => {
+      positionScrollBottomButton();
+      updateScrollBottomButton();
+    });
+  }
 
   function updateActionButton() {
     if (userInput.value.trim() !== "" || pendingAttachment || pendingFastChatFile) {
@@ -10756,14 +10845,45 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       addMessage(displayMessage, "user", attachedImage);
       if (attachedImage || attachedFile) clearAttachment();
       const useStreaming = shouldStreamFastChat(message, attachedImage, attachedFile);
+      let streamFirstDeltaAt = 0;
+      let streamLastDeltaAt = 0;
+      let streamedText = "";
+      if (useStreaming) {
+        streamedMessageNode = document.createElement("div");
+        streamedMessageNode.classList.add("message", "ai-message", "qovark-streaming-message");
+        streamedMessageNode.setAttribute("role", "status");
+        streamedMessageNode.setAttribute("aria-live", "polite");
+        const status = document.createElement("span");
+        status.className = "qovark-streaming-status";
+        status.append("QOVARK is preparing a response");
+        const dots = document.createElement("span");
+        dots.className = "qovark-streaming-status-dots";
+        for (let i = 0; i < 3; i++) dots.appendChild(document.createElement("i"));
+        status.appendChild(dots);
+        streamedMessageNode.appendChild(status);
+        aiMessageMeta.set(streamedMessageNode, { prompt: message, imageData: attachedImage });
+        chatContainer.appendChild(streamedMessageNode);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+      }
       const answer = await getAIResponse(message, attachedImage, clientRequestId, delta => {
         if ((auth.currentUser?.uid || null) !== sendingUid || activeFastChatId !== sendingChatId || sendToken !== activeFastChatSendToken) return;
+        const now = performance.now();
+        if (!streamFirstDeltaAt) streamFirstDeltaAt = now;
+        streamLastDeltaAt = now;
+        streamedText += delta;
         if (!streamedMessageNode) {
           streamedMessageNode = document.createElement("div");
           streamedMessageNode.classList.add("message", "ai-message", "qovark-streaming-message");
           aiMessageMeta.set(streamedMessageNode, { prompt: message, imageData: attachedImage });
           chatContainer.appendChild(streamedMessageNode);
         }
+        if (!streamedMessageNode.dataset.qovarkHasStreamText) {
+          streamedMessageNode.replaceChildren();
+          streamedMessageNode.dataset.qovarkHasStreamText = "true";
+          streamedMessageNode.setAttribute("role", "status");
+          streamedMessageNode.setAttribute("aria-live", "polite");
+        }
+        streamedMessageNode.classList.add("is-streaming");
         streamedMessageNode.textContent += delta;
         chatContainer.scrollTop = chatContainer.scrollHeight;
       }, attachedFile, useStreaming);
@@ -10772,7 +10892,11 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         streamedMessageNode?.remove();
         showConnectionError();
       } else {
-        const answerNode = await addMessageWithTyping(answer, "ai", message, attachedImage, sendingChatId, sendToken, streamedMessageNode, !useStreaming);
+        const streamWasBuffered = useStreaming && (
+          !streamedText.length ||
+          (answer.length > 80 && streamLastDeltaAt - streamFirstDeltaAt < 160)
+        );
+        const answerNode = await addMessageWithTyping(answer, "ai", message, attachedImage, sendingChatId, sendToken, streamedMessageNode, !streamWasBuffered);
         if (sendingUid) await refreshCurrentFastChatFromSupabase(sendingUid, true);
         if (attachedFile) {
           const latestAnswerNode = Array.from(chatContainer.querySelectorAll(".message.ai-message")).pop() || answerNode;
@@ -10807,8 +10931,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     if (userInput.value.trim().length > 0) {
       spinWelcomeHudBriefThenHide();
     }
-    userInput.style.height = "auto";
-    userInput.style.height = Math.min(userInput.scrollHeight, 96) + "px";
+    resizeFastChatComposer();
     updateActionButton();
   });
 
@@ -10833,8 +10956,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const transcript = String(text || "").trim();
     if (!transcript) return;
     userInput.value = transcript;
-    userInput.style.height = "auto";
-    userInput.style.height = Math.min(userInput.scrollHeight, 96) + "px";
+    resizeFastChatComposer();
     if (typeof hudText !== "undefined" && hudText) {
       hudText.innerText = transcript.slice(0, 22) + (transcript.length > 22 ? "..." : "");
     }
@@ -19873,6 +19995,186 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     .qovark-deep-analysis-handoff button{flex:0 0 auto;min-height:36px;padding:8px 12px;border:1px solid var(--accent);border-radius:10px;background:var(--primary-soft);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;}
     @media(max-width:600px){.qovark-deep-analysis-handoff{align-items:stretch;}.qovark-deep-analysis-handoff button{width:100%;}}
   </style>
+
+
+<style id="qovark-composer-grid-streaming-v3">
+  #inputArea,
+  #inputArea * { box-sizing: border-box !important; }
+  #inputArea { min-width: 0 !important; }
+  #inputArea .input-box {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-rows: auto minmax(40px, auto) !important;
+    align-items: end !important;
+    align-content: end !important;
+    flex-wrap: nowrap !important;
+    min-width: 0 !important;
+    min-height: 54px !important;
+    gap: 5px 7px !important;
+    padding: 6px 7px 6px 14px !important;
+    border-radius: 24px !important;
+    overflow: hidden !important;
+  }
+  #inputArea #attachmentPreview {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    display: none;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 1px 1px 4px !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
+  }
+  #inputArea #attachmentPreview[style*="display: flex"] { display: flex !important; }
+  #inputArea #userInput,
+  #inputArea #userInput:focus {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    align-self: end !important;
+    display: block !important;
+    flex: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 40px !important;
+    max-height: 144px !important;
+    height: 40px;
+    box-sizing: border-box !important;
+    padding: 8px 0 !important;
+    margin: 0 !important;
+    line-height: 1.45 !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    resize: none !important;
+    overscroll-behavior: contain !important;
+  }
+  #inputArea .input-tools {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    align-self: end !important;
+    display: flex !important;
+    flex: none !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 84px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 4px !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+  }
+  #inputArea .input-tools .tool-btn {
+    flex: 0 0 36px !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  #inputArea .qovark-file-attachment-chip {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  #inputArea .qovark-file-attachment-info {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    overflow: hidden !important;
+  }
+  #inputArea .qovark-file-attachment-info strong {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  #inputArea #removeAttachmentBtn {
+    flex: 0 0 32px !important;
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    margin-left: 6px !important;
+  }
+  #chatArea > .message,
+  #chatArea > .ai-message,
+  #chatArea > .user-message {
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+  }
+  #chatArea > .ai-message { white-space: normal !important; }
+  #chatArea > .ai-message :is(p, li, blockquote, td, th, a, code, pre) {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-wrap: anywhere !important;
+  }
+  .qovark-streaming-message {
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+  }
+  .qovark-streaming-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .qovark-streaming-status-dots { display: inline-flex; align-items: center; gap: 3px; }
+  .qovark-streaming-status-dots i {
+    display: block; width: 4px; height: 4px; border-radius: 50%;
+    background: var(--accent); animation: qovarkStreamDot 1.05s ease-in-out infinite;
+  }
+  .qovark-streaming-status-dots i:nth-child(2) { animation-delay: .14s; }
+  .qovark-streaming-status-dots i:nth-child(3) { animation-delay: .28s; }
+  @keyframes qovarkStreamDot {
+    0%, 70%, 100% { opacity: .35; transform: translateY(0); }
+    35% { opacity: 1; transform: translateY(-3px); }
+  }
+  .qovark-streaming-message.is-streaming::after {
+    content: ""; display: inline-block; width: 2px; height: 1em; margin-left: 2px;
+    vertical-align: -.14em; background: var(--accent);
+    animation: qovarkStreamCaret .85s steps(2, start) infinite;
+  }
+  @keyframes qovarkStreamCaret { to { visibility: hidden; } }
+  @media (max-width: 767px) {
+    #inputArea .input-box {
+      grid-template-columns: minmax(0, 1fr) auto !important;
+      grid-template-rows: auto minmax(40px, auto) !important;
+      gap: 4px 5px !important;
+      padding: 5px 5px 5px 11px !important;
+      border-radius: 22px !important;
+    }
+    #inputArea #userInput,
+    #inputArea #userInput:focus {
+      min-height: 40px !important;
+      max-height: 120px !important;
+      font-size: 15px !important;
+      padding: 8px 0 !important;
+    }
+    #inputArea .input-tools { max-width: 78px !important; gap: 3px !important; }
+    #inputArea .input-tools .tool-btn {
+      flex-basis: 35px !important; width: 35px !important;
+      min-width: 35px !important; max-width: 35px !important;
+      height: 35px !important; min-height: 35px !important;
+    }
+  }
+</style>
 
 </body>
 </html>
