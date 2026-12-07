@@ -14237,6 +14237,15 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   bookingNotesInput?.addEventListener('input', validateServiceBookingForm);
   document.getElementById('qovarkServiceChooseFile')?.addEventListener('click', () => blindServiceFileInput?.click());
+  blindServiceFileInput?.addEventListener('change', () => {
+    const file = blindServiceFileInput.files?.[0];
+    const title = document.getElementById('qovarkServiceFileTitle');
+    const subtitle = document.getElementById('qovarkServiceFileSubtitle');
+    if (title) title.textContent = file ? file.name : 'Choose a file to review';
+    if (subtitle) subtitle.textContent = file
+      ? ((file.size / 1024 / 1024).toFixed(2) + ' MB · Ready for local encryption')
+      : 'Select a document from this device · Maximum 25 MB';
+  });
   document.querySelectorAll('[data-qovark-turnaround]').forEach(option => {
     option.addEventListener('click', () => {
       const select = document.getElementById('blindRequestedTurnaround');
