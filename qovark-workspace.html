@@ -10502,8 +10502,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         editingUserMessageId = messageId;
         userInput.value = String(entry.text || '');
         userInput.focus();
-        userInput.style.height = 'auto';
-        userInput.style.height = Math.min(userInput.scrollHeight, 96) + 'px';
+        resizeFastChatComposer();
         updateActionButton();
         showToast('Edit your message, then tap Send to replace it and get a new response.');
       } else if (userButton.dataset.userAction === 'resend') {
@@ -10595,6 +10594,20 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       }
     }
   });
+
+  function resizeFastChatComposer() {
+    if (!userInput) return;
+    userInput.style.height = "auto";
+    const computed = window.getComputedStyle(userInput);
+    const minHeight = Number.parseFloat(computed.minHeight) || 40;
+    const maxHeight = Number.parseFloat(computed.maxHeight) || 144;
+    const nextHeight = Math.min(Math.max(userInput.scrollHeight, minHeight), maxHeight);
+    userInput.style.height = nextHeight + "px";
+    requestAnimationFrame(() => {
+      positionScrollBottomButton();
+      updateScrollBottomButton();
+    });
+  }
 
   function updateActionButton() {
     if (userInput.value.trim() !== "" || pendingAttachment || pendingFastChatFile) {
