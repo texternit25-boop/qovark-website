@@ -11667,7 +11667,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     openPicker('image/*');
   });
   document.getElementById('fileOption')?.addEventListener('click', () => openPicker('*/*'));
-  document.getElementById('documentOption')?.addEventListener('click', () => openPicker('.pdf,.doc,.docx,.txt,.xls,.xlsx'));
+  document.getElementById('documentOption')?.addEventListener('click', () => openPicker('.pdf,.docx,.pptx,.odt,.odp,.xlsx,.xls,.xlsm,.xlsb,.ods,.csv,.txt,.md,.rtf,.json,.xml,.yaml,.yml,.py,.js,.ts,.html,.css,.sql'));
   document.getElementById('scannerOption')?.addEventListener('click', () => {
     closeAttachSheet();
     qovarkCropSourceModal?.classList.add("active");
