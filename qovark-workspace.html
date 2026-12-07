@@ -10183,39 +10183,78 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
   }
 
-  function addFastChatDeepAnalysisHandoff(messageElement, file) {
-    if (!messageElement || !file) return;
+  function shouldRecommendDeepAnalysis(message, file = null, imageData = null) {
+    if (file || imageData) return true;
+    const text = String(message || "").trim();
+    if (!text) return false;
+    if (/\b(?:deep analysis|in[- ]depth|comprehensive|multi[- ]step|step[- ]by[- ]step|detailed analysis|research report|technical design|implementation plan|system architecture|audit|roadmap)\b/i.test(text)) return true;
+    if (text.length < 180) return false;
+    if (text.length >= 650) return true;
+    const actionWords = text.match(/\b(?:analy[sz]e|compare|evaluate|investigate|assess|research|design|plan|audit|debug|review|validate|derive|architecture|implement|summari[sz]e|recommend)\b/gi) || [];
+    return new Set(actionWords.map(word => word.toLowerCase())).size >= 2;
+  }
+
+  async function createFastChatImageHandoffFile(imageData, fileName) {
+    if (typeof imageData !== "string" || !imageData.startsWith("data:")) return null;
+    try {
+      const response = await fetch(imageData);
+      if (!response.ok) return null;
+      const blob = await response.blob();
+      const safeName = String(fileName || "QOVARK_Attachment.jpg").slice(0, 140);
+      return new File([blob], safeName || "QOVARK_Attachment.jpg", {
+        type: blob.type || "image/jpeg"
+      });
+    } catch (error) {
+      console.warn("Could not prepare the original Fast Chat image for Deep Analysis handoff:", error);
+      return null;
+    }
+  }
+
+  function addFastChatDeepAnalysisHandoff(messageElement, file = null, originalPrompt = "") {
+    if (!messageElement || (!file && !String(originalPrompt || "").trim())) return;
     const card = document.createElement("div");
     card.className = "fast-export-card qovark-deep-analysis-handoff";
     const note = document.createElement("span");
-    note.textContent = "Need a deeper, multi-step review? Continue with this original file in Deep Analysis.";
+    note.textContent = file
+      ? "Need a deeper, multi-step review? Continue with this original file and your instructions in Deep Analysis."
+      : "This request may benefit from a structured, multi-step result. Continue in Deep Analysis with your original instructions.";
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "Continue in Deep Analysis";
     button.addEventListener("click", () => {
-      const newFile = {
-        id: "fastchat_handoff_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-        type: "file",
-        name: String(file.name || "Attached file"),
-        parentId: null,
-        date: "Just now",
-        rawFile: file,
-        size: Number(file.size || 0),
-        mimeType: String(file.type || "application/octet-stream")
-      };
-      myFilesData.unshift(newFile);
-      selectedFilesForDeepWork = [newFile];
+      let newFile = null;
+      if (file) {
+        newFile = {
+          id: "fastchat_handoff_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+          type: "file",
+          name: String(file.name || "Attached file"),
+          parentId: null,
+          date: "Just now",
+          rawFile: file,
+          size: Number(file.size || 0),
+          mimeType: String(file.type || "application/octet-stream")
+        };
+        myFilesData.unshift(newFile);
+      }
+      selectedFilesForDeepWork = newFile ? [newFile] : [];
       selectedFileForDeepWork = newFile;
       isSelectingFilesForDeepWork = false;
+      const deepPrompt = document.getElementById("dwPromptInput");
+      if (deepPrompt && String(originalPrompt || "").trim()) {
+        deepPrompt.value = String(originalPrompt);
+        deepPrompt.dispatchEvent(new Event("input", { bubbles: true }));
+      }
       isDeepModeActive = true;
       updateNavLockState();
       switchTab(2);
       renderDeepWorkFileZone();
       updateDeepFileSelectionUI();
-      document.getElementById("dwPromptInput")?.focus();
+      deepPrompt?.focus();
       button.disabled = true;
-      button.textContent = "File added to Deep Analysis";
-      showToast("Your original file is attached. Complete the remaining Deep Analysis fields to continue.");
+      button.textContent = file ? "File added to Deep Analysis" : "Instructions added to Deep Analysis";
+      showToast(file
+        ? "Your original file and instructions are ready. Complete the remaining Deep Analysis fields to continue."
+        : "Your original instructions are ready. Complete the remaining Deep Analysis fields to continue.");
     });
     card.append(note, button);
     messageElement.appendChild(card);
@@ -10825,6 +10864,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const originalEntry = editingIndex >= 0 ? chatHistory[editingIndex] : null;
     const message = userInput.value.trim() || (originalEntry ? String(originalEntry.text || '') : '');
     const attachedImage = pendingAttachment?.dataUrl || (originalEntry ? (chatImageCache.get(String(originalEntry.id || originalEntry.timestamp || '')) || null) : null);
+    const attachedImageName = pendingAttachment?.name || "QOVARK_Attachment.jpg";
     const attachedFile = pendingFastChatFile || null;
     if (!message && !attachedImage && !attachedFile) return;
 
@@ -10921,9 +10961,15 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         );
         const answerNode = await addMessageWithTyping(answer, "ai", message, attachedImage, sendingChatId, sendToken, streamedMessageNode, !streamWasBuffered);
         if (sendingUid) await refreshCurrentFastChatFromSupabase(sendingUid, true);
-        if (attachedFile) {
+        if (shouldRecommendDeepAnalysis(message, attachedFile, attachedImage)) {
+          let handoffFile = attachedFile;
+          if (!handoffFile && attachedImage) {
+            handoffFile = await createFastChatImageHandoffFile(attachedImage, attachedImageName);
+          }
           const latestAnswerNode = Array.from(chatContainer.querySelectorAll(".message.ai-message")).pop() || answerNode;
-          if (latestAnswerNode) addFastChatDeepAnalysisHandoff(latestAnswerNode, attachedFile);
+          if (latestAnswerNode) {
+            addFastChatDeepAnalysisHandoff(latestAnswerNode, handoffFile, message);
+          }
         }
       }
     } catch (error) {
