@@ -11968,19 +11968,38 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   });
 
   // ==================== KEYBOARD RESIZE ====================
-  // Track the pre-keyboard viewport so Android WebView works with either
-  // adjustResize (window.innerHeight changes) or VisualViewport-only resizing.
+  // Keep the phone website's keyboard state tied to real viewport changes,
+  // not to field focus alone. The navigation is explicitly restored once the
+  // keyboard viewport has returned.
   const qovarkEditableSelector = "input, textarea, select, [contenteditable='true']";
   let qovarkBaselineViewportHeight = Math.max(240, Math.min(
     window.innerHeight || 0,
     window.visualViewport?.height || window.innerHeight || 0
   ));
   let qovarkBaselineViewportWidth = window.innerWidth || 0;
+  let qovarkKeyboardSettleTimers = [];
 
   function readQovarkAvailableViewportHeight() {
     const layoutHeight = Math.max(240, window.innerHeight || 0);
     const visualHeight = Math.max(240, window.visualViewport?.height || layoutHeight);
     return Math.max(240, Math.min(layoutHeight, visualHeight));
+  }
+
+  function syncQovarkMobileBottomNavigation(isKeyboardOpen, isPhoneViewport) {
+    const nav = document.querySelector(".bottom-nav");
+    if (!nav) return;
+    if (isPhoneViewport && !isKeyboardOpen) {
+      // CSS previously hid this bar through body.keyboard-open. Set the
+      // restored state explicitly so stale/overridden rules cannot leave it
+      // invisible after the browser dismisses the keyboard without blur.
+      nav.style.setProperty("display", "flex", "important");
+      nav.style.setProperty("visibility", "visible", "important");
+      nav.style.setProperty("pointer-events", "auto", "important");
+    } else {
+      nav.style.removeProperty("display");
+      nav.style.removeProperty("visibility");
+      nav.style.removeProperty("pointer-events");
+    }
   }
 
   function updateKeyboardState() {
@@ -12005,9 +12024,11 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         ? Math.max(0, (window.innerHeight || currentHeight) - (vv.height + visibleTop))
         : 0;
       const keyboardViewportLoss = Math.max(baselineLoss, visualViewportInset);
-      // Keep the open state during the closing animation; field focus by itself
-      // never hides the navigation or moves the composer.
-      isKbOpen = keyboardViewportLoss > 110 && (hasEditableFocus || wasKeyboardOpen);
+      // A focused field is not proof that the keyboard is still visible.
+      // Drop the keyboard state as soon as the viewport recovers, even when
+      // Android's Back action leaves the textarea focused.
+      const recoveryThreshold = wasKeyboardOpen ? 72 : 110;
+      isKbOpen = hasEditableFocus && keyboardViewportLoss > recoveryThreshold;
 
       document.documentElement.style.setProperty("--qovark-visual-height", currentHeight + "px");
       document.documentElement.style.setProperty("--qovark-visual-top", visibleTop + "px");
@@ -12022,6 +12043,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       qovarkBaselineViewportHeight = currentHeight;
       qovarkBaselineViewportWidth = window.innerWidth || 0;
     }
+
+    syncQovarkMobileBottomNavigation(isKbOpen, isPhoneViewport);
 
     const appEl = document.getElementById("appContent");
     if (appEl) {
@@ -12038,13 +12061,18 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     window.__qovarkRefreshScrollBottomButton?.();
   }
 
+  function scheduleQovarkKeyboardStateRefresh() {
+    updateKeyboardState();
+    qovarkKeyboardSettleTimers.forEach(timer => clearTimeout(timer));
+    qovarkKeyboardSettleTimers = [90, 220, 420].map(delay =>
+      setTimeout(updateKeyboardState, delay)
+    );
+  }
+
   document.addEventListener("focusin", event => {
     if (event.target?.matches?.(qovarkEditableSelector)) {
       document.body.classList.add("qovark-editing");
-      requestAnimationFrame(updateKeyboardState);
-      // Android WebView may report the resized viewport after the focus event.
-      setTimeout(updateKeyboardState, 140);
-      setTimeout(updateKeyboardState, 320);
+      scheduleQovarkKeyboardStateRefresh();
     }
   }, true);
   document.addEventListener("focusout", () => {
@@ -12053,13 +12081,14 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (!active?.matches?.(qovarkEditableSelector)) {
         document.body.classList.remove("qovark-editing");
       }
-      updateKeyboardState();
+      scheduleQovarkKeyboardStateRefresh();
     });
   }, true);
-  window.addEventListener("resize", updateKeyboardState, { passive: true });
-  window.visualViewport?.addEventListener("resize", updateKeyboardState, { passive: true });
-  window.visualViewport?.addEventListener("scroll", updateKeyboardState, { passive: true });
-  window.addEventListener("orientationchange", () => window.requestAnimationFrame(updateKeyboardState));
+  window.addEventListener("resize", scheduleQovarkKeyboardStateRefresh, { passive: true });
+  window.visualViewport?.addEventListener("resize", scheduleQovarkKeyboardStateRefresh, { passive: true });
+  window.visualViewport?.addEventListener("scroll", scheduleQovarkKeyboardStateRefresh, { passive: true });
+  window.addEventListener("orientationchange", scheduleQovarkKeyboardStateRefresh);
+  window.addEventListener("pageshow", scheduleQovarkKeyboardStateRefresh);
   updateKeyboardState();
 
   const dwPromptEl = document.getElementById("dwPromptInput");
