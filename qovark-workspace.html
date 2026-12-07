@@ -10275,6 +10275,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         new Error("Sign in to your QOVARK account to use Fast Chat."),
         { status: 401, code: "AUTH_REQUIRED" }
       );
+      clearTimeout(hudAutoHideId);
       hideHUD();
       openOverlay(accountOverlay);
       return null;
@@ -10336,12 +10337,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (!shouldStream) {
         const result = await response.json();
         if (!isCurrentRequest()) return null;
-        if (requestUser && result.historyPersisted !== true) {
-          const error = new Error("QOVARK could not confirm that this conversation was saved. Your device copy has been preserved; please retry.");
-          error.status = 503;
-          error.code = "CHAT_HISTORY_SAVE_FAILED";
-          throw error;
-        }
         if (requestUid) clearQovarkNewChatPending(requestUid);
         const directAnswer = result.response;
         if (typeof directAnswer !== "string" || !directAnswer.trim()) throw new Error("The AI server returned no response text.");
