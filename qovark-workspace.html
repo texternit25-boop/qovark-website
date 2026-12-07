@@ -10821,7 +10821,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       spinWelcomeHudBriefThenHide();
     }
     userInput.style.height = "auto";
-    userInput.style.height = Math.min(userInput.scrollHeight, 96) + "px";
+    resizeFastChatComposer();
     updateActionButton();
   });
 
@@ -10847,7 +10847,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     if (!transcript) return;
     userInput.value = transcript;
     userInput.style.height = "auto";
-    userInput.style.height = Math.min(userInput.scrollHeight, 96) + "px";
+    resizeFastChatComposer();
     if (typeof hudText !== "undefined" && hudText) {
       hudText.innerText = transcript.slice(0, 22) + (transcript.length > 22 ? "..." : "");
     }
