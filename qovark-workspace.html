@@ -9707,7 +9707,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const hasUsableWorkbookTable = tables.some(table => table.length >= 2 && table[0].length >= 2);
     if (format === "xlsx") return hasUsableWorkbookTable || (namedStructuredSections && (bullets + paragraphs >= 1))
       ? { ok: true, reason: "" }
-      : { ok: false, reason: "Excel needs a populated table, findings or recommendations. This report is currently prose-only or has no data rows." };
+      : { ok: false, reason: "Excel needs a populated table or a structured section such as sources, schema, findings, risks or limitations. Narrative-only reports do not create artificial workbooks." };
     if (format === "pptx") return slideReady
       ? { ok: true, reason: "" }
       : { ok: false, reason: "PowerPoint needs at least one section with two content elements, or five substantial content elements. This report is not structured enough for a useful deck yet." };
