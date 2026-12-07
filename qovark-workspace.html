@@ -6325,12 +6325,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     width:40px!important;
     height:40px!important;
   }
-  body.qovark-fastchat-typing #scrollToBottomBtn {
-    opacity:0!important;
-    visibility:hidden!important;
-    pointer-events:none!important;
-    transform:translateY(10px) scale(.9)!important;
-  }
   @media (min-width:900px) {
     #qovarkChatBottomFade { bottom:0!important; height:188px!important; }
     #scrollToBottomBtn { right:26px!important; bottom:88px!important; }
@@ -9537,15 +9531,24 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   function updateScrollBottomButton() {
     positionScrollBottomButton();
     if (!chatContainer || !scrollToBottomBtn) return;
+    // Hide only when Fast Chat is not active or the keyboard is physically open.
+    // Android Back can leave the textarea focused after hiding the keyboard.
     if (chatContainer.style.display === 'none' ||
-        document.activeElement === userInput ||
-        document.body.classList.contains("qovark-fastchat-typing")) {
+        document.body.classList.contains("keyboard-open")) {
       scrollToBottomBtn.classList.remove('visible');
       return;
     }
     const distanceFromBottom = chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight;
     scrollToBottomBtn.classList.toggle('visible', distanceFromBottom > 90);
   }
+
+  // Keyboard dismissal may resize the viewport without blurring the textarea.
+  // Recalculate visibility on viewport changes and expose the same refresh hook
+  // used by the keyboard-state handler.
+  window.__qovarkRefreshScrollBottomButton = updateScrollBottomButton;
+  window.addEventListener('resize', updateScrollBottomButton, { passive: true });
+  window.visualViewport?.addEventListener('resize', updateScrollBottomButton, { passive: true });
+  window.visualViewport?.addEventListener('scroll', updateScrollBottomButton, { passive: true });
 
   chatContainer?.addEventListener('scroll', updateScrollBottomButton);
   userInput?.addEventListener("focus", () => {
