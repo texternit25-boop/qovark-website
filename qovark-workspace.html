@@ -8298,7 +8298,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     else if (hit("#imageOption") || hit("#fileOption") || hit("#documentOption")) doHandle(() => {
       const input = $("globalFileInput");
       if (!input) { toast("The device file picker is unavailable in this browser."); return; }
-      input.accept = hit("#imageOption") ? "image/*" : hit("#documentOption") ? ".pdf,.doc,.docx,.pptx,.xls,.xlsx,.xlsm,.xlsb,.ods,.odt,.odp,.txt,.md,.csv,.tsv,.json,.xml,.yaml,.yml,.rtf,.eml,.js,.ts,.py,.java,.kt,.sql,.html,.css,.zip" : "*/*";
+      input.accept = hit("#imageOption") ? "image/*" : hit("#documentOption") ? ".pdf,.docx,.pptx,.xls,.xlsx,.xlsm,.xlsb,.ods,.odt,.odp,.txt,.md,.csv,.tsv,.json,.xml,.yaml,.yml,.toml,.rtf,.eml,.js,.mjs,.cjs,.ts,.jsx,.tsx,.py,.java,.c,.h,.cpp,.hpp,.cs,.php,.rb,.go,.rs,.swift,.kt,.kts,.dart,.sql,.html,.htm,.css,.scss,.less,.sh,.bat,.ps1,.log,.ini,.conf,.graphql,.proto" : "*/*";
       closeSheet("bottomSheet", "sheetOverlay"); input.click();
     });
     else if (hit("#cameraOption")) doHandle(() => {
@@ -11721,7 +11721,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     openPicker('image/*');
   });
   document.getElementById('fileOption')?.addEventListener('click', () => openPicker('*/*'));
-  document.getElementById('documentOption')?.addEventListener('click', () => openPicker('.pdf,.doc,.docx,.pptx,.xls,.xlsx,.xlsm,.xlsb,.ods,.odt,.odp,.txt,.md,.csv,.tsv,.json,.xml,.yaml,.yml,.rtf,.eml,.js,.ts,.py,.java,.kt,.sql,.html,.css,.zip'));
+  document.getElementById('documentOption')?.addEventListener('click', () => openPicker('.pdf,.docx,.pptx,.xls,.xlsx,.xlsm,.xlsb,.ods,.odt,.odp,.txt,.md,.csv,.tsv,.json,.xml,.yaml,.yml,.toml,.rtf,.eml,.js,.mjs,.cjs,.ts,.jsx,.tsx,.py,.java,.c,.h,.cpp,.hpp,.cs,.php,.rb,.go,.rs,.swift,.kt,.kts,.dart,.sql,.html,.htm,.css,.scss,.less,.sh,.bat,.ps1,.log,.ini,.conf,.graphql,.proto'));
   document.getElementById('scannerOption')?.addEventListener('click', () => {
     closeAttachSheet();
     document.getElementById('qovarkCropSourceOverlay')?.classList.add('active');
