@@ -10211,7 +10211,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   }
 
   function addFastChatDeepAnalysisHandoff(messageElement, file, originalPrompt = "") {
-    if (!messageElement || !file || String(file.type || "").startsWith("image/")) return;
+    if (!messageElement || !file || String(file.type || "").startsWith("image/") || messageElement.querySelector(".qovark-deep-handoff-card")) return;
     const card = document.createElement("div");
     card.className = "qovark-deep-handoff-card";
     const title = document.createElement("strong");
@@ -10765,7 +10765,17 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         showConnectionError();
       } else {
         await addMessageWithTyping(answer, "ai", message, attachedImage, sendingChatId, sendToken, streamedMessageNode, attachedFile);
-        if (sendingUid) await refreshCurrentFastChatFromSupabase(sendingUid, true);
+        if (sendingUid) {
+          await refreshCurrentFastChatFromSupabase(sendingUid, true);
+          if (attachedFile) {
+            const aiMessages = chatContainer.querySelectorAll(".ai-message:not(.error-message)");
+            const latestAiMessage = aiMessages[aiMessages.length - 1];
+            if (latestAiMessage) {
+              aiMessageMeta.set(latestAiMessage, { prompt: message, imageData: attachedImage, file: attachedFile });
+              addFastChatDeepAnalysisHandoff(latestAiMessage, attachedFile, message);
+            }
+          }
+        }
       }
     } catch (error) {
       if ((auth.currentUser?.uid || null) === sendingUid && activeFastChatId === sendingChatId && sendToken === activeFastChatSendToken) {
