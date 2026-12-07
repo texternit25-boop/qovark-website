@@ -6678,6 +6678,34 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 }
 </style>
 
+<style id="qovark-fast-chat-attachments-v1">
+.qovark-fast-file-chip{display:flex;align-items:center;gap:10px;min-width:0;width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:var(--text)}
+.qovark-fast-file-chip>i{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:var(--primary-soft);color:var(--accent);font-size:15px}
+.qovark-fast-file-copy{display:flex;flex:1 1 auto;flex-direction:column;gap:2px;min-width:0}
+.qovark-fast-file-copy strong{overflow:hidden;color:var(--text);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.qovark-fast-file-copy small{color:var(--text-muted);font-size:9px;line-height:1.35}
+.qovark-fast-file-remove{flex:0 0 30px;width:30px;height:30px;border:0;border-radius:9px;background:transparent;color:var(--danger);cursor:pointer}
+.qovark-chat-file-attachment{display:flex;align-items:center;gap:8px;max-width:min(100%,320px);margin:3px 0 7px;padding:8px 10px;border:1px solid var(--user-border);border-radius:11px;background:color-mix(in srgb,var(--surface) 65%,transparent);color:var(--text);font-size:11px}
+.qovark-chat-file-attachment i{color:var(--accent);font-size:14px}
+.qovark-chat-file-attachment span{min-width:0;overflow-wrap:anywhere}
+.qovark-deep-handoff-card{display:grid;gap:6px;margin-top:14px;padding:13px;border:1px solid color-mix(in srgb,var(--accent) 28%,var(--border));border-radius:15px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 7%,var(--surface)),var(--surface))}
+.qovark-deep-handoff-card strong{color:var(--text);font-size:12px}
+.qovark-deep-handoff-card p{margin:0;color:var(--text-muted);font-size:10.5px;line-height:1.45}
+.qovark-deep-handoff-card button{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:100%;min-height:37px;margin-top:3px;padding:8px 13px;border:1px solid var(--accent);border-radius:10px;background:var(--primary-soft);color:var(--accent);font-size:11px;font-weight:800;cursor:pointer}
+.qovark-crop-source-overlay{position:fixed;inset:0;z-index:100610;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,23,.76);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.qovark-crop-source-overlay.active{display:flex}
+.qovark-crop-source-card{width:min(100%,420px);padding:20px;border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--text);box-shadow:0 24px 80px rgba(0,0,0,.38)}
+.qovark-crop-source-head{display:flex;align-items:center;gap:11px;margin-bottom:8px}
+.qovark-crop-source-mark{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:var(--primary-soft);color:var(--accent);font-size:18px}
+.qovark-crop-source-head strong{display:block;font-size:15px}
+.qovark-crop-source-head small{display:block;margin-top:3px;color:var(--text-muted);font-size:10px}
+.qovark-crop-source-copy{margin:0 0 15px;color:var(--text-muted);font-size:11px;line-height:1.5}
+.qovark-crop-source-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.qovark-crop-source-actions button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:43px;padding:9px;border:1px solid var(--border);border-radius:11px;background:var(--bg);color:var(--text);font-size:11px;font-weight:750;cursor:pointer}
+.qovark-crop-source-actions button.primary{border-color:var(--accent);background:var(--primary-soft);color:var(--accent)}
+.qovark-crop-source-cancel{display:block;width:100%;margin-top:10px;padding:9px;border:0;background:transparent;color:var(--text-muted);font-size:11px;cursor:pointer}
+@media(max-width:480px){.qovark-crop-source-card{padding:17px}.qovark-crop-source-actions{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 
@@ -14010,34 +14038,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     const safeMarkup = qovarkWrapPreviewTables(qovarkSafePreviewMarkup(String(source || "")));
     const policy = "default-src 'none'; img-src data: blob:; media-src data: blob:; style-src 'unsafe-inline'; font-src data:";
     frame.srcdoc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="' + policy + '"><style>*{box-sizing:border-box}html,body{width:100%;min-width:0;max-width:100%;margin:0;padding:12px;font:13px/1.6 system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#1e293b;background:#fff;overflow-x:hidden;overflow-wrap:anywhere}img,svg,video{max-width:100%;height:auto}.qovark-preview-table-wrap{display:block;width:100%;max-width:100%;margin:10px 0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}table{width:max-content;min-width:100%;max-width:none;table-layout:auto;border-collapse:collapse}th,td{min-width:100px;max-width:360px;padding:7px 9px;border:1px solid #d9e1eb;vertical-align:top;text-align:left;white-space:normal;overflow-wrap:anywhere;word-break:normal}th{background:#eaf1fa}</style>
-<style id="qovark-fast-chat-attachments-v1">
-.qovark-fast-file-chip{display:flex;align-items:center;gap:10px;min-width:0;width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:var(--text)}
-.qovark-fast-file-chip>i{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:var(--primary-soft);color:var(--accent);font-size:15px}
-.qovark-fast-file-copy{display:flex;flex:1 1 auto;flex-direction:column;gap:2px;min-width:0}
-.qovark-fast-file-copy strong{overflow:hidden;color:var(--text);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
-.qovark-fast-file-copy small{color:var(--text-muted);font-size:9px;line-height:1.35}
-.qovark-fast-file-remove{flex:0 0 30px;width:30px;height:30px;border:0;border-radius:9px;background:transparent;color:var(--danger);cursor:pointer}
-.qovark-chat-file-attachment{display:flex;align-items:center;gap:8px;max-width:min(100%,320px);margin:3px 0 7px;padding:8px 10px;border:1px solid var(--user-border);border-radius:11px;background:color-mix(in srgb,var(--surface) 65%,transparent);color:var(--text);font-size:11px}
-.qovark-chat-file-attachment i{color:var(--accent);font-size:14px}
-.qovark-chat-file-attachment span{min-width:0;overflow-wrap:anywhere}
-.qovark-deep-handoff-card{display:grid;gap:6px;margin-top:14px;padding:13px;border:1px solid color-mix(in srgb,var(--accent) 28%,var(--border));border-radius:15px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 7%,var(--surface)),var(--surface))}
-.qovark-deep-handoff-card strong{color:var(--text);font-size:12px}
-.qovark-deep-handoff-card p{margin:0;color:var(--text-muted);font-size:10.5px;line-height:1.45}
-.qovark-deep-handoff-card button{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:100%;min-height:37px;margin-top:3px;padding:8px 13px;border:1px solid var(--accent);border-radius:10px;background:var(--primary-soft);color:var(--accent);font-size:11px;font-weight:800;cursor:pointer}
-.qovark-crop-source-overlay{position:fixed;inset:0;z-index:100610;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,23,.76);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.qovark-crop-source-overlay.active{display:flex}
-.qovark-crop-source-card{width:min(100%,420px);padding:20px;border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--text);box-shadow:0 24px 80px rgba(0,0,0,.38)}
-.qovark-crop-source-head{display:flex;align-items:center;gap:11px;margin-bottom:8px}
-.qovark-crop-source-mark{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:var(--primary-soft);color:var(--accent);font-size:18px}
-.qovark-crop-source-head strong{display:block;font-size:15px}
-.qovark-crop-source-head small{display:block;margin-top:3px;color:var(--text-muted);font-size:10px}
-.qovark-crop-source-copy{margin:0 0 15px;color:var(--text-muted);font-size:11px;line-height:1.5}
-.qovark-crop-source-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.qovark-crop-source-actions button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:43px;padding:9px;border:1px solid var(--border);border-radius:11px;background:var(--bg);color:var(--text);font-size:11px;font-weight:750;cursor:pointer}
-.qovark-crop-source-actions button.primary{border-color:var(--accent);background:var(--primary-soft);color:var(--accent)}
-.qovark-crop-source-cancel{display:block;width:100%;margin-top:10px;padding:9px;border:0;background:transparent;color:var(--text-muted);font-size:11px;cursor:pointer}
-@media(max-width:480px){.qovark-crop-source-card{padding:17px}.qovark-crop-source-actions{grid-template-columns:1fr}}
-</style>
+
 </head><body>' + safeMarkup + '</body></html>';
     target.replaceChildren(frame);
   }
