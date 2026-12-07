@@ -8293,7 +8293,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     else if (hit("#imageOption") || hit("#fileOption") || hit("#documentOption")) doHandle(() => {
       const input = $("globalFileInput");
       if (!input) { toast("The device file picker is unavailable in this browser."); return; }
-      input.accept = hit("#imageOption") ? "image/*" : hit("#documentOption") ? ".pdf,.docx,.pptx,.xlsx,.xls,.csv,.txt,.md,.rtf,.json,.xml,.py,.js,.ts,.html" : "*/*";
+      input.accept = hit("#imageOption") ? "image/*" : hit("#documentOption") ? ".pdf,.docx,.pptx,.odt,.odp,.xlsx,.xls,.xlsm,.xlsb,.ods,.csv,.txt,.md,.rtf,.json,.xml,.yaml,.yml,.py,.js,.ts,.html,.css,.sql" : "*/*";
       closeSheet("bottomSheet", "sheetOverlay"); input.click();
     });
     else if (hit("#cameraOption")) doHandle(() => {
