@@ -8193,6 +8193,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   const PXXL_API_BASE = "https://api.qovark.com";
   const FAST_CHAT_API_URL = `${PXXL_API_BASE}/api/chat`;
+  const FAST_CHAT_STREAM_URL = FAST_CHAT_API_URL.replace(/\/+$/, "") + "/stream";
   const hud = document.getElementById('hud');
   const hudText = document.getElementById('hudText');
   const blurLayer = document.getElementById('blurLayer');
@@ -9846,10 +9847,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     target.appendChild(createQovarkAIPrinciple());
   }
 
-  async function addMessageWithTyping(text, sender, originalPrompt = "", imageData = null, expectedChatId = null, expectedSendToken = null) {
-    const msgDiv = document.createElement("div");
-    msgDiv.classList.add("message", sender === "user" ? "user-message" : "ai-message");
-    chatContainer.appendChild(msgDiv);
+  async function addMessageWithTyping(text, sender, originalPrompt = "", imageData = null, expectedChatId = null, expectedSendToken = null, existingMessage = null) {
+    const msgDiv = existingMessage || document.createElement("div");
+    if (!existingMessage) {
+      msgDiv.classList.add("message", sender === "user" ? "user-message" : "ai-message");
+      chatContainer.appendChild(msgDiv);
+    }
 
     if (sender === "user") {
       msgDiv.textContent = text;
@@ -9859,21 +9862,25 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
 
     aiMessageMeta.set(msgDiv, { prompt: originalPrompt, imageData });
-    msgDiv.textContent = "";
-    await new Promise(resolve => {
-      let i = 0;
-      const step = Math.max(1, Math.ceil(text.length / 180));
-      const interval = setInterval(() => {
-        if (i < text.length) {
-          msgDiv.textContent += text.slice(i, i + step);
-          i += step;
-          chatContainer.scrollTop = chatContainer.scrollHeight;
-        } else {
-          clearInterval(interval);
-          resolve();
-        }
-      }, 12);
-    });
+    if (existingMessage) {
+      msgDiv.textContent = String(text || "");
+    } else {
+      msgDiv.textContent = "";
+      await new Promise(resolve => {
+        let i = 0;
+        const step = Math.max(1, Math.ceil(text.length / 180));
+        const interval = setInterval(() => {
+          if (i < text.length) {
+            msgDiv.textContent += text.slice(i, i + step);
+            i += step;
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+          } else {
+            clearInterval(interval);
+            resolve();
+          }
+        }, 12);
+      });
+    }
 
     if((expectedChatId&&activeFastChatId!==expectedChatId)||
        (expectedSendToken!==null&&expectedSendToken!==activeFastChatSendToken)){
@@ -9915,7 +9922,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     return "qv_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 14);
   }
 
-  async function getAIResponse(userMessage, imageData = null, clientRequestId = null) {
+  async function getAIResponse(userMessage, imageData = null, clientRequestId = null, onDelta = null) {
     const requestUser = auth.currentUser;
     const requestUid = requestUser?.uid || null;
     const requestToken = ++activeFastChatRequestToken;
@@ -9931,10 +9938,11 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
     const controller = new AbortController();
     activeFastChatController = controller;
-    const timeoutId = setTimeout(() => controller.abort(), 90000);
+    const timeoutId = setTimeout(() => controller.abort(), 5 * 60 * 1000);
+    let reader = null;
 
     try {
-      const requestChatId=activeFastChatId;
+      const requestChatId = activeFastChatId;
       const body = {
         message: userMessage || (imageData ? "What's in this image?" : ""),
         personality: aiPersonality,
@@ -9946,52 +9954,106 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (imageData) body.imageData = imageData;
 
       const headers = { "Content-Type": "application/json" };
-      if (requestUser) {
-        headers.Authorization = `Bearer ${await requestUser.getIdToken()}`;
-      }
-
-      const response = await fetch(FAST_CHAT_API_URL, {
+      headers.Authorization = "Bearer " + await requestUser.getIdToken();
+      const response = await fetch(FAST_CHAT_STREAM_URL, {
         method: "POST",
         headers,
         body: JSON.stringify(body),
         signal: controller.signal
       });
-      if ((auth.currentUser?.uid || null) !== requestUid || activeFastChatId!==requestChatId || requestToken !== activeFastChatRequestToken) return null;
-      const contentType = response.headers.get("content-type") || "";
-      const data = contentType.includes("application/json") ? await response.json() : { error: await response.text() };
-      if ((auth.currentUser?.uid || null) !== requestUid || activeFastChatId!==requestChatId || requestToken !== activeFastChatRequestToken) return null;
+      const isCurrentRequest = () =>
+        (auth.currentUser?.uid || null) === requestUid &&
+        activeFastChatId === requestChatId &&
+        requestToken === activeFastChatRequestToken;
+      if (!isCurrentRequest()) return null;
 
       if (!response.ok) {
-        const err = new Error(data.error || data.message || `Server returned ${response.status}`);
-        err.status = response.status;
-        err.code = data.code || null;
-        throw err;
+        let failure = {};
+        try { failure = await response.json(); } catch {}
+        const error = new Error(failure.error || failure.message || "The AI request could not be started.");
+        error.status = response.status;
+        error.code = failure.code || null;
+        throw error;
       }
-      if(requestUser&&data.historyPersisted!==true){
-        const persistenceError=new Error("QOVARK could not confirm that this conversation was saved. Your device copy has been preserved; please retry.");
-        persistenceError.status=503;
-        persistenceError.code="CHAT_HISTORY_SAVE_FAILED";
-        throw persistenceError;
+      if (!(response.headers.get("content-type") || "").toLowerCase().includes("text/event-stream")) {
+        const error = new Error("The streaming endpoint returned an unexpected response.");
+        error.status = response.status;
+        throw error;
       }
-      if(requestUid)clearQovarkNewChatPending(requestUid);
-      const answer = data.response ?? data.reply ?? data.answer;
-      if (typeof answer !== "string" || !answer.trim()) {
-        throw new Error("The AI server returned no response text.");
+      if (!response.body || typeof response.body.getReader !== "function") {
+        throw new Error("Streaming responses are not supported by this browser.");
       }
+
+      reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let answer = "";
+      let completed = null;
+      let streamFailure = null;
+      const dispatch = block => {
+        let eventName = "message";
+        const dataLines = [];
+        for (const line of block.split(/\r?\n/)) {
+          if (line.startsWith("event:")) eventName = line.slice(6).trim();
+          else if (line.startsWith("data:")) dataLines.push(line.slice(5).trimStart());
+        }
+        if (!dataLines.length) return;
+        let payload;
+        try { payload = JSON.parse(dataLines.join("\n")); } catch { return; }
+        if (eventName === "delta" && typeof payload.content === "string") {
+          answer += payload.content;
+          if (typeof onDelta === "function" && payload.content && isCurrentRequest()) onDelta(payload.content);
+        } else if (eventName === "done") {
+          completed = payload;
+        } else if (eventName === "error") {
+          streamFailure = Object.assign(new Error(payload.message || "The AI response could not be generated."), {
+            status: response.status,
+            code: payload.code || "STREAM_FAILED"
+          });
+        }
+      };
+
+      let streamEnded = false;
+      while (!streamEnded && !streamFailure) {
+        const item = await reader.read();
+        streamEnded = item.done;
+        buffer += decoder.decode(item.value || new Uint8Array(), { stream: !item.done });
+        buffer = buffer.replace(/\r\n/g, "\n");
+        let boundary;
+        while ((boundary = buffer.indexOf("\n\n")) >= 0) {
+          const block = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary + 2);
+          dispatch(block);
+        }
+      }
+      if (buffer.trim()) dispatch(buffer);
+      if (!isCurrentRequest()) return null;
+      if (streamFailure) throw streamFailure;
+      if (!completed) throw new Error("The streaming connection ended before QOVARK confirmed completion.");
+      if (requestUser && completed.historyPersisted !== true) {
+        const error = new Error("QOVARK could not confirm that this conversation was saved. Your device copy has been preserved; please retry.");
+        error.status = 503;
+        error.code = "CHAT_HISTORY_SAVE_FAILED";
+        throw error;
+      }
+      if (requestUid) clearQovarkNewChatPending(requestUid);
+      const finalAnswer = completed.response ?? answer;
+      if (typeof finalAnswer !== "string" || !finalAnswer.trim()) throw new Error("The AI server returned no response text.");
       chatExpanded = true;
       chatContainer.classList.add("expanded");
-      return answer.trim();
+      return finalAnswer.trim();
     } catch (error) {
       lastAIError = error;
       return null;
     } finally {
+      try { await reader?.cancel(); } catch {}
       clearTimeout(timeoutId);
       if (activeFastChatController === controller) activeFastChatController = null;
       if (requestToken === activeFastChatRequestToken) hideHUD();
     }
   }
 
-  function showConnectionError() {
+    function showConnectionError() {
     const msgDiv = document.createElement("div");
     msgDiv.classList.add("message", "ai-message", "error-message");
     msgDiv.innerHTML = `
@@ -10221,6 +10283,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const sendToken = ++activeFastChatSendToken;
     const clientRequestId = createQovarkClientRequestId();
     activeFastChatSendLock = sendToken;
+    let streamedMessageNode = null;
     isTyping = true;
     actionBtn.disabled = true;
     if (isSpeaking || speechStartPending) stopSpeechPlayback();
@@ -10251,11 +10314,23 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       // The backend receives them together as a single multimodal user turn.
       addMessage(message, "user", attachedImage);
       if (attachedImage) clearAttachment();
-      const answer = await getAIResponse(message, attachedImage, clientRequestId);
+      const answer = await getAIResponse(message, attachedImage, clientRequestId, delta => {
+        if ((auth.currentUser?.uid || null) !== sendingUid || activeFastChatId !== sendingChatId || sendToken !== activeFastChatSendToken) return;
+        if (!streamedMessageNode) {
+          streamedMessageNode = document.createElement("div");
+          streamedMessageNode.classList.add("message", "ai-message", "qovark-streaming-message");
+          aiMessageMeta.set(streamedMessageNode, { prompt: message, imageData: attachedImage });
+          chatContainer.appendChild(streamedMessageNode);
+        }
+        streamedMessageNode.textContent += delta;
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+      });
       if ((auth.currentUser?.uid || null) !== sendingUid || activeFastChatId !== sendingChatId || sendToken !== activeFastChatSendToken) return;
-      if (answer === null) showConnectionError();
-      else {
-        await addMessageWithTyping(answer, "ai", message, attachedImage, sendingChatId, sendToken);
+      if (answer === null) {
+        streamedMessageNode?.remove();
+        showConnectionError();
+      } else {
+        await addMessageWithTyping(answer, "ai", message, attachedImage, sendingChatId, sendToken, streamedMessageNode);
         if (sendingUid) await refreshCurrentFastChatFromSupabase(sendingUid, true);
       }
     } catch (error) {
@@ -16878,6 +16953,272 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     pendingDeepAnalysisSubmit = false;
   });
 
+  const qovarkDeepAnalysisJobsStoragePrefix = "qovark_deep_analysis_jobs_v1_";
+  const qovarkDeepAnalysisProgressStreams = new Map();
+  const qovarkDeepAnalysisProgressCards = new Map();
+  let qovarkDeepAnalysisAuthUid = null;
+
+  function readStoredDeepAnalysisJobs(uid) {
+    if (!uid) return [];
+    try {
+      const value = JSON.parse(localStorage.getItem(qovarkDeepAnalysisJobsStoragePrefix + uid) || "[]");
+      return Array.isArray(value) ? value.filter(item => item && typeof item.documentId === "string") : [];
+    } catch { return []; }
+  }
+
+  function saveStoredDeepAnalysisJobs(uid, jobs) {
+    if (!uid) return;
+    try { localStorage.setItem(qovarkDeepAnalysisJobsStoragePrefix + uid, JSON.stringify(jobs.slice(0, 8))); }
+    catch (error) { console.warn("QOVARK analysis tracking could not be saved on this device.", error?.message || error); }
+  }
+
+  function upsertStoredDeepAnalysisJob(uid, record) {
+    const jobs = readStoredDeepAnalysisJobs(uid).filter(item => String(item.documentId) !== String(record.documentId));
+    jobs.unshift({
+      documentId: String(record.documentId),
+      jobId: String(record.jobId || ""),
+      title: String(record.title || "Deep Analysis report"),
+      outputFormat: String(record.outputFormat || "pdf"),
+      sequence: Number(record.sequence || 0),
+      status: String(record.status || "queued"),
+      stage: String(record.stage || "queued"),
+      message: String(record.message || "Task accepted and waiting for a worker."),
+      reportStatus: String(record.reportStatus || "not_started"),
+      completedUnits: record.completedUnits !== null && record.completedUnits !== undefined && Number.isFinite(Number(record.completedUnits)) ? Number(record.completedUnits) : null,
+      totalUnits: record.totalUnits !== null && record.totalUnits !== undefined && Number.isFinite(Number(record.totalUnits)) ? Number(record.totalUnits) : null
+    });
+    saveStoredDeepAnalysisJobs(uid, jobs);
+  }
+
+  function removeStoredDeepAnalysisJob(uid, documentId) {
+    saveStoredDeepAnalysisJobs(uid, readStoredDeepAnalysisJobs(uid).filter(item => String(item.documentId) !== String(documentId)));
+  }
+
+  function ensureDeepAnalysisProgressContainer() {
+    let container = document.getElementById("qovarkDeepAnalysisProgress");
+    if (container) return container;
+    const panel = document.getElementById("pagesDeepAnalysisPanel");
+    if (!panel) return null;
+    container = document.createElement("div");
+    container.id = "qovarkDeepAnalysisProgress";
+    container.setAttribute("aria-live", "polite");
+    container.style.cssText = "display:flex;flex-direction:column;gap:12px;padding:0 16px 16px;";
+    panel.insertBefore(container, panel.firstChild);
+    return container;
+  }
+
+  function getDeepAnalysisProgressCard(documentId, title) {
+    const existing = qovarkDeepAnalysisProgressCards.get(documentId);
+    if (existing?.card?.isConnected) return existing;
+    const container = ensureDeepAnalysisProgressContainer();
+    if (!container) return null;
+    const card = document.createElement("article");
+    card.style.cssText = "border:1px solid rgba(73,91,122,.2);border-radius:16px;padding:16px;background:var(--surface,#fff);box-shadow:0 8px 24px rgba(18,34,64,.06);";
+    const heading = document.createElement("div");
+    heading.style.cssText = "font-weight:700;color:var(--text-primary,#152238);";
+    heading.textContent = title || "Deep Analysis report";
+    const state = document.createElement("div");
+    state.style.cssText = "margin-top:6px;color:var(--text-secondary,#627087);font-size:.92rem;";
+    const progress = document.createElement("div");
+    progress.style.cssText = "margin-top:6px;color:var(--text-secondary,#627087);font-size:.84rem;";
+    const draftHeading = document.createElement("div");
+    draftHeading.style.cssText = "margin-top:12px;font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-secondary,#627087);";
+    draftHeading.textContent = "Live draft · not final";
+    const draft = document.createElement("pre");
+    draft.style.cssText = "margin:6px 0 0;max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.88rem;line-height:1.5;color:var(--text-primary,#152238);";
+    card.append(heading, state, progress, draftHeading, draft);
+    container.appendChild(card);
+    const result = { card, heading, state, progress, draft, draftHeading };
+    qovarkDeepAnalysisProgressCards.set(documentId, result);
+    return result;
+  }
+
+  function updateDeepAnalysisProgressCard(record, draftText = null) {
+    const card = getDeepAnalysisProgressCard(String(record.documentId), record.title);
+    if (!card) return;
+    card.heading.textContent = record.title || "Deep Analysis report";
+    const terminal = record.status === "completed" || record.reportStatus === "final";
+    const failed = record.status === "failed" || record.reportStatus === "failed";
+    card.state.textContent = failed ? "Analysis stopped. The report was not marked final."
+      : terminal ? "Final report saved in Pages."
+      : (record.message || String(record.stage || "processing").replace(/_/g, " "));
+    const knownTotal = Number(record.totalUnits);
+    const knownDone = Number(record.completedUnits);
+    const hasKnownUnits = record.totalUnits !== null && record.totalUnits !== undefined &&
+      record.completedUnits !== null && record.completedUnits !== undefined;
+    card.progress.textContent = hasKnownUnits && Number.isFinite(knownTotal) && knownTotal > 0 && Number.isFinite(knownDone)
+      ? Math.max(0, Math.min(100, Math.round((knownDone / knownTotal) * 100))) + "% · " + knownDone + " of " + knownTotal + " steps"
+      : (record.stage ? "Stage: " + String(record.stage).replace(/_/g, " ") : "Waiting for progress");
+    const showDraft = !terminal && !failed && (record.reportStatus === "draft" || Boolean(draftText));
+    card.draftHeading.style.display = showDraft ? "block" : "none";
+    card.draft.style.display = showDraft ? "block" : "none";
+    if (draftText !== null) card.draft.textContent = String(draftText);
+    else if (!showDraft) card.draft.textContent = "";
+    card.card.dataset.analysisStatus = terminal ? "completed" : failed ? "failed" : "processing";
+  }
+
+  function applyDeepAnalysisSnapshot(uid, record, snapshot) {
+    if (!snapshot || typeof snapshot !== "object") return;
+    record.status = String(snapshot.status || record.status || "queued");
+    record.stage = String(snapshot.stage || record.stage || "queued");
+    record.message = String(snapshot.message || record.message || "");
+    record.sequence = Math.max(Number(record.sequence || 0), Number(snapshot.sequence || 0));
+    record.completedUnits = snapshot.completedUnits == null ? null : Number(snapshot.completedUnits);
+    record.totalUnits = snapshot.totalUnits == null ? null : Number(snapshot.totalUnits);
+    record.reportStatus = String(snapshot.reportStatus || record.reportStatus || "not_started");
+    upsertStoredDeepAnalysisJob(uid, record);
+    updateDeepAnalysisProgressCard(record, String(snapshot.draftSnapshot || ""));
+    if (record.status === "completed" || record.reportStatus === "final") {
+      record.status = "completed";
+      record.reportStatus = "final";
+      upsertStoredDeepAnalysisJob(uid, record);
+      loadPxxlWorkspace({ quiet: true }).catch(() => {});
+    } else if (record.status === "failed" || record.reportStatus === "failed") {
+      record.status = "failed";
+      record.reportStatus = "failed";
+      upsertStoredDeepAnalysisJob(uid, record);
+    }
+  }
+
+  function applyDeepAnalysisProgressEvent(uid, record, event) {
+    if (!event || typeof event !== "object") return;
+    const sequence = Number(event.sequence || 0);
+    if (sequence && sequence <= Number(record.sequence || 0)) return;
+    if (sequence) record.sequence = sequence;
+    record.stage = String(event.stage || record.stage || "processing");
+    record.message = String(event.message || record.message || "");
+    record.completedUnits = event.completedUnits == null ? null : Number(event.completedUnits);
+    record.totalUnits = event.totalUnits == null ? null : Number(event.totalUnits);
+    record.reportStatus = String(event.reportStatus || record.reportStatus || "not_started");
+    const card = getDeepAnalysisProgressCard(String(record.documentId), record.title);
+    if (card && typeof event.reportDelta === "string" && event.reportDelta) card.draft.textContent += event.reportDelta;
+    upsertStoredDeepAnalysisJob(uid, record);
+    updateDeepAnalysisProgressCard(record, card?.draft?.textContent || "");
+    if (record.reportStatus === "final" || record.stage === "ai_completed") {
+      record.status = "completed";
+      record.reportStatus = "final";
+      upsertStoredDeepAnalysisJob(uid, record);
+      updateDeepAnalysisProgressCard(record, "");
+      loadPxxlWorkspace({ quiet: true }).catch(() => {});
+    } else if (record.reportStatus === "failed" || record.stage === "failed") {
+      record.status = "failed";
+      record.reportStatus = "failed";
+      upsertStoredDeepAnalysisJob(uid, record);
+      updateDeepAnalysisProgressCard(record, "");
+    }
+  }
+
+  function dispatchDeepAnalysisSse(block, onEvent) {
+    let eventName = "message";
+    const dataLines = [];
+    for (const line of block.split(/\r?\n/)) {
+      if (line.startsWith("event:")) eventName = line.slice(6).trim();
+      else if (line.startsWith("data:")) dataLines.push(line.slice(5).trimStart());
+    }
+    if (!dataLines.length) return;
+    try { onEvent(eventName, JSON.parse(dataLines.join("\n"))); } catch {}
+  }
+
+  async function readDeepAnalysisSse(response, onEvent, signal) {
+    const reader = response.body?.getReader?.();
+    if (!reader) throw new Error("This browser cannot read the progress stream.");
+    const decoder = new TextDecoder();
+    let buffer = "";
+    try {
+      let ended = false;
+      while (!ended && !signal.aborted) {
+        const item = await reader.read();
+        ended = item.done;
+        buffer += decoder.decode(item.value || new Uint8Array(), { stream: !item.done });
+        buffer = buffer.replace(/\r\n/g, "\n");
+        let boundary;
+        while ((boundary = buffer.indexOf("\n\n")) >= 0) {
+          dispatchDeepAnalysisSse(buffer.slice(0, boundary), onEvent);
+          buffer = buffer.slice(boundary + 2);
+        }
+      }
+      if (buffer.trim()) dispatchDeepAnalysisSse(buffer, onEvent);
+    } finally {
+      try { await reader.cancel(); } catch {}
+    }
+  }
+
+  async function connectDeepAnalysisProgress(uid, user, initialRecord) {
+    const documentId = String(initialRecord.documentId || "");
+    if (!documentId || qovarkDeepAnalysisProgressStreams.has(documentId)) return;
+    const controller = new AbortController();
+    qovarkDeepAnalysisProgressStreams.set(documentId, controller);
+    const record = { ...initialRecord };
+    updateDeepAnalysisProgressCard(record, "");
+    let retryDelay = 1000;
+    try {
+      while (!controller.signal.aborted && auth.currentUser?.uid === uid) {
+        let terminal = record.status === "completed" || record.status === "failed" || record.reportStatus === "final" || record.reportStatus === "failed";
+        if (terminal) break;
+        try {
+          const token = await user.getIdToken();
+          const endpoint = PXXL_API_BASE + "/api/intellix/" + encodeURIComponent(documentId) +
+            "/progress/stream?after_seq=" + encodeURIComponent(String(record.sequence || 0));
+          const response = await fetch(endpoint, {
+            method: "GET",
+            headers: { Authorization: "Bearer " + token },
+            signal: controller.signal
+          });
+          if (response.status === 404) {
+            removeStoredDeepAnalysisJob(uid, documentId);
+            const card = getDeepAnalysisProgressCard(documentId, record.title);
+            if (card) card.state.textContent = "This analysis task is no longer available in your workspace.";
+            break;
+          }
+          if (!response.ok) {
+            const error = new Error("Progress stream returned " + response.status);
+            error.status = response.status;
+            throw error;
+          }
+          if (!(response.headers.get("content-type") || "").toLowerCase().includes("text/event-stream")) {
+            throw new Error("Progress endpoint did not return an event stream.");
+          }
+          retryDelay = 1000;
+          await readDeepAnalysisSse(response, (eventName, payload) => {
+            if (controller.signal.aborted || auth.currentUser?.uid !== uid) return;
+            if (eventName === "snapshot") applyDeepAnalysisSnapshot(uid, record, payload);
+            else if (eventName === "progress") applyDeepAnalysisProgressEvent(uid, record, payload);
+            else if (eventName === "error") {
+              const card = getDeepAnalysisProgressCard(documentId, record.title);
+              if (card) card.state.textContent = "Progress connection interrupted. Reconnecting…";
+            }
+          }, controller.signal);
+        } catch (error) {
+          if (controller.signal.aborted) break;
+          const card = getDeepAnalysisProgressCard(documentId, record.title);
+          if (card) card.state.textContent = "Connection interrupted. Reconnecting to the saved analysis…";
+          await new Promise(resolve => setTimeout(resolve, retryDelay));
+          retryDelay = Math.min(15000, retryDelay * 2);
+        }
+      }
+    } finally {
+      if (qovarkDeepAnalysisProgressStreams.get(documentId) === controller) qovarkDeepAnalysisProgressStreams.delete(documentId);
+    }
+  }
+
+  function resumeStoredDeepAnalysisJobs(uid, user) {
+    for (const record of readStoredDeepAnalysisJobs(uid)) {
+      updateDeepAnalysisProgressCard(record, "");
+      if (record.status !== "completed" && record.status !== "failed" && record.reportStatus !== "final" && record.reportStatus !== "failed") {
+        connectDeepAnalysisProgress(uid, user, record).catch(() => {});
+      }
+    }
+  }
+
+  auth.onAuthStateChanged(user => {
+    const nextUid = user?.uid || null;
+    if (nextUid === qovarkDeepAnalysisAuthUid) return;
+    qovarkDeepAnalysisAuthUid = nextUid;
+    for (const controller of qovarkDeepAnalysisProgressStreams.values()) controller.abort();
+    qovarkDeepAnalysisProgressStreams.clear();
+    if (user) resumeStoredDeepAnalysisJobs(user.uid, user);
+  });
+
   async function actuallySubmitDeepAnalysis() {
     if (qovarkDeepAnalysisSubmitting) return;
     qovarkDeepAnalysisSubmitting = true;
@@ -16992,6 +17333,24 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         mapped.fileName = selected.map(file => file.name).join(", ");
         mapped.title = mapped.fileName || mapped.title;
         myPagesData.unshift(mapped);
+      }
+      if (result.documentId) {
+        const progressRecord = {
+          documentId: String(result.documentId),
+          jobId: String(result.jobId || ""),
+          title: String(result.page?.title || result.page?.file_name || selected.map(file => file.fileName || file.name).join(", ") || "Deep Analysis report"),
+          outputFormat,
+          sequence: 0,
+          status: "queued",
+          stage: "queued",
+          message: "Task accepted and waiting for a worker.",
+          reportStatus: "not_started",
+          completedUnits: null,
+          totalUnits: null
+        };
+        upsertStoredDeepAnalysisJob(submittingUid, progressRecord);
+        updateDeepAnalysisProgressCard(progressRecord, "");
+        connectDeepAnalysisProgress(submittingUid, auth.currentUser, progressRecord).catch(() => {});
       }
 
       document.getElementById("dwPromptInput").value = "";
