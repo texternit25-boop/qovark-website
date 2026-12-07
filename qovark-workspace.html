@@ -10773,8 +10773,11 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         showConnectionError();
       } else {
         const answerNode = await addMessageWithTyping(answer, "ai", message, attachedImage, sendingChatId, sendToken, streamedMessageNode, !useStreaming);
-        if (attachedFile && answerNode) addFastChatDeepAnalysisHandoff(answerNode, attachedFile);
         if (sendingUid) await refreshCurrentFastChatFromSupabase(sendingUid, true);
+        if (attachedFile) {
+          const latestAnswerNode = Array.from(chatContainer.querySelectorAll(".message.ai-message")).pop() || answerNode;
+          if (latestAnswerNode) addFastChatDeepAnalysisHandoff(latestAnswerNode, attachedFile);
+        }
       }
     } catch (error) {
       if ((auth.currentUser?.uid || null) === sendingUid && activeFastChatId === sendingChatId && sendToken === activeFastChatSendToken) {
@@ -10814,7 +10817,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   userInput.addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.shiftKey && !texterPhoneKeyboard) {
       e.preventDefault();
-      if (userInput.value.trim() || pendingAttachment) sendMessage();
+      if (userInput.value.trim() || pendingAttachment || pendingFastChatFile) sendMessage();
     }
     // On phones, Enter remains the keyboard's newline action. Users send with the send button.
   });
