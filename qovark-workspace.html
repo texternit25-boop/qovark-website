@@ -10257,6 +10257,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       sender: "ai",
       timestamp: new Date().toISOString()
     };
+    msgDiv.classList.remove("is-streaming");
+    msgDiv.removeAttribute("role");
+    msgDiv.removeAttribute("aria-live");
     msgDiv.dataset.messageId = assistantEntry.id;
     msgDiv.innerHTML = formatAIText(text);
     addQovarkAIPrinciple(msgDiv);
@@ -10769,14 +10772,45 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       addMessage(displayMessage, "user", attachedImage);
       if (attachedImage || attachedFile) clearAttachment();
       const useStreaming = shouldStreamFastChat(message, attachedImage, attachedFile);
+      let streamFirstDeltaAt = 0;
+      let streamLastDeltaAt = 0;
+      let streamedText = "";
+      if (useStreaming) {
+        streamedMessageNode = document.createElement("div");
+        streamedMessageNode.classList.add("message", "ai-message", "qovark-streaming-message");
+        streamedMessageNode.setAttribute("role", "status");
+        streamedMessageNode.setAttribute("aria-live", "polite");
+        const status = document.createElement("span");
+        status.className = "qovark-streaming-status";
+        status.append("QOVARK is preparing a response");
+        const dots = document.createElement("span");
+        dots.className = "qovark-streaming-status-dots";
+        for (let i = 0; i < 3; i++) dots.appendChild(document.createElement("i"));
+        status.appendChild(dots);
+        streamedMessageNode.appendChild(status);
+        aiMessageMeta.set(streamedMessageNode, { prompt: message, imageData: attachedImage });
+        chatContainer.appendChild(streamedMessageNode);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+      }
       const answer = await getAIResponse(message, attachedImage, clientRequestId, delta => {
         if ((auth.currentUser?.uid || null) !== sendingUid || activeFastChatId !== sendingChatId || sendToken !== activeFastChatSendToken) return;
+        const now = performance.now();
+        if (!streamFirstDeltaAt) streamFirstDeltaAt = now;
+        streamLastDeltaAt = now;
+        streamedText += delta;
         if (!streamedMessageNode) {
           streamedMessageNode = document.createElement("div");
           streamedMessageNode.classList.add("message", "ai-message", "qovark-streaming-message");
           aiMessageMeta.set(streamedMessageNode, { prompt: message, imageData: attachedImage });
           chatContainer.appendChild(streamedMessageNode);
         }
+        if (!streamedMessageNode.dataset.qovarkHasStreamText) {
+          streamedMessageNode.replaceChildren();
+          streamedMessageNode.dataset.qovarkHasStreamText = "true";
+          streamedMessageNode.setAttribute("role", "status");
+          streamedMessageNode.setAttribute("aria-live", "polite");
+        }
+        streamedMessageNode.classList.add("is-streaming");
         streamedMessageNode.textContent += delta;
         chatContainer.scrollTop = chatContainer.scrollHeight;
       }, attachedFile, useStreaming);
@@ -10785,7 +10819,11 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         streamedMessageNode?.remove();
         showConnectionError();
       } else {
-        const answerNode = await addMessageWithTyping(answer, "ai", message, attachedImage, sendingChatId, sendToken, streamedMessageNode, !useStreaming);
+        const streamWasBuffered = useStreaming && (
+          !streamedText.length ||
+          (answer.length > 80 && streamLastDeltaAt - streamFirstDeltaAt < 160)
+        );
+        const answerNode = await addMessageWithTyping(answer, "ai", message, attachedImage, sendingChatId, sendToken, streamedMessageNode, !streamWasBuffered);
         if (sendingUid) await refreshCurrentFastChatFromSupabase(sendingUid, true);
         if (attachedFile) {
           const latestAnswerNode = Array.from(chatContainer.querySelectorAll(".message.ai-message")).pop() || answerNode;
