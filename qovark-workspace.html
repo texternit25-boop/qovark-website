@@ -10887,7 +10887,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         streamedMessageNode.textContent += delta;
         chatContainer.scrollTop = chatContainer.scrollHeight;
       }, attachedFile, useStreaming);
-      if ((auth.currentUser?.uid || null) !== sendingUid || activeFastChatId !== sendingChatId || sendToken !== activeFastChatSendToken) return;
+      if ((auth.currentUser?.uid || null) !== sendingUid || activeFastChatId !== sendingChatId || sendToken !== activeFastChatSendToken) {
+        streamedMessageNode?.remove();
+        return;
+      }
       if (answer === null) {
         streamedMessageNode?.remove();
         showConnectionError();
