@@ -6852,14 +6852,14 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   <div class="qovark-scan-overlay" id="qovarkScanOverlay" aria-hidden="true">
     <section class="qovark-scan-panel" role="dialog" aria-modal="true" aria-labelledby="qovarkScanTitle">
       <div class="qovark-scan-header">
-        <div><strong id="qovarkScanTitle">Crop scan</strong><span>Choose only the part of the photo you want to attach.</span></div>
+        <div><strong id="qovarkScanTitle">Scan &amp; Crop</strong><span>Frame the page or area you want to attach.</span></div>
         <button type="button" id="qovarkScanCloseBtn" aria-label="Close scan" style="width:38px;height:38px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:#202b3b;color:#fff;font-size:18px">×</button>
       </div>
       <div class="qovark-scan-canvas-wrap"><canvas id="qovarkScanCanvas" aria-label="Image crop selection"></canvas></div>
       <p class="qovark-scan-note">Drag inside the box to move it. Drag a corner to resize it. Drag outside to draw a new crop.</p>
       <div class="qovark-scan-actions">
         <button type="button" id="qovarkScanCancelBtn">Cancel</button>
-        <button type="button" id="qovarkScanRetakeBtn">Retake photo</button>
+        <button type="button" id="qovarkScanRetakeBtn">Choose another</button>
         <button type="button" class="primary" id="qovarkScanCropBtn" disabled>Crop &amp; attach</button>
       </div>
     </section>
@@ -7263,15 +7263,15 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div class="sheet-item" id="imageOption"><div class="sheet-icon"><i class="fa-solid fa-image"></i></div><span>Gallery</span></div>
       <div class="sheet-item" id="documentOption"><div class="sheet-icon"><i class="fa-solid fa-file-pdf"></i></div><span>Document</span></div>
       <div class="sheet-item" id="fileOption"><div class="sheet-icon"><i class="fa-solid fa-file"></i></div><span>File</span></div>
-      <div class="sheet-item" id="scannerOption"><div class="sheet-icon"><i class="fa-solid fa-crop-simple"></i></div><span>Crop &amp; Attach</span></div>
+      <div class="sheet-item" id="scannerOption"><div class="sheet-icon"><i class="fa-solid fa-crop-simple"></i></div><span>Scan &amp; Crop</span></div>
     </div>
   </div>
 
   <div class="custom-modal-overlay" id="qovarkCropSourceOverlay" aria-hidden="true">
     <div class="custom-modal" style="max-width:390px;text-align:center;">
       <div style="width:54px;height:54px;border-radius:16px;background:var(--primary-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:22px;"><i class="fa-solid fa-crop-simple"></i></div>
-      <h3 style="color:var(--text);font-size:18px;margin-bottom:7px;">Crop &amp; Attach</h3>
-      <p style="color:var(--text-muted);font-size:13px;line-height:1.5;margin-bottom:16px;">Choose a photo source. You can crop the camera capture or a photo already on your phone.</p>
+      <h3 style="color:var(--text);font-size:18px;margin-bottom:7px;">Scan &amp; Crop</h3>
+      <p style="color:var(--text-muted);font-size:13px;line-height:1.5;margin-bottom:16px;">Choose a photo source. Camera and gallery images use the same crop editor.</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
         <button type="button" id="qovarkCropCameraBtn" class="dw-btn primary-submit" style="padding:12px;"><i class="fa-solid fa-camera"></i> Take a photo</button>
         <button type="button" id="qovarkCropGalleryBtn" class="page-action-btn" style="padding:12px;"><i class="fa-solid fa-images"></i> Choose a photo</button>
@@ -8720,13 +8720,14 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     hud.classList.remove("hide-hud");
     hud.classList.add("thinking");
     hudText.innerText = text;
-    // Any in-progress operation gets an input shield, even when a caller passes false.
+    const shouldBlur = useBlur !== false;
     if (blurLayer) {
-      blurLayer.classList.add("active");
-      blurLayer.setAttribute("aria-hidden", "false");
+      blurLayer.classList.toggle("active", shouldBlur);
+      blurLayer.setAttribute("aria-hidden", shouldBlur ? "false" : "true");
     }
-    document.body.classList.add("qovark-busy");
-    document.body.setAttribute("aria-busy", "true");
+    document.body.classList.toggle("qovark-busy", shouldBlur);
+    if (shouldBlur) document.body.setAttribute("aria-busy", "true");
+    else document.body.removeAttribute("aria-busy");
   }
 
   function hideHUD() {
@@ -10552,14 +10553,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const requestUid = requestUser?.uid || null;
     const requestToken = ++activeFastChatRequestToken;
     const useStreaming = typeof forceStreaming === "boolean" ? forceStreaming : shouldStreamFastChat(userMessage, imageData, attachedFile);
-    showHUD(attachedFile ? "Reading file…" : imageData ? "Reading image…" : "Thinking…", true);
-    const hudTimer = setTimeout(() => { if (requestToken === activeFastChatRequestToken) hideHUD(); }, 380);
+    showHUD(attachedFile ? "Reading file…" : imageData ? "Reading image…" : "Thinking…", false);
     lastAIError = null;
     if (!requestUser) {
       lastAIError = Object.assign(new Error("Sign in to your QOVARK account to use Fast Chat."), { status: 401, code: "AUTH_REQUIRED" });
       openOverlay(accountOverlay);
       hideHUD();
-      clearTimeout(hudTimer);
       return null;
     }
     const controller = new AbortController();
@@ -10701,6 +10700,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       let answer = "";
       let completed = null;
       let streamFailure = null;
+      let firstDeltaReceived = false;
       const dispatch = block => {
         let eventName = "message";
         const dataLines = [];
@@ -10713,6 +10713,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         try { payload = JSON.parse(dataLines.join("\n")); } catch { return; }
         if (eventName === "delta" && typeof payload.content === "string") {
           answer += payload.content;
+          if (payload.content && !firstDeltaReceived) {
+            firstDeltaReceived = true;
+            hideHUD();
+          }
           if (typeof onDelta === "function" && payload.content && isCurrentRequest()) onDelta(payload.content);
         } else if (eventName === "done") completed = payload;
         else if (eventName === "error") {
@@ -10739,8 +10743,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (buffer.trim()) dispatch(buffer);
       if (!isCurrentRequest()) return null;
       if (streamFailure) {
-        const canUseStaticBackup = !answer.trim() &&
-          ["RATE_LIMITED", "PROVIDER_BUSY", "STREAM_FAILED"].includes(String(streamFailure.code || ""));
+        const canUseStaticBackup = answer.length === 0 &&
+          ["RATE_LIMITED", "PROVIDER_BUSY"].includes(String(streamFailure.code || ""));
         if (canUseStaticBackup && isCurrentRequest()) {
           try {
             const fallbackAnswer = await fetchStaticChatFallback();
@@ -10771,7 +10775,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     } finally {
       try { await reader?.cancel(); } catch {}
       clearTimeout(timeoutId);
-      clearTimeout(hudTimer);
       if (activeFastChatController === controller) activeFastChatController = null;
       if (requestToken === activeFastChatRequestToken) hideHUD();
     }
@@ -11094,9 +11097,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       addMessage(displayMessage, "user", attachedImage);
       if (attachedImage || attachedFile) clearAttachment();
       const useStreaming = shouldStreamFastChat(message, attachedImage, attachedFile);
-      let streamFirstDeltaAt = 0;
-      let streamLastDeltaAt = 0;
-      let streamedText = "";
       if (useStreaming) {
         streamedMessageNode = document.createElement("div");
         streamedMessageNode.classList.add("message", "ai-message", "qovark-streaming-message");
@@ -11116,10 +11116,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       }
       const answer = await getAIResponse(message, attachedImage, clientRequestId, delta => {
         if ((auth.currentUser?.uid || null) !== sendingUid || activeFastChatId !== sendingChatId || sendToken !== activeFastChatSendToken) return;
-        const now = performance.now();
-        if (!streamFirstDeltaAt) streamFirstDeltaAt = now;
-        streamLastDeltaAt = now;
-        streamedText += delta;
         if (!streamedMessageNode) {
           streamedMessageNode = document.createElement("div");
           streamedMessageNode.classList.add("message", "ai-message", "qovark-streaming-message");
@@ -11144,11 +11140,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         streamedMessageNode?.remove();
         showConnectionError();
       } else {
-        const streamWasBuffered = useStreaming && (
-          !streamedText.length ||
-          (answer.length > 80 && streamLastDeltaAt - streamFirstDeltaAt < 160)
-        );
-        const answerNode = await addMessageWithTyping(answer, "ai", message, attachedImage, sendingChatId, sendToken, streamedMessageNode, !streamWasBuffered);
+        const answerNode = await addMessageWithTyping(answer, "ai", message, attachedImage, sendingChatId, sendToken, streamedMessageNode, true);
         if (sendingUid) await refreshCurrentFastChatFromSupabase(sendingUid, true);
         if (shouldRecommendDeepAnalysis(message, attachedFile, attachedImage)) {
           let handoffFile = attachedFile;
@@ -11961,7 +11953,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   document.getElementById('qovarkScanCancelBtn')?.addEventListener('click', closeQovarkScanCropper);
   document.getElementById('qovarkScanRetakeBtn')?.addEventListener('click', () => {
     closeQovarkScanCropper();
-    openNativePhoneCamera('scan');
+    document.getElementById('qovarkCropSourceOverlay')?.classList.add('active');
   });
   qovarkScanCropButton?.addEventListener('click', () => {
     if (!qovarkScanSourceImage || !qovarkScanSelection) return;
