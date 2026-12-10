@@ -19251,11 +19251,65 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const name = document.getElementById("newFolderNameInput")?.value.trim();
     if (!name) { showToast("Enter a folder name."); return; }
     try {
-      const data = await pxxlRequest("/api/folders", { method: "POST", body: JSON.stringify({ name }) });
+      const data = await pxxlRequest("/api/folders", {
+        method: "POST",
+        body: JSON.stringify({ name, ...(currentFolderId ? { parentId: currentFolderId } : {}) })
+      });
       document.getElementById("newFolderNameInput").value = "";
       document.getElementById("folderModalOverlay").classList.remove("active");
       await loadPxxlWorkspace(); showToast(data.message || "Folder created.");
     } catch (error) { showToast(error.message); }
+  }, true);
+
+  // Signed-in Files uploads must be stored in the same owner-scoped workspace as Android.
+  // Guest/local uploads continue through the existing local-only handler.
+  document.addEventListener("change", async event => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.id !== "filesUploadInput" || !auth.currentUser) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const pickedFiles = Array.from(input.files || []);
+    input.value = "";
+    if (!pickedFiles.length) return;
+    if (pickedFiles.length > 10) {
+      showToast("Upload up to 10 files at a time.");
+      return;
+    }
+
+    const ownerUid = auth.currentUser.uid;
+    const form = new FormData();
+    for (const file of pickedFiles) form.append("files", file, file.name);
+    if (currentFolderId) form.append("folderId", String(currentFolderId));
+
+    try {
+      showHUD("Saving files to your QOVARK account…", true);
+      const data = await pxxlRequest("/api/files/upload", { method: "POST", body: form });
+      if (auth.currentUser?.uid !== ownerUid) return;
+
+      // Backend contract: { success: true, files: [...] }.
+      // A response is not treated as success unless every selected file has a saved row.
+      const savedFiles = Array.isArray(data.files) ? data.files : [];
+      if (!data.success || savedFiles.length !== pickedFiles.length || savedFiles.some(file => !file?.id)) {
+        throw new Error("QOVARK did not confirm that every selected file was saved. Refresh Files before retrying.");
+      }
+
+      await loadPxxlWorkspace({ quiet: true });
+      if (auth.currentUser?.uid !== ownerUid) return;
+      if (currentFolderId) renderFiles(document.getElementById("folderFileList"), currentFolderId, "");
+      else renderFiles();
+
+      showToast(savedFiles.length === 1
+        ? "File saved to your QOVARK account."
+        : savedFiles.length + " files saved to your QOVARK account.");
+    } catch (error) {
+      if (auth.currentUser?.uid === ownerUid) {
+        showToast(error?.message || "QOVARK could not save the selected files.");
+      }
+    } finally {
+      hideHUD();
+    }
   }, true);
 
   // Human Services now uses the isolated blind-review endpoints above.
