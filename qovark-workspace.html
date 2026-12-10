@@ -5759,6 +5759,27 @@
   }
 </style>
 
+<style id="qovark-image-generation-ui">
+  .qovark-image-gen-card { width:min(100%,520px); display:grid; gap:12px; text-align:left; }
+  .qovark-image-gen-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .qovark-image-gen-head h3 { color:var(--text); font-size:18px; margin:0 0 5px; }
+  .qovark-image-gen-head p,.qovark-image-gen-note,.qovark-image-gen-cost-note { color:var(--text-muted); font-size:12px; line-height:1.5; margin:0; }
+  #qovarkImageGenCloseBtn { border:0; background:transparent; color:var(--text-muted); font-size:18px; padding:5px; cursor:pointer; }
+  .qovark-image-gen-label,.qovark-image-gen-options label { color:var(--text); font-size:12px; font-weight:700; display:grid; gap:6px; }
+  #qovarkImageGenPrompt,.qovark-image-gen-options select { width:100%; min-width:0; border:1px solid var(--border); border-radius:12px; padding:11px 12px; background:var(--bg); color:var(--text); font:inherit; font-size:13px; }
+  #qovarkImageGenPrompt { resize:vertical; min-height:108px; line-height:1.5; }
+  .qovark-image-gen-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .qovark-image-gen-note { min-height:34px; }
+  .qovark-image-gen-cost-note { border-top:1px solid var(--border); padding-top:9px; }
+  .qovark-image-gen-actions { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+  .qovark-image-gen-actions button { min-height:42px; }
+  #qovarkImageGenSubmitBtn:disabled { opacity:.55; cursor:not-allowed; }
+  @media(max-width:520px) {
+    .qovark-image-gen-card { padding:18px!important; max-height:calc(100dvh - 32px); overflow:auto; }
+    .qovark-image-gen-options { grid-template-columns:1fr; }
+  }
+</style>
+
 <style id="qovark-feedback-ui">
 .qovark-feedback-overlay { padding: max(18px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom)); overflow-y:auto; }
 .qovark-feedback-card { width:min(100%,640px); margin:54px auto 20px; padding:clamp(16px,3vw,24px); border:1px solid var(--border); border-radius:20px; background:var(--surface); box-shadow:0 18px 48px rgba(0,0,0,.16); }
@@ -7264,6 +7285,43 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div class="sheet-item" id="documentOption"><div class="sheet-icon"><i class="fa-solid fa-file-pdf"></i></div><span>Document</span></div>
       <div class="sheet-item" id="fileOption"><div class="sheet-icon"><i class="fa-solid fa-file"></i></div><span>File</span></div>
       <div class="sheet-item" id="scannerOption"><div class="sheet-icon"><i class="fa-solid fa-crop-simple"></i></div><span>Scan &amp; Crop</span></div>
+      <div class="sheet-item" id="createImageOption"><div class="sheet-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div><span>Create image</span></div>
+    </div>
+  </div>
+
+  <div class="custom-modal-overlay" id="qovarkImageGenOverlay" aria-hidden="true">
+    <div class="custom-modal qovark-image-gen-card" role="dialog" aria-modal="true" aria-labelledby="qovarkImageGenTitle">
+      <div class="qovark-image-gen-head">
+        <div>
+          <h3 id="qovarkImageGenTitle">Create an image</h3>
+          <p>Describe the image you want QOVARK to create.</p>
+        </div>
+        <button type="button" id="qovarkImageGenCloseBtn" aria-label="Close image generation"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <label class="qovark-image-gen-label" for="qovarkImageGenPrompt">Image description</label>
+      <textarea id="qovarkImageGenPrompt" maxlength="4000" rows="4" placeholder="Describe the subject, setting, style and important details…"></textarea>
+      <div class="qovark-image-gen-options">
+        <label>Image size
+          <select id="qovarkImageGenSize">
+            <option value="1024x1024">Square</option>
+            <option value="1536x1024">Landscape</option>
+            <option value="1024x1536">Portrait</option>
+          </select>
+        </label>
+        <label>Quality
+          <select id="qovarkImageGenQuality">
+            <option value="low">Low · lower cost</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+      </div>
+      <p class="qovark-image-gen-note" id="qovarkImageGenStatus" role="status" aria-live="polite">Checking image-generation availability…</p>
+      <p class="qovark-image-gen-cost-note">One image per request. Generation uses a paid provider allowance; review the prompt before submitting.</p>
+      <div class="qovark-image-gen-actions">
+        <button type="button" id="qovarkImageGenCancelBtn" class="page-action-btn">Cancel</button>
+        <button type="button" id="qovarkImageGenSubmitBtn" class="dw-btn primary-submit" disabled><i class="fa-solid fa-wand-magic-sparkles"></i> Generate image</button>
+      </div>
     </div>
   </div>
 
@@ -12095,6 +12153,105 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   plusBtn?.addEventListener('click', () => openSheet("bottomSheet", "sheetOverlay"));
   sheetOverlay?.addEventListener('click', closeAttachSheet);
   bottomSheet?.querySelector('.sheet-handle')?.addEventListener('click', closeAttachSheet);
+
+  const qovarkImageGenOverlay = document.getElementById("qovarkImageGenOverlay");
+  const qovarkImageGenPrompt = document.getElementById("qovarkImageGenPrompt");
+  const qovarkImageGenStatus = document.getElementById("qovarkImageGenStatus");
+  const qovarkImageGenSubmit = document.getElementById("qovarkImageGenSubmitBtn");
+  const qovarkImageGenClose = () => {
+    qovarkImageGenOverlay?.classList.remove("active");
+    qovarkImageGenOverlay?.setAttribute("aria-hidden", "true");
+  };
+  let qovarkImageGenReady = false;
+  let qovarkImageGenBusy = false;
+
+  async function openQovarkImageGenerator() {
+    closeAttachSheet();
+    if (!requireSignedIn()) return;
+    qovarkImageGenReady = false;
+    qovarkImageGenBusy = false;
+    if (qovarkImageGenSubmit) qovarkImageGenSubmit.disabled = true;
+    if (qovarkImageGenStatus) qovarkImageGenStatus.textContent = "Checking image-generation availability…";
+    qovarkImageGenOverlay?.classList.add("active");
+    qovarkImageGenOverlay?.setAttribute("aria-hidden", "false");
+    const ownerUid = auth.currentUser?.uid;
+    try {
+      const status = await pxxlRequest("/api/system/provider-status");
+      if (auth.currentUser?.uid !== ownerUid) return;
+      const image = status?.imageGeneration;
+      qovarkImageGenReady = Boolean(image?.enabled && image?.keyConfigured);
+      if (qovarkImageGenStatus) {
+        qovarkImageGenStatus.textContent = qovarkImageGenReady
+          ? "Available to approved internal testers. Each generation uses one test allowance."
+          : "Image generation is prepared in QOVARK but is currently disabled. It will become available after the controlled testing allowance and billing safeguards are ready.";
+      }
+      if (qovarkImageGenSubmit) qovarkImageGenSubmit.disabled = !qovarkImageGenReady;
+    } catch (error) {
+      if (auth.currentUser?.uid !== ownerUid) return;
+      if (qovarkImageGenStatus) qovarkImageGenStatus.textContent = "QOVARK could not confirm image-generation availability. No image request was sent.";
+      showToast(error?.message || "Could not check image-generation availability.");
+    }
+  }
+
+  document.getElementById("createImageOption")?.addEventListener("click", openQovarkImageGenerator);
+  document.getElementById("qovarkImageGenCloseBtn")?.addEventListener("click", qovarkImageGenClose);
+  document.getElementById("qovarkImageGenCancelBtn")?.addEventListener("click", qovarkImageGenClose);
+  qovarkImageGenOverlay?.addEventListener("click", event => {
+    if (event.target === qovarkImageGenOverlay) qovarkImageGenClose();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && qovarkImageGenOverlay?.classList.contains("active")) qovarkImageGenClose();
+  });
+
+  qovarkImageGenSubmit?.addEventListener("click", async () => {
+    if (qovarkImageGenBusy || !qovarkImageGenReady) return;
+    if (!requireSignedIn()) return;
+    if (pendingAttachment || pendingFastChatFile) {
+      showToast("Remove the current attachment before creating another image.");
+      return;
+    }
+    const prompt = String(qovarkImageGenPrompt?.value || "").trim();
+    if (prompt.length < 8 || prompt.length > 4000) {
+      if (qovarkImageGenStatus) qovarkImageGenStatus.textContent = "Enter an image description between 8 and 4,000 characters.";
+      qovarkImageGenPrompt?.focus();
+      return;
+    }
+
+    const ownerUid = auth.currentUser?.uid;
+    qovarkImageGenBusy = true;
+    qovarkImageGenSubmit.disabled = true;
+    qovarkImageGenSubmit.textContent = "Creating image…";
+    if (qovarkImageGenStatus) qovarkImageGenStatus.textContent = "QOVARK is requesting one image. Keep this window open.";
+    try {
+      const result = await pxxlRequest("/api/images/generate", {
+        method: "POST",
+        body: JSON.stringify({
+          prompt,
+          size: document.getElementById("qovarkImageGenSize")?.value || "1024x1024",
+          quality: document.getElementById("qovarkImageGenQuality")?.value || "low"
+        })
+      });
+      if (auth.currentUser?.uid !== ownerUid) return;
+      if (!result?.success || typeof result.imageData !== "string" || !result.imageData.startsWith("data:image/webp;base64,")) {
+        throw new Error("QOVARK did not receive a usable image. No attachment was added.");
+      }
+      setAttachment(result.imageData, result.fileName || "QOVARK_Image.webp");
+      qovarkImageGenClose();
+      showToast("Image created and attached. Review it before sending your message.");
+    } catch (error) {
+      if (auth.currentUser?.uid !== ownerUid) return;
+      if (qovarkImageGenStatus) {
+        qovarkImageGenStatus.textContent = error?.code === "IMAGE_GENERATION_BILLING_LOCKED"
+          ? "Image generation is disabled until QOVARK's image-credit and payment controls are ready."
+          : (error?.message || "Image generation failed. No attachment was added.");
+      }
+      showToast(error?.message || "QOVARK could not create the image.");
+    } finally {
+      qovarkImageGenBusy = false;
+      qovarkImageGenSubmit.disabled = !qovarkImageGenReady;
+      qovarkImageGenSubmit.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Generate image';
+    }
+  });
 
   function openPicker(accept) {
     closeAttachSheet();
@@ -19251,11 +19408,65 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const name = document.getElementById("newFolderNameInput")?.value.trim();
     if (!name) { showToast("Enter a folder name."); return; }
     try {
-      const data = await pxxlRequest("/api/folders", { method: "POST", body: JSON.stringify({ name }) });
+      const data = await pxxlRequest("/api/folders", {
+        method: "POST",
+        body: JSON.stringify({ name, ...(currentFolderId ? { parentId: currentFolderId } : {}) })
+      });
       document.getElementById("newFolderNameInput").value = "";
       document.getElementById("folderModalOverlay").classList.remove("active");
       await loadPxxlWorkspace(); showToast(data.message || "Folder created.");
     } catch (error) { showToast(error.message); }
+  }, true);
+
+  // Signed-in Files uploads must be stored in the same owner-scoped workspace as Android.
+  // Guest/local uploads continue through the existing local-only handler.
+  document.addEventListener("change", async event => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.id !== "filesUploadInput" || !auth.currentUser) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const pickedFiles = Array.from(input.files || []);
+    input.value = "";
+    if (!pickedFiles.length) return;
+    if (pickedFiles.length > 10) {
+      showToast("Upload up to 10 files at a time.");
+      return;
+    }
+
+    const ownerUid = auth.currentUser.uid;
+    const form = new FormData();
+    for (const file of pickedFiles) form.append("files", file, file.name);
+    if (currentFolderId) form.append("folderId", String(currentFolderId));
+
+    try {
+      showHUD("Saving files to your QOVARK account…", true);
+      const data = await pxxlRequest("/api/files/upload", { method: "POST", body: form });
+      if (auth.currentUser?.uid !== ownerUid) return;
+
+      // Backend contract: { success: true, files: [...] }.
+      // A response is not treated as success unless every selected file has a saved row.
+      const savedFiles = Array.isArray(data.files) ? data.files : [];
+      if (!data.success || savedFiles.length !== pickedFiles.length || savedFiles.some(file => !file?.id)) {
+        throw new Error("QOVARK did not confirm that every selected file was saved. Refresh Files before retrying.");
+      }
+
+      await loadPxxlWorkspace({ quiet: true });
+      if (auth.currentUser?.uid !== ownerUid) return;
+      if (currentFolderId) renderFiles(document.getElementById("folderFileList"), currentFolderId, "");
+      else renderFiles();
+
+      showToast(savedFiles.length === 1
+        ? "File saved to your QOVARK account."
+        : savedFiles.length + " files saved to your QOVARK account.");
+    } catch (error) {
+      if (auth.currentUser?.uid === ownerUid) {
+        showToast(error?.message || "QOVARK could not save the selected files.");
+      }
+    } finally {
+      hideHUD();
+    }
   }, true);
 
   // Human Services now uses the isolated blind-review endpoints above.
