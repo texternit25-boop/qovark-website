@@ -18274,6 +18274,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         if (terminal) break;
         try {
           const token = await user.getIdToken();
+          if (controller.signal.aborted || auth.currentUser?.uid !== uid) break;
           const endpoint = PXXL_API_BASE + "/api/intellix/" + encodeURIComponent(documentId) +
             "/progress/stream?after_seq=" + encodeURIComponent(String(record.sequence || 0));
           const response = await fetch(endpoint, {
@@ -18281,6 +18282,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
             headers: { Authorization: "Bearer " + token },
             signal: controller.signal
           });
+          if (controller.signal.aborted || auth.currentUser?.uid !== uid) {
+            try { await response.body?.cancel(); } catch {}
+            break;
+          }
           if (response.status === 404) {
             removeStoredDeepAnalysisJob(uid, documentId);
             const card = getDeepAnalysisProgressCard(documentId, record.title);
@@ -18306,7 +18311,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
             }
           }, controller.signal);
         } catch (error) {
-          if (controller.signal.aborted) break;
+          if (controller.signal.aborted || auth.currentUser?.uid !== uid) break;
           const card = getDeepAnalysisProgressCard(documentId, record.title);
           if (card) card.state.textContent = "Connection interrupted. Reconnecting to the saved analysis…";
           await new Promise(resolve => setTimeout(resolve, retryDelay));
@@ -18333,6 +18338,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     qovarkDeepAnalysisAuthUid = nextUid;
     for (const controller of qovarkDeepAnalysisProgressStreams.values()) controller.abort();
     qovarkDeepAnalysisProgressStreams.clear();
+    document.getElementById("qovarkDeepAnalysisProgress")?.remove();
+    qovarkDeepAnalysisProgressCards.clear();
     if (user) resumeStoredDeepAnalysisJobs(user.uid, user);
   });
 
