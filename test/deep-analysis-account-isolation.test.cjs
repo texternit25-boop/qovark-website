@@ -44,7 +44,7 @@ const document={getElementById:id=>root.byId(id),createElement:()=>new Element()
   const api = vm.runInContext(block + `
     ({update: updateDeepAnalysisProgressCard,connect:connectDeepAnalysisProgress,
        save:upsertStoredDeepAnalysisJob, cards:qovarkDeepAnalysisProgressCards,
-       streams:qovarkDeepAnalysisProgressStreams})
+       streams:qovarkDeepAnalysisProgressStreams, sync:syncDeepAnalysisProgressFromWorkspace, snapshot:applyDeepAnalysisSnapshot, event:applyDeepAnalysisProgressEvent})
   `,ctx);
   return { ...api, root, requestStarted, respond, get requests(){return requests},
     switchUser(uid,token=async()=>"fake"){auth.currentUser=uid?{uid,getIdToken:token}:null;listener(auth.currentUser);return auth.currentUser;} };
@@ -82,5 +82,40 @@ test("late 404 from the old account cannot recreate removed progress cards",asyn
   assert.equal(cancelled,true);
   assert.doesNotMatch(h.root.innerText,/private title/);
   assert.equal(h.cards.size,0);
+});
+
+
+test("discover a task started on another device and stop it when the authoritative workspace removes it",async()=>{
+  const h=createHarness(),a=h.switchUser("A");
+  h.sync("A",a,[{id:"remote",title:"Remote task",sourceStatus:"processing"}]);
+  await h.requestStarted;
+  const controller=h.streams.get("remote");
+  assert.equal(h.requests,1);assert.match(h.root.innerText,/Remote task/);
+  h.sync("A",a,[{id:"remote",title:"Remote task",sourceStatus:"processing"}]);
+  assert.equal(h.requests,1);
+  h.sync("A",a,[{id:"remote",title:"Remote task",sourceStatus:"ai_completed"}]);
+  assert.equal(controller.signal.aborted,true);assert.equal(h.cards.size,0);
+  h.respond({status:404});await new Promise(r=>setTimeout(r,0));
+  assert.equal(h.cards.size,0);
+});
+test("stale workspace from a different account does not create cards",()=>{
+ const h=createHarness(),a=h.switchUser("A");h.switchUser("B");
+ h.sync("A",a,[{id:"remote",title:"Old owner",sourceStatus:"processing"}]);
+ assert.equal(h.cards.size,0);assert.equal(h.requests,0);
+});
+test("protected progress clears draft contents, including duplicate or late events",()=>{
+ const h=createHarness();h.switchUser("A");
+ const r={documentId:"secured",title:"Protected report",status:"processing",reportStatus:"draft",sequence:1};
+ h.update(r,"previous draft");assert.match(h.root.innerText,/previous draft/);
+ h.snapshot("A",r,{status:"processing",reportStatus:"draft",sequence:2,draftRestricted:true,draftSnapshot:"not-visible"});
+ h.event("A",r,{sequence:3,stage:"drafting_report",reportStatus:"draft",draftRestricted:true,reportDelta:"hidden delta"});
+ const card=h.cards.get("secured");assert.equal(card.draft.textContent,"");assert.equal(card.draft.style.display,"none");
+ h.switchUser(null);
+});
+test("legacy 404 does not reconnect on every workspace refresh",async()=>{
+ const h=createHarness(),a=h.switchUser("A"),pages=[{id:"legacy",sourceStatus:"processing"}];
+ h.sync("A",a,pages);await h.requestStarted;h.respond({status:404});
+ await new Promise(r=>setTimeout(r,0));h.sync("A",a,pages);
+ assert.equal(h.requests,1);assert.equal(h.cards.size,0);
 });
 

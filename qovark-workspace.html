@@ -17626,6 +17626,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       texterWorkspaceLoaded = true;
       saveOfflineWorkspaceSnapshot(uidAtStart);
       renderPages(); renderFiles(); renderDeepWorkFileZone();
+      syncDeepAnalysisProgressFromWorkspace(uidAtStart, auth.currentUser, nextPages);
       if (newlyReady.length) {
         const readyTitle = newlyReady[0].title || 'Your report';
         showToast(newlyReady.length === 1 ? `${readyTitle} is ready in Pages.` : `${newlyReady.length} reports are ready in Pages.`);
@@ -18073,6 +18074,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   const qovarkDeepAnalysisJobsStoragePrefix = "qovark_deep_analysis_jobs_v1_";
   const qovarkDeepAnalysisProgressStreams = new Map();
   const qovarkDeepAnalysisProgressCards = new Map();
+  const qovarkDeepAnalysisUnavailableIds = new Set();
+  const qovarkDeepAnalysisProtectedIds = new Set();
   let qovarkDeepAnalysisAuthUid = null;
 
   function readStoredDeepAnalysisJobs(uid) {
@@ -18102,6 +18105,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       message: String(record.message || "Task accepted and waiting for a worker."),
       reportStatus: String(record.reportStatus || "not_started"),
       completedUnits: record.completedUnits !== null && record.completedUnits !== undefined && Number.isFinite(Number(record.completedUnits)) ? Number(record.completedUnits) : null,
+      draftRestricted: Boolean(record.draftRestricted),
       totalUnits: record.totalUnits !== null && record.totalUnits !== undefined && Number.isFinite(Number(record.totalUnits)) ? Number(record.totalUnits) : null
     });
     saveStoredDeepAnalysisJobs(uid, jobs);
@@ -18166,16 +18170,18 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     card.progress.textContent = hasKnownUnits && Number.isFinite(knownTotal) && knownTotal > 0 && Number.isFinite(knownDone)
       ? Math.max(0, Math.min(100, Math.round((knownDone / knownTotal) * 100))) + "% · " + knownDone + " of " + knownTotal + " steps"
       : (record.stage ? "Stage: " + String(record.stage).replace(/_/g, " ") : "Waiting for progress");
-    const showDraft = !terminal && !failed && (record.reportStatus === "draft" || Boolean(draftText));
+    const restricted = Boolean(record.draftRestricted || qovarkDeepAnalysisProtectedIds.has(String(record.documentId)));
+    const showDraft = !restricted && !terminal && !failed && (record.reportStatus === "draft" || Boolean(draftText));
     card.draftHeading.style.display = showDraft ? "block" : "none";
     card.draft.style.display = showDraft ? "block" : "none";
-    if (draftText !== null) card.draft.textContent = String(draftText);
-    else if (!showDraft) card.draft.textContent = "";
+    if (!showDraft) card.draft.textContent = "";
+    else if (draftText !== null) card.draft.textContent = String(draftText);
     card.card.dataset.analysisStatus = terminal ? "completed" : failed ? "failed" : "processing";
   }
 
   function applyDeepAnalysisSnapshot(uid, record, snapshot) {
     if (!snapshot || typeof snapshot !== "object") return;
+    record.draftRestricted = snapshot.draftRestricted === true;
     record.status = String(snapshot.status || record.status || "queued");
     record.stage = String(snapshot.stage || record.stage || "queued");
     record.message = String(snapshot.message || record.message || "");
@@ -18200,6 +18206,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   function applyDeepAnalysisProgressEvent(uid, record, event) {
     if (!event || typeof event !== "object") return;
     const sequence = Number(event.sequence || 0);
+    if (event.draftRestricted === true) {
+      record.draftRestricted = true;
+      updateDeepAnalysisProgressCard(record, "");
+    }
     if (sequence && sequence <= Number(record.sequence || 0)) return;
     if (sequence) record.sequence = sequence;
     record.stage = String(event.stage || record.stage || "processing");
@@ -18208,7 +18218,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     record.totalUnits = event.totalUnits == null ? null : Number(event.totalUnits);
     record.reportStatus = String(event.reportStatus || record.reportStatus || "not_started");
     const card = getDeepAnalysisProgressCard(String(record.documentId), record.title);
-    if (card && typeof event.reportDelta === "string" && event.reportDelta) card.draft.textContent += event.reportDelta;
+    if (card && !record.draftRestricted && !qovarkDeepAnalysisProtectedIds.has(String(record.documentId)) && typeof event.reportDelta === "string" && event.reportDelta) card.draft.textContent += event.reportDelta;
     upsertStoredDeepAnalysisJob(uid, record);
     updateDeepAnalysisProgressCard(record, card?.draft?.textContent || "");
     if (record.reportStatus === "final" || record.stage === "ai_completed") {
@@ -18262,7 +18272,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   async function connectDeepAnalysisProgress(uid, user, initialRecord) {
     const documentId = String(initialRecord.documentId || "");
-    if (!documentId || qovarkDeepAnalysisProgressStreams.has(documentId)) return;
+    if (!documentId || qovarkDeepAnalysisProgressStreams.has(documentId) || qovarkDeepAnalysisUnavailableIds.has(documentId) || qovarkDeepAnalysisProgressStreams.size >= 3 || auth.currentUser?.uid !== uid) return;
     const controller = new AbortController();
     qovarkDeepAnalysisProgressStreams.set(documentId, controller);
     const record = { ...initialRecord };
@@ -18287,9 +18297,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
             break;
           }
           if (response.status === 404) {
+            qovarkDeepAnalysisUnavailableIds.add(documentId);
             removeStoredDeepAnalysisJob(uid, documentId);
-            const card = getDeepAnalysisProgressCard(documentId, record.title);
-            if (card) card.state.textContent = "This analysis task is no longer available in your workspace.";
+            qovarkDeepAnalysisProgressCards.get(documentId)?.card.remove();
+            qovarkDeepAnalysisProgressCards.delete(documentId);
             break;
           }
           if (!response.ok) {
@@ -18310,6 +18321,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
               if (card) card.state.textContent = "Progress connection interrupted. Reconnecting…";
             }
           }, controller.signal);
+          if (!controller.signal.aborted && !["completed", "failed"].includes(record.status) && !["final", "failed"].includes(record.reportStatus)) {
+            await new Promise(resolve => setTimeout(resolve, retryDelay));
+            retryDelay = Math.min(15000, retryDelay * 2);
+          }
         } catch (error) {
           if (controller.signal.aborted || auth.currentUser?.uid !== uid) break;
           const card = getDeepAnalysisProgressCard(documentId, record.title);
@@ -18320,6 +18335,42 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
     } finally {
       if (qovarkDeepAnalysisProgressStreams.get(documentId) === controller) qovarkDeepAnalysisProgressStreams.delete(documentId);
+    }
+  }
+
+  // The authenticated workspace is authoritative, including tasks started
+  // on another device. Local storage is only a small metadata cache.
+  function syncDeepAnalysisProgressFromWorkspace(uid, user, pages) {
+    if (!uid || user?.uid !== uid || auth.currentUser?.uid !== uid || qovarkDeepAnalysisAuthUid !== uid) return;
+    const active = (pages || []).filter(page => page.id && ["queued", "processing"].includes(String(page.sourceStatus || page.status)));
+    const ids = new Set(active.map(page => String(page.id)));
+    qovarkDeepAnalysisProtectedIds.clear();
+    for (const page of active) {
+      const id = String(page.id);
+      if (page.is_secured || page.secured) {
+        qovarkDeepAnalysisProtectedIds.add(id);
+        const card = qovarkDeepAnalysisProgressCards.get(id);
+        if (card) { card.draft.textContent = ""; card.draft.style.display = "none"; card.draftHeading.style.display = "none"; }
+      }
+    }
+    for (const [id, controller] of qovarkDeepAnalysisProgressStreams) {
+      if (!ids.has(id)) { controller.abort(); qovarkDeepAnalysisProgressStreams.delete(id); }
+    }
+    for (const [id, card] of qovarkDeepAnalysisProgressCards) {
+      if (!ids.has(id)) { card.card.remove(); qovarkDeepAnalysisProgressCards.delete(id); }
+    }
+    const cached = readStoredDeepAnalysisJobs(uid).filter(record => ids.has(record.documentId) && !qovarkDeepAnalysisUnavailableIds.has(record.documentId));
+    saveStoredDeepAnalysisJobs(uid, cached);
+    for (const page of active) {
+      const id = String(page.id);
+      if (qovarkDeepAnalysisUnavailableIds.has(id) || qovarkDeepAnalysisProgressStreams.has(id)) continue;
+      const existing = cached.find(record => record.documentId === id);
+      const record = existing && !["completed", "failed"].includes(existing.status) && !["final", "failed"].includes(existing.reportStatus)
+        ? existing : {documentId:id, title:page.title || "Deep Analysis report", outputFormat:page.outputFormat || "pdf", status:"queued", stage:"queued", sequence:0, reportStatus:"not_started"};
+      record.draftRestricted = Boolean(record.draftRestricted || page.is_secured || page.secured);
+      upsertStoredDeepAnalysisJob(uid, record);
+      // Limit simultaneous streams; later workspace refreshes start pending ones.
+      if (qovarkDeepAnalysisProgressStreams.size < 3) connectDeepAnalysisProgress(uid, user, record).catch(() => {});
     }
   }
 
@@ -18340,6 +18391,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     qovarkDeepAnalysisProgressStreams.clear();
     document.getElementById("qovarkDeepAnalysisProgress")?.remove();
     qovarkDeepAnalysisProgressCards.clear();
+    qovarkDeepAnalysisUnavailableIds.clear();
+    qovarkDeepAnalysisProtectedIds.clear();
     if (user) resumeStoredDeepAnalysisJobs(user.uid, user);
   });
 
