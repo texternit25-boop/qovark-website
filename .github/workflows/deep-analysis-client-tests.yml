@@ -1,0 +1,16 @@
+name: Deep Analysis client regression tests
+on:
+  pull_request:
+    branches: [main]
+    paths: [qovark-workspace.html, test/deep-analysis-account-isolation.test.cjs, .github/workflows/deep-analysis-client-tests.yml]
+permissions:
+  contents: read
+jobs:
+  progress:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test test/deep-analysis-account-isolation.test.cjs
