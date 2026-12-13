@@ -12431,15 +12431,25 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const failed = record.status === "failed" || record.reportStatus === "failed";
     const done = record.status === "completed" || record.reportStatus === "final";
     const icon = document.createElement("i");
-    const icons = {queued:"fa-hourglass-half",validating_sources:"fa-magnifying-glass",extracting_sources:"fa-file-lines",
-      drafting_report:"fa-pen-nib",validating_report:"fa-list-check",ai_completed:"fa-circle-check"};
+    // Show the actual worker stage instead of inventing activity or timers.
+    const stage = String(record.stage || "queued");
+    const stages = {
+      queued: ["fa-hourglass-half", "Queued"],
+      validating_sources: ["fa-magnifying-glass", "Checking sources"],
+      extracting_sources: ["fa-file-lines", "Reading sources"],
+      analysing_sections: ["fa-brain", "Analysing sections"],
+      reviewing_visuals: ["fa-eye", "Reviewing visuals"],
+      synthesising_evidence: ["fa-layer-group", "Combining evidence"],
+      drafting_report: ["fa-pen-nib", "Writing report"],
+      validating_report: ["fa-list-check", "Checking report"],
+      saving_report: ["fa-floppy-disk", "Saving report"]
+    };
+    const info = Object.prototype.hasOwnProperty.call(stages,stage) ? stages[stage] : ["fa-spinner","Preparing report"];
     icon.className = "fa-solid " + (failed ? "fa-circle-exclamation" : done ? "fa-circle-check" :
-      record.stage === "drafting_report" ? "fa-pen-nib fa-fade" : record.stage === "queued" ? "fa-hourglass-half fa-fade" : (icons[record.stage] || "fa-spinner") + (icons[record.stage] ? " fa-fade" : " fa-spin"));
+      info[0] + (info[0] === "fa-spinner" ? " fa-spin" : " fa-fade"));
     icon.setAttribute("aria-hidden","true");
     const label = document.createElement("span");
-    const stage = String(record.stage || "queued");
-    const stageLabel = {queued:"Queued",validating_sources:"Checking sources",extracting_sources:"Reading sources",
-      drafting_report:"Writing report",validating_report:"Checking report"}[stage] || "Preparing report";
+    const stageLabel = info[1];
     label.textContent = failed ? "Analysis stopped" : done ? "Report ready" : stageLabel;
     const units = document.createElement("span");
     if (!done && !failed && record.completedUnits != null && Number(record.totalUnits)>0)
