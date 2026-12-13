@@ -6833,6 +6833,15 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 }
 </style>
 
+<style id="qovark-inline-analysis-style">
+#qovarkInlineAnalysisStatus { margin:0 0 12px; padding:10px 14px; border:1px solid var(--border,rgba(100,116,139,.25)); border-radius:12px; color:var(--text-secondary,inherit); font-size:.88rem; line-height:1.5; }
+#qovarkInlineAnalysisStatus[hidden] { display:none!important; }
+#qovarkInlineAnalysisStatus i { margin-right:8px; }
+#qovarkInlineAnalysisStatus .qovark-analysis-note { display:block; opacity:.85; margin-top:4px; }
+#reportReaderModal[data-analysis-live="true"] .report-reader-actions,
+#reportReaderModal[data-analysis-live="true"] #deepReportRatingMount { display:none!important; }
+@media(prefers-reduced-motion:reduce){#qovarkInlineAnalysisStatus .fa-spin,#qovarkInlineAnalysisStatus .fa-fade,#pagesList .fa-spin{animation:none!important}}
+</style>
 </head>
 <body>
 
@@ -7484,6 +7493,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </div>
     <div class="report-reader-scroll">
       <div class="reader-report-label" id="readerReportPreviewLabel">Report preview</div>
+      <div id="qovarkInlineAnalysisStatus" role="status" aria-live="polite" hidden></div>
       <div class="report-reader-body" id="readerReportContent"></div>
       <p id="qovarkDeepReportPrinciple" class="qovark-ai-principle qovark-ai-principle--report" role="note" hidden>QOVARK supports your workflow. Verification matters.</p>
       <div id="deepReportRatingMount"></div>
@@ -9883,7 +9893,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       return `<a class="ai-link" href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${raw.slice(url.length)}`;
     });
     text = text.replace(/^>\s?(.*)$/gim, '<blockquote class="ai-quote">$1</blockquote>');
-    text = text.replace(/^\s*[-•]\s+(.*)$/gim, '<li class="ai-list-item">$1</li>');
+    text = text.replace(/^[\t ]*[-•*+]\s+(.*)$/gim, '<li class="ai-list-item">$1</li>');
     text = text.replace(/((?:<li class="ai-list-item">.*?<\/li>\s*)+)/gs, '<ul class="ai-list">$1</ul>');
     text = text.replace(/^\s*\d+[.)]\s+(.*)$/gim, '<li class="ai-ordered-item">$1</li>');
     text = text.replace(/((?:<li class="ai-ordered-item">.*?<\/li>\s*)+)/gs, '<ol class="ai-ordered-list">$1</ol>');
@@ -12388,6 +12398,103 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   let selectedReportOutputFormat = null;
   let pendingDeepAnalysisSubmit = false;
   let activeReaderPage = null;
+
+  // The list remains compact. Only the opened report may paint a live draft.
+  let qovarkReaderOwner = null;
+  let qovarkReaderFinalRequest = null;
+  function qovarkReportDraftRestricted(page) {
+    return Boolean(page?.is_secured || page?.secured || page?.secure_document || page?.secureDocument ||
+      texterSecurityScopes.pages || texterSecurityScopes.files || texterSecurityScopes.reports || texterSecurityScopes.deepWork);
+  }
+  function qovarkIsPendingReport(page) {
+    return ["queued","processing"].includes(String(page?.sourceStatus || page?.status)) || (!page?.sourceStatus && page?.status === "in-progress");
+  }
+  function qovarkClearInlineAnalysis(keepPending = false) {
+    const reader = document.getElementById("reportReaderModal");
+    const banner = document.getElementById("qovarkInlineAnalysisStatus");
+    if (banner) { banner.hidden = true; banner.replaceChildren(); }
+    if (reader?.dataset.analysisLive === "true") {
+      const body = document.getElementById("readerReportContent");
+      if (body) body.replaceChildren();
+      if (!keepPending) delete reader.dataset.analysisLive;
+    }
+  }
+  function qovarkPaintInlineAnalysis(record) {
+    const reader = document.getElementById("reportReaderModal");
+    const page = activeReaderPage;
+    if (!reader?.classList.contains("active") || !page?.id || !qovarkIsPendingReport(page) || !qovarkReaderOwner || document.hidden || document.getElementById("qovarkAppLockShield")?.style.display === "flex" ||
+        qovarkReaderOwner !== auth.currentUser?.uid || String(page.id) !== String(record.documentId)) return;
+    const body = document.getElementById("readerReportContent");
+    const banner = document.getElementById("qovarkInlineAnalysisStatus");
+    if (!body || !banner) return;
+    const restricted = Boolean(record.restricted || record.draftRestricted || qovarkReportDraftRestricted(page));
+    const failed = record.status === "failed" || record.reportStatus === "failed";
+    const done = record.status === "completed" || record.reportStatus === "final";
+    const icon = document.createElement("i");
+    const icons = {queued:"fa-hourglass-half",validating_sources:"fa-magnifying-glass",extracting_sources:"fa-file-lines",
+      drafting_report:"fa-pen-nib",validating_report:"fa-list-check",ai_completed:"fa-circle-check"};
+    icon.className = "fa-solid " + (failed ? "fa-circle-exclamation" : done ? "fa-circle-check" :
+      record.stage === "drafting_report" ? "fa-pen-nib fa-fade" : record.stage === "queued" ? "fa-hourglass-half fa-fade" : (icons[record.stage] || "fa-spinner") + (icons[record.stage] ? " fa-fade" : " fa-spin"));
+    icon.setAttribute("aria-hidden","true");
+    const label = document.createElement("span");
+    const stage = String(record.stage || "queued");
+    const stageLabel = {queued:"Queued",validating_sources:"Checking sources",extracting_sources:"Reading sources",
+      drafting_report:"Writing report",validating_report:"Checking report"}[stage] || "Preparing report";
+    label.textContent = failed ? "Analysis stopped" : done ? "Report ready" : stageLabel;
+    const units = document.createElement("span");
+    if (!done && !failed && record.completedUnits != null && Number(record.totalUnits)>0)
+      units.textContent = " · " + record.completedUnits + " of " + record.totalUnits + " steps";
+    const note = document.createElement("small");
+    note.className = "qovark-analysis-note";
+    note.textContent = failed ? "No final report was published." : done
+      ? (restricted ? "Reopen this report to verify your PIN and read the final version." : "Loading the validated report…")
+      : restricted ? "Protected report. Live draft is hidden." : (record.message || "Your analysis continues in the background.");
+    banner.replaceChildren(icon,label,units,note);
+    banner.hidden = false;
+    reader.dataset.analysisLive = "true";
+    const overview = document.getElementById("readerOverviewStatus");
+    if (overview) overview.textContent = failed ? "Failed" : done ? "Ready" : stageLabel;
+    const preview = document.getElementById("readerReportPreviewLabel");
+    if (preview) preview.textContent = done ? "Validated report" : failed ? "Analysis stopped" : "Live draft · not final";
+    // Keep authoritative Markdown in memory, not in HTML, and use the same
+    // escaped formatter as the final report. Never copy it into export state.
+    const markdown = (!restricted && !done && !failed) ? String(record.draft || "") : "";
+    const html = markdown ? formatAIText(markdown) : "";
+    if (html) { if (body.innerHTML !== html) body.innerHTML = html; }
+    else body.textContent = ""; // hidden/protected/terminal draft is never left in DOM
+    const principle = document.getElementById("qovarkDeepReportPrinciple");
+    if (principle) principle.hidden = true;
+  }
+  async function qovarkRefreshOpenAnalysisReader(pages, uid) {
+    const page = activeReaderPage, reader = document.getElementById("reportReaderModal");
+    if (!page || !reader?.classList.contains("active") || document.hidden || document.getElementById("qovarkAppLockShield")?.style.display === "flex" || qovarkReaderOwner !== uid ||
+        auth.currentUser?.uid !== uid || !qovarkIsPendingReport(page)) return;
+    const next = pages.find(item => String(item.id) === String(page.id));
+    if (!next || !["ready","completed","failed"].includes(next.status)) return;
+    if (next.status === "failed") {
+      showReportReader({...next,content:""});
+      return;
+    }
+    if (qovarkReportDraftRestricted(page) || qovarkReportDraftRestricted(next)) {
+      qovarkPaintInlineAnalysis({documentId:page.id,status:"completed",restricted:true});
+      return;
+    }
+    if (qovarkReaderFinalRequest === page) return;
+    qovarkReaderFinalRequest = page;
+    try {
+      const data = await pxxlRequest("/api/documents/" + encodeURIComponent(page.id));
+      if (activeReaderPage !== page || auth.currentUser?.uid !== uid || qovarkReaderOwner !== uid ||
+          !reader.classList.contains("active") || document.hidden || document.getElementById("qovarkAppLockShield")?.style.display === "flex" || qovarkReportDraftRestricted(page)) return;
+      const remote = mapPxxlPage(data.page || data);
+      if (qovarkReportDraftRestricted(remote) || !["ready","completed"].includes(remote.status)) return;
+      const scroll = reader.querySelector(".report-reader-scroll");
+      const top = scroll?.scrollTop || 0;
+      showReportReader({...next,...remote});
+      if (scroll) scroll.scrollTop = top;
+    } catch { /* next workspace refresh retries; do not show draft as final */ }
+    finally { if (qovarkReaderFinalRequest === page) qovarkReaderFinalRequest = null; }
+  }
+
   let activeBookingAnalyst = null;
   let currentExpertLocation = 'local';
   let currentExpertCategory = 'All';
@@ -13047,7 +13154,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       card.className = 'page-card';
       card.innerHTML = `
         <div class="page-card-top">
-          <div class="page-card-icon"><i class="fa-solid ${isReady ? 'fa-file-circle-check' : 'fa-hourglass-half'}"></i></div>
+          <div class="page-card-icon"><i class="fa-solid ${isReady ? 'fa-file-circle-check' : (page.status === 'failed' ? 'fa-circle-exclamation' : 'fa-spinner fa-spin')}"></i></div>
           <div class="page-card-content">
             <div class="page-card-title">${escapeHTML(page.title)}</div>
             <div class="page-card-meta">
@@ -13723,7 +13830,9 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   });
 
   function showReportReader(page) {
+    qovarkClearInlineAnalysis();
     activeReaderPage = page;
+    qovarkReaderOwner = auth.currentUser?.uid || null;
     const ratingMount = document.getElementById("deepReportRatingMount");
     if (ratingMount) {
       ratingMount.replaceChildren();
@@ -13765,6 +13874,10 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     if (reportScroll) reportScroll.scrollTop = 0;
     [deepWorkPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
     reader.classList.add('active');
+    if (qovarkIsPendingReport(page)) {
+    const live = qovarkDeepAnalysisProgressCards.get(String(page.id))?.record;
+      qovarkPaintInlineAnalysis(live || {documentId:page.id,status:"queued",stage:page.sourceStatus || "queued"});
+    }
   }
 
   function openReportReader(page) {
@@ -17627,6 +17740,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       saveOfflineWorkspaceSnapshot(uidAtStart);
       renderPages(); renderFiles(); renderDeepWorkFileZone();
       syncDeepAnalysisProgressFromWorkspace(uidAtStart, auth.currentUser, nextPages);
+      qovarkRefreshOpenAnalysisReader(nextPages,uidAtStart).catch(()=>{});
       if (newlyReady.length) {
         const readyTitle = newlyReady[0].title || 'Your report';
         showToast(newlyReady.length === 1 ? `${readyTitle} is ready in Pages.` : `${newlyReady.length} reports are ready in Pages.`);
@@ -18115,24 +18229,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     saveStoredDeepAnalysisJobs(uid, readStoredDeepAnalysisJobs(uid).filter(item => String(item.documentId) !== String(documentId)));
   }
 
-  function ensureDeepAnalysisProgressContainer() {
-    let container = document.getElementById("qovarkDeepAnalysisProgress");
-    if (container) return container;
-    const panel = document.getElementById("pagesDeepAnalysisPanel");
-    if (!panel) return null;
-    container = document.createElement("div");
-    container.id = "qovarkDeepAnalysisProgress";
-    container.setAttribute("aria-live", "polite");
-    container.style.cssText = "display:flex;flex-direction:column;gap:12px;padding:0 16px 16px;";
-    panel.insertBefore(container, panel.firstChild);
-    return container;
-  }
-
   function getDeepAnalysisProgressCard(documentId, title) {
     const existing = qovarkDeepAnalysisProgressCards.get(documentId);
-    if (existing?.card?.isConnected) return existing;
-    const container = ensureDeepAnalysisProgressContainer();
-    if (!container) return null;
+    if (existing) return existing;
+    // Detached state nodes hold no visible Pages card.
     const card = document.createElement("article");
     card.style.cssText = "border:1px solid rgba(73,91,122,.2);border-radius:16px;padding:16px;background:var(--surface,#fff);box-shadow:0 8px 24px rgba(18,34,64,.06);";
     const heading = document.createElement("div");
@@ -18148,7 +18248,6 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const draft = document.createElement("pre");
     draft.style.cssText = "margin:6px 0 0;max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.88rem;line-height:1.5;color:var(--text-primary,#152238);";
     card.append(heading, state, progress, draftHeading, draft);
-    container.appendChild(card);
     const result = { card, heading, state, progress, draft, draftHeading };
     qovarkDeepAnalysisProgressCards.set(documentId, result);
     return result;
@@ -18170,13 +18269,15 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     card.progress.textContent = hasKnownUnits && Number.isFinite(knownTotal) && knownTotal > 0 && Number.isFinite(knownDone)
       ? Math.max(0, Math.min(100, Math.round((knownDone / knownTotal) * 100))) + "% · " + knownDone + " of " + knownTotal + " steps"
       : (record.stage ? "Stage: " + String(record.stage).replace(/_/g, " ") : "Waiting for progress");
-    const restricted = Boolean(record.draftRestricted || qovarkDeepAnalysisProtectedIds.has(String(record.documentId)));
+    const restricted = Boolean(record.draftRestricted || qovarkDeepAnalysisProtectedIds.has(String(record.documentId)) || qovarkReportDraftRestricted(null));
     const showDraft = !restricted && !terminal && !failed && (record.reportStatus === "draft" || Boolean(draftText));
     card.draftHeading.style.display = showDraft ? "block" : "none";
     card.draft.style.display = showDraft ? "block" : "none";
     if (!showDraft) card.draft.textContent = "";
     else if (draftText !== null) card.draft.textContent = String(draftText);
     card.card.dataset.analysisStatus = terminal ? "completed" : failed ? "failed" : "processing";
+    card.record = {...record,restricted,draft:showDraft ? card.draft.textContent : ""};
+    qovarkPaintInlineAnalysis(card.record);
   }
 
   function applyDeepAnalysisSnapshot(uid, record, snapshot) {
@@ -18350,7 +18451,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if (page.is_secured || page.secured) {
         qovarkDeepAnalysisProtectedIds.add(id);
         const card = qovarkDeepAnalysisProgressCards.get(id);
-        if (card) { card.draft.textContent = ""; card.draft.style.display = "none"; card.draftHeading.style.display = "none"; }
+        if (card) { card.draft.textContent = ""; card.draft.style.display = "none"; card.draftHeading.style.display = "none"; if(card.record) {card.record = {...card.record,restricted:true,draft:""};qovarkPaintInlineAnalysis(card.record);} }
       }
     }
     for (const [id, controller] of qovarkDeepAnalysisProgressStreams) {
@@ -18387,6 +18488,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const nextUid = user?.uid || null;
     if (nextUid === qovarkDeepAnalysisAuthUid) return;
     qovarkDeepAnalysisAuthUid = nextUid;
+    qovarkClearInlineAnalysis();
     for (const controller of qovarkDeepAnalysisProgressStreams.values()) controller.abort();
     qovarkDeepAnalysisProgressStreams.clear();
     document.getElementById("qovarkDeepAnalysisProgress")?.remove();
@@ -18394,6 +18496,13 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     qovarkDeepAnalysisUnavailableIds.clear();
     qovarkDeepAnalysisProtectedIds.clear();
     if (user) resumeStoredDeepAnalysisJobs(user.uid, user);
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || !auth.currentUser || !activeReaderPage) return;
+    const live = qovarkDeepAnalysisProgressCards.get(String(activeReaderPage.id))?.record;
+    if (live) qovarkPaintInlineAnalysis(live);
+    if (qovarkIsPendingReport(activeReaderPage)) loadPxxlWorkspace({quiet:true}).catch(()=>{});
   });
 
   async function actuallySubmitDeepAnalysis() {
@@ -18940,7 +19049,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     currentFolderId = null;
     fileToAnalyze = null;
     contextTargetFile = null;
+    qovarkClearInlineAnalysis();
     activeReaderPage = null;
+    qovarkReaderOwner = null;
+    qovarkReaderFinalRequest = null;
     activeBookingAnalyst = null;
     latestWebResearchSnippet = "";
     pendingFastChatFile = null;
