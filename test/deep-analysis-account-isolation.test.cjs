@@ -193,4 +193,32 @@ test('a protected completion requires reopening and late final retrieval cannot 
  assert.equal(h.requests,1);h.auth.currentUser={uid:'B'};h.respond({page:{id:'doc',status:'ready',content:'private'}});
  await done;assert.doesNotMatch(h.ids.readerReportContent.innerHTML,/private/);
 });
+
+test('each real worker stage has a distinct animated icon and accurate label',()=>{
+ const h=harness();h.open({...pending});
+ const expected={
+  queued:['fa-hourglass-half','Queued'],
+  validating_sources:['fa-magnifying-glass','Checking sources'],
+  extracting_sources:['fa-file-lines','Reading sources'],
+  analysing_sections:['fa-brain','Analysing sections'],
+  reviewing_visuals:['fa-eye','Reviewing visuals'],
+  synthesising_evidence:['fa-layer-group','Combining evidence'],
+  drafting_report:['fa-pen-nib','Writing report'],
+  validating_report:['fa-list-check','Checking report'],
+  saving_report:['fa-floppy-disk','Saving report']
+ };
+ for(const [stage,[icon,label]] of Object.entries(expected)){
+  h.paint({...update,stage});
+  const banner=h.ids.qovarkInlineAnalysisStatus;
+  assert.equal(banner.children[0].className,'fa-solid '+icon+' fa-fade');
+  assert.equal(banner.children[1].textContent,label);
+ }
+ h.paint({...update,stage:'constructor'});
+ assert.equal(h.ids.qovarkInlineAnalysisStatus.children[0].className,'fa-solid fa-spinner fa-spin');
+ h.paint({...update,status:'completed',reportStatus:'final'});
+ assert.equal(h.ids.qovarkInlineAnalysisStatus.children[0].className,'fa-solid fa-circle-check');
+ h.paint({...update,status:'failed'});
+ assert.equal(h.ids.qovarkInlineAnalysisStatus.children[0].className,'fa-solid fa-circle-exclamation');
+});
+
 }
