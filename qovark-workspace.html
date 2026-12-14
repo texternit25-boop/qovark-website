@@ -1786,6 +1786,8 @@
   .dw-selected-file-row { display:flex; align-items:center; gap:10px; min-width:0; padding:10px; border:1px solid var(--border); border-radius:13px; background:var(--surface); }
   .dw-selected-file-row .file-info { flex:1; min-width:0; }
   .dw-selected-file-row .file-name { max-width:100%; }
+  .qovark-save-source{display:block;max-width:100%;min-height:44px;padding:6px 10px;margin-top:6px;border:1px solid var(--border);background:var(--surface-2);color:var(--accent);border-radius:9px;font-size:12px;white-space:normal;cursor:pointer}
+  .qovark-save-source:disabled{opacity:.6;cursor:default}
   .dw-secure-choice { display:flex; align-items:flex-start; gap:10px; padding:13px; margin:12px 0; border:1px solid var(--border); border-radius:14px; background:var(--surface); }
   .dw-secure-choice input { width:18px; height:18px; accent-color:var(--accent); margin-top:2px; flex:0 0 auto; }
   .dw-secure-choice strong { display:block; color:var(--text); font-size:13px; }
@@ -6847,6 +6849,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 .qovark-deep-analysis-handoff span{flex:1 1 100%;overflow-wrap:anywhere}
 .qovark-deep-analysis-handoff button,#qovarkTaskBrief button{max-width:100%;white-space:normal;min-height:44px;padding:9px 12px;border:1px solid var(--accent);border-radius:12px;background:var(--primary-soft);color:var(--accent);font-weight:650;text-align:left}
 #qovarkTaskBrief{margin:0 0 12px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+#qovarkTaskBrief details{margin:10px 0}
+#qovarkTaskBrief summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--accent);font-size:13px;font-weight:650}
+#qovarkTaskBrief .qovark-brief-context-option{display:block;width:100%;margin:6px 0;font-size:13px;max-height:150px;overflow:auto;text-align:left;overflow-wrap:anywhere}
+#qovarkTaskBrief .qovark-brief-context-option:disabled{opacity:.65;cursor:default}
 #qovarkTaskBrief h2{font-size:15px;margin:0 0 4px}
 #qovarkTaskBrief p{font-size:13px;line-height:1.45;color:var(--text-muted);margin:0 0 8px}
 #qovarkTaskBrief[hidden],#qovarkTaskBrief [hidden],.qovark-deep-analysis-handoff [hidden]{display:none!important}
@@ -6987,6 +6993,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         <h2 id="qovarkTaskBriefTitle">Task brief from Fast Chat</h2>
         <p>Review your objective below, confirm a category and add supporting files before starting.</p>
         <button type="button" data-brief-category hidden></button>
+        <details data-brief-context hidden>
+          <summary>Include earlier instructions</summary>
+          <div data-brief-context-list></div>
+        </details>
         <p data-brief-guidance></p>
         <button type="button" data-brief-review>Include review guidance</button>
       </section>
@@ -10429,6 +10439,48 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   }
 
   let activeQovarkBrief = null;
+  // Session-only attachment references. Never duplicate raw files into browser storage.
+  const qovarkHandoffEntries = new Map();
+  function qovarkHandoffKey(owner, chat, messageId) {
+    return JSON.stringify([owner, chat, String(messageId || "")]);
+  }
+  function qovarkHistoryPrompt(text) {
+    const raw = String(text || "").trim();
+    const prompt = raw.replace(/(?:\s*\[image attached\]|\s*\[file attached: [^\]]+\])+$/gi, "").trim();
+    return {prompt, missingAttachment:prompt !== raw};
+  }
+  function qovarkRememberHandoff(owner, chat, messageId, file, prompt, context = []) {
+    if (!owner || !chat || !messageId) return null;
+    const key = qovarkHandoffKey(owner, chat, messageId);
+    const entry = {owner, chat, messageId:String(messageId), file, prompt, context, schemaVersion:1};
+    qovarkHandoffEntries.set(key,entry);
+    // Keep a bounded number of temporary attachment references in memory.
+    const bytes=()=>Array.from(qovarkHandoffEntries.values()).reduce((sum,item)=>sum+(Number(item.file?.size)||0),0);
+    while(qovarkHandoffEntries.size > 8 || (qovarkHandoffEntries.size > 1 && bytes() > 50*1024*1024)) {
+      qovarkHandoffEntries.delete(qovarkHandoffEntries.keys().next().value);
+    }
+    return entry;
+  }
+  function qovarkEarlierInstructions(messages, currentUserIndex) {
+    return messages.slice(0, Math.max(0,currentUserIndex)).filter(item=>item.sender==="user")
+      .map(item=>({id:String(item.id || item.timestamp || ""),text:qovarkHistoryPrompt(item.text).prompt}))
+      .filter(item=>item.id && item.text && item.text.length<=2000).slice(-3);
+  }
+  function qovarkRestoreHandoff(node, previousUserIndex, messageId) {
+    const owner=auth.currentUser?.uid, chat=activeFastChatId;
+    if (!owner || previousUserIndex<0) return;
+    const cached=qovarkHandoffEntries.get(qovarkHandoffKey(owner,chat,messageId));
+    if (cached) {
+      addFastChatDeepAnalysisHandoff(node,cached.file,cached.prompt,owner,chat,cached);
+      return;
+    }
+    const prior=qovarkHistoryPrompt(chatHistory[previousUserIndex]?.text);
+    if (!prior.prompt || !shouldRecommendDeepAnalysis(prior.prompt,prior.missingAttachment)) return;
+    addFastChatDeepAnalysisHandoff(node,null,prior.prompt,owner,chat,{
+      owner,chat,messageId:String(messageId),schemaVersion:1,missingAttachment:prior.missingAttachment,
+      context:qovarkEarlierInstructions(chatHistory,previousUserIndex)
+    });
+  }
 
   function qovarkDraftSnapshot() {
     return {
@@ -10461,6 +10513,30 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     el.hidden = !activeQovarkBrief;
     if (!activeQovarkBrief) return;
     const prompt = document.getElementById("dwPromptInput")?.value || "";
+    const contextPanel=el.querySelector("[data-brief-context]");
+    const contextList=el.querySelector("[data-brief-context-list]");
+    if(contextPanel && contextList) {
+      contextPanel.hidden=!activeQovarkBrief.context?.length;
+      contextList.replaceChildren();
+      for(const item of activeQovarkBrief.context || []) {
+        const button=document.createElement("button");
+        button.type="button";
+        button.className="qovark-brief-context-option";
+        const added=prompt.includes(item.text);
+        button.textContent=(added?"Included: ":"Include: ")+item.text;
+        button.disabled=added;
+        button.onclick=()=>{
+          if(activeQovarkBrief?.owner!==auth.currentUser?.uid || !activeQovarkBrief.context?.includes(item)) return;
+          const input=document.getElementById("dwPromptInput");
+          if(!input.value.includes(item.text)) {
+            input.value=input.value.trimEnd()+"\n\nEarlier instruction: "+item.text;
+            input.dispatchEvent(new Event("input",{bubbles:true}));
+          }
+          renderQovarkBrief();
+        };
+        contextList.appendChild(button);
+      }
+    }
     const hint = suggestQovarkTaskCategory(prompt, selectedFilesForDeepWork.length === 1 ? selectedFilesForDeepWork[0]?.name : "");
     const category = taskCategoriesList.find(item => item.id === hint);
     const suggestion = el.querySelector("[data-brief-category]");
@@ -10496,7 +10572,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     };
   }
 
-  function addFastChatDeepAnalysisHandoff(messageElement, file = null, originalPrompt = "", expectedOwner = auth.currentUser?.uid, expectedChat = activeFastChatId) {
+  function addFastChatDeepAnalysisHandoff(messageElement, file = null, originalPrompt = "", expectedOwner = auth.currentUser?.uid, expectedChat = activeFastChatId, origin = null) {
     if (!messageElement || !String(originalPrompt || "").trim() || !expectedOwner || auth.currentUser?.uid !== expectedOwner || activeFastChatId !== expectedChat) return;
     if (messageElement.querySelector(".qovark-deep-analysis-handoff")) return;
     const card = document.createElement("div");
@@ -10510,11 +10586,14 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     cancel.type = "button";
     cancel.textContent = "Keep existing draft";
     cancel.hidden = true;
-    const brief = { owner: expectedOwner, chat: expectedChat };
+    const brief = origin || { owner: expectedOwner, chat: expectedChat, schemaVersion:1, context:[] };
+    const noteText = brief.missingAttachment ? "Reattach the original file in Deep Analysis." :
+      file ? "Continue with your instructions and attachment." : "Turn this request into a report.";
+    note.textContent=noteText;
     let replacement = null;
     const resetChoice = () => {
       replacement = null;
-      note.textContent = file ? "Continue with your instructions and attachment." : "Turn this request into a report.";
+      note.textContent = noteText;
       button.textContent = activeQovarkBrief === brief ? "Open task brief" : "Prepare task brief";
       cancel.hidden = true;
     };
@@ -10525,7 +10604,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         showToast("Finish the current submission before preparing another task."); return;
       }
       const current = qovarkDraftSnapshot();
-      const reopen = activeQovarkBrief === brief;
+      const reopen = activeQovarkBrief === brief || Boolean(brief.messageId && activeQovarkBrief?.messageId === brief.messageId &&
+        activeQovarkBrief.owner === brief.owner && activeQovarkBrief.chat === brief.chat);
       if (!reopen && qovarkHasDraft(current) && (!replacement || !qovarkSameDraft(current, replacement))) {
         replacement = current;
         note.textContent = "You already have an unfinished Deep Analysis draft. Replace it with this request?";
@@ -11272,8 +11352,17 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
           if (attachedImage && !handoffFile) return;
           if (activeFastChatSendToken !== sendToken || auth.currentUser?.uid !== sendingUid || activeFastChatId !== sendingChatId) return;
           const latestAnswerNode = Array.from(chatContainer.querySelectorAll(".message.ai-message")).pop() || answerNode;
-          if (latestAnswerNode) {
-            addFastChatDeepAnalysisHandoff(latestAnswerNode, handoffFile, message, sendingUid, sendingChatId);
+          const last = chatHistory.at(-1), prior = chatHistory.at(-2);
+          const localMatch = last?.id === answerNode?.dataset.messageId;
+          const storedPrompt = qovarkHistoryPrompt(prior?.text);
+          // Associate bytes only with a confirmed latest turn. A history-only card can
+          // always request reattachment when the original bytes are unavailable.
+          if (latestAnswerNode && last?.sender === "ai" && last.text === answer &&
+              prior?.sender === "user" && (localMatch || storedPrompt.prompt === message.trim())) {
+            const saved = qovarkRememberHandoff(sendingUid,sendingChatId,last.id,handoffFile,message,
+              qovarkEarlierInstructions(chatHistory,chatHistory.length-2));
+            latestAnswerNode.querySelector(".qovark-deep-analysis-handoff")?.remove();
+            addFastChatDeepAnalysisHandoff(latestAnswerNode, handoffFile, message, sendingUid, sendingChatId, saved);
           }
         }
       }
@@ -13127,6 +13216,47 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   }
 
 
+  const qovarkSourceSaves = new Set();
+  async function qovarkSaveSelectedSource(item) {
+    const user=auth.currentUser;
+    const raw=item?.rawFile;
+    if(!user || !(raw instanceof File) || !selectedFilesForDeepWork.includes(item) ||
+        qovarkSourceSaves.has(item) || qovarkDeepAnalysisSubmitting) return;
+    if(raw.size>50*1024*1024) { showToast("Each file must be 50 MB or smaller."); return; }
+    const generation=deepAnalysisSubmissionGeneration;
+    const stillCurrent=()=>auth.currentUser===user && generation===deepAnalysisSubmissionGeneration;
+    qovarkSourceSaves.add(item);
+    renderDeepWorkFileZone();
+    try {
+      const form=new FormData();
+      form.append("files",raw,raw.name);
+      const result=await pxxlRequest("/api/files/upload",{method:"POST",body:form});
+      if(!stillCurrent())return;
+      const saved=result?.files?.[0];
+      if(!result?.success || result.files?.length!==1 ||
+         typeof saved?.id!=="string" || !saved.id.trim() || saved.status!=="stored") {
+        showToast("Save was not confirmed. Check Files before retrying.");
+        return;
+      }
+      // Only the selected local source is replaced. Do not re-add a removed source.
+      const index=selectedFilesForDeepWork.indexOf(item);
+      if(index>=0){
+        const stored={id:saved.id,type:"file",name:saved.title||raw.name,parentId:saved.folder_id||null,
+          mime_type:saved.mime_type||raw.type,size:saved.size,status:saved.status,
+          source_files:saved.source_files||[],storage_path:saved.storage_path||"",
+          storage_bucket:"contracts_bucket",is_secured:Boolean(saved.is_secured)};
+        selectedFilesForDeepWork[index]=stored;
+        syncDeepWorkFileSelection();
+      }
+      showToast("Saved to Files. You can reuse this source in other tasks.");
+      await loadPxxlWorkspace({quiet:true});
+    } catch(error) {
+      if(stillCurrent())showToast(error?.message||"Save failed. Your attachment is still in this task.");
+    } finally {
+      qovarkSourceSaves.delete(item);
+      if(stillCurrent())renderDeepWorkFileZone();
+    }
+  }
   function renderDeepWorkFileZone() {
     const dwFileZone = document.getElementById('dwFileZone');
     if (!dwFileZone) return;
@@ -13138,7 +13268,8 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
           ${selectedFilesForDeepWork.map((file, index) => `
             <div class="dw-selected-file-row" data-deep-file-id="${escapeHTML(file.id || String(index))}">
               <div class="file-icon file"><i class="fa-solid fa-file-lines"></i></div>
-              <div class="file-info"><div class="file-name" title="${escapeHTML(file.name)}">${escapeHTML(file.name)}</div><div class="file-meta">Attached &amp; ready</div></div>
+              <div class="file-info"><div class="file-name" title="${escapeHTML(file.name)}">${escapeHTML(file.name)}</div><div class="file-meta">${file.rawFile instanceof File ? "Temporary attachment" : "Saved workspace source"}</div>
+                ${file.rawFile instanceof File && auth.currentUser ? `<button type="button" class="qovark-save-source" data-save-source="${index}" ${qovarkSourceSaves.has(file) ? "disabled" : ""}>${qovarkSourceSaves.has(file) ? "Saving..." : "Save to Files"}</button>` : ""}</div>
               <button type="button" class="remove-deep-file-btn" data-remove-deep-file="${index}" aria-label="Remove ${escapeHTML(file.name)}" style="background:transparent;border:0;color:var(--danger);font-size:17px;padding:7px;"><i class="fa-solid fa-xmark"></i></button>
             </div>`).join('')}
         </div>`;
@@ -13146,6 +13277,10 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         isSelectingFilesForDeepWork = true;
         switchTab(1);
       });
+      dwFileZone.querySelectorAll('[data-save-source]').forEach(button => button.addEventListener('click', event=>{
+        event.stopPropagation();
+        void qovarkSaveSelectedSource(selectedFilesForDeepWork[Number(button.dataset.saveSource)]);
+      }));
       dwFileZone.querySelectorAll('[data-remove-deep-file]').forEach(button => button.addEventListener('click', e => {
         e.preventDefault();
         e.stopPropagation();
@@ -18253,8 +18388,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   function renderChatMessagesIntoMainFeed() {
     chatContainer.innerHTML = "";
-    let previousUserPrompt = "";
-    chatHistory.forEach(m => {
+    let previousUserPrompt = "", previousUserIndex = -1;
+    chatHistory.forEach((m,index) => {
       const d = document.createElement("div");
       d.className = `message ${m.sender === "user" ? "user-message" : "ai-message"}`;
       if (m.sender === "ai") {
@@ -18262,7 +18397,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         d.innerHTML = formatAIText(m.text); addQovarkAIPrinciple(d); d.appendChild(buildAIActionBar(d.dataset.messageId));
         const requestedFormat = detectChatOutputPreference(previousUserPrompt);
         if (requestedFormat) addFastChatExportPreference(d, m.text || "", requestedFormat);
-      } else { renderUserMessageElement(d, m); previousUserPrompt = m.text || ""; }
+        qovarkRestoreHandoff(d,previousUserIndex,d.dataset.messageId);
+      } else { renderUserMessageElement(d, m); previousUserPrompt = m.text || ""; previousUserIndex=index; }
       chatContainer.appendChild(d);
     });
     chatContainer.style.display = "flex";
@@ -18635,6 +18771,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   async function actuallySubmitDeepAnalysis() {
     if (qovarkDeepAnalysisSubmitting) return;
+    if (selectedFilesForDeepWork.some(file=>qovarkSourceSaves.has(file))) {
+      showToast("Wait for the selected source to finish saving.");return;
+    }
     qovarkDeepAnalysisSubmitting = true;
 
     const originalUser = auth.currentUser;
@@ -18649,6 +18788,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     // Recheck the live prompt and confirmed generator at the final submission boundary.
     const promptText = document.getElementById("dwPromptInput")?.value.trim() || "";
     syncDeepWorkFileSelection();
+    const confirmedDraft=qovarkDraftSnapshot();
+    const confirmedFolder=currentFolderId;
     let liveCapabilities;
     try {
       liveCapabilities = await loadQovarkExportCapabilities(true);
@@ -18661,7 +18802,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     }
 
     if (!promptText || !selectedTaskCategory?.id ||
-        promptText !== document.getElementById("dwPromptInput")?.value.trim()) {
+        !qovarkSameDraft(confirmedDraft,qovarkDraftSnapshot()) || confirmedFolder!==currentFolderId) {
       qovarkDeepAnalysisSubmitting = false;
       showToast("Confirm your instructions and category before submitting.");
       return;
@@ -18764,7 +18905,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         acceptedPage = mapped;
         mapped.outputFormat = result.page.output_format || result.page.outputFormat || outputFormat;
         mapped.is_secured = Boolean(
-          document.getElementById("secureDeepReportToggle")?.checked ||
+          confirmedDraft.secure ||
           mapped.is_secured
         );
         mapped.fileName = selected.map(file => file.name).join(", ");
@@ -19182,6 +19323,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     clearQovarkBrief();
     // Invalidate any submit/verification continuation started by the previous account.
     deepAnalysisSubmissionGeneration += 1;
+    qovarkSourceSaves.clear();
     qovarkDeepAnalysisSubmitting = false;
     pendingPinContinuation = null;
     pinOnboardingFlow = false;
@@ -19284,6 +19426,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       } catch {}
       document.getElementById("dwBackBtn")?.click();
     }
+    qovarkHandoffEntries.clear();
     chatImageCache.clear(); editingUserMessageId = null; latestAIText = '';
     chatContainer.innerHTML = '';
     setHistoryOpen(false);

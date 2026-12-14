@@ -13,7 +13,7 @@ const code=html.slice(start,end);
 
 function harness(){
   class Element{
-    constructor(){this.children=[];this.hidden=false;this.value="";this.textContent="";this.classList={contains:()=>false};this.listeners={};}
+    constructor(){this.children=[];this.hidden=false;this.value="";this.textContent="";this.classList={contains:()=>false};this.listeners={};} replaceChildren(...v){this.children=v;}
     append(...v){this.children.push(...v);}
     appendChild(v){this.append(v);return v;}
     querySelector(selector){return this.children.find(v=>v.className===selector.slice(1))||this.selectors?.[selector]||null;}
@@ -22,7 +22,7 @@ function harness(){
     dispatchEvent(){}
   }
   const ids=Object.fromEntries(["dwPromptInput","secureDeepReportToggle","qovarkTaskBrief","selectedCategoryLabel","selectedCategoryIcon","reportFormatModal"].map(id=>[id,new Element()]));
-  ids.qovarkTaskBrief.selectors=Object.fromEntries(["[data-brief-category]","[data-brief-review]","[data-brief-guidance]"].map(s=>[s,new Element()]));
+  ids.qovarkTaskBrief.selectors=Object.fromEntries(["[data-brief-category]","[data-brief-review]","[data-brief-guidance]","[data-brief-context]","[data-brief-context-list]"].map(s=>[s,new Element()]));
   const ctx=vm.createContext({
     auth:{currentUser:{uid:"A"}},activeFastChatId:"chat-A",
     document:{getElementById:id=>ids[id],createElement:()=>new Element()},
@@ -32,7 +32,7 @@ function harness(){
     createQovarkClientRequestId:()=>"unique",Event:class{},
     switchTab:(i,opts)=>{ctx.pending=opts.onDeepAnalysisEntry;assert.equal(i,2);}
   });
-  const api=vm.runInContext(code+`({suggest:suggestQovarkTaskCategory,recommend:shouldRecommendDeepAnalysis,add:addFastChatDeepAnalysisHandoff,clear:clearQovarkBrief,render:renderQovarkBrief})`,ctx);
+  const api=vm.runInContext(code+`({suggest:suggestQovarkTaskCategory,recommend:shouldRecommendDeepAnalysis,add:addFastChatDeepAnalysisHandoff,clear:clearQovarkBrief,render:renderQovarkBrief,remember:qovarkRememberHandoff,restore:qovarkRestoreHandoff,earlier:qovarkEarlierInstructions})`,ctx);
   const card=(prompt,file=null)=>{let root=new Element();api.add(root,file,prompt,"A","chat-A");return root.children[0];};
   return {...api,ctx,ids,card,enter(){const cb=ctx.pending;ctx.pending=null;return cb();}};
 }
@@ -81,7 +81,7 @@ test("production adapter retains PIN and submit gates",()=>{
  assert.ok(nav.indexOf("requestPinAccess(")<nav.indexOf("options.onDeepAnalysisEntry()"));
  assert.match(html,/function resetDeepAnalysisDraft\(\) \{\s*clearQovarkBrief\(\)/);
  assert.match(html,/const isValid = hasCategory && hasFile && hasPrompt/);
- assert.match(html,/addFastChatDeepAnalysisHandoff\(latestAnswerNode, handoffFile, message, sendingUid, sendingChatId\)/);
+ assert.match(html,/addFastChatDeepAnalysisHandoff\(latestAnswerNode, handoffFile, message, sendingUid, sendingChatId, saved\)/);
 });
 
 function submissionHarness(send) {
@@ -104,11 +104,13 @@ function submissionHarness(send) {
     connectDeepAnalysisProgress:async()=>{},syncAndroidDeepAnalysisProgress:noop
   });
   h.submit=vm.runInContext(
+    read("  const qovarkSourceSaves", "  function renderDeepWorkFileZone()")+
     read("  function syncDeepWorkFileSelection()", "\n  }\n")+"\n  }\n"+
     read("  function mapPxxlPage(page)", "\n  }\n")+"\n  }\n"+
     read("  function qovarkReportDraftRestricted(page)", "  function qovarkIsPendingReport")+
     read("  async function actuallySubmitDeepAnalysis()", '  document.addEventListener("click", async function pxxlDeepSubmitCapture')+
     "actuallySubmitDeepAnalysis", h.ctx);
+  h.save=vm.runInContext("qovarkSaveSelectedSource", h.ctx);
   h.prepare=(prompt,file)=>{
     assert.ok(h.recommend(prompt,file));
     h.card(prompt,file).children[1].click();
@@ -170,4 +172,81 @@ test("a protected receipt uses the existing gated reader",async()=>{
   await h.submit();
   assert.equal(h.open,undefined);
   assert.equal(h.protected?.id,"doc",h.lastToast);
+});
+test("history refresh restores an attachment handoff and keeps edited brief",()=>{
+  const h=harness(), raw={name:"data.csv",size:3,type:"text/csv"};
+  h.ctx.chatHistory=[{id:"earlier",sender:"user",text:"Focus on yearly totals"},{id:"current",sender:"user",text:"Compare sales records [file attached: data.csv]"}];
+  h.remember("A","chat-A","answer",raw,"Compare sales records",h.earlier(h.ctx.chatHistory,1));
+  function restored(){const root=h.ctx.document.createElement("div");h.restore(root,1,"answer");return root.children[0]}
+  const first=restored();first.children[1].click();h.enter();
+  assert.equal(h.ctx.selectedFilesForDeepWork[0].rawFile,raw);
+  const list=h.ids.qovarkTaskBrief.selectors["[data-brief-context-list]"];
+  assert.equal(list.children.length,1);
+  assert.equal(h.ids.dwPromptInput.value,"Compare sales records");
+  list.children[0].click();
+  assert.equal(h.ids.dwPromptInput.value,"Compare sales records\n\nEarlier instruction: Focus on yearly totals");
+  const second=restored();second.children[1].click();h.enter();
+  assert.match(h.ids.dwPromptInput.value,/yearly totals/);
+  assert.equal(h.ctx.selectedFilesForDeepWork[0].rawFile,raw);
+});
+test("historical attachment is explicitly requested again if original bytes are unavailable",()=>{
+  const h=harness();
+  h.ctx.chatHistory=[{id:"user-1",sender:"user",text:"Compare sales records [file attached: data.csv]"}];
+  const root=h.ctx.document.createElement("div");
+  h.restore(root,0,"unknown-answer");
+  assert.match(root.children[0].children[0].textContent,/Reattach/);
+  root.children[0].children[1].click();h.enter();
+  assert.equal(h.ids.dwPromptInput.value,"Compare sales records");
+  assert.equal(h.ctx.selectedFilesForDeepWork.length,0);
+});
+test("saved source receipt replaces raw bytes and submit sends only the saved id",async()=>{
+  const calls=[];
+  const h=submissionHarness(async(route,{body})=>{
+    calls.push(route);
+    if(route==="/api/files/upload"){
+      assert.equal(await body.get("files").text(),"a,b");
+      return {success:true,files:[{id:"stored-id",title:"data.csv",status:"stored"}]};
+    }
+    assert.equal(body.has("file"),false);
+    assert.equal(body.get("fileIds"),'["stored-id"]');
+    return {success:true,documentId:"doc",jobId:"job",page:{id:"doc",status:"queued"}};
+  });
+  h.prepare("Compare sales records",new File(["a,b"],"data.csv"));
+  const item=h.ctx.selectedFilesForDeepWork[0];
+  await Promise.all([h.save(item),h.save(item)]);
+  assert.equal(h.ctx.selectedFilesForDeepWork[0].id,"stored-id");
+  assert.equal(h.ctx.selectedFilesForDeepWork[0].rawFile,undefined);
+  await h.submit();
+  assert.deepEqual(calls,["/api/files/upload","/api/intellix/submit"]);
+  assert.equal(h.open.id,"doc");
+});
+test("failed source save retains bytes, and account change ignores a late receipt",async()=>{
+  let finish;
+  const h=submissionHarness(async()=>new Promise(resolve=>finish=resolve));
+  h.prepare("Compare sales records",new File(["a,b"],"data.csv"));
+  const raw=h.ctx.selectedFilesForDeepWork[0];
+  const first=h.save(raw);
+  await h.submit();
+  assert.match(h.lastToast,/finish saving/);
+  finish({success:true,files:[]});await first;
+  assert.equal(h.ctx.selectedFilesForDeepWork[0],raw);
+  const second=h.save(raw);
+  h.ctx.auth.currentUser={uid:"B"};h.ctx.deepAnalysisSubmissionGeneration++;
+  h.ctx.selectedFilesForDeepWork=[];
+  finish({success:true,files:[{id:"stored-id",status:"stored"}]});await second;
+  assert.equal(h.ctx.selectedFilesForDeepWork.length,0);
+});
+test("changed files, category, format or security toggle during preflight require reconfirmation", async()=>{
+  for(const change of [
+    h=>h.ctx.selectedTaskCategory=h.ctx.taskCategoriesList[0],
+    h=>h.ctx.selectedReportOutputFormat="pdf",
+    h=>h.ids.secureDeepReportToggle.checked=true,
+    h=>h.ctx.selectedFilesForDeepWork=[{id:"other",type:"file",name:"other.csv"}]
+  ]){
+    let calls=0;const h=submissionHarness(async()=>{calls++});
+    h.prepare("Compare sales records",new File(["a,b"],"data.csv"));
+    const pending=h.submit();change(h);await pending;
+    assert.equal(calls,0);
+    assert.equal(h.open,undefined);
+  }
 });
