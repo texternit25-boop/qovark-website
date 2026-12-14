@@ -16792,6 +16792,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if(snippet&&(!qovarkSnippetOwnerCurrent(snippet)||qovarkBookingSnippet!==snippet||document.hidden||
           document.getElementById("qovarkAppLockShield")?.style.display==="flex"||
           !document.getElementById("qovarkBookingConsent").checked||submittedNotes!==bookingNotesInput.value.trim()||
+          passphrase!==blindDeliveryPassphrase.value||requestedTurnaroundHours!==Number(document.getElementById("blindRequestedTurnaround")?.value||72)||
           selectedReviewCategory!==document.getElementById("blindRequestCategory").value)){
         showToast("The request changed. Check your excerpt before sending.");return;
       }

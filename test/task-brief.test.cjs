@@ -452,3 +452,54 @@ test("private review requires active account, exact revision, redaction and cons
  await assert.rejects(h.run("qovarkCheckSnippetVersion(qovarkBookingSnippet)"),/Report changed/);
  h.ctx.auth.currentUser={uid:"B"};assert.throws(()=>h.run('qovarkSnippetFile(qovarkBookingSnippet,"Check these figures",true)'),/consent/);
 });
+
+test("actual booking handler dispatches only approved encrypted text and cancels changed submissions",async()=>{
+ const h=reviewHarness(async()=>evidenceResponse());
+ const part=(a,b)=>{const start=html.indexOf(a),end=html.indexOf(b,start);assert.ok(start>=0&&end>start);return html.slice(start,end)};
+ const crypto=require("node:crypto").webcrypto;
+ const keys=await crypto.subtle.generateKey({name:"RSA-OAEP",modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:"SHA-256"},true,["encrypt","decrypt"]);
+ const publicKeyJwk=await crypto.subtle.exportKey("jwk",keys.publicKey);
+ const posts=[],receipts=[],messages=[],consent=h.el("qovarkBookingConsent"),time=h.el("blindRequestedTurnaround");
+ let change=()=>{},routes=0;
+ Object.assign(h.ctx,{crypto,window:{crypto},TextEncoder,File,Blob,FormData,URLSearchParams,btoa,atob,
+   bookingNotesInput:h.el("bookingNotesInput"),blindServiceFileInput:h.el("serviceBlindFileInput"),
+   blindDeliveryPassphrase:h.el("passphrase"),validateServiceBookingForm:()=>{},fixture:findingFixture,
+   PXXL_BASE:"https://example.invalid",showToast:s=>messages.push(s),
+   createBlindUserIdentity:async()=>{change();return {publicKeyJwk,backup:"dummy"}},
+   fetch:async(url,opts)=>{
+     if(url==="https://example.invalid/api/blind-services/routing-key?category=Education"){
+       routes++;return {ok:true,json:async()=>({publicKeyJwk,routingTicket:"dummy"})};
+     }
+     if(url==="https://example.invalid/api/blind-services/submit"&&opts.method==="POST"){
+       posts.push(opts.body);return {ok:true,json:async()=>({caseRef:"case-1",receiptToken:"dummy"})};
+     }
+     throw Error("Unexpected endpoint");
+   },
+   saveLocalBlindCaseKey:()=>true,getLocalBlindReceipts:()=>receipts,saveLocalBlindReceipts:()=>true,
+   restoreBookingRequestForm:()=>{},refreshBlindReceipts:async()=>{}});
+ h.ctx.document.querySelector=()=>null;h.el("serviceRequestSentModal").classList.add=()=>{};
+ vm.runInContext(part("  // A finding uses the existing booking","  function validateServiceBookingForm()")+
+   part("  function blindBytesToBase64(","  async function deriveBlindBackupKey(")+
+   part("  async function encryptBlindSubmission(","  function openBlindReportUnlock(")+
+   part("  document.getElementById('confirmBookingBtn')?.addEventListener('click', async () => {","  document.getElementById('downloadBlindRecoveryBundleBtn')?.addEventListener("),h.ctx);
+ h.run('qovarkConfigureSnippet({owner:auth.currentUser,generation:1,pageId:"report-one",digest:activeReaderPage.review.digest,revision:1,findingId:fixture.id,text:qovarkSnippetText(fixture)})');
+ const expected=h.run("qovarkBookingSnippet.text");
+ h.el("serviceBlindFileInput").files=[new File(["DO NOT TRANSMIT"],"private-original.pdf")];
+ h.el("passphrase").value="temporary-test-secret";h.el("blindRequestCategory").value="Education";time.value="72";
+ const submit=h.el("confirmBookingBtn").listeners.click;
+ await submit();assert.equal(routes,0);assert.equal(posts.length,0);
+ consent.checked=true;change=()=>{consent.checked=false};await submit();assert.equal(posts.length,0);
+ consent.checked=true;change=()=>{time.value="24"};await submit();assert.equal(posts.length,0);
+ change=()=>{h.el("passphrase").value="changed-test-secret"};await submit();assert.equal(posts.length,0);
+ change=()=>{};await Promise.all([submit(),submit()]);
+ assert.equal(posts.length,1,messages.join("; "));assert.equal(routes,4);
+ const form=posts[0];assert.deepEqual([...form.keys()].sort(),["encrypted_file","category","routingTicket","requestedTurnaroundHours","fileIv","detailsCiphertext","detailsIv","wrappedContentKey","userPublicKeyJwk"].sort());
+ assert.equal(form.get("encrypted_file").name,"encrypted-case.bin");
+ const raw=await crypto.subtle.decrypt({name:"RSA-OAEP"},keys.privateKey,Buffer.from(form.get("wrappedContentKey"),"base64"));
+ const key=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["decrypt"]);
+ const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:Buffer.from(form.get("fileIv"),"base64")},key,await form.get("encrypted_file").arrayBuffer());
+ assert.equal(Buffer.from(plain).toString(),expected);
+ assert.equal(receipts.length,1);assert.equal(receipts[0].reviewRef.findingId,findingFixture.id);
+ assert.equal(receipts[0].reviewRef.documentId,"report-one");
+ assert.equal(messages.length,4,messages.join("; "));
+});
