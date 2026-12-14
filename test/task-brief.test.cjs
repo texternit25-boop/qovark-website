@@ -250,3 +250,15 @@ test("changed files, category, format or security toggle during preflight requir
     assert.equal(h.open,undefined);
   }
 });
+test("PIN retry still requires the confirmed draft and folder",async()=>{
+  let calls=0, retry;
+  const h=submissionHarness(async()=>{calls++;throw Object.assign(Error("PIN required"),{code:"PIN_REQUIRED"})});
+  h.ctx.openSecurityPinModal=(code,options)=>{retry=options.onSuccess};
+  h.prepare("Compare sales records",new File(["a,b"],"data.csv"));
+  await h.submit();
+  assert.equal(calls,1);
+  h.ids.dwPromptInput.value="Changed instructions";
+  await retry();
+  assert.equal(calls,1);
+  assert.match(h.lastToast,/task changed/i);
+});

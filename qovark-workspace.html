@@ -10497,6 +10497,14 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       a.secure === b.secure && a.files.length === b.files.length && a.files.every((file, i) => file === b.files[i]);
   }
 
+  function qovarkRetryConfirmedDraft(owner,generation,draft,folder) {
+    if (auth.currentUser!==owner || generation!==deepAnalysisSubmissionGeneration) return;
+    if (!qovarkSameDraft(draft,qovarkDraftSnapshot()) || folder!==currentFolderId) {
+      showToast("The task changed. Confirm the updated task before submitting.");
+      return;
+    }
+    return actuallySubmitDeepAnalysis();
+  }
   function qovarkHasDraft(draft) {
     return !!(draft.prompt.trim() || draft.category || draft.files.length || draft.format || draft.secure);
   }
@@ -18961,7 +18969,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if (auth.currentUser?.uid !== submittingUid || submissionGeneration !== deepAnalysisSubmissionGeneration) return;
       hideHUD();
       if (["PIN_REQUIRED", "PIN_INVALID", "PIN_NOT_SET"].includes(error?.code)) {
-        openSecurityPinModal(error.code, { onSuccess: () => stillCurrent() && actuallySubmitDeepAnalysis() });
+        openSecurityPinModal(error.code, { onSuccess: () => qovarkRetryConfirmedDraft(originalUser,submissionGeneration,confirmedDraft,confirmedFolder) });
         const pinDescription = document.getElementById("texterPinDescription");
         if (pinDescription) {
           pinDescription.textContent = error.code === "PIN_NOT_SET"
@@ -19049,12 +19057,15 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       return;
     }
     const secure = Boolean(document.getElementById("secureDeepReportToggle")?.checked);
-    const deepWorkScopeRequiresPin = Boolean(texterSecurityScopes?.deepWork);
+    const deepWorkScopeRequiresPin = Boolean(texterSecurityScopes?.deepWork ||
+      (selectedFilesForDeepWork.some(item=>!(item.rawFile instanceof File)) &&
+        (texterSecurityScopes?.files || texterSecurityScopes?.pages || texterSecurityScopes?.reports)));
     if (secure || deepWorkScopeRequiresPin) {
       const owner = auth.currentUser, generation = deepAnalysisSubmissionGeneration;
+      const draft=qovarkDraftSnapshot(), folder=currentFolderId;
       await requestPinAccess({
         reason: secure ? "secure this Deep Analysis report" : "submit Deep Analysis",
-        onSuccess: () => owner && owner === auth.currentUser && generation === deepAnalysisSubmissionGeneration && actuallySubmitDeepAnalysis(),
+        onSuccess: () => qovarkRetryConfirmedDraft(owner,generation,draft,folder),
         alwaysVerify: false,
         allowSet: true
       });
