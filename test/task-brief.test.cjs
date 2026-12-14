@@ -340,6 +340,8 @@ function reviewHarness(send){
     replaceChildren(...a){this.children=a}
     append(...a){this.children.push(...a)}
     addEventListener(n,fn){this.listeners[n]=fn}
+    setAttribute(k,v){this[k]=v}
+    removeAttribute(k){delete this[k]}
     get options(){return this.children}
   }
   const ids=new Map(),el=id=>{if(!ids.has(id))ids.set(id,new Element());return ids.get(id)},inputs=()=>el("qovarkReviewExtraFiles").children.flatMap(l=>l.children.filter(x=>x.type==="checkbox"));
@@ -385,4 +387,68 @@ test("late review receipt after account switch cannot update a new account",asyn
  h.run("qovarkReviewPending.clear();qovarkReviewOperation=null");h.ctx.activeReaderPage={id:"another"};
  finish({success:true,review:{...h.page.review,state:"finalized"}});await work;
  assert.equal(h.page.review.state,"needs_review");assert.equal(h.opened(),undefined);
+});
+
+const findingFixture={id:"fixture-finding",kind:"uncertain",claim:"Check the amount with pilot@example.org or +255 711 123 456, see https://example.org/private",
+ reportLine:3,link:{sourceName:"confidential-name.txt",match:"exact",extraction:"text",extractedLine:2,quote:"The first total was 42 units.",excerpt:"Do not send this neighboring sentence. The first total was 42 units.",snippetEligible:true}};
+const evidenceResponse=(over={})=>({schemaVersion:1,documentId:"report-one",revision:1,digest:"a".repeat(64),findings:[findingFixture],sourcesWithText:1,sourceCount:1,...over});
+test("explicit evidence lookup, safe rendering, focused correction and opt-in preview",async()=>{
+ const calls=[],h=reviewHarness(async route=>{calls.push(route);return evidenceResponse()});
+ h.ctx.pendingExpertRequest=null;h.ctx.openExpertCategoryPicker=()=>{h.ctx.pendingExpertRequest={}};
+ assert.equal(calls.length,0);await h.run("qovarkInspectEvidence()");
+ assert.match(calls[0],/report-one\/evidence\?digest=/);
+ const card=h.el("qovarkEvidence").children[1],actions=card.children[3];
+ assert.equal(card.children[1].textContent,findingFixture.claim);
+ assert.match(card.children[2].children[0].textContent,/Extracted line 2/);
+ h.el("qovarkReportCorrection").hidden=false;h.el("qovarkReviewNotes").value="Existing notes";
+ actions.children[0].listeners.click();actions.children[0].listeners.click();
+ assert.match(h.el("qovarkReviewNotes").value,/Existing notes/);
+ assert.equal(h.el("qovarkReviewNotes").value.split("Recheck this report").length,2);
+ actions.children[1].listeners.click();const preview=card.children[4];assert.equal(preview.hidden,false);
+ const excerpt=preview.children[1].value;
+ assert.match(excerpt,/The first total was 42 units/);
+ assert.doesNotMatch(excerpt,/neighboring|confidential-name|pilot@|example\.org|711 123 456/);
+ assert.equal(h.ctx.pendingExpertRequest,null);preview.children[2].listeners.click();
+ assert.equal(h.ctx.pendingExpertRequest.snippet.text,excerpt);assert.equal(calls.length,1);
+ assert.equal(h.ctx.pendingExpertRequest.snippet.findingId,findingFixture.id);
+});
+test("wrong version, late response and absent source cannot create a verified claim or expert request",async()=>{
+ const wrong=reviewHarness(async()=>evidenceResponse({revision:2}));await wrong.run("qovarkInspectEvidence()");
+ assert.match(wrong.el("qovarkEvidence").textContent,/different version/);
+ let finish;const h=reviewHarness(()=>new Promise(resolve=>finish=resolve));
+ const pending=h.run("qovarkInspectEvidence()");h.ctx.auth.currentUser={uid:"B"};h.run("qovarkClearEvidence()");
+ finish(evidenceResponse());await pending;assert.equal(h.el("qovarkEvidence").children.length,0);
+ for(const x of [{kind:"missing_context"},{kind:"finding"},{link:{match:"none"}},{link:{...findingFixture.link,snippetEligible:false}}]){
+  h.ctx.f={...findingFixture,...x};assert.equal(h.run("qovarkSnippetText(f)"),null);
+ }
+});
+test("private review requires active account, exact revision, redaction and consent before existing encryption",async()=>{
+ const h=reviewHarness(async()=>evidenceResponse());
+ const part=(a,b)=>{const start=html.indexOf(a),end=html.indexOf(b,start);assert.ok(start>=0&&end>start);return html.slice(start,end)};
+ const crypto=require("node:crypto").webcrypto;
+ Object.assign(h.ctx,{crypto,TextEncoder,File,btoa,atob,bookingNotesInput:h.el("bookingNotesInput"),blindServiceFileInput:h.el("serviceBlindFileInput"),validateServiceBookingForm:()=>{},fixture:findingFixture});
+ h.ctx.document.querySelector=()=>null;
+ vm.runInContext(part("  // A finding uses the existing booking","  function validateServiceBookingForm()")+
+   part("  function blindBytesToBase64(","  async function deriveBlindBackupKey(")+
+   part("  async function encryptBlindSubmission(","  function openBlindReportUnlock("),h.ctx);
+ h.run('qovarkConfigureSnippet({owner:auth.currentUser,generation:1,pageId:"report-one",digest:activeReaderPage.review.digest,revision:1,findingId:fixture.id,text:qovarkSnippetText(fixture)})');
+ assert.equal(h.el("serviceBlindFileInput").disabled,true);assert.equal(h.el("qovarkBookingConsent").checked,false);
+ assert.throws(()=>h.run('qovarkSnippetFile(qovarkBookingSnippet,"Check these figures",false)'),/consent/);
+ assert.throws(()=>h.run('qovarkSnippetFile(qovarkBookingSnippet,"Contact alice@example.org",true)'),/consent/);
+ await h.run("qovarkCheckSnippetVersion(qovarkBookingSnippet)");
+ const file=h.run('qovarkSnippetFile(qovarkBookingSnippet,"Check these figures",true)');
+ assert.equal(file.name,"Review excerpt.txt");assert.equal(file.type,"text/plain");
+ const text=await file.text();assert.doesNotMatch(text,/neighboring|pilot@|confidential-name|report-one/);
+ const keys=await crypto.subtle.generateKey({name:"RSA-OAEP",modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:"SHA-256"},true,["encrypt","decrypt"]);
+ h.ctx.file=file;h.ctx.publicKeyJwk=await crypto.subtle.exportKey("jwk",keys.publicKey);
+ const envelope=await h.run('encryptBlindSubmission(file,"Check these figures",{publicKeyJwk},publicKeyJwk)');
+ const raw=await crypto.subtle.decrypt({name:"RSA-OAEP"},keys.privateKey,Buffer.from(envelope.wrappedContentKey,"base64"));
+ const key=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["decrypt"]);
+ const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:Buffer.from(envelope.fileIv,"base64")},key,envelope.fileCipher);
+ assert.equal(Buffer.from(plain).toString(),text);
+ const details=JSON.parse(Buffer.from(await crypto.subtle.decrypt({name:"AES-GCM",iv:Buffer.from(envelope.detailsIv,"base64")},key,Buffer.from(envelope.detailsCiphertext,"base64"))).toString());
+ assert.equal(details.fileName,file.name);assert.equal(details.instructions,"Check these figures");
+ h.ctx.pxxlRequest=async()=>evidenceResponse({revision:2});
+ await assert.rejects(h.run("qovarkCheckSnippetVersion(qovarkBookingSnippet)"),/Report changed/);
+ h.ctx.auth.currentUser={uid:"B"};assert.throws(()=>h.run('qovarkSnippetFile(qovarkBookingSnippet,"Check these figures",true)'),/consent/);
 });

@@ -6841,6 +6841,14 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 #qovarkInlineAnalysisStatus i { margin-right:8px; }
 #qovarkInlineAnalysisStatus .qovark-analysis-note { display:block; opacity:.85; margin-top:4px; }
 #reportReaderModal[data-review-required="true"] .report-reader-actions{display:none!important}
+#qovarkEvidence[hidden],#qovarkBookingExcerpt[hidden],#bookingModalOverlay [hidden],.booking-request-modal [hidden]{display:none!important}
+#qovarkEvidence{margin:10px 0;overflow-wrap:anywhere}
+.qovark-evidence-row{border-top:1px solid var(--border);padding:14px 0;font-size:14px}
+.qovark-evidence-row summary{cursor:pointer;min-height:42px;line-height:1.5;color:var(--accent)}
+.qovark-evidence-row[data-kind="uncertain"]>strong{color:var(--text);border-left:3px solid #d99a2b;padding-left:8px}
+.qovark-evidence-row[data-kind="missing_context"]>strong{border-left:3px solid #4185ce;padding-left:8px}
+.qovark-evidence-row blockquote,#qovarkBookingText{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;margin:8px 0 14px;padding:12px;border-radius:10px;background:var(--primary-soft);color:var(--text);font:inherit;line-height:1.5}
+#qovarkBookingExcerpt{font-size:13px;line-height:1.55;margin:10px 0 16px}#qovarkBookingExcerpt label{display:flex;align-items:start;gap:10px;min-height:44px}
 #qovarkReportReview[hidden],#qovarkReportReview [hidden]{display:none!important}
 #qovarkReportReview{margin:14px 0;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);box-sizing:border-box;width:100%;min-width:0}
 #qovarkReportReview h3{font-size:15px;margin:0 0 6px}#qovarkReportReview p{font-size:13px;line-height:1.5;margin:6px 0 10px;color:var(--text-muted)}
@@ -7542,6 +7550,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         <h3 id="qovarkReviewTitle">Review report</h3>
         <p id="qovarkReviewStatus" role="status" aria-live="polite"></p>
         <div class="review-actions"><button type="button" id="qovarkAcceptReport" class="page-action-btn accent">Finalize report</button><button type="button" id="qovarkCorrectReport" class="page-action-btn">Request corrections</button></div>
+        <button type="button" class="page-action-btn" id="qovarkInspectEvidence" aria-expanded="false" aria-controls="qovarkEvidence" hidden>Inspect evidence</button>
+        <div id="qovarkEvidence" hidden></div>
         <div id="qovarkReportCorrection" hidden>
           <label class="dw-label" for="qovarkReviewNotes">What needs to change?</label>
           <textarea class="dw-textarea" id="qovarkReviewNotes" maxlength="8000" placeholder="Describe missing details, mistakes or questions to address."></textarea>
@@ -7578,6 +7588,11 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <label class="dw-label" style="display:block;margin-bottom:6px;">Selected service category</label>
       <div id="selectedReviewCategoryLabel" class="dw-textarea" aria-live="polite" style="min-height:44px;height:auto;margin-bottom:13px;display:flex;align-items:center;font-weight:700;"></div>
       <select id="blindRequestCategory" class="dw-textarea" aria-hidden="true" tabindex="-1" style="display:none;"></select>
+      <section id="qovarkBookingExcerpt" hidden>
+        <strong>2. Private review excerpt</strong>
+        <div id="qovarkBookingText"></div>
+        <label><input type="checkbox" id="qovarkBookingConsent">I have checked the excerpt and instructions below. I agree to share only this text with the assigned reviewer. No source file is included.</label>
+      </section>
       <label class="dw-label" for="serviceBlindFileInput" style="display:block; margin-bottom:6px;">2. Select the file for review <span style="color:var(--danger);">*</span></label>
       <input type="file" id="serviceBlindFileInput" class="qovark-service-file-input">
       <button type="button" id="qovarkServiceChooseFile" class="qovark-service-file-picker" aria-controls="serviceBlindFileInput">
@@ -14298,10 +14313,125 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     if(!files.length)extra.textContent="No saved files available. Upload evidence in Files first.";
     const button=document.getElementById("qovarkQueueCorrection");button.textContent=pending?"Retry same revision":"Run revised analysis";
   }
+  // Evidence is fetched only when the owner opens this version's source check.
+  let qovarkEvidenceRun=0;
+  function qovarkClearEvidence(){
+    ++qovarkEvidenceRun;
+    const panel=document.getElementById("qovarkEvidence");
+    if(panel){panel.hidden=true;panel.replaceChildren()}
+    const trigger=document.getElementById("qovarkInspectEvidence");
+    if(trigger){trigger.disabled=false;trigger.textContent="Inspect evidence";trigger.setAttribute?.("aria-expanded","false")}
+  }
+  function qovarkRedactExcerpt(value){
+    return String(value||"").replace(/[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/gu,"")
+      .replace(/(?:https?:\/\/|www\.)[^\s]+/giu,"[link removed]")
+      .replace(/[\w.%+-]+@[\w.-]+\.[a-z]{2,}/giu,"[email removed]")
+      .replace(/\b(?:password|passphrase|api[_ -]?key|access[_ -]?token|secret|pin)\s*[:=]\s*[^,;\n]+/giu,"[credential removed]")
+      .replace(/\b(?:passport|national id|nida|account(?: number)?|student id|customer id)\s*(?:no\.?|number)?\s*[:#=-]?\s*[a-z0-9-]{4,}\b/giu,"[ID removed]")
+      .replace(/\b(?:[A-F0-9]{8}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{12})\b/gi,"[reference removed]")
+      .replace(/(?:\+?\d[\s().-]*){8,}\d/g,"[number removed]");
+  }
+  function qovarkSnippetText(finding){
+    const link=finding?.link;
+    if(finding?.kind!=="uncertain"||link?.match!=="exact"||link.snippetEligible!==true||
+       typeof link.quote!=="string"||!link.quote.trim()||!link.excerpt?.includes(link.quote))return null;
+    // Do not include neighboring source text, filenames, report identifiers or links.
+    return qovarkRedactExcerpt("Question to check: "+finding.claim.slice(0,420)+"\n\nSource quotation: "+link.quote.slice(0,240));
+  }
+  function qovarkChooseEvidenceCorrection(page,finding){
+    const owner=auth.currentUser;
+    if(!owner||activeReaderPage!==page)return;
+    if(qovarkReviewPending.has(qovarkReviewKey(page,owner))){qovarkReviewMessage("Resolve the pending correction before creating another.");return}
+    const form=document.getElementById("qovarkReportCorrection"),notes=document.getElementById("qovarkReviewNotes");
+    if(form.hidden)qovarkOpenCorrection(page);
+    const instruction=(finding.kind==="missing_context"?"Address this missing information using the selected evidence: ":"Recheck this report statement against the sources: ")+finding.claim;
+    const value=notes.value.trim();
+    if(!value.includes(instruction)){
+      if(value.length+instruction.length+2>8000){qovarkReviewMessage("Shorten the current corrections before adding another finding.");return}
+      notes.value=value?value+"\n\n"+instruction:instruction;
+    }
+    if(finding.kind==="missing_context"){
+      const details=form.querySelector?.("details");if(details)details.open=true;
+    }
+    form.scrollIntoView?.({block:"nearest"});
+  }
+  function qovarkEvidenceCard(page,finding,current){
+    const card=document.createElement("article"),link=finding.link||{};
+    const add=(kind,content,container=card)=>{const el=document.createElement(kind);el.textContent=content;container.append(el);return el};
+    const kind=finding.kind==="missing_context"?"Missing context":finding.kind==="uncertain"?"Needs checking":"Finding";
+    card.className="qovark-evidence-row";card.dataset.kind=finding.kind;
+    add("strong",kind+" · Report line "+finding.reportLine);
+    add("p",finding.claim);
+    if(link.match==="exact"){
+      const summary=add("details","");add("summary","Matching text · "+link.sourceName+" · Extracted line "+link.extractedLine,summary);
+      add("blockquote",link.excerpt,summary);
+      if(link.extraction==="ocr")add("p","OCR text can contain errors. Check the original image.",summary);
+    }else add("p",link.match==="ambiguous"?"The text occurs more than once. No single source location was selected.":link.match==="limit"?"The source set exceeds the matching limit.":"No exact passage matched in the available extracted text.");
+    const actions=add("div","");actions.className="review-actions";
+    const action=(title,fn)=>{const b=add("button",title,actions);b.type="button";b.className="page-action-btn";b.addEventListener("click",()=>{if(current())fn()});return b};
+    action(finding.kind==="missing_context"?"Add evidence to correction":"Include in correction",()=>qovarkChooseEvidenceCorrection(page,finding));
+    const snippet=qovarkSnippetText(finding);
+    if(snippet&&typeof getLocalBlindReceipts==="function"){
+      const previous=getLocalBlindReceipts().find(r=>r.reviewRef?.documentId===page.id&&r.reviewRef?.revision===page.review.revision&&r.reviewRef?.findingId===finding.id);
+      if(previous)add("p","Private review requested · "+previous.caseRef+". Check Services for the response.");
+    }
+    if(snippet){
+      const preview=add("div","");preview.hidden=true;preview.className="qovark-private-preview";
+      action("Preview private review",()=>{preview.hidden=!preview.hidden});
+      add("p","Only the text below and the review instructions will be encrypted for the assigned reviewer. No original file is attached. Automatic redaction can miss names, addresses and other details. Remove them before continuing.",preview);
+      const text=add("textarea","",preview);text.value=snippet;text.maxLength=700;text.setAttribute("aria-label","Review excerpt before sharing");
+      const verify=add("button","Choose review category",preview);verify.type="button";verify.className="page-action-btn";
+      verify.addEventListener("click",()=>{
+        if(!current())return;
+        const clean=qovarkRedactExcerpt(text.value.trim());
+        if(!clean||clean.length<12||clean.length>700){qovarkReviewMessage("Keep the proposed excerpt between 12 and 700 characters.");return}
+        if(clean!==text.value.trim()){text.value=clean;qovarkReviewMessage("Additional sensitive text was removed. Review the excerpt again before proceeding.");return}
+        openExpertCategoryPicker("Review excerpt.txt","pages");
+        if(pendingExpertRequest)pendingExpertRequest.snippet={owner:auth.currentUser,generation:deepAnalysisSubmissionGeneration,
+          pageId:page.id,revision:page.review.revision,digest:page.review.digest,findingId:finding.id,text:clean};
+      });
+    }
+    return card;
+  }
+  async function qovarkInspectEvidence(){
+    const owner=auth.currentUser,page=activeReaderPage,generation=deepAnalysisSubmissionGeneration;
+    const panel=document.getElementById("qovarkEvidence"),trigger=document.getElementById("qovarkInspectEvidence");
+    if(!owner||!page?.review?.digest||!panel||!trigger||!qovarkReviewCurrent(page,owner,generation))return;
+    if(!panel.hidden){qovarkClearEvidence();return}
+    const digest=page.review.digest,revision=page.review.revision,run=++qovarkEvidenceRun;
+    const current=()=>run===qovarkEvidenceRun&&qovarkReviewCurrent(page,owner,generation)&&page.review?.digest===digest;
+    panel.hidden=false;trigger.setAttribute("aria-expanded","true");trigger.textContent="Hide evidence";
+    panel.textContent="Checking source passages…";
+    try{
+      const data=await pxxlRequest("/api/intellix/report-review/"+encodeURIComponent(page.id)+"/evidence?digest="+encodeURIComponent(digest));
+      if(!current())return;
+      if(data?.schemaVersion!==1||data.documentId!==page.id||data.digest!==digest||data.revision!==revision||!Array.isArray(data.findings))
+        throw Error("This evidence belongs to a different version. Reopen the report.");
+      panel.replaceChildren();
+      const info=document.createElement("p");info.textContent=data.sourcesWithText+" of "+data.sourceCount+" files have extracted text. A text match locates a passage, not proof of the conclusion."+
+        (data.limited?" Some content was outside the matching limits.":"");panel.append(info);
+      if(!data.findings.length){const empty=document.createElement("p");empty.textContent="No marked findings or suitable quotations were found. You can still request corrections.";panel.append(empty)}
+      for(const item of data.findings)panel.append(qovarkEvidenceCard(page,item,current));
+    }catch(error){
+      if(!current())return;
+      panel.textContent=error.message||"Evidence could not be loaded. Reopen the report.";
+      if(["PIN_REQUIRED","PIN_INVALID","PIN_NOT_SET"].includes(error.code)){
+        openSecurityPinModal(error.code,{onSuccess:()=>{if(current()){qovarkClearEvidence();void qovarkInspectEvidence()}}});
+      }
+    }
+  }
+  document.getElementById("qovarkInspectEvidence")?.addEventListener("click",()=>void qovarkInspectEvidence());
+  document.getElementById("closeReaderBtn")?.addEventListener("click",qovarkClearEvidence);
+  document.addEventListener?.("visibilitychange",()=>{if(document.hidden)qovarkClearEvidence()});
   function qovarkRenderReportReview(page){
     const panel=document.getElementById("qovarkReportReview"),reader=document.getElementById("reportReaderModal");
     if(!panel||!reader)return;
     const review=page?.review,managed=review?.schemaVersion===1;
+    qovarkClearEvidence();
+    const inspect=document.getElementById("qovarkInspectEvidence");
+    if(inspect)inspect.hidden=!managed||!review.digest||!["needs_review","finalized","acceptance_conflict"].includes(review.state);
+    const analyst=document.getElementById("sendReportToExpertBtn");
+    if(analyst){analyst.hidden=managed;analyst.style.display=managed?"none":""}
     reader.dataset.reviewRequired=qovarkReviewRequired(page)?"true":"false";panel.hidden=!managed;
     document.getElementById("qovarkReportCorrection").hidden=true;const notes=document.getElementById("qovarkReviewNotes");notes.value="";notes.disabled=false;
     document.getElementById("qovarkReviewExtraFiles").replaceChildren();
@@ -14955,6 +15085,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   });
   document.getElementById('sendReportToExpertBtn')?.addEventListener('click', () => {
     // Keep the report visible behind the category picker; confirmation switches to the request form.
+    if(activeReaderPage?.review?.schemaVersion===1){showToast("Use Inspect evidence to select a finding for private review.");return;}
     if (activeReaderPage) selectFirstBlindReviewerForExistingFile(activeReaderPage.title, { destination: 'pages' });
   });
 
@@ -15676,6 +15807,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   document.getElementById('confirmExpertCategoryPickerBtn')?.addEventListener('click', () => {
     if (!pendingExpertRequest || !selectedExpertCategoryForPicker) return;
     const request = pendingExpertRequest;
+    if(request.snippet&&(!qovarkSnippetOwnerCurrent(request.snippet)||activeReaderPage?.id!==request.snippet.pageId||
+      activeReaderPage?.review?.digest!==request.snippet.digest||document.hidden||document.getElementById("qovarkAppLockShield")?.style.display==="flex")){
+      closeExpertCategoryPicker();showToast("Reopen the report before requesting review.");return;
+    }
     currentExpertCategory = selectedExpertCategoryForPicker;
     closeExpertCategoryPicker();
     if (request.destination === 'pages') {
@@ -15683,7 +15818,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     } else {
       switchTab(4);
     }
-    openBookingModal(null, request.fileName, { destination: request.destination });
+    openBookingModal(null, request.fileName, { destination: request.destination, snippet:request.snippet });
   });
 
   function selectFirstBlindReviewerForExistingFile(fileName, options = {}) {
@@ -15740,13 +15875,53 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     try { localStorage.setItem('texter_blind_expert_fingerprint_' + expertRef, fingerprint); return true; } catch { return false; }
   }
 
+  // A finding uses the existing booking, key and receipt flow, with a bounded text file only.
+  let qovarkBookingSnippet=null, qovarkSnippetSending=false;
+  function qovarkSnippetOwnerCurrent(item){
+    return Boolean(item&&item.owner&&auth.currentUser===item.owner&&item.generation===deepAnalysisSubmissionGeneration);
+  }
+  function qovarkConfigureSnippet(item){
+    qovarkBookingSnippet=item||null;
+    const preview=document.getElementById("qovarkBookingExcerpt"),consent=document.getElementById("qovarkBookingConsent");
+    const content=document.getElementById("qovarkBookingText");
+    preview.hidden=!item;consent.checked=false;content.textContent=item?.text||"";
+    for(const el of [document.querySelector('label[for="serviceBlindFileInput"]'),document.getElementById("qovarkServiceChooseFile"),
+      document.getElementById("serviceBlindFileSize"),document.getElementById("serviceBlindFileHint")]){
+      if(el)el.hidden=Boolean(item);
+    }
+    blindServiceFileInput.disabled=Boolean(item);
+    if(item){
+      blindServiceFileInput.value="";
+      bookingNotesInput.value="Check the quoted passage against the question. Explain any uncertainty or missing context.";
+      bookingNotesInput.maxLength=500;
+    }else bookingNotesInput.removeAttribute("maxlength");
+  }
+  function qovarkSnippetFile(item,notes,consented){
+    if(!qovarkSnippetOwnerCurrent(item)||!consented||typeof item.text!=="string"||item.text.length<12||item.text.length>700||
+      !notes||notes.length>500||qovarkRedactExcerpt(item.text)!==item.text||qovarkRedactExcerpt(notes)!==notes)
+      throw Error("Check the redacted excerpt and instructions, then confirm consent.");
+    return new File([item.text],"Review excerpt.txt",{type:"text/plain"});
+  }
+  async function qovarkCheckSnippetVersion(item){
+    if(!qovarkSnippetOwnerCurrent(item)||qovarkBookingSnippet!==item)throw Error("Review session changed.");
+    const data=await pxxlRequest("/api/intellix/report-review/"+encodeURIComponent(item.pageId)+"/evidence?digest="+encodeURIComponent(item.digest));
+    if(!qovarkSnippetOwnerCurrent(item)||qovarkBookingSnippet!==item||data?.documentId!==item.pageId||data?.revision!==item.revision||
+      data?.digest!==item.digest||!data.findings?.some(x=>x.id===item.findingId&&qovarkSnippetText(x)))
+      throw Error("Report changed. Reopen the finding before sending.");
+  }
+  document.getElementById("qovarkBookingConsent")?.addEventListener("change",()=>validateServiceBookingForm());
+  bookingNotesInput?.addEventListener("input",()=>{
+    if(qovarkBookingSnippet){document.getElementById("qovarkBookingConsent").checked=false;validateServiceBookingForm()}
+  });
   function validateServiceBookingForm() {
     const hasNotes = Boolean(bookingNotesInput && bookingNotesInput.value.trim().length >= 8);
-    const hasFile = Boolean(blindServiceFileInput?.files?.[0]);
+    const hasFile=qovarkBookingSnippet
+      ? qovarkSnippetOwnerCurrent(qovarkBookingSnippet)&&document.getElementById("qovarkBookingConsent").checked
+      : Boolean(blindServiceFileInput?.files?.[0]);
     const hasCategory = Boolean(document.getElementById('blindRequestCategory')?.value);
     const passphrase = String(blindDeliveryPassphrase?.value || '');
     const hasPassphrase = passphrase.length >= 16;
-    const isReady = hasNotes && hasFile && hasCategory && hasPassphrase;
+    const isReady = hasNotes && hasFile && hasCategory && hasPassphrase && !qovarkSnippetSending;
     if (confirmBookingBtn) {
       confirmBookingBtn.disabled = !isReady;
       confirmBookingBtn.classList.toggle('btn-disabled', !isReady);
@@ -16482,6 +16657,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   const pagesServiceWorkContent = document.getElementById('pagesServiceWorkContent');
 
   function restoreBookingRequestForm() {
+    if(qovarkBookingSnippet){qovarkConfigureSnippet(null);bookingNotesInput.value="";blindDeliveryPassphrase.value=""}
     if (bookingRequestModal && bookingRequestModal.parentElement !== bookingModalOverlay) bookingModalOverlay?.appendChild(bookingRequestModal);
     bookingModalOverlay?.classList.remove('active');
     servicesBookingPane?.classList.remove('has-form');
@@ -16558,6 +16734,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if(blindDeliveryPassphrase) blindDeliveryPassphrase.value='';
     const hint=document.getElementById('serviceBlindFileHint');
     if(hint) hint.textContent=preselected?`You selected “${preselected}” from the workspace. Download it to this device first, then attach it here so it can be encrypted locally.`:'Choose a file stored on this device. It is encrypted locally before upload. Maximum 25 MB.';
+    qovarkConfigureSnippet(options.snippet||null);
     validateServiceBookingForm();
     presentBookingRequestForm(options.destination || 'services');
   }
@@ -16573,7 +16750,18 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   document.getElementById('cancelBookingBtn')?.addEventListener('click', restoreBookingRequestForm);
   document.getElementById('confirmBookingBtn')?.addEventListener('click', async () => {
     const submittedNotes=bookingNotesInput?.value.trim()||'';
-    const file=blindServiceFileInput?.files?.[0];
+    const snippet=qovarkBookingSnippet;
+    if(qovarkSnippetSending)return;
+    let file;
+    if(snippet){
+      const sanitized=qovarkRedactExcerpt(submittedNotes);
+      if(sanitized!==submittedNotes){
+        bookingNotesInput.value=sanitized;document.getElementById("qovarkBookingConsent").checked=false;
+        validateServiceBookingForm();showToast("Sensitive details were removed. Review the text and confirm again.");return;
+      }
+      try{file=qovarkSnippetFile(snippet,submittedNotes,document.getElementById("qovarkBookingConsent").checked)}
+      catch(error){showToast(error.message);return}
+    }else file=blindServiceFileInput?.files?.[0];
     const passphrase=String(blindDeliveryPassphrase?.value||'');
     const selectedReviewCategory=document.getElementById('blindRequestCategory')?.value||'';
     const requestedTurnaroundHours=Number(document.getElementById('blindRequestedTurnaround')?.value||72);
@@ -16586,6 +16774,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if(!window.crypto?.subtle){showToast('This device does not support secure browser encryption.');return;}
     const btn=document.getElementById('confirmBookingBtn');btn.disabled=true;btn.textContent='Securing request…';
     try{
+      if(snippet){qovarkSnippetSending=true;await qovarkCheckSnippetVersion(snippet)}
       const q=new URLSearchParams({category:selectedReviewCategory});
       const routeResponse=await fetch(`${PXXL_BASE}/api/blind-services/routing-key?${q}`,{cache:'no-store',credentials:'omit'});
       const routeData=await routeResponse.json();
@@ -16600,12 +16789,20 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       form.append('requestedTurnaroundHours',String(requestedTurnaroundHours));
       form.append('fileIv',envelope.fileIv);form.append('detailsCiphertext',envelope.detailsCiphertext);form.append('detailsIv',envelope.detailsIv);
       form.append('wrappedContentKey',envelope.wrappedContentKey);form.append('userPublicKeyJwk',JSON.stringify(envelope.userPublicKeyJwk));
+      if(snippet&&(!qovarkSnippetOwnerCurrent(snippet)||qovarkBookingSnippet!==snippet||document.hidden||
+          document.getElementById("qovarkAppLockShield")?.style.display==="flex"||
+          !document.getElementById("qovarkBookingConsent").checked||submittedNotes!==bookingNotesInput.value.trim()||
+          selectedReviewCategory!==document.getElementById("blindRequestCategory").value)){
+        showToast("The request changed. Check your excerpt before sending.");return;
+      }
       btn.textContent='Submitting encrypted request…';
       const response=await fetch(`${PXXL_BASE}/api/blind-services/submit`,{method:'POST',body:form,cache:'no-store'});
       const result=await response.json();if(!response.ok)throw new Error(result.error||'The encrypted case could not be submitted.');
+      if(snippet&&!qovarkSnippetOwnerCurrent(snippet))return;
       latestBlindRecoveryBackup=identity.backup;
       const caseKeyPersisted=saveLocalBlindCaseKey(result.caseRef,identity.backup);
       const receipt={caseRef:result.caseRef,receiptToken:result.receiptToken,category:selectedReviewCategory,requestedTurnaroundHours,originalFileBytes:file.size,createdAt:new Date().toISOString()};
+      if(snippet)receipt.reviewRef={documentId:snippet.pageId,revision:snippet.revision,findingId:snippet.findingId};
       const receipts=getLocalBlindReceipts();receipts.push(receipt);const receiptsPersisted=saveLocalBlindReceipts(receipts);
       latestBlindReceiptBundle=receipt;blindRecoveryBundleDownloadStarted=false;
       restoreBookingRequestForm();
@@ -16616,7 +16813,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       bookingNotesInput.value='';blindServiceFileInput.value='';blindDeliveryPassphrase.value='';
       validateServiceBookingForm();await refreshBlindReceipts({ forceSync: true });
     }catch(error){showToast('Something went wrong while submitting your request. Please try again.');}
-    finally{btn.disabled=false;btn.textContent='Send Encrypted Request';}
+    finally{if(snippet)qovarkSnippetSending=false;btn.textContent='Send Encrypted Request';validateServiceBookingForm();}
   });
   document.getElementById('downloadBlindRecoveryBundleBtn')?.addEventListener('click', async () => {
     const saved = await downloadBlindRecoveryBundle(latestBlindReceiptBundle, latestBlindRecoveryBackup);
@@ -19629,6 +19826,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     clearQovarkBrief();
     qovarkResetSavedTask();
     qovarkReviewPending.clear();qovarkReviewOperation=null;
+    qovarkClearEvidence();
+    if(pendingExpertRequest?.snippet)closeExpertCategoryPicker();
+    if(qovarkBookingSnippet){restoreBookingRequestForm();bookingNotesInput.value="";blindDeliveryPassphrase.value="";}
     // Invalidate any submit/verification continuation started by the previous account.
     deepAnalysisSubmissionGeneration += 1;
     qovarkSourceSaves.clear();
