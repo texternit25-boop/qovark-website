@@ -262,3 +262,74 @@ test("PIN retry still requires the confirmed draft and folder",async()=>{
   assert.equal(calls,1);
   assert.match(h.lastToast,/task changed/i);
 });
+
+
+const draftId="11111111-1111-4111-8111-111111111111", sourceId="22222222-2222-4222-8222-222222222222";
+const draftPath="/api/intellix/task-draft";
+function durableHarness(handler) {
+ const h=submissionHarness(handler);
+ h.ctx.myFilesData=[{id:sourceId,type:"file",name:"data.csv"}];
+ const extra=["qovarkSavedTask","qovarkSavedTaskStatus","qovarkSaveTaskBtn","qovarkResumeTaskBtn","qovarkDiscardTaskBtn"];
+ for(const id of extra)h.ids[id]=h.ctx.document.createElement("div");
+ h.enable=vm.runInContext("qovarkCheckDraftCapability",h.ctx);
+ h.action=vm.runInContext("qovarkSavedTaskAction",h.ctx);
+ h.reset=vm.runInContext("qovarkResetSavedTask",h.ctx);
+ h.prepare("Compare sales records",new File(["a,b"],"data.csv"));
+ h.ctx.selectedFilesForDeepWork=[h.ctx.myFilesData[0]];
+ return h;
+}
+test("explicit draft save rejects unsaved attachments, then saves only stable source IDs",async()=>{
+ let row=null;const calls=[];
+ const h=durableHarness(async(route,opts)=>{
+  calls.push([route,opts?.method]);if(route.endsWith("/capability"))return {enabled:true,schemaVersion:1};
+  if(opts?.method==="PUT"){
+   const body=JSON.parse(opts.body);assert.equal(body.id,null);
+   assert.deepEqual(body.payload.sourceIds,[sourceId]);assert.equal(body.payload.instructions,"Compare sales records");
+   assert.deepEqual(Object.keys(body.payload).sort(),["category","instructions","outputFormat","schemaVersion","secureDocument","sourceIds"]);
+   return {draft:row={id:draftId,revision:1,status:"active",payload:body.payload}};
+  }
+  return {draft:row};
+ });
+ await h.enable();
+ h.ctx.selectedFilesForDeepWork=[{id:"temporary",type:"file",name:"local",rawFile:new File(["x"],"local.txt")}];
+ await h.action("save");assert.match(h.ids.qovarkSavedTaskStatus.textContent,/Save temporary attachments/);
+ assert.equal(calls.some(c=>c[1]==="PUT"),false);
+ h.ctx.selectedFilesForDeepWork=[h.ctx.myFilesData[0]];await h.action("save");
+ assert.equal(row.id,draftId);assert.match(h.ids.qovarkSavedTaskStatus.textContent,/Draft saved/);
+});
+test("resume requires explicit replacement and identifies unavailable sources",async()=>{
+ const row={id:draftId,revision:1,status:"active",payload:{schemaVersion:1,instructions:"Remote objective",category:"Research & Docs",outputFormat:"txt",sourceIds:[sourceId],secureDocument:true}};
+ const h=durableHarness(async route=>route.endsWith("/capability")?{enabled:true,schemaVersion:1}:{draft:row});
+ await h.enable();h.ctx.myFilesData=[];
+ await h.action("resume");assert.equal(h.ids.dwPromptInput.value,"Compare sales records");
+ assert.match(h.ids.qovarkSavedTaskStatus.textContent,/Tap Resume/);
+ await h.action("resume");assert.equal(h.ids.dwPromptInput.value,"Remote objective");
+ assert.equal(h.ctx.selectedFilesForDeepWork[0].missingSavedSource,true);
+ assert.equal(h.ids.secureDeepReportToggle.checked,true);
+ await h.submit();assert.match(h.lastToast,/Choose at least one file/);
+});
+test("lost submit acknowledgement retries exact saved revision without legacy POST",async()=>{
+ let row=null,submitCalls=0;const requests=[];
+ const h=durableHarness(async(route,opts)=>{
+  if(route.endsWith("/capability"))return {enabled:true,schemaVersion:1};
+  if(route===draftPath&&opts?.method==="PUT"){
+   const {payload}=JSON.parse(opts.body);return {draft:row={id:draftId,revision:row?2:1,status:"active",payload}};
+  }
+  if(route===draftPath)return {draft:row};
+  if(route===draftPath+"/submit"){
+   requests.push(JSON.parse(opts.body));if(++submitCalls===1)throw Error("Connection lost");
+   return {success:true,documentId:"doc",jobId:"job",page:{id:"doc",status:"queued"}};
+  }
+  assert.fail("unexpected legacy submission "+route);
+ });
+ await h.enable();await h.action("save");await h.submit();assert.match(h.lastToast,/Connection lost/);
+ await h.submit();assert.deepEqual(requests,[{id:draftId,revision:2},{id:draftId,revision:2}]);assert.equal(h.open.id,"doc");
+});
+test("old account's delayed draft fetch cannot replace the new account's task", async()=>{
+ let finish;const h=durableHarness(async route=>route.endsWith("/capability")?{enabled:true,schemaVersion:1}:new Promise(resolve=>finish=resolve));
+ await h.enable();const pending=h.action("resume");
+ h.ctx.auth.currentUser={uid:"B"};h.ctx.deepAnalysisSubmissionGeneration++;h.reset();
+ h.ids.dwPromptInput.value="New account";
+ finish({draft:{id:draftId,revision:1,status:"active",payload:{schemaVersion:1,instructions:"private old account"}}});
+ await pending;assert.equal(h.ids.dwPromptInput.value,"New account");assert.equal(h.ids.qovarkSavedTask.hidden,true);
+});

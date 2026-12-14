@@ -6855,7 +6855,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 #qovarkTaskBrief .qovark-brief-context-option:disabled{opacity:.65;cursor:default}
 #qovarkTaskBrief h2{font-size:15px;margin:0 0 4px}
 #qovarkTaskBrief p{font-size:13px;line-height:1.45;color:var(--text-muted);margin:0 0 8px}
-#qovarkTaskBrief[hidden],#qovarkTaskBrief [hidden],.qovark-deep-analysis-handoff [hidden]{display:none!important}
+#qovarkSavedTask[hidden],#qovarkTaskBrief[hidden],#qovarkTaskBrief [hidden],.qovark-deep-analysis-handoff [hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -6999,6 +6999,14 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         </details>
         <p data-brief-guidance></p>
         <button type="button" data-brief-review>Include review guidance</button>
+      </section>
+      <section id="qovarkSavedTask" hidden aria-label="Saved task draft" style="margin:0 0 12px;padding:12px;border:1px solid var(--border);border-radius:14px;width:100%;box-sizing:border-box">
+        <p id="qovarkSavedTaskStatus" role="status" style="font-size:13px;color:var(--text-muted);margin:0 0 8px;overflow-wrap:anywhere">Save your task to resume on another device.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="qovark-save-source" id="qovarkSaveTaskBtn" style="min-height:44px">Save draft</button>
+          <button type="button" class="qovark-save-source" id="qovarkResumeTaskBtn" style="min-height:44px">Resume draft</button>
+          <button type="button" class="qovark-save-source" id="qovarkDiscardTaskBtn" style="min-height:44px">Discard saved draft</button>
+        </div>
       </section>
       <div id="dwFileZone" style="width: 100%;"></div>
 
@@ -10660,6 +10668,151 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     messageElement.appendChild(card);
   }
 
+  // Candidate saved-draft contract: one explicit account-scoped slot.
+  const qovarkTaskDraftPath="/api/intellix/task-draft";
+  let qovarkSavedTask={enabled:false,known:false,row:null,busy:false,pending:null,confirm:null};
+  function qovarkTaskStatus(message) {
+    const status=document.getElementById("qovarkSavedTaskStatus");
+    if(status)status.textContent=message;
+    const panel=document.getElementById("qovarkSavedTask");
+    if(panel)panel.hidden=!qovarkSavedTask.enabled;
+    for(const id of ["qovarkSaveTaskBtn","qovarkResumeTaskBtn","qovarkDiscardTaskBtn"]){
+      const button=document.getElementById(id);if(button)button.disabled=qovarkSavedTask.busy;
+    }
+  }
+  function qovarkResetSavedTask() {
+    qovarkSavedTask={enabled:false,known:false,row:null,busy:false,pending:null,confirm:null};
+    qovarkTaskStatus("");
+  }
+  async function qovarkCheckDraftCapability() {
+    const state=qovarkSavedTask,user=auth.currentUser;
+    if(!user||state.enabled)return;
+    try{
+      const result=await pxxlRequest(qovarkTaskDraftPath+"/capability");
+      if(state!==qovarkSavedTask||auth.currentUser!==user)return;
+      state.enabled=result?.enabled===true&&result?.schemaVersion===1;
+      qovarkTaskStatus("Save your task to resume on another device.");
+    }catch{}
+  }
+  function qovarkTaskPayload(snapshot) {
+    const sourceIds=snapshot.files.map(file=>{
+      if(file.rawFile instanceof File||file.missingSavedSource||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(file.id)))
+        throw Error("Save temporary attachments to Files and remove unavailable sources first.");
+      return String(file.id).toLowerCase();
+    });
+    return {schemaVersion:1,instructions:snapshot.prompt,category:snapshot.category,outputFormat:snapshot.format,
+      secureDocument:snapshot.secure,sourceIds};
+  }
+  function qovarkTaskRef(row) { return {id:row?.id||null,revision:row?.revision||null}; }
+  function qovarkTaskRequest(path,method,body) { return pxxlRequest(qovarkTaskDraftPath+path,{method,body:JSON.stringify(body)}); }
+  async function qovarkSavedTaskAction(action) {
+    const state=qovarkSavedTask,user=auth.currentUser,generation=deepAnalysisSubmissionGeneration;
+    if(!state.enabled||state.busy||!user||qovarkDeepAnalysisSubmitting)return;
+    const current=()=>state===qovarkSavedTask&&auth.currentUser===user&&generation===deepAnalysisSubmissionGeneration;
+    const snapshot=qovarkDraftSnapshot();
+    state.busy=true;qovarkTaskStatus("Checking saved draft…");
+    try {
+      if(action==="save"&&state.pending)throw Error("A submission is awaiting confirmation. Resume it before saving another version.");
+      const response=await pxxlRequest(qovarkTaskDraftPath);
+      if(!current())return;
+      const remote=response.draft;
+      const remoteRef=qovarkTaskRef(remote),localRef=qovarkTaskRef(state.row);
+      if(action==="save"){
+        if(!qovarkSameDraft(snapshot,qovarkDraftSnapshot()))throw Error("The task changed. Review it and save again.");
+        if(remote&&(remote.status!=="active"||!state.known||JSON.stringify(remoteRef)!==JSON.stringify(localRef)))
+          throw Error("Resume the existing saved draft or discard it before saving a new one.");
+        if(!remote&&state.row)throw Error("The saved draft changed. Resume it before saving again.");
+        const payload=qovarkTaskPayload(snapshot);
+        const result=await qovarkTaskRequest("","PUT",{...remoteRef,payload});
+        if(!current())return;
+        state.row=result.draft;state.known=true;state.confirm=null;
+        qovarkTaskStatus(qovarkSameDraft(snapshot,qovarkDraftSnapshot())?"Draft saved. Resume it on any signed-in device.":"Previous version saved. Save again to keep your latest edits.");
+      }else if(action==="discard"){
+        if(!remote){state.row=null;state.pending=null;state.known=true;state.confirm=null;qovarkTaskStatus("No saved draft. Your current task is unchanged.");return;}
+        const key="discard:"+JSON.stringify(remoteRef);
+        if(state.confirm?.key!==key){state.confirm={key};qovarkTaskStatus("Tap Discard saved draft again to confirm. Files and existing reports are kept.");return;}
+        await qovarkTaskRequest("","DELETE",remoteRef);
+        if(!current())return;
+        state.row=null;state.pending=null;state.known=true;state.confirm=null;qovarkTaskStatus("Saved draft discarded. Your current task is unchanged.");
+      }else{
+        if(!remote){state.row=null;state.pending=null;state.known=true;state.confirm=null;qovarkTaskStatus("No saved draft.");return;}
+        if(remote.status==="submitted"){
+          state.row=remote;state.pending=null;state.known=true;state.confirm=null;
+          await loadPxxlWorkspace({quiet:true});
+          if(!current())return;
+          const page=myPagesData.find(p=>p.id===remote.receipt?.documentId);
+          qovarkTaskStatus(page?"This draft was submitted. Open its report, or discard the saved draft to start another.":"This draft was already submitted. Its report is not currently available in Pages.");
+          if(page)openReportReader(page);
+          return;
+        }
+        if(remote.status!=="active"||remote.payload?.schemaVersion!==1)throw Error("This draft version is not supported.");
+        const key="resume:"+JSON.stringify(remoteRef);
+        if(qovarkHasDraft(snapshot)&&(state.confirm?.key!==key||!qovarkSameDraft(state.confirm.snapshot,snapshot))){
+          state.confirm={key,snapshot};qovarkTaskStatus("Tap Resume draft again to replace the current unsaved task.");return;
+        }
+        await loadPxxlWorkspace({quiet:true});
+        if(!current())return;
+        if(!qovarkSameDraft(snapshot,qovarkDraftSnapshot()))throw Error("Your current task changed. Resume again to confirm replacement.");
+        const payload=remote.payload;
+        clearQovarkBrief();
+        document.getElementById("dwPromptInput").value=payload.instructions;
+        selectedTaskCategory=taskCategoriesList.find(c=>c.id===payload.category)||null;
+        pendingModalTaskCategory=null;selectedReportOutputFormat=payload.outputFormat||null;
+        document.getElementById("selectedCategoryLabel").innerText=selectedTaskCategory?.label||"Select a task category";
+        document.getElementById("selectedCategoryIcon").className="fa-solid "+(selectedTaskCategory?.icon||"fa-layer-group");
+        document.getElementById("secureDeepReportToggle").checked=payload.secureDocument;
+        selectedFilesForDeepWork=payload.sourceIds.map(id=>myFilesData.find(f=>f.type==="file"&&f.id===id&&!f.offlineMetadataOnly)
+          ||{type:"file",id,name:"Unavailable saved source",missingSavedSource:true});
+        pendingDeepAnalysisSubmit=false;deepValidationAttempted=false;
+        document.getElementById("reportFormatModal")?.classList.remove("active");
+        state.row=remote;state.pending=null;state.known=true;state.confirm=null;
+        renderDeepWorkFileZone();validateDeepAnalysisForm();
+        qovarkTaskStatus(selectedFilesForDeepWork.some(f=>f.missingSavedSource)?"Draft restored. Remove unavailable files or select them again before submitting.":"Draft restored. Review the instructions and sources before running analysis.");
+      }
+    }catch(error){
+      if(!current())return;
+      if(["PIN_REQUIRED","PIN_INVALID","PIN_NOT_SET"].includes(error?.code)){
+        qovarkTaskStatus("Verify your Security PIN to continue.");
+        openSecurityPinModal(error.code,{onSuccess:()=>{
+          if(current()&&qovarkSameDraft(snapshot,qovarkDraftSnapshot()))void qovarkSavedTaskAction(action);
+        }});
+      }else qovarkTaskStatus(error?.message||"Saved draft could not be confirmed. Try Resume draft.");
+    }finally{if(current()){state.busy=false;for(const id of ["qovarkSaveTaskBtn","qovarkResumeTaskBtn","qovarkDiscardTaskBtn"]){const btn=document.getElementById(id);if(btn)btn.disabled=false;}}}
+  }
+  async function qovarkSubmitSavedTaskIfActive(snapshot,stillCurrent) {
+    const state=qovarkSavedTask;
+    if(!state.enabled||(!state.pending&&state.row?.status!=="active"))return null;
+    if(state.busy)throw Error("Wait for the saved draft operation to finish.");
+    if(currentFolderId)throw Error("Saved task reports are placed in the workspace root. Return to the root before submitting.");
+    const payload=qovarkTaskPayload(snapshot);
+    const samePayload=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    // Preserve the exact version until a response confirms acceptance.
+    if(state.pending&&!samePayload(state.pending.payload,payload))throw Error("A previous version may already be submitted. Resume the saved task before changing it.");
+    state.busy=true;
+    try{
+      if(!state.pending){
+        const saved=await qovarkTaskRequest("","PUT",{...qovarkTaskRef(state.row),payload});
+        if(!stillCurrent()||state!==qovarkSavedTask)throw Error("Account changed. Request cancelled.");
+        state.row=saved.draft;
+        if(state.row?.status!=="active")throw Error("Resume the saved task before submitting.");
+        if(!qovarkSameDraft(snapshot,qovarkDraftSnapshot()))throw Error("The task changed. Confirm it again before submitting.");
+        state.pending={...qovarkTaskRef(state.row),payload};
+      }
+      const {id,revision}=state.pending;
+      const result=await qovarkTaskRequest("/submit","POST",{id,revision});
+      if(!stillCurrent()||state!==qovarkSavedTask)throw Error("Account changed. Request cancelled.");
+      if(result?.success&&result.documentId&&result.jobId&&result.page?.id===result.documentId){
+        state.row={id,revision,status:"submitted",receipt:{documentId:result.documentId,jobId:result.jobId}};
+        state.pending=null;
+        qovarkTaskStatus("Draft submitted. Resume to open the report, or discard this saved draft to start another.");
+      }
+      if(!result||typeof result!=="object")throw Error("Submission could not be confirmed. Retry the same task or resume the saved draft.");
+      return result;
+    }finally{if(state===qovarkSavedTask){state.busy=false;for(const id of ["qovarkSaveTaskBtn","qovarkResumeTaskBtn","qovarkDiscardTaskBtn"]){const btn=document.getElementById(id);if(btn)btn.disabled=false;}}}
+  }
+  for(const [id,action] of [["qovarkSaveTaskBtn","save"],["qovarkResumeTaskBtn","resume"],["qovarkDiscardTaskBtn","discard"]])
+    document.getElementById(id)?.addEventListener("click",()=>void qovarkSavedTaskAction(action));
+
   function createQovarkAIPrinciple() {
     const note = document.createElement("p");
     note.className = "qovark-ai-principle";
@@ -12859,7 +13012,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       filesView.classList.add('active'); navFiles.classList.add('active'); renderFiles();
       document.getElementById('badgeFiles').style.display = 'none';
     } else if (index === 2) {
-      deepWorkPage.classList.add('active'); centerNavBtn.classList.add('active'); renderDeepWorkFileZone();
+      deepWorkPage.classList.add('active'); centerNavBtn.classList.add('active'); renderDeepWorkFileZone(); void qovarkCheckDraftCapability();
     } else if (index === 3) {
       alertsView.classList.add('active'); navAlerts.classList.add('active');
       // Viewing the Alerts tab clears its red dot; users do not have to open each alert.
@@ -12997,7 +13150,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     const promptVal = promptInput?.value.trim() || '';
     const hasCategory = Boolean(selectedTaskCategory?.id);
     syncDeepWorkFileSelection();
-    const hasFile = selectedFilesForDeepWork.length > 0;
+    const hasFile = selectedFilesForDeepWork.length > 0 && !selectedFilesForDeepWork.some(file=>file.missingSavedSource);
     const hasPrompt = promptVal.length > 0;
     const errors = {
       category: showErrors && !hasCategory,
@@ -13157,6 +13310,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     select.innerHTML=files.map((file,index)=>`<option value="${index}">${escapeHTML(file.name||("File "+(index+1)))}</option>`).join("");
     select.value=String(selected);select.dataset.selectedIndex=String(selected);
     const item=files[selected];if(name)name.textContent=item.name||"Attached file";
+    if(item.missingSavedSource){body.textContent="This saved source is unavailable. Remove it or select it again.";return;}
     body.textContent="Loading the actual file contents…";
     try{
       if(item.dataUrl||(item.rawFile instanceof File&&item.rawFile.type.startsWith("image/"))){
@@ -13276,7 +13430,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
           ${selectedFilesForDeepWork.map((file, index) => `
             <div class="dw-selected-file-row" data-deep-file-id="${escapeHTML(file.id || String(index))}">
               <div class="file-icon file"><i class="fa-solid fa-file-lines"></i></div>
-              <div class="file-info"><div class="file-name" title="${escapeHTML(file.name)}">${escapeHTML(file.name)}</div><div class="file-meta">${file.rawFile instanceof File ? "Temporary attachment" : "Saved workspace source"}</div>
+              <div class="file-info"><div class="file-name" title="${escapeHTML(file.name)}">${escapeHTML(file.name)}</div><div class="file-meta">${file.missingSavedSource ? "Unavailable — remove or select again" : file.rawFile instanceof File ? "Temporary attachment" : "Saved workspace source"}</div>
                 ${file.rawFile instanceof File && auth.currentUser ? `<button type="button" class="qovark-save-source" data-save-source="${index}" ${qovarkSourceSaves.has(file) ? "disabled" : ""}>${qovarkSourceSaves.has(file) ? "Saving..." : "Save to Files"}</button>` : ""}</div>
               <button type="button" class="remove-deep-file-btn" data-remove-deep-file="${index}" aria-label="Remove ${escapeHTML(file.name)}" style="background:transparent;border:0;color:var(--danger);font-size:17px;padding:7px;"><i class="fa-solid fa-xmark"></i></button>
             </div>`).join('')}
@@ -18843,7 +18997,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const localFiles = selected.map(item => item.rawFile instanceof File ? item.rawFile : null).filter(Boolean);
     const savedFileIds = selected.filter(item => !(item.rawFile instanceof File)).map(item => String(item.id));
 
-    if (!selected.length) {
+    if (!selected.length || selected.some(file=>file.missingSavedSource)) {
       qovarkDeepAnalysisSubmitting = false;
       showToast("Choose at least one file.");
       return;
@@ -18900,7 +19054,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     }
     showHUD("Submitting analysis task…", true);
     try {
-      const result = await pxxlRequest("/api/intellix/submit", { method: "POST", body: form });
+      const durableResult = await qovarkSubmitSavedTaskIfActive(confirmedDraft,stillCurrent);
+      if (!stillCurrent()) return;
+      if (!durableResult && !qovarkSameDraft(confirmedDraft,qovarkDraftSnapshot())) { showToast("Confirm the updated task before submitting."); return; }
+      const result = durableResult || await pxxlRequest("/api/intellix/submit", { method: "POST", body: form });
       if (auth.currentUser?.uid !== submittingUid || submissionGeneration !== deepAnalysisSubmissionGeneration) return;
       if (!result.success || !result.documentId || !result.jobId || result.page?.id !== result.documentId) {
         hideHUD();
@@ -18918,9 +19075,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         );
         mapped.fileName = selected.map(file => file.name).join(", ");
         mapped.title = mapped.fileName || mapped.title;
+        myPagesData = myPagesData.filter(page=>page.id!==mapped.id);
         myPagesData.unshift(mapped);
       }
-      if (result.documentId) {
+      if (result.documentId && (!durableResult || acceptedPage?.status==="in-progress")) {
         const progressRecord = {
           documentId: String(result.documentId),
           jobId: String(result.jobId || ""),
@@ -18960,7 +19118,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       hideHUD();
       // Never preload restricted drafts. Use the normal PIN-gated reader in that case.
       if (stillCurrent() && !document.hidden && document.getElementById("qovarkAppLockShield")?.style.display !== "flex") {
-        if (qovarkReportDraftRestricted(acceptedPage)) openReportReader(acceptedPage);
+        if (durableResult && acceptedPage?.status!=="in-progress") openReportReader(acceptedPage);
+        else if (qovarkReportDraftRestricted(acceptedPage)) openReportReader(acceptedPage);
         else showReportReader({ ...acceptedPage, content: "", final_report: "" });
       }
       // Acceptance is final even if the subsequent workspace refresh fails.
@@ -19332,6 +19491,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   function resetDeepAnalysisDraft() {
     clearQovarkBrief();
+    qovarkResetSavedTask();
     // Invalidate any submit/verification continuation started by the previous account.
     deepAnalysisSubmissionGeneration += 1;
     qovarkSourceSaves.clear();
