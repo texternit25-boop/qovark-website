@@ -6840,6 +6840,14 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 #qovarkInlineAnalysisStatus[hidden] { display:none!important; }
 #qovarkInlineAnalysisStatus i { margin-right:8px; }
 #qovarkInlineAnalysisStatus .qovark-analysis-note { display:block; opacity:.85; margin-top:4px; }
+#reportReaderModal[data-review-required="true"] .report-reader-actions{display:none!important}
+#qovarkReportReview[hidden],#qovarkReportReview [hidden]{display:none!important}
+#qovarkReportReview{margin:14px 0;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);box-sizing:border-box;width:100%;min-width:0}
+#qovarkReportReview h3{font-size:15px;margin:0 0 6px}#qovarkReportReview p{font-size:13px;line-height:1.5;margin:6px 0 10px;color:var(--text-muted)}
+#qovarkReportReview .review-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#qovarkReportReview button{min-height:44px;max-width:100%;white-space:normal}
+#qovarkReportReview textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:96px;margin:10px 0}
+#qovarkReviewExtraFiles{max-height:200px;overflow:auto;display:grid;gap:5px}#qovarkReviewExtraFiles label{display:flex;align-items:center;gap:8px;font-size:13px;min-height:44px;overflow-wrap:anywhere}
+#qovarkReviewHistory{min-height:44px;max-width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px}
 #reportReaderModal[data-analysis-live="true"] .report-reader-actions,
 #reportReaderModal[data-analysis-live="true"] #deepReportRatingMount { display:none!important; }
 @media(prefers-reduced-motion:reduce){#qovarkInlineAnalysisStatus .fa-spin,#qovarkInlineAnalysisStatus .fa-fade,#pagesList .fa-spin{animation:none!important}}
@@ -7530,6 +7538,19 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div id="qovarkInlineAnalysisStatus" role="status" aria-live="polite" hidden></div>
       <div class="report-reader-body" id="readerReportContent"></div>
       <p id="qovarkDeepReportPrinciple" class="qovark-ai-principle qovark-ai-principle--report" role="note" hidden>QOVARK supports your workflow. Verification matters.</p>
+      <section id="qovarkReportReview" hidden aria-labelledby="qovarkReviewTitle">
+        <h3 id="qovarkReviewTitle">Review report</h3>
+        <p id="qovarkReviewStatus" role="status" aria-live="polite"></p>
+        <div class="review-actions"><button type="button" id="qovarkAcceptReport" class="page-action-btn accent">Finalize report</button><button type="button" id="qovarkCorrectReport" class="page-action-btn">Request corrections</button></div>
+        <div id="qovarkReportCorrection" hidden>
+          <label class="dw-label" for="qovarkReviewNotes">What needs to change?</label>
+          <textarea class="dw-textarea" id="qovarkReviewNotes" maxlength="8000" placeholder="Describe missing details, mistakes or questions to address."></textarea>
+          <details><summary>Add evidence from Files (optional)</summary><div id="qovarkReviewExtraFiles"></div></details>
+          <p>The previous report is kept. Analysis runs again using its files and your corrections. Protected files make the new version protected.</p>
+          <div class="review-actions"><button type="button" id="qovarkQueueCorrection" class="page-action-btn accent">Run revised analysis</button><button type="button" id="qovarkCancelCorrection" class="page-action-btn">Cancel</button></div>
+        </div>
+        <div id="qovarkReviewHistoryRow" class="review-actions" style="margin-top:12px" hidden><label for="qovarkReviewHistory">Versions</label><select id="qovarkReviewHistory"></select><button type="button" id="qovarkOpenReviewVersion" class="page-action-btn">Open version</button></div>
+      </section>
       <div id="deepReportRatingMount"></div>
       <div class="report-reader-actions">
         <button type="button" id="copyReportBtn" class="page-action-btn"><i class="fa-solid fa-copy"></i> Copy</button>
@@ -14253,6 +14274,118 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     await downloadActiveQovarkReport(format);
   });
 
+  // Report review is opt-in and follows only the server's exact version state.
+  const qovarkReviewPending = new Map();
+  let qovarkReviewOperation = null;
+  function qovarkReviewRequired(page){return page?.review?.schemaVersion===1&&page.review.state!=="finalized"}
+  function qovarkReviewCurrent(page,owner,generation){
+    return auth.currentUser===owner&&deepAnalysisSubmissionGeneration===generation&&activeReaderPage===page&&
+      document.getElementById("reportReaderModal")?.classList.contains("active")&&!document.hidden&&
+      document.getElementById("qovarkAppLockShield")?.style.display!=="flex";
+  }
+  function qovarkReviewKey(page,owner){return owner.uid+":"+String(page.id)}
+  function qovarkReviewMessage(message){const el=document.getElementById("qovarkReviewStatus");if(el)el.textContent=message}
+  function qovarkOpenCorrection(page,pending=null){
+    const form=document.getElementById("qovarkReportCorrection"),notes=document.getElementById("qovarkReviewNotes"),extra=document.getElementById("qovarkReviewExtraFiles");
+    if(!form||!notes||!extra)return;
+    form.hidden=false;extra.replaceChildren();notes.value=pending?.notes||"";notes.disabled=Boolean(pending);
+    const files=myFilesData.filter(f=>f.type==="file"&&String(f.status).toLowerCase()==="stored"&&!f.offlineMetadataOnly);
+    for(const file of files){
+      const label=document.createElement("label"),input=document.createElement("input"),span=document.createElement("span");
+      input.type="checkbox";input.value=String(file.id);input.checked=Boolean(pending?.extraIds.includes(input.value));input.disabled=Boolean(pending);
+      span.textContent=String(file.name||"Saved file")+(file.is_secured?" (protected)":"");label.append(input,span);extra.append(label);
+    }
+    if(!files.length)extra.textContent="No saved files available. Upload evidence in Files first.";
+    const button=document.getElementById("qovarkQueueCorrection");button.textContent=pending?"Retry same revision":"Run revised analysis";
+  }
+  function qovarkRenderReportReview(page){
+    const panel=document.getElementById("qovarkReportReview"),reader=document.getElementById("reportReaderModal");
+    if(!panel||!reader)return;
+    const review=page?.review,managed=review?.schemaVersion===1;
+    reader.dataset.reviewRequired=qovarkReviewRequired(page)?"true":"false";panel.hidden=!managed;
+    document.getElementById("qovarkReportCorrection").hidden=true;const notes=document.getElementById("qovarkReviewNotes");notes.value="";notes.disabled=false;
+    document.getElementById("qovarkReviewExtraFiles").replaceChildren();
+    if(!managed)return;
+    const canAccept=review.state==="needs_review",canCorrect=["needs_review","finalized","acceptance_conflict"].includes(review.state);
+    const status=review.state==="finalized"?"Finalized by you. Ready to export.":canAccept?"Draft ready. Review the content, request corrections or finalize.":
+      review.state==="acceptance_conflict"?"Previously accepted content changed. Request a new version.":review.state==="failed"?"This version failed. Open a previous version to try again.":"This version is still being prepared.";
+    document.getElementById("qovarkReviewTitle").textContent="Report version "+review.revision;qovarkReviewMessage(status);
+    const accept=document.getElementById("qovarkAcceptReport"),correct=document.getElementById("qovarkCorrectReport");
+    accept.hidden=!canAccept;correct.hidden=!canCorrect;accept.disabled=false;correct.disabled=false;document.getElementById("qovarkQueueCorrection").disabled=false;
+    const preview=document.getElementById("readerReportPreviewLabel");
+    if(preview&&canCorrect)preview.textContent=review.state==="finalized"?"Finalized report · version "+review.revision:"Draft report · version "+review.revision;
+    const history=document.getElementById("qovarkReviewHistory"),row=document.getElementById("qovarkReviewHistoryRow");history.replaceChildren();
+    for(const item of Array.isArray(review.history)?review.history:[]){
+      const option=document.createElement("option");option.value=String(item.documentId);option.textContent="Version "+item.revision+(item.available?"":" (removed)");
+      option.disabled=!item.available;option.selected=String(item.documentId)===String(page.id);history.append(option);
+    }
+    row.hidden=history.options.length<2;
+    const owner=auth.currentUser,pending=owner?qovarkReviewPending.get(qovarkReviewKey(page,owner)):null;
+    if(pending&&pending.digest===review.digest&&canCorrect){qovarkOpenCorrection(page,pending);qovarkReviewMessage("A revision may already be submitted. Retry the same request or inspect Versions.")}
+  }
+  async function qovarkReviewReportAction(action){
+    const page=activeReaderPage,owner=auth.currentUser,generation=deepAnalysisSubmissionGeneration,review=page?.review;
+    if(!owner||review?.schemaVersion!==1||!qovarkReviewCurrent(page,owner,generation)||qovarkReviewOperation)return;
+    const current=()=>qovarkReviewCurrent(page,owner,generation);
+    if(action==="accept"&&review.state!=="needs_review")return;
+    if(action==="revise"&&!["needs_review","finalized","acceptance_conflict"].includes(review.state))return;
+    let body={digest:review.digest},pending,key=qovarkReviewKey(page,owner);
+    if(action==="revise"){
+      pending=qovarkReviewPending.get(key);
+      if(pending&&pending.digest!==review.digest){qovarkReviewMessage("The report changed. Open a previous version or refresh Pages before correcting it.");return}
+      if(!pending){
+        const notes=document.getElementById("qovarkReviewNotes").value.trim();
+        const extraIds=[...document.querySelectorAll("#qovarkReviewExtraFiles input:checked")].map(node=>node.value).sort();
+        if(!notes||notes.length>8000){qovarkReviewMessage("Enter correction instructions (up to 8,000 characters).");return}
+        if(extraIds.length>10){qovarkReviewMessage("Choose up to 10 additional saved files.");return}
+        if(typeof window.crypto?.randomUUID!=="function"){qovarkReviewMessage("Open QOVARK in a secure browser to submit corrections.");return}
+        pending={requestId:window.crypto.randomUUID(),digest:review.digest,notes,extraIds};
+        qovarkReviewPending.set(key,pending);qovarkOpenCorrection(page,pending);
+      }
+      body=pending;
+    }
+    const operation={page};qovarkReviewOperation=operation;
+    const btn=document.getElementById(action==="accept"?"qovarkAcceptReport":"qovarkQueueCorrection");if(btn)btn.disabled=true;
+    qovarkReviewMessage(action==="accept"?"Finalizing report…":"Queuing revised analysis…");
+    try{
+      const result=await pxxlRequest("/api/intellix/report-review/"+encodeURIComponent(page.id)+"/"+action,{method:"POST",body:JSON.stringify(body)});
+      if(action==="revise"&&result?.success&&result.documentId&&result.jobId&&result.page?.id===result.documentId&&qovarkReviewPending.get(key)===pending)qovarkReviewPending.delete(key);
+      if(!current())return;
+      if(action==="accept"){
+        if(!result?.success||result.review?.state!=="finalized"||result.review.digest!==review.digest)throw Error("Finalization was not confirmed. Reopen this report.");
+        page.review=result.review;qovarkRenderReportReview(page);showToast("Report finalized. Export is available.");
+      }else{
+        if(!result?.success||!result.documentId||!result.jobId||result.page?.id!==result.documentId)throw Error("Submission was not confirmed. Retry the same correction or inspect Pages.");
+        const child=mapPxxlPage(result.page);myPagesData=[child,...myPagesData.filter(p=>p.id!==child.id)];
+        showToast("Revised analysis queued. The previous version is preserved.");openReportReader(child);void loadPxxlWorkspace({quiet:true});
+      }
+    }catch(error){
+      if(!current())return;
+      const code=error?.code||error?.data?.code;
+      const isPin=["PIN_REQUIRED","PIN_INVALID","PIN_NOT_SET"].includes(code);
+      // Validation, entitlement, and source errors are definitive before queueing.
+      if(action==="revise"&&[400,402,404,413,422].includes(error?.status)&&!isPin&&qovarkReviewPending.get(key)===pending){
+        qovarkReviewPending.delete(key);qovarkOpenCorrection(page);document.getElementById("qovarkReviewNotes").value=pending.notes;
+        for(const node of document.querySelectorAll("#qovarkReviewExtraFiles input"))node.checked=pending.extraIds.includes(node.value);
+      }
+      if(isPin){qovarkReviewMessage("Verify your Security PIN to continue.");openSecurityPinModal(code,{onSuccess:()=>{if(current())void qovarkReviewReportAction(action)}})}
+      else qovarkReviewMessage(error?.message||"Could not confirm the report action. Reopen Pages and try again.");
+    }finally{if(qovarkReviewOperation===operation)qovarkReviewOperation=null;if(current()&&btn)btn.disabled=false}
+  }
+  document.getElementById("qovarkAcceptReport")?.addEventListener("click",()=>void qovarkReviewReportAction("accept"));
+  document.getElementById("qovarkCorrectReport")?.addEventListener("click",()=>{
+    const page=activeReaderPage,owner=auth.currentUser;if(page&&owner)qovarkOpenCorrection(page,qovarkReviewPending.get(qovarkReviewKey(page,owner)));
+  });
+  document.getElementById("qovarkQueueCorrection")?.addEventListener("click",()=>void qovarkReviewReportAction("revise"));
+  document.getElementById("qovarkCancelCorrection")?.addEventListener("click",()=>{document.getElementById("qovarkReportCorrection").hidden=true});
+  document.getElementById("qovarkOpenReviewVersion")?.addEventListener("click",async()=>{
+    const parent=activeReaderPage,owner=auth.currentUser,generation=deepAnalysisSubmissionGeneration;
+    if(!owner||!parent?.review||!qovarkReviewCurrent(parent,owner,generation))return;
+    const id=document.getElementById("qovarkReviewHistory").value;
+    if(id===String(parent.id)||!parent.review.history.some(item=>String(item.documentId)===id&&item.available))return;
+    await loadPxxlWorkspace({quiet:true});if(!qovarkReviewCurrent(parent,owner,generation))return;
+    const page=myPagesData.find(p=>String(p.id)===id);if(page)openReportReader(page);else qovarkReviewMessage("This report version is unavailable in Pages.");
+  });
   function showReportReader(page) {
     qovarkClearInlineAnalysis();
     activeReaderPage = page;
@@ -14298,6 +14431,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     if (reportScroll) reportScroll.scrollTop = 0;
     [deepWorkPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
     reader.classList.add('active');
+    qovarkRenderReportReview(page);
     if (qovarkIsPendingReport(page)) {
     const live = qovarkDeepAnalysisProgressCards.get(String(page.id))?.record;
       qovarkPaintInlineAnalysis(live || {documentId:page.id,status:"queued",stage:page.sourceStatus || "queued"});
@@ -14504,6 +14638,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
   async function downloadActiveQovarkReport(format = "pdf") {
     const page = activeReaderPage;
+    if(qovarkReviewRequired(page)){showToast("Finalize this report before downloading.");return false;}
     if (!page?.id || !(page.content || page.final_report)) {
       showToast("Open a completed report before downloading it.");
       return false;
@@ -14769,6 +14904,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
   document.getElementById('shareReportBtn')?.addEventListener('click', async () => {
     const page = activeReaderPage;
+    if(qovarkReviewRequired(page)){showToast("Finalize this report before sharing.");return;}
     if (!page?.id || !(page.content || page.final_report)) {
       showToast("Open a completed report before creating a share link.");
       return;
@@ -19492,6 +19628,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   function resetDeepAnalysisDraft() {
     clearQovarkBrief();
     qovarkResetSavedTask();
+    qovarkReviewPending.clear();qovarkReviewOperation=null;
     // Invalidate any submit/verification continuation started by the previous account.
     deepAnalysisSubmissionGeneration += 1;
     qovarkSourceSaves.clear();

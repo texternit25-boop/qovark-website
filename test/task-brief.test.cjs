@@ -333,3 +333,56 @@ test("old account's delayed draft fetch cannot replace the new account's task", 
  finish({draft:{id:draftId,revision:1,status:"active",payload:{schemaVersion:1,instructions:"private old account"}}});
  await pending;assert.equal(h.ids.dwPromptInput.value,"New account");assert.equal(h.ids.qovarkSavedTask.hidden,true);
 });
+
+function reviewHarness(send){
+  class Element{
+    constructor(){this.children=[];this.value="";this.textContent="";this.hidden=false;this.disabled=false;this.dataset={};this.style={};this.classList={contains:x=>x==="active"};this.listeners={}}
+    replaceChildren(...a){this.children=a}
+    append(...a){this.children.push(...a)}
+    addEventListener(n,fn){this.listeners[n]=fn}
+    get options(){return this.children}
+  }
+  const ids=new Map(),el=id=>{if(!ids.has(id))ids.set(id,new Element());return ids.get(id)},inputs=()=>el("qovarkReviewExtraFiles").children.flatMap(l=>l.children.filter(x=>x.type==="checkbox"));
+  const digest="a".repeat(64),page={id:"report-one",review:{schemaVersion:1,state:"needs_review",revision:1,digest,history:[{documentId:"report-one",revision:1,available:true}]}};
+  let opened;const ctx=vm.createContext({auth:{currentUser:{uid:"A"}},activeReaderPage:page,deepAnalysisSubmissionGeneration:1,
+    document:{getElementById:el,createElement:()=>new Element(),querySelectorAll:s=>s.endsWith(":checked")?inputs().filter(x=>x.checked):inputs(),hidden:false},
+    window:{crypto:{randomUUID:()=>"22222222-2222-4222-8222-222222222222"}},
+    myFilesData:[{id:"file-a",type:"file",status:"stored",name:"Evidence"},{id:"file-b",type:"file",status:"queued",name:"not a file"}],
+    myPagesData:[page],pxxlRequest:send,mapPxxlPage:p=>p,openReportReader:p=>opened=p,loadPxxlWorkspace:async()=>{},showToast:()=>{},openSecurityPinModal:()=>{}});
+  const a=html.indexOf("  // Report review is opt-in"),b=html.indexOf("  function showReportReader(page) {",a);
+  assert.ok(a>=0&&b>a);
+  vm.runInContext(html.slice(a,b),ctx);
+  const run=code=>vm.runInContext(code,ctx);
+  run("qovarkRenderReportReview(activeReaderPage)");
+  return {ctx,el,inputs,page,run,opened:()=>opened};
+}
+test("explicit acceptance unlocks only the reviewed digest; legacy report unaffected",async()=>{
+  let calls=0;
+  const h=reviewHarness(async(route,opts)=>{calls++;assert.equal(route,"/api/intellix/report-review/report-one/accept");assert.equal(JSON.parse(opts.body).digest,h.page.review.digest);
+    return {success:true,review:{...h.page.review,state:"finalized"}}});
+  assert.equal(h.el("reportReaderModal").dataset.reviewRequired,"true");assert.equal(calls,0);
+  await h.run('qovarkReviewReportAction("accept")');assert.equal(calls,1);
+  assert.equal(h.el("reportReaderModal").dataset.reviewRequired,"false");
+  assert.equal(h.el("qovarkAcceptReport").hidden,true);
+  h.run("qovarkRenderReportReview({id:'legacy'})");assert.equal(h.el("qovarkReportReview").hidden,true);
+});
+test("correction uses only explicitly selected saved file IDs; unknown outcome retries exact receipt key",async()=>{
+ const requests=[];const h=reviewHarness(async(route,opts)=>{
+  assert.equal(route,"/api/intellix/report-review/report-one/revise");requests.push(JSON.parse(opts.body));
+  if(requests.length===1)throw Error("Connection lost");
+  return {success:true,documentId:"new-report",jobId:"new-job",page:{id:"new-report",status:"queued"}};
+ });
+ h.run("qovarkOpenCorrection(activeReaderPage)");h.el("qovarkReviewNotes").value="Correct conclusion";
+ assert.equal(h.inputs().length,1);h.inputs()[0].checked=true;
+ await h.run('qovarkReviewReportAction("revise")');assert.match(h.el("qovarkReviewStatus").textContent,/Connection lost/);
+ await h.run('qovarkReviewReportAction("revise")');
+ assert.deepEqual(requests[0],requests[1]);assert.deepEqual(requests[0].extraIds,["file-a"]);
+ assert.equal(h.opened().id,"new-report");assert.equal(h.ctx.myPagesData[1].id,"report-one");
+});
+test("late review receipt after account switch cannot update a new account",async()=>{
+ let finish;const h=reviewHarness(async()=>new Promise(resolve=>finish=resolve));
+ const work=h.run('qovarkReviewReportAction("accept")');h.ctx.auth.currentUser={uid:"B"};h.ctx.deepAnalysisSubmissionGeneration++;
+ h.run("qovarkReviewPending.clear();qovarkReviewOperation=null");h.ctx.activeReaderPage={id:"another"};
+ finish({success:true,review:{...h.page.review,state:"finalized"}});await work;
+ assert.equal(h.page.review.state,"needs_review");assert.equal(h.opened(),undefined);
+});
