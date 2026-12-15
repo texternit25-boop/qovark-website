@@ -10968,8 +10968,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const timeoutId = setTimeout(() => controller.abort(), attachedFile || useStreaming ? 5 * 60 * 1000 : 90000);
     let reader = null;
 
+    const requestChatId = activeFastChatId;
+    const isCurrentRequest = () =>
+      (auth.currentUser?.uid || null) === requestUid &&
+      activeFastChatId === requestChatId &&
+      requestToken === activeFastChatRequestToken;
     try {
-      const requestChatId = activeFastChatId;
       const body = {
         message: userMessage || (imageData ? "What's in this image?" : attachedFile ? "Please inspect the attached file." : ""),
         personality: aiPersonality,
@@ -10981,6 +10985,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (imageData) body.imageData = imageData;
 
       const headers = { Authorization: "Bearer " + await requestUser.getIdToken() };
+      if (!isCurrentRequest() || controller.signal.aborted) return null;
       let requestBody = JSON.stringify(body);
       if (attachedFile) {
         const form = new FormData();
@@ -10997,10 +11002,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         body: requestBody,
         signal: controller.signal
       });
-      const isCurrentRequest = () =>
-        (auth.currentUser?.uid || null) === requestUid &&
-        activeFastChatId === requestChatId &&
-        requestToken === activeFastChatRequestToken;
       if (!isCurrentRequest()) return null;
 
 
@@ -11046,7 +11047,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
             const fallbackAnswer = await fetchStaticChatFallback();
             if (fallbackAnswer) return fallbackAnswer;
           } catch (fallbackError) {
-            lastAIError = fallbackError;
+            if (isCurrentRequest()) lastAIError = fallbackError;
           }
         }
         const error = new Error(failure.error || failure.message || failure.response || "The AI request could not be started.");
@@ -11104,6 +11105,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       let streamFailure = null;
       let firstDeltaReceived = false;
       const dispatch = block => {
+        if (!isCurrentRequest()) return;
         let eventName = "message";
         const dataLines = [];
         for (const line of block.split(/\r?\n/)) {
@@ -11132,6 +11134,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       let streamEnded = false;
       while (!streamEnded && !streamFailure) {
         const item = await reader.read();
+        if (!isCurrentRequest()) return null;
         streamEnded = item.done;
         buffer += decoder.decode(item.value || new Uint8Array(), { stream: !item.done });
         buffer = buffer.replace(/\r\n/g, "\n");
@@ -11152,7 +11155,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
             const fallbackAnswer = await fetchStaticChatFallback();
             if (fallbackAnswer) return fallbackAnswer;
           } catch (fallbackError) {
-            lastAIError = fallbackError;
+            if (isCurrentRequest()) lastAIError = fallbackError;
             throw fallbackError;
           }
         }
@@ -11172,13 +11175,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       chatContainer.classList.add("expanded");
       return finalAnswer.trim();
     } catch (error) {
-      lastAIError = error;
+      if (isCurrentRequest()) lastAIError = error;
       return null;
     } finally {
       try { await reader?.cancel(); } catch {}
       clearTimeout(timeoutId);
       if (activeFastChatController === controller) activeFastChatController = null;
-      if (requestToken === activeFastChatRequestToken) hideHUD();
+      if (isCurrentRequest()) hideHUD();
     }
   }
 
