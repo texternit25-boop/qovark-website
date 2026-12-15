@@ -16858,7 +16858,19 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   // for legacy migration and is not written by the chat workflow.
   const historyOverlayEl = document.getElementById("historyOverlay");
   let chatSelectionRevision = 0;
+  function releaseFastChatComposer() {
+    const busy = activeFastChatSendLock !== null || !!activeFastChatController || isTyping;
+    activeFastChatSendToken += 1;
+    activeFastChatRequestToken += 1;
+    activeFastChatSendLock = null;
+    try { activeFastChatController?.abort(); } catch {}
+    activeFastChatController = null;
+    isTyping = false;
+    actionBtn.disabled = false;
+    if (busy) hideHUD();
+  }
   function resetChatAttachment() {
+    releaseFastChatComposer();
     qovarkCropNextGalleryImage = false;
     clearAttachment();
   }
@@ -19940,12 +19952,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   }
 
   function clearAccountScopedWorkspace({ identityChanged = false } = {}) {
-    activeFastChatRequestToken += 1;
-    activeFastChatSendToken += 1;
-    activeFastChatSendLock = null;
-    try { activeFastChatController?.abort(); } catch {}
-    activeFastChatController = null;
-    isTyping = false;
+    releaseFastChatComposer();
     try { stopSpeechPlayback(); } catch {}
     ++chatAttachmentRevision;
     qovarkCropNextGalleryImage = false;
@@ -20199,14 +20206,6 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const btn = e.target.closest("#newChatBtn"); if (!btn) return;
     e.preventDefault(); e.stopImmediatePropagation();
     const uid = auth.currentUser?.uid || null;
-    activeFastChatSendToken += 1;
-    activeFastChatRequestToken += 1;
-    activeFastChatSendLock = null;
-    try { activeFastChatController?.abort(); } catch {}
-    activeFastChatController = null;
-    isTyping = false;
-    hideHUD();
-    updateActionButton();
     persistFastChat();
     ++chatSelectionRevision;
     resetChatAttachment();
