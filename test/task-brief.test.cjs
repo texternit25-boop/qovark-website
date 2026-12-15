@@ -503,3 +503,21 @@ test("actual booking handler dispatches only approved encrypted text and cancels
  assert.equal(receipts[0].reviewRef.documentId,"report-one");
  assert.equal(messages.length,4,messages.join("; "));
 });
+
+test("workspace module can open and dismiss the boot script's attachment sheets on mobile and desktop",()=>{
+ const part=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>=0&&j>i);return html.slice(i,j)};
+ for(const desktop of [false,true]){
+  const nodes={},$=id=>nodes[id]??={style:{},classList:{add(){},remove(){}},setAttribute(k,v){this[k]=v},addEventListener(k,f){this[k]=f}};
+  const ctx=vm.createContext({window:{matchMedia:()=>({matches:desktop})},document:{getElementById:$},requestAnimationFrame:f=>f()});
+  vm.runInContext("(()=>{const $=document.getElementById;"+part("  function closeSheet(sheetId, overlayId)","  // Desktop dialogs close with Escape;")+"})();",ctx);
+  const start=html.indexOf('<script type="module">');
+  const moduleLines=html.slice(start).split("\n");
+  vm.runInContext(moduleLines.filter(l=>l.includes("= window.__qovarkSheetActions;")||l.includes("const plusBtn = document.getElementById(")||l.includes("plusBtn?.addEventListener('click'")||l.includes("function openFilesAddSheet()")||l.includes("function closeFilesAddSheet()")||/getElementById\('(filesAddBtn|folderAddBtn|filesActionOverlay)'\).*addEventListener/.test(l)).join("\n"),ctx);
+  $("plusBtn").click();assert.equal($("bottomSheet")["aria-hidden"],"false");assert.equal($("plusBtn")["aria-expanded"],"true");
+  vm.runInContext('closeSheet("bottomSheet","sheetOverlay")',ctx);assert.equal($("plusBtn")["aria-expanded"],"false");
+  for(const id of ["filesAddBtn","folderAddBtn"]){
+   $(id).click();assert.equal($("filesActionSheet")["aria-hidden"],"false");
+   $("filesActionOverlay").click();assert.equal($("filesActionSheet")["aria-hidden"],"true");
+  }
+ }
+});
