@@ -16857,6 +16857,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   // Browser localStorage is only a per-device offline cache. Firestore is read once
   // for legacy migration and is not written by the chat workflow.
   const historyOverlayEl = document.getElementById("historyOverlay");
+  let chatSelectionRevision = 0;
+  function resetChatAttachment() {
+    qovarkCropNextGalleryImage = false;
+    clearAttachment();
+  }
   let activeFastChatOwnerUid = undefined;
   let activeFastChatId = "chat_" + Date.now();
   let qovarkChatHistorySyncUid = null;
@@ -16956,7 +16961,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   function activateFastChatIdentity(uid) {
     const identity=uid||null;
     if(activeFastChatOwnerUid!==undefined&&activeFastChatOwnerUid===identity)return;
-    if(activeFastChatOwnerUid!==undefined)saveLocalFastChatFor(activeFastChatOwnerUid);
+    ++chatSelectionRevision;
+    if(activeFastChatOwnerUid!==undefined){saveLocalFastChatFor(activeFastChatOwnerUid);resetChatAttachment();}
     try {
       activeFastChatId=localStorage.getItem(chatScopedKey("texter_fast_chat_id",identity||"guest"))||createFastChatId();
       const cached=JSON.parse(localStorage.getItem(chatScopedKey("texter_fast_chat_cache",identity||"guest"))||"[]");
@@ -17073,13 +17079,16 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   async function openFastChatById(chatId,uid) {
     const target=String(chatId||"");
     if(!target||target===QOVARK_ACTIVE_CHAT_STATE_ID||(auth.currentUser?.uid||null)!==uid)return;
+    const selection=++chatSelectionRevision;
+    const current=()=>selection===chatSelectionRevision&&(auth.currentUser?.uid||null)===uid;
     const previousId=activeFastChatId;
     const previousMessages=Array.isArray(chatHistory)?chatHistory.slice():[];
     saveLocalFastChatFor(uid);
     try {
       await syncPendingLocalChatBackups(uid);
+      if(!current())return;
       let remote=await fetchSupabaseFastChat(uid,target);
-      if((auth.currentUser?.uid||null)!==uid)return;
+      if(!current())return;
       let loadedFromServer=Array.isArray(remote)&&remote.length>0;
       const cached=loadLocalFastChatThread(uid,target);
       let localDirty=false;
@@ -17099,6 +17108,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
           return;
         }
       }
+      if(activeFastChatId!==target)resetChatAttachment();
       activeFastChatId=target;
       activeFastChatOwnerUid=uid;
       clearQovarkNewChatPending(uid);
@@ -17111,6 +17121,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       setHistoryOpen(false);
       updateScrollBottomButton();
     } catch(error) {
+      if(!current())return;
       console.warn("Could not open Supabase conversation:",error?.message||error);
       showToast("This conversation could not be loaded. Your current chat has been preserved.");
     }
@@ -17118,8 +17129,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   async function initializeSharedActiveFastChat(uid) {
     if(!uid||auth.currentUser?.uid!==uid)return;
+    const selection=chatSelectionRevision;
     await migrateLegacyFirestoreChatsToSupabase(uid);
-    if(auth.currentUser?.uid!==uid)return;
+    if(selection!==chatSelectionRevision||auth.currentUser?.uid!==uid)return;
     let cachedId="";
     let cachedMessages=[];
     const previousId=activeFastChatId;
@@ -17130,7 +17142,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       cachedMessages=Array.isArray(raw)?raw:[];
     }catch{}
     const result=await pxxlRequest("/api/chat/conversations?limit=1000&includeMessages=0&offset=0");
-    if(auth.currentUser?.uid!==uid)return;
+    if(selection!==chatSelectionRevision||auth.currentUser?.uid!==uid)return;
     const conversations=Array.isArray(result.conversations)?result.conversations:[];
     let pendingNewChat=false;
     try{pendingNewChat=localStorage.getItem(qovarkNewChatPendingKey(uid))==="true";}catch{}
@@ -17143,7 +17155,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     activeFastChatOwnerUid=uid;
     if(selected){
       const remote=await fetchSupabaseFastChat(uid,selectedId);
-      if(auth.currentUser?.uid!==uid)return;
+      if(selection!==chatSelectionRevision||auth.currentUser?.uid!==uid)return;
       if(Array.isArray(remote)&&remote.length){
         activeFastChatId=selectedId;
         chatHistory=remote;
@@ -17160,6 +17172,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const threadCache=pendingNewChat?loadLocalFastChatThread(uid,selectedId):null;
       chatHistory=threadCache?.length?threadCache:(cachedMessages.length?cachedMessages:previousMessages);
     }
+    if(activeFastChatId!==previousId)resetChatAttachment();
     latestAIText=chatHistory.filter(item=>item.sender==="ai").slice(-1)[0]?.text||"";
     editingUserMessageId=null;
     renderChatMessagesIntoMainFeed();
@@ -17210,6 +17223,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   document.getElementById("newChatBtn")?.addEventListener("click", async () => {
     const uid = auth.currentUser?.uid || null;
     persistFastChat();
+    ++chatSelectionRevision;
+    resetChatAttachment();
     activeFastChatId = createFastChatId();
     chatHistory = [];
     latestAIText = "";
@@ -18643,6 +18658,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
       qovarkHistoryRemoveLocalThread(uid, chatId);
       if (activeFastChatId === chatId && auth.currentUser?.uid === uid) {
+        ++chatSelectionRevision;
+        resetChatAttachment();
         activeFastChatId = createFastChatId();
         activeFastChatOwnerUid = uid;
         chatHistory = [];
@@ -20191,6 +20208,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     hideHUD();
     updateActionButton();
     persistFastChat();
+    ++chatSelectionRevision;
+    resetChatAttachment();
     activeFastChatId = createFastChatId();
     try{localStorage.setItem(qovarkNewChatPendingKey(uid),"true");}catch{}
     chatHistory = []; latestAIText = ""; chatContainer.innerHTML = "";

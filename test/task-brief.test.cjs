@@ -543,3 +543,26 @@ test("Fast Chat keeps only the previewed attachment and ignores outdated gallery
  pick("old.png");ctx.auth.currentUser={uid:"B"};reads.shift()();assert.equal(ctx.pendingAttachment,null);
  ctx.qovarkCropNextGalleryImage=true;pick("scan.png");reads.shift()();assert.deepEqual(scans,["scan.png"]);
 });
+
+test("history switches isolate attachments, preserve failed selections and ignore late results",async()=>{
+ const block=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>=0&&j>i);return html.slice(i,j)};
+ const noop=()=>{},pending={},alerts=[];
+ const ctx=vm.createContext({auth:{currentUser:{uid:"A"}},activeFastChatId:"start",chatHistory:[],QOVARK_ACTIVE_CHAT_STATE_ID:"reserved",
+  pendingFastChatFile:{name:"original"},pendingAttachment:null,qovarkCropNextGalleryImage:true,chatAttachmentRevision:0,
+  attachmentPreviewDiv:{style:{}},updateActionButton:noop,saveLocalFastChatFor:noop,syncPendingLocalChatBackups:noop,
+  loadLocalFastChatThread:()=>null,clearQovarkNewChatPending:noop,renderChatMessagesIntoMainFeed:noop,
+  markLocalFastChatThreadClean:noop,setHistoryOpen:noop,updateScrollBottomButton:noop,showToast:m=>alerts.push(m),
+  fetchSupabaseFastChat:(_,id)=>new Promise(resolve=>pending[id]=resolve)});
+ vm.runInContext(block("  let chatSelectionRevision","  let activeFastChatOwnerUid")+block("  function clearAttachment()","  async function sendMessage()")+block("  async function openFastChatById","  async function initializeSharedActiveFastChat"),ctx);
+ const open=id=>ctx.openFastChatById(id,"A"),messages=[{sender:"user",text:"fixture"}];
+ const failed=open("empty");await Promise.resolve();pending.empty([]);await failed;
+ assert.equal(ctx.pendingFastChatFile.name,"original");assert.equal(alerts.length,1);
+ const same=open("start");await Promise.resolve();pending.start(messages);await same;
+ assert.equal(ctx.pendingFastChatFile.name,"original");
+ const first=open("slow");await Promise.resolve();const second=open("newer");await Promise.resolve();
+ pending.newer(messages);await second;assert.equal(ctx.pendingFastChatFile,null);assert.equal(ctx.qovarkCropNextGalleryImage,false);
+ ctx.pendingAttachment={name:"fresh"};pending.slow(messages);await first;
+ assert.equal(ctx.activeFastChatId,"newer");assert.equal(ctx.pendingAttachment.name,"fresh");
+ const old=open("old");await Promise.resolve();ctx.auth.currentUser={uid:"B"};pending.old(messages);await old;
+ assert.equal(ctx.activeFastChatId,"newer");assert.equal(alerts.length,1);
+});
