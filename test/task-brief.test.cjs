@@ -521,3 +521,25 @@ test("workspace module can open and dismiss the boot script's attachment sheets 
   }
  }
 });
+
+test("Fast Chat keeps only the previewed attachment and ignores outdated gallery reads",()=>{
+ const section=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>0&&j>i);return html.slice(i,j)};
+ const node=()=>({style:{},addEventListener(k,f){this[k]=f},replaceChildren(){},append(){},setAttribute(){}});
+ const input=node(),reads=[],scans=[];
+ const ctx=vm.createContext({globalFileInput:input,attachmentPreviewDiv:node(),document:{createElement:node,getElementById:node},
+   pendingFastChatFile:null,pendingAttachment:null,qovarkCropNextGalleryImage:false,auth:{currentUser:{uid:"A"}},activeFastChatId:"one",
+   updateActionButton(){},FileReader:class{readAsDataURL(f){reads.push(()=>this.onload({target:{result:f.name}}))}},openQovarkScanCropper:v=>scans.push(v)});
+ vm.runInContext(section("  let chatAttachmentRevision","  // Receives the Android native gallery")+
+   section("  function clearAttachment()", "  async function sendMessage()")+
+   section("  globalFileInput?.addEventListener('cancel'", "  document.getElementById('cancelRedirectBtn')"),ctx);
+ const pick=(name,type="image/png")=>input.change({target:{files:[{name,type,size:42}]}});
+ pick("private.pdf","application/pdf");assert.equal(ctx.pendingFastChatFile.name,"private.pdf");
+ ctx.qovarkCropNextGalleryImage=true;input.cancel();pick("photo.png");reads.shift()();
+ assert.equal(ctx.pendingFastChatFile,null);assert.equal(ctx.pendingAttachment.name,"photo.png");assert.equal(scans.length,0);
+ pick("slow.png");pick("new.pdf","application/pdf");reads.shift()();
+ assert.equal(ctx.pendingAttachment,null);assert.equal(ctx.pendingFastChatFile.name,"new.pdf");
+ pick("slow.png");vm.runInContext("clearAttachment()",ctx);reads.shift()();
+ assert.equal(ctx.pendingAttachment,null);assert.equal(ctx.pendingFastChatFile,null);
+ pick("old.png");ctx.auth.currentUser={uid:"B"};reads.shift()();assert.equal(ctx.pendingAttachment,null);
+ ctx.qovarkCropNextGalleryImage=true;pick("scan.png");reads.shift()();assert.deepEqual(scans,["scan.png"]);
+});

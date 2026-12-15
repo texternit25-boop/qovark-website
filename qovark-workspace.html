@@ -11351,17 +11351,21 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
   }
 
+  let chatAttachmentRevision = 0;
   function setAttachment(dataUrl, fileName) {
+    ++chatAttachmentRevision;
+    pendingFastChatFile = null;
     pendingAttachment = { dataUrl, name: fileName };
     attachmentPreviewDiv.style.display = 'flex';
     attachmentPreviewDiv.innerHTML = `
       <img class="attachment-thumb" src="${dataUrl}" alt="Attachment">
-      <button type="button" id="removeAttachmentBtn" class="remove-attachment"><i class="fa-solid fa-times"></i></button>`;
+      <button type="button" id="removeAttachmentBtn" class="remove-attachment" aria-label="Remove attached image"><i class="fa-solid fa-times"></i></button>`;
     document.getElementById('removeAttachmentBtn')?.addEventListener('click', clearAttachment);
     updateActionButton();
   }
 
   function setFileAttachment(file) {
+    ++chatAttachmentRevision;
     pendingFastChatFile = file;
     pendingAttachment = null;
     attachmentPreviewDiv.style.display = "flex";
@@ -11441,6 +11445,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   };
 
   function clearAttachment() {
+    ++chatAttachmentRevision;
     pendingAttachment = null;
     pendingFastChatFile = null;
     attachmentPreviewDiv.style.display = 'none';
@@ -11457,7 +11462,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const editingIndex = editingId ? chatHistory.findIndex(item => item.sender === 'user' && String(item.id || item.timestamp || '') === String(editingId)) : -1;
     const originalEntry = editingIndex >= 0 ? chatHistory[editingIndex] : null;
     const message = userInput.value.trim() || (originalEntry ? String(originalEntry.text || '') : '');
-    const attachedImage = pendingAttachment?.dataUrl || (originalEntry ? (chatImageCache.get(String(originalEntry.id || originalEntry.timestamp || '')) || null) : null);
+    const attachedImage = pendingAttachment?.dataUrl || (!pendingFastChatFile && originalEntry ? (chatImageCache.get(String(originalEntry.id || originalEntry.timestamp || '')) || null) : null);
     const attachedImageName = pendingAttachment?.name || "QOVARK_Attachment.jpg";
     const attachedFile = pendingFastChatFile || null;
     if (!message && !attachedImage && !attachedFile) return;
@@ -12510,7 +12515,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   sheetOverlay?.addEventListener('click', closeAttachSheet);
   bottomSheet?.querySelector('.sheet-handle')?.addEventListener('click', closeAttachSheet);
 
-  function openPicker(accept) {
+  function openPicker(accept, crop = false) {
+    qovarkCropNextGalleryImage = crop;
     closeAttachSheet();
     globalFileInput.accept = accept;
     globalFileInput.removeAttribute('capture');
@@ -12522,6 +12528,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     openNativePhoneCamera('chat');
   });
   document.getElementById('imageOption')?.addEventListener('click', () => {
+    qovarkCropNextGalleryImage = false;
     closeAttachSheet();
     const bridge = window.TexterAndroid;
     if (bridge && typeof bridge.openNativeMediaPicker === 'function') {
@@ -12558,25 +12565,30 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       try { bridge.openNativeMediaPicker('images'); return; }
       catch (error) { console.warn('Native crop gallery picker failed; using browser picker:', error); }
     }
-    openPicker('image/*');
+    openPicker('image/*', true);
   });
 
+  globalFileInput?.addEventListener('cancel', () => { qovarkCropNextGalleryImage = false; });
   globalFileInput?.addEventListener('change', e => {
+    const crop = qovarkCropNextGalleryImage;
+    qovarkCropNextGalleryImage = false;
     const file = e.target.files[0];
     if (!file) return;
 
     const isImage = file.type.startsWith('image/');
     const isSmall = file.size < 5 * 1024 * 1024;
 
-    if (isImage && qovarkCropNextGalleryImage) {
-      qovarkCropNextGalleryImage = false;
+    const revision = ++chatAttachmentRevision;
+    const owner = auth.currentUser, chat = activeFastChatId;
+    const current = () => revision === chatAttachmentRevision && owner === auth.currentUser && chat === activeFastChatId;
+    if (isImage && crop) {
       const reader = new FileReader();
-      reader.onload = ev => openQovarkScanCropper(ev.target.result, file.name);
+      reader.onload = ev => current() && openQovarkScanCropper(ev.target.result, file.name);
       reader.onerror = () => showToast("Could not read that photo.");
       reader.readAsDataURL(file);
     } else if (isImage && isSmall) {
       const reader = new FileReader();
-      reader.onload = ev => setAttachment(ev.target.result, file.name);
+      reader.onload = ev => current() && setAttachment(ev.target.result, file.name);
       reader.onerror = () => showToast("Could not read that image.");
       reader.readAsDataURL(file);
     } else {
@@ -19918,6 +19930,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     activeFastChatController = null;
     isTyping = false;
     try { stopSpeechPlayback(); } catch {}
+    ++chatAttachmentRevision;
+    qovarkCropNextGalleryImage = false;
     pendingAttachment = null;
     userInput.value = '';
     attachmentPreviewDiv.style.display = 'none'; attachmentPreviewDiv.replaceChildren();
