@@ -1786,6 +1786,8 @@
   .dw-selected-file-row { display:flex; align-items:center; gap:10px; min-width:0; padding:10px; border:1px solid var(--border); border-radius:13px; background:var(--surface); }
   .dw-selected-file-row .file-info { flex:1; min-width:0; }
   .dw-selected-file-row .file-name { max-width:100%; }
+  .qovark-save-source{display:block;max-width:100%;min-height:44px;padding:6px 10px;margin-top:6px;border:1px solid var(--border);background:var(--surface-2);color:var(--accent);border-radius:9px;font-size:12px;white-space:normal;cursor:pointer}
+  .qovark-save-source:disabled{opacity:.6;cursor:default}
   .dw-secure-choice { display:flex; align-items:flex-start; gap:10px; padding:13px; margin:12px 0; border:1px solid var(--border); border-radius:14px; background:var(--surface); }
   .dw-secure-choice input { width:18px; height:18px; accent-color:var(--accent); margin-top:2px; flex:0 0 auto; }
   .dw-secure-choice strong { display:block; color:var(--text); font-size:13px; }
@@ -6833,6 +6835,44 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 }
 </style>
 
+<style id="qovark-inline-analysis-style">
+#qovarkInlineAnalysisStatus { margin:0 0 12px; padding:10px 14px; border:1px solid var(--border,rgba(100,116,139,.25)); border-radius:12px; color:var(--text-secondary,inherit); font-size:.88rem; line-height:1.5; }
+#qovarkInlineAnalysisStatus[hidden] { display:none!important; }
+#qovarkInlineAnalysisStatus i { margin-right:8px; }
+#qovarkInlineAnalysisStatus .qovark-analysis-note { display:block; opacity:.85; margin-top:4px; }
+#reportReaderModal[data-review-required="true"] .report-reader-actions{display:none!important}
+#qovarkEvidence[hidden],#qovarkBookingExcerpt[hidden],#bookingModalOverlay [hidden],.booking-request-modal [hidden]{display:none!important}
+#qovarkEvidence{margin:10px 0;overflow-wrap:anywhere}
+.qovark-evidence-row{border-top:1px solid var(--border);padding:14px 0;font-size:14px}
+.qovark-evidence-row summary{cursor:pointer;min-height:42px;line-height:1.5;color:var(--accent)}
+.qovark-evidence-row[data-kind="uncertain"]>strong{color:var(--text);border-left:3px solid #d99a2b;padding-left:8px}
+.qovark-evidence-row[data-kind="missing_context"]>strong{border-left:3px solid #4185ce;padding-left:8px}
+.qovark-evidence-row blockquote,#qovarkBookingText{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;margin:8px 0 14px;padding:12px;border-radius:10px;background:var(--primary-soft);color:var(--text);font:inherit;line-height:1.5}
+#qovarkBookingExcerpt{font-size:13px;line-height:1.55;margin:10px 0 16px}#qovarkBookingExcerpt label{display:flex;align-items:start;gap:10px;min-height:44px}
+#qovarkReportReview[hidden],#qovarkReportReview [hidden]{display:none!important}
+#qovarkReportReview{margin:14px 0;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);box-sizing:border-box;width:100%;min-width:0}
+#qovarkReportReview h3{font-size:15px;margin:0 0 6px}#qovarkReportReview p{font-size:13px;line-height:1.5;margin:6px 0 10px;color:var(--text-muted)}
+#qovarkReportReview .review-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#qovarkReportReview button{min-height:44px;max-width:100%;white-space:normal}
+#qovarkReportReview textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:96px;margin:10px 0}
+#qovarkReviewExtraFiles{max-height:200px;overflow:auto;display:grid;gap:5px}#qovarkReviewExtraFiles label{display:flex;align-items:center;gap:8px;font-size:13px;min-height:44px;overflow-wrap:anywhere}
+#qovarkReviewHistory{min-height:44px;max-width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px}
+#reportReaderModal[data-analysis-live="true"] .report-reader-actions,
+#reportReaderModal[data-analysis-live="true"] #deepReportRatingMount { display:none!important; }
+@media(prefers-reduced-motion:reduce){#qovarkInlineAnalysisStatus .fa-spin,#qovarkInlineAnalysisStatus .fa-fade,#pagesList .fa-spin{animation:none!important}}
+</style>
+<style id="qovark-task-brief-style">
+.qovark-deep-analysis-handoff{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:100%;box-sizing:border-box}
+.qovark-deep-analysis-handoff span{flex:1 1 100%;overflow-wrap:anywhere}
+.qovark-deep-analysis-handoff button,#qovarkTaskBrief button{max-width:100%;white-space:normal;min-height:44px;padding:9px 12px;border:1px solid var(--accent);border-radius:12px;background:var(--primary-soft);color:var(--accent);font-weight:650;text-align:left}
+#qovarkTaskBrief{margin:0 0 12px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+#qovarkTaskBrief details{margin:10px 0}
+#qovarkTaskBrief summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--accent);font-size:13px;font-weight:650}
+#qovarkTaskBrief .qovark-brief-context-option{display:block;width:100%;margin:6px 0;font-size:13px;max-height:150px;overflow:auto;text-align:left;overflow-wrap:anywhere}
+#qovarkTaskBrief .qovark-brief-context-option:disabled{opacity:.65;cursor:default}
+#qovarkTaskBrief h2{font-size:15px;margin:0 0 4px}
+#qovarkTaskBrief p{font-size:13px;line-height:1.45;color:var(--text-muted);margin:0 0 8px}
+#qovarkSavedTask[hidden],#qovarkTaskBrief[hidden],#qovarkTaskBrief [hidden],.qovark-deep-analysis-handoff [hidden]{display:none!important}
+</style>
 </head>
 <body>
 
@@ -6965,6 +7005,25 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     <div class="dw-content" id="dwContent">
       <h1 class="dw-title">QOVARK</h1>
       <p class="dw-subtitle">Deep Analysis &amp; Multi-Engine Synthesis</p>
+      <section id="qovarkTaskBrief" hidden aria-labelledby="qovarkTaskBriefTitle">
+        <h2 id="qovarkTaskBriefTitle">Task brief from Fast Chat</h2>
+        <p>Review your objective below, confirm a category and add supporting files before starting.</p>
+        <button type="button" data-brief-category hidden></button>
+        <details data-brief-context hidden>
+          <summary>Include earlier instructions</summary>
+          <div data-brief-context-list></div>
+        </details>
+        <p data-brief-guidance></p>
+        <button type="button" data-brief-review>Include review guidance</button>
+      </section>
+      <section id="qovarkSavedTask" hidden aria-label="Saved task draft" style="margin:0 0 12px;padding:12px;border:1px solid var(--border);border-radius:14px;width:100%;box-sizing:border-box">
+        <p id="qovarkSavedTaskStatus" role="status" style="font-size:13px;color:var(--text-muted);margin:0 0 8px;overflow-wrap:anywhere">Save your task to resume on another device.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="qovark-save-source" id="qovarkSaveTaskBtn" style="min-height:44px">Save draft</button>
+          <button type="button" class="qovark-save-source" id="qovarkResumeTaskBtn" style="min-height:44px">Resume draft</button>
+          <button type="button" class="qovark-save-source" id="qovarkDiscardTaskBtn" style="min-height:44px">Discard saved draft</button>
+        </div>
+      </section>
       <div id="dwFileZone" style="width: 100%;"></div>
 
       <div class="dw-prompt-card">
@@ -7484,8 +7543,24 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </div>
     <div class="report-reader-scroll">
       <div class="reader-report-label" id="readerReportPreviewLabel">Report preview</div>
+      <div id="qovarkInlineAnalysisStatus" role="status" aria-live="polite" hidden></div>
       <div class="report-reader-body" id="readerReportContent"></div>
       <p id="qovarkDeepReportPrinciple" class="qovark-ai-principle qovark-ai-principle--report" role="note" hidden>QOVARK supports your workflow. Verification matters.</p>
+      <section id="qovarkReportReview" hidden aria-labelledby="qovarkReviewTitle">
+        <h3 id="qovarkReviewTitle">Review report</h3>
+        <p id="qovarkReviewStatus" role="status" aria-live="polite"></p>
+        <div class="review-actions"><button type="button" id="qovarkAcceptReport" class="page-action-btn accent">Finalize report</button><button type="button" id="qovarkCorrectReport" class="page-action-btn">Request corrections</button></div>
+        <button type="button" class="page-action-btn" id="qovarkInspectEvidence" aria-expanded="false" aria-controls="qovarkEvidence" hidden>Inspect evidence</button>
+        <div id="qovarkEvidence" hidden></div>
+        <div id="qovarkReportCorrection" hidden>
+          <label class="dw-label" for="qovarkReviewNotes">What needs to change?</label>
+          <textarea class="dw-textarea" id="qovarkReviewNotes" maxlength="8000" placeholder="Describe missing details, mistakes or questions to address."></textarea>
+          <details><summary>Add evidence from Files (optional)</summary><div id="qovarkReviewExtraFiles"></div></details>
+          <p>The previous report is kept. Analysis runs again using its files and your corrections. Protected files make the new version protected.</p>
+          <div class="review-actions"><button type="button" id="qovarkQueueCorrection" class="page-action-btn accent">Run revised analysis</button><button type="button" id="qovarkCancelCorrection" class="page-action-btn">Cancel</button></div>
+        </div>
+        <div id="qovarkReviewHistoryRow" class="review-actions" style="margin-top:12px" hidden><label for="qovarkReviewHistory">Versions</label><select id="qovarkReviewHistory"></select><button type="button" id="qovarkOpenReviewVersion" class="page-action-btn">Open version</button></div>
+      </section>
       <div id="deepReportRatingMount"></div>
       <div class="report-reader-actions">
         <button type="button" id="copyReportBtn" class="page-action-btn"><i class="fa-solid fa-copy"></i> Copy</button>
@@ -7513,6 +7588,11 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <label class="dw-label" style="display:block;margin-bottom:6px;">Selected service category</label>
       <div id="selectedReviewCategoryLabel" class="dw-textarea" aria-live="polite" style="min-height:44px;height:auto;margin-bottom:13px;display:flex;align-items:center;font-weight:700;"></div>
       <select id="blindRequestCategory" class="dw-textarea" aria-hidden="true" tabindex="-1" style="display:none;"></select>
+      <section id="qovarkBookingExcerpt" hidden>
+        <strong>2. Private review excerpt</strong>
+        <div id="qovarkBookingText"></div>
+        <label><input type="checkbox" id="qovarkBookingConsent">I have checked the excerpt and instructions below. I agree to share only this text with the assigned reviewer. No source file is included.</label>
+      </section>
       <label class="dw-label" for="serviceBlindFileInput" style="display:block; margin-bottom:6px;">2. Select the file for review <span style="color:var(--danger);">*</span></label>
       <input type="file" id="serviceBlindFileInput" class="qovark-service-file-input">
       <button type="button" id="qovarkServiceChooseFile" class="qovark-service-file-picker" aria-controls="serviceBlindFileInput">
@@ -8599,14 +8679,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   let qovarkNativeOnlineState = null;
   let qovarkNativeNetworkType = "unknown";
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyAmLUF1JlO1Zas2a53seczFcWrtiJfPQFs",
-    authDomain: "texter-ai-b25f1.firebaseapp.com",
-    projectId: "texter-ai-b25f1",
-    storageBucket: "texter-ai-b25f1.firebasestorage.app",
-    messagingSenderId: "429986284212",
-    appId: "1:429986284212:web:cdbc2ee464f3ca59f10de1"
-  };
+  // M0 is served only by the isolated local preview. Keep test configuration out of public source.
+  if (!["localhost","127.0.0.1"].includes(location.hostname)) throw Error("Use the isolated M0 preview.");
+  const firebaseConfig = await fetch("./m0-firebase.json", {cache:"no-store"}).then(r => r.json());
+  if (firebaseConfig.projectId !== "qovark-api-test" || firebaseConfig.authDomain !== "qovark-api-test.firebaseapp.com") {
+    throw Error("M0 requires the test Firebase project.");
+  }
   const firebaseApp = initializeApp(firebaseConfig);
   const auth = getAuth(firebaseApp);
   // Wait for Firebase to restore the saved LOCAL/SESSION account before any
@@ -8709,7 +8787,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   let isLoginMode = false;
   let pendingPostContinueAction = null;
 
-  const PXXL_API_BASE = "https://api.qovark.com";
+  const PXXL_API_BASE = "https://qovark-api-test.pxxlspace.cv";
   const FAST_CHAT_API_URL = `${PXXL_API_BASE}/api/chat`;
   const FAST_CHAT_STREAM_URL = FAST_CHAT_API_URL.replace(/\/+$/, "") + "/stream";
   const hud = document.getElementById('hud');
@@ -9886,7 +9964,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       return `<a class="ai-link" href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${raw.slice(url.length)}`;
     });
     text = text.replace(/^>\s?(.*)$/gim, '<blockquote class="ai-quote">$1</blockquote>');
-    text = text.replace(/^\s*[-•]\s+(.*)$/gim, '<li class="ai-list-item">$1</li>');
+    text = text.replace(/^[\t ]*[-•*+]\s+(.*)$/gim, '<li class="ai-list-item">$1</li>');
     text = text.replace(/((?:<li class="ai-list-item">.*?<\/li>\s*)+)/gs, '<ul class="ai-list">$1</ul>');
     text = text.replace(/^\s*\d+[.)]\s+(.*)$/gim, '<li class="ai-ordered-item">$1</li>');
     text = text.replace(/((?:<li class="ai-ordered-item">.*?<\/li>\s*)+)/gs, '<ol class="ai-ordered-list">$1</ol>');
@@ -10376,82 +10454,403 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
   }
 
+  // Shared, deterministic task-brief policy. No provider request or automatic submission.
+  function suggestQovarkTaskCategory(prompt, fileName = "") {
+    const text = String(prompt || "");
+    const rules = [
+      ["Code & Tech", /\b(?:debug|codebase|software|source code|algorithm|architecture|programming|refactor|javascript|python)\b/i, /\.(?:js|ts|py|java|kt|cpp|cs|go|rs)$/i],
+      ["Business Plans", /\b(?:business|market analysis|proposal|budget|financial plan|marketing|business strategy)\b/i, /$a/],
+      ["Data Synthesis", /\b(?:dataset|statistics|spreadsheet|cross-reference|data analysis|tabular|sales data)\b/i, /\.(?:csv|xlsx|xls)$/i],
+      ["Research & Docs", /\b(?:research|academic|literature|citation|study|essay|document review|compare sources)\b/i, /$a/]
+    ];
+    const matches = rules.filter(([, rule, ext]) => rule.test(text) || ext.test(fileName));
+    return matches.length === 1 ? matches[0][0] : null;
+  }
+
   function shouldRecommendDeepAnalysis(message, file = null, imageData = null) {
     if (file || imageData) return true;
     const text = String(message || "").trim();
-    if (!text) return false;
-    if (/\b(?:deep analysis|in[- ]depth|comprehensive|multi[- ]step|step[- ]by[- ]step|detailed analysis|research report|technical design|implementation plan|system architecture|audit|roadmap)\b/i.test(text)) return true;
-    if (text.length < 180) return false;
-    if (text.length >= 650) return true;
-    const actionWords = text.match(/\b(?:analy[sz]e|compare|evaluate|investigate|assess|research|design|plan|audit|debug|review|validate|derive|architecture|implement|summari[sz]e|recommend)\b/gi) || [];
-    return new Set(actionWords.map(word => word.toLowerCase())).size >= 2;
+    if (/\b(?:deep analysis|in[- ]depth|comprehensive|multi[- ]step|detailed analysis|research report|technical design|implementation plan|system architecture|audit|roadmap)\b/i.test(text)) return true;
+    const actions = text.match(/\b(?:analy[sz]e|compare|evaluate|investigate|assess|research|design|plan|audit|review|validate|derive|implement|recommend)\b/gi) || [];
+    return text.length >= 180 && new Set(actions.map(word => word.toLowerCase())).size >= 2;
   }
 
   async function createFastChatImageHandoffFile(imageData, fileName) {
-    if (typeof imageData !== "string" || !imageData.startsWith("data:")) return null;
+    if (typeof imageData !== "string" || !imageData.startsWith("data:image/")) return null;
     try {
       const response = await fetch(imageData);
       if (!response.ok) return null;
       const blob = await response.blob();
-      const safeName = String(fileName || "QOVARK_Attachment.jpg").slice(0, 140);
-      return new File([blob], safeName || "QOVARK_Attachment.jpg", {
-        type: blob.type || "image/jpeg"
-      });
-    } catch (error) {
-      console.warn("Could not prepare the original Fast Chat image for Deep Analysis handoff:", error);
-      return null;
-    }
+      return new File([blob], String(fileName || "QOVARK_Attachment.jpg").slice(0, 140), {type: blob.type || "image/jpeg"});
+    } catch { return null; }
   }
 
-  function addFastChatDeepAnalysisHandoff(messageElement, file = null, originalPrompt = "") {
-    if (!messageElement || (!file && !String(originalPrompt || "").trim())) return;
+  let activeQovarkBrief = null;
+  // Session-only attachment references. Never duplicate raw files into browser storage.
+  const qovarkHandoffEntries = new Map();
+  function qovarkHandoffKey(owner, chat, messageId) {
+    return JSON.stringify([owner, chat, String(messageId || "")]);
+  }
+  function qovarkHistoryPrompt(text) {
+    const raw = String(text || "").trim();
+    const prompt = raw.replace(/(?:\s*\[image attached\]|\s*\[file attached: [^\]]+\])+$/gi, "").trim();
+    return {prompt, missingAttachment:prompt !== raw};
+  }
+  function qovarkRememberHandoff(owner, chat, messageId, file, prompt, context = []) {
+    if (!owner || !chat || !messageId) return null;
+    const key = qovarkHandoffKey(owner, chat, messageId);
+    const entry = {owner, chat, messageId:String(messageId), file, prompt, context, schemaVersion:1};
+    qovarkHandoffEntries.set(key,entry);
+    // Keep a bounded number of temporary attachment references in memory.
+    const bytes=()=>Array.from(qovarkHandoffEntries.values()).reduce((sum,item)=>sum+(Number(item.file?.size)||0),0);
+    while(qovarkHandoffEntries.size > 8 || (qovarkHandoffEntries.size > 1 && bytes() > 50*1024*1024)) {
+      qovarkHandoffEntries.delete(qovarkHandoffEntries.keys().next().value);
+    }
+    return entry;
+  }
+  function qovarkEarlierInstructions(messages, currentUserIndex) {
+    return messages.slice(0, Math.max(0,currentUserIndex)).filter(item=>item.sender==="user")
+      .map(item=>({id:String(item.id || item.timestamp || ""),text:qovarkHistoryPrompt(item.text).prompt}))
+      .filter(item=>item.id && item.text && item.text.length<=2000).slice(-3);
+  }
+  function qovarkRestoreHandoff(node, previousUserIndex, messageId) {
+    const owner=auth.currentUser?.uid, chat=activeFastChatId;
+    if (!owner || previousUserIndex<0) return;
+    const cached=qovarkHandoffEntries.get(qovarkHandoffKey(owner,chat,messageId));
+    if (cached) {
+      addFastChatDeepAnalysisHandoff(node,cached.file,cached.prompt,owner,chat,cached);
+      return;
+    }
+    const prior=qovarkHistoryPrompt(chatHistory[previousUserIndex]?.text);
+    if (!prior.prompt || !shouldRecommendDeepAnalysis(prior.prompt,prior.missingAttachment)) return;
+    addFastChatDeepAnalysisHandoff(node,null,prior.prompt,owner,chat,{
+      owner,chat,messageId:String(messageId),schemaVersion:1,missingAttachment:prior.missingAttachment,
+      context:qovarkEarlierInstructions(chatHistory,previousUserIndex)
+    });
+  }
+
+  function qovarkDraftSnapshot() {
+    return {
+      prompt: document.getElementById("dwPromptInput")?.value || "",
+      category: selectedTaskCategory?.id || "",
+      files: [...selectedFilesForDeepWork],
+      format: selectedReportOutputFormat || "",
+      secure: !!document.getElementById("secureDeepReportToggle")?.checked
+    };
+  }
+
+  function qovarkSameDraft(a, b) {
+    return a.prompt === b.prompt && a.category === b.category && a.format === b.format &&
+      a.secure === b.secure && a.files.length === b.files.length && a.files.every((file, i) => file === b.files[i]);
+  }
+
+  function qovarkRetryConfirmedDraft(owner,generation,draft,folder) {
+    if (auth.currentUser!==owner || generation!==deepAnalysisSubmissionGeneration) return;
+    if (!qovarkSameDraft(draft,qovarkDraftSnapshot()) || folder!==currentFolderId) {
+      showToast("The task changed. Confirm the updated task before submitting.");
+      return;
+    }
+    return actuallySubmitDeepAnalysis();
+  }
+  function qovarkHasDraft(draft) {
+    return !!(draft.prompt.trim() || draft.category || draft.files.length || draft.format || draft.secure);
+  }
+
+  function clearQovarkBrief() {
+    activeQovarkBrief = null;
+    const el = document.getElementById("qovarkTaskBrief");
+    if (el) el.hidden = true;
+  }
+
+  function renderQovarkBrief() {
+    const el = document.getElementById("qovarkTaskBrief");
+    if (!el) return;
+    el.hidden = !activeQovarkBrief;
+    if (!activeQovarkBrief) return;
+    const prompt = document.getElementById("dwPromptInput")?.value || "";
+    const contextPanel=el.querySelector("[data-brief-context]");
+    const contextList=el.querySelector("[data-brief-context-list]");
+    if(contextPanel && contextList) {
+      contextPanel.hidden=!activeQovarkBrief.context?.length;
+      contextList.replaceChildren();
+      for(const item of activeQovarkBrief.context || []) {
+        const button=document.createElement("button");
+        button.type="button";
+        button.className="qovark-brief-context-option";
+        const added=prompt.includes(item.text);
+        button.textContent=(added?"Included: ":"Include: ")+item.text;
+        button.disabled=added;
+        button.onclick=()=>{
+          if(activeQovarkBrief?.owner!==auth.currentUser?.uid || !activeQovarkBrief.context?.includes(item)) return;
+          const input=document.getElementById("dwPromptInput");
+          if(!input.value.includes(item.text)) {
+            input.value=input.value.trimEnd()+"\n\nEarlier instruction: "+item.text;
+            input.dispatchEvent(new Event("input",{bubbles:true}));
+          }
+          renderQovarkBrief();
+        };
+        contextList.appendChild(button);
+      }
+    }
+    const hint = suggestQovarkTaskCategory(prompt, selectedFilesForDeepWork.length === 1 ? selectedFilesForDeepWork[0]?.name : "");
+    const category = taskCategoriesList.find(item => item.id === hint);
+    const suggestion = el.querySelector("[data-brief-category]");
+    suggestion.hidden = !category || !!selectedTaskCategory;
+    suggestion.textContent = category ? "Use " + category.label : "";
+    suggestion.onclick = () => {
+      if (!category || !activeQovarkBrief || activeQovarkBrief.owner !== auth.currentUser?.uid) return;
+      selectedTaskCategory = category;
+      document.getElementById("selectedCategoryLabel").textContent = category.label;
+      document.getElementById("selectedCategoryIcon").className = "fa-solid " + category.icon;
+      validateDeepAnalysisForm();
+      renderQovarkBrief();
+    };
+    const questionsByCategory = {
+      "Code & Tech": "Identify root causes, affected components, and practical validation steps.",
+      "Business Plans": "Identify assumptions, risks, and actionable recommendations.",
+      "Data Synthesis": "Compare sources, flag inconsistencies, and explain limitations in the data.",
+      "Research & Docs": "Distinguish source-supported findings from claims that need verification."
+    };
+    const reviewQuestion = questionsByCategory[selectedTaskCategory?.id || hint] || "Identify key findings, supporting evidence, and missing information.";
+    const review = el.querySelector("[data-brief-review]");
+    const guidance = el.querySelector("[data-brief-guidance]");
+    guidance.textContent = reviewQuestion;
+    review.hidden = prompt.includes(reviewQuestion);
+    review.onclick = () => {
+      if (!activeQovarkBrief || activeQovarkBrief.owner !== auth.currentUser?.uid) return;
+      const input = document.getElementById("dwPromptInput");
+      if (!input.value.includes(reviewQuestion)) {
+        input.value = input.value.trimEnd() + "\n\n" + reviewQuestion;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      renderQovarkBrief();
+    };
+  }
+
+  function addFastChatDeepAnalysisHandoff(messageElement, file = null, originalPrompt = "", expectedOwner = auth.currentUser?.uid, expectedChat = activeFastChatId, origin = null) {
+    if (!messageElement || !String(originalPrompt || "").trim() || !expectedOwner || auth.currentUser?.uid !== expectedOwner || activeFastChatId !== expectedChat) return;
+    if (messageElement.querySelector(".qovark-deep-analysis-handoff")) return;
     const card = document.createElement("div");
     card.className = "fast-export-card qovark-deep-analysis-handoff";
     const note = document.createElement("span");
-    note.textContent = file
-      ? "Need a deeper, multi-step review? Continue with this original file and your instructions in Deep Analysis."
-      : "This request may benefit from a structured, multi-step result. Continue in Deep Analysis with your original instructions.";
+    note.textContent = file ? "Continue with your instructions and attachment." : "Turn this request into a report.";
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = "Continue in Deep Analysis";
+    button.textContent = "Prepare task brief";
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "Keep existing draft";
+    cancel.hidden = true;
+    const brief = origin || { owner: expectedOwner, chat: expectedChat, schemaVersion:1, context:[] };
+    const noteText = brief.missingAttachment ? "Reattach the original file in Deep Analysis." :
+      file ? "Continue with your instructions and attachment." : "Turn this request into a report.";
+    note.textContent=noteText;
+    let replacement = null;
+    const resetChoice = () => {
+      replacement = null;
+      note.textContent = noteText;
+      button.textContent = activeQovarkBrief === brief ? "Open task brief" : "Prepare task brief";
+      cancel.hidden = true;
+    };
+    cancel.addEventListener("click", resetChoice);
     button.addEventListener("click", () => {
-      let newFile = null;
-      if (file) {
-        newFile = {
-          id: "fastchat_handoff_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-          type: "file",
-          name: String(file.name || "Attached file"),
-          parentId: null,
-          date: "Just now",
-          rawFile: file,
-          size: Number(file.size || 0),
-          mimeType: String(file.type || "application/octet-stream")
-        };
-        myFilesData.unshift(newFile);
+      if (!requireSignedIn() || auth.currentUser?.uid !== expectedOwner || activeFastChatId !== expectedChat) return;
+      if (qovarkDeepAnalysisSubmitting || document.getElementById("reportFormatModal")?.classList.contains("active")) {
+        showToast("Finish the current submission before preparing another task."); return;
       }
-      selectedFilesForDeepWork = newFile ? [newFile] : [];
-      selectedFileForDeepWork = newFile;
-      isSelectingFilesForDeepWork = false;
-      const deepPrompt = document.getElementById("dwPromptInput");
-      if (deepPrompt && String(originalPrompt || "").trim()) {
-        deepPrompt.value = String(originalPrompt);
-        deepPrompt.dispatchEvent(new Event("input", { bubbles: true }));
+      const current = qovarkDraftSnapshot();
+      const reopen = activeQovarkBrief === brief || Boolean(brief.messageId && activeQovarkBrief?.messageId === brief.messageId &&
+        activeQovarkBrief.owner === brief.owner && activeQovarkBrief.chat === brief.chat);
+      if (!reopen && qovarkHasDraft(current) && (!replacement || !qovarkSameDraft(current, replacement))) {
+        replacement = current;
+        note.textContent = "You already have an unfinished Deep Analysis draft. Replace it with this request?";
+        button.textContent = "Replace draft";
+        cancel.hidden = false;
+        return;
       }
-      isDeepModeActive = true;
-      updateNavLockState();
-      switchTab(2);
-      renderDeepWorkFileZone();
-      updateDeepFileSelectionUI();
-      deepPrompt?.focus();
-      button.disabled = true;
-      button.textContent = file ? "File added to Deep Analysis" : "Instructions added to Deep Analysis";
-      showToast(file
-        ? "Your original file and instructions are ready. Complete the remaining Deep Analysis fields to continue."
-        : "Your original instructions are ready. Complete the remaining Deep Analysis fields to continue.");
+      // Apply only when the existing entry gate (including PIN) actually opens the tab.
+      const generation = deepAnalysisSubmissionGeneration;
+      switchTab(2, { onDeepAnalysisEntry: () => {
+        if (auth.currentUser?.uid !== expectedOwner || activeFastChatId !== expectedChat ||
+            generation !== deepAnalysisSubmissionGeneration || qovarkDeepAnalysisSubmitting ||
+            !qovarkSameDraft(current, qovarkDraftSnapshot())) {
+          showToast("The workspace changed. Open your task brief again.");
+          return false;
+        }
+        if (!reopen) {
+          selectedFilesForDeepWork = file ? [{
+            id: "fastchat_handoff_" + createQovarkClientRequestId(), type: "file", name: file.name || "Attached file",
+            parentId: null, rawFile: file, size: file.size || 0, mimeType: file.type || "application/octet-stream"
+          }] : [];
+          selectedFileForDeepWork = selectedFilesForDeepWork[0] || null;
+          selectedTaskCategory = null;
+          pendingModalTaskCategory = null;
+          selectedReportOutputFormat = null;
+          pendingDeepAnalysisSubmit = false;
+          deepValidationAttempted = false;
+          isSelectingFilesForDeepWork = false;
+          document.getElementById("selectedCategoryLabel").textContent = "Select a task category";
+          document.getElementById("selectedCategoryIcon").className = "fa-solid fa-layer-group";
+          document.getElementById("dwPromptInput").value = originalPrompt;
+          activeQovarkBrief = brief;
+        }
+        isDeepModeActive = true;
+        updateNavLockState();
+        renderQovarkBrief();
+        validateDeepAnalysisForm(false);
+        resetChoice();
+        // Do not auto-focus the textarea: the mobile keyboard would hide the scope.
+        return true;
+      }});
     });
-    card.append(note, button);
+    card.append(note, button, cancel);
     messageElement.appendChild(card);
   }
+
+  // Candidate saved-draft contract: one explicit account-scoped slot.
+  const qovarkTaskDraftPath="/api/intellix/task-draft";
+  let qovarkSavedTask={enabled:false,known:false,row:null,busy:false,pending:null,confirm:null};
+  function qovarkTaskStatus(message) {
+    const status=document.getElementById("qovarkSavedTaskStatus");
+    if(status)status.textContent=message;
+    const panel=document.getElementById("qovarkSavedTask");
+    if(panel)panel.hidden=!qovarkSavedTask.enabled;
+    for(const id of ["qovarkSaveTaskBtn","qovarkResumeTaskBtn","qovarkDiscardTaskBtn"]){
+      const button=document.getElementById(id);if(button)button.disabled=qovarkSavedTask.busy;
+    }
+  }
+  function qovarkResetSavedTask() {
+    qovarkSavedTask={enabled:false,known:false,row:null,busy:false,pending:null,confirm:null};
+    qovarkTaskStatus("");
+  }
+  async function qovarkCheckDraftCapability() {
+    const state=qovarkSavedTask,user=auth.currentUser;
+    if(!user||state.enabled)return;
+    try{
+      const result=await pxxlRequest(qovarkTaskDraftPath+"/capability");
+      if(state!==qovarkSavedTask||auth.currentUser!==user)return;
+      state.enabled=result?.enabled===true&&result?.schemaVersion===1;
+      qovarkTaskStatus("Save your task to resume on another device.");
+    }catch{}
+  }
+  function qovarkTaskPayload(snapshot) {
+    const sourceIds=snapshot.files.map(file=>{
+      if(file.rawFile instanceof File||file.missingSavedSource||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(file.id)))
+        throw Error("Save temporary attachments to Files and remove unavailable sources first.");
+      return String(file.id).toLowerCase();
+    });
+    return {schemaVersion:1,instructions:snapshot.prompt,category:snapshot.category,outputFormat:snapshot.format,
+      secureDocument:snapshot.secure,sourceIds};
+  }
+  function qovarkTaskRef(row) { return {id:row?.id||null,revision:row?.revision||null}; }
+  function qovarkTaskRequest(path,method,body) { return pxxlRequest(qovarkTaskDraftPath+path,{method,body:JSON.stringify(body)}); }
+  async function qovarkSavedTaskAction(action) {
+    const state=qovarkSavedTask,user=auth.currentUser,generation=deepAnalysisSubmissionGeneration;
+    if(!state.enabled||state.busy||!user||qovarkDeepAnalysisSubmitting)return;
+    const current=()=>state===qovarkSavedTask&&auth.currentUser===user&&generation===deepAnalysisSubmissionGeneration;
+    const snapshot=qovarkDraftSnapshot();
+    state.busy=true;qovarkTaskStatus("Checking saved draft…");
+    try {
+      if(action==="save"&&state.pending)throw Error("A submission is awaiting confirmation. Resume it before saving another version.");
+      const response=await pxxlRequest(qovarkTaskDraftPath);
+      if(!current())return;
+      const remote=response.draft;
+      const remoteRef=qovarkTaskRef(remote),localRef=qovarkTaskRef(state.row);
+      if(action==="save"){
+        if(!qovarkSameDraft(snapshot,qovarkDraftSnapshot()))throw Error("The task changed. Review it and save again.");
+        if(remote&&(remote.status!=="active"||!state.known||JSON.stringify(remoteRef)!==JSON.stringify(localRef)))
+          throw Error("Resume the existing saved draft or discard it before saving a new one.");
+        if(!remote&&state.row)throw Error("The saved draft changed. Resume it before saving again.");
+        const payload=qovarkTaskPayload(snapshot);
+        const result=await qovarkTaskRequest("","PUT",{...remoteRef,payload});
+        if(!current())return;
+        state.row=result.draft;state.known=true;state.confirm=null;
+        qovarkTaskStatus(qovarkSameDraft(snapshot,qovarkDraftSnapshot())?"Draft saved. Resume it on any signed-in device.":"Previous version saved. Save again to keep your latest edits.");
+      }else if(action==="discard"){
+        if(!remote){state.row=null;state.pending=null;state.known=true;state.confirm=null;qovarkTaskStatus("No saved draft. Your current task is unchanged.");return;}
+        const key="discard:"+JSON.stringify(remoteRef);
+        if(state.confirm?.key!==key){state.confirm={key};qovarkTaskStatus("Tap Discard saved draft again to confirm. Files and existing reports are kept.");return;}
+        await qovarkTaskRequest("","DELETE",remoteRef);
+        if(!current())return;
+        state.row=null;state.pending=null;state.known=true;state.confirm=null;qovarkTaskStatus("Saved draft discarded. Your current task is unchanged.");
+      }else{
+        if(!remote){state.row=null;state.pending=null;state.known=true;state.confirm=null;qovarkTaskStatus("No saved draft.");return;}
+        if(remote.status==="submitted"){
+          state.row=remote;state.pending=null;state.known=true;state.confirm=null;
+          await loadPxxlWorkspace({quiet:true});
+          if(!current())return;
+          const page=myPagesData.find(p=>p.id===remote.receipt?.documentId);
+          qovarkTaskStatus(page?"This draft was submitted. Open its report, or discard the saved draft to start another.":"This draft was already submitted. Its report is not currently available in Pages.");
+          if(page)openReportReader(page);
+          return;
+        }
+        if(remote.status!=="active"||remote.payload?.schemaVersion!==1)throw Error("This draft version is not supported.");
+        const key="resume:"+JSON.stringify(remoteRef);
+        if(qovarkHasDraft(snapshot)&&(state.confirm?.key!==key||!qovarkSameDraft(state.confirm.snapshot,snapshot))){
+          state.confirm={key,snapshot};qovarkTaskStatus("Tap Resume draft again to replace the current unsaved task.");return;
+        }
+        await loadPxxlWorkspace({quiet:true});
+        if(!current())return;
+        if(!qovarkSameDraft(snapshot,qovarkDraftSnapshot()))throw Error("Your current task changed. Resume again to confirm replacement.");
+        const payload=remote.payload;
+        clearQovarkBrief();
+        document.getElementById("dwPromptInput").value=payload.instructions;
+        selectedTaskCategory=taskCategoriesList.find(c=>c.id===payload.category)||null;
+        pendingModalTaskCategory=null;selectedReportOutputFormat=payload.outputFormat||null;
+        document.getElementById("selectedCategoryLabel").innerText=selectedTaskCategory?.label||"Select a task category";
+        document.getElementById("selectedCategoryIcon").className="fa-solid "+(selectedTaskCategory?.icon||"fa-layer-group");
+        document.getElementById("secureDeepReportToggle").checked=payload.secureDocument;
+        selectedFilesForDeepWork=payload.sourceIds.map(id=>myFilesData.find(f=>f.type==="file"&&f.id===id&&!f.offlineMetadataOnly)
+          ||{type:"file",id,name:"Unavailable saved source",missingSavedSource:true});
+        pendingDeepAnalysisSubmit=false;deepValidationAttempted=false;
+        document.getElementById("reportFormatModal")?.classList.remove("active");
+        state.row=remote;state.pending=null;state.known=true;state.confirm=null;
+        renderDeepWorkFileZone();validateDeepAnalysisForm();
+        qovarkTaskStatus(selectedFilesForDeepWork.some(f=>f.missingSavedSource)?"Draft restored. Remove unavailable files or select them again before submitting.":"Draft restored. Review the instructions and sources before running analysis.");
+      }
+    }catch(error){
+      if(!current())return;
+      if(["PIN_REQUIRED","PIN_INVALID","PIN_NOT_SET"].includes(error?.code)){
+        qovarkTaskStatus("Verify your Security PIN to continue.");
+        openSecurityPinModal(error.code,{onSuccess:()=>{
+          if(current()&&qovarkSameDraft(snapshot,qovarkDraftSnapshot()))void qovarkSavedTaskAction(action);
+        }});
+      }else qovarkTaskStatus(error?.message||"Saved draft could not be confirmed. Try Resume draft.");
+    }finally{if(current()){state.busy=false;for(const id of ["qovarkSaveTaskBtn","qovarkResumeTaskBtn","qovarkDiscardTaskBtn"]){const btn=document.getElementById(id);if(btn)btn.disabled=false;}}}
+  }
+  async function qovarkSubmitSavedTaskIfActive(snapshot,stillCurrent) {
+    const state=qovarkSavedTask;
+    if(!state.enabled||(!state.pending&&state.row?.status!=="active"))return null;
+    if(state.busy)throw Error("Wait for the saved draft operation to finish.");
+    if(currentFolderId)throw Error("Saved task reports are placed in the workspace root. Return to the root before submitting.");
+    const payload=qovarkTaskPayload(snapshot);
+    const samePayload=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    // Preserve the exact version until a response confirms acceptance.
+    if(state.pending&&!samePayload(state.pending.payload,payload))throw Error("A previous version may already be submitted. Resume the saved task before changing it.");
+    state.busy=true;
+    try{
+      if(!state.pending){
+        const saved=await qovarkTaskRequest("","PUT",{...qovarkTaskRef(state.row),payload});
+        if(!stillCurrent()||state!==qovarkSavedTask)throw Error("Account changed. Request cancelled.");
+        state.row=saved.draft;
+        if(state.row?.status!=="active")throw Error("Resume the saved task before submitting.");
+        if(!qovarkSameDraft(snapshot,qovarkDraftSnapshot()))throw Error("The task changed. Confirm it again before submitting.");
+        state.pending={...qovarkTaskRef(state.row),payload};
+      }
+      const {id,revision}=state.pending;
+      const result=await qovarkTaskRequest("/submit","POST",{id,revision});
+      if(!stillCurrent()||state!==qovarkSavedTask)throw Error("Account changed. Request cancelled.");
+      if(result?.success&&result.documentId&&result.jobId&&result.page?.id===result.documentId){
+        state.row={id,revision,status:"submitted",receipt:{documentId:result.documentId,jobId:result.jobId}};
+        state.pending=null;
+        qovarkTaskStatus("Draft submitted. Resume to open the report, or discard this saved draft to start another.");
+      }
+      if(!result||typeof result!=="object")throw Error("Submission could not be confirmed. Retry the same task or resume the saved draft.");
+      return result;
+    }finally{if(state===qovarkSavedTask){state.busy=false;for(const id of ["qovarkSaveTaskBtn","qovarkResumeTaskBtn","qovarkDiscardTaskBtn"]){const btn=document.getElementById(id);if(btn)btn.disabled=false;}}}
+  }
+  for(const [id,action] of [["qovarkSaveTaskBtn","save"],["qovarkResumeTaskBtn","resume"],["qovarkDiscardTaskBtn","discard"]])
+    document.getElementById(id)?.addEventListener("click",()=>void qovarkSavedTaskAction(action));
 
   function createQovarkAIPrinciple() {
     const note = document.createElement("p");
@@ -10569,8 +10968,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const timeoutId = setTimeout(() => controller.abort(), attachedFile || useStreaming ? 5 * 60 * 1000 : 90000);
     let reader = null;
 
+    const requestChatId = activeFastChatId;
+    const isCurrentRequest = () =>
+      (auth.currentUser?.uid || null) === requestUid &&
+      activeFastChatId === requestChatId &&
+      requestToken === activeFastChatRequestToken;
     try {
-      const requestChatId = activeFastChatId;
       const body = {
         message: userMessage || (imageData ? "What's in this image?" : attachedFile ? "Please inspect the attached file." : ""),
         personality: aiPersonality,
@@ -10582,6 +10985,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (imageData) body.imageData = imageData;
 
       const headers = { Authorization: "Bearer " + await requestUser.getIdToken() };
+      if (!isCurrentRequest() || controller.signal.aborted) return null;
       let requestBody = JSON.stringify(body);
       if (attachedFile) {
         const form = new FormData();
@@ -10598,10 +11002,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         body: requestBody,
         signal: controller.signal
       });
-      const isCurrentRequest = () =>
-        (auth.currentUser?.uid || null) === requestUid &&
-        activeFastChatId === requestChatId &&
-        requestToken === activeFastChatRequestToken;
       if (!isCurrentRequest()) return null;
 
 
@@ -10647,7 +11047,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
             const fallbackAnswer = await fetchStaticChatFallback();
             if (fallbackAnswer) return fallbackAnswer;
           } catch (fallbackError) {
-            lastAIError = fallbackError;
+            if (isCurrentRequest()) lastAIError = fallbackError;
           }
         }
         const error = new Error(failure.error || failure.message || failure.response || "The AI request could not be started.");
@@ -10705,6 +11105,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       let streamFailure = null;
       let firstDeltaReceived = false;
       const dispatch = block => {
+        if (!isCurrentRequest()) return;
         let eventName = "message";
         const dataLines = [];
         for (const line of block.split(/\r?\n/)) {
@@ -10733,6 +11134,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       let streamEnded = false;
       while (!streamEnded && !streamFailure) {
         const item = await reader.read();
+        if (!isCurrentRequest()) return null;
         streamEnded = item.done;
         buffer += decoder.decode(item.value || new Uint8Array(), { stream: !item.done });
         buffer = buffer.replace(/\r\n/g, "\n");
@@ -10753,7 +11155,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
             const fallbackAnswer = await fetchStaticChatFallback();
             if (fallbackAnswer) return fallbackAnswer;
           } catch (fallbackError) {
-            lastAIError = fallbackError;
+            if (isCurrentRequest()) lastAIError = fallbackError;
             throw fallbackError;
           }
         }
@@ -10773,13 +11175,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       chatContainer.classList.add("expanded");
       return finalAnswer.trim();
     } catch (error) {
-      lastAIError = error;
+      if (isCurrentRequest()) lastAIError = error;
       return null;
     } finally {
       try { await reader?.cancel(); } catch {}
       clearTimeout(timeoutId);
       if (activeFastChatController === controller) activeFastChatController = null;
-      if (requestToken === activeFastChatRequestToken) hideHUD();
+      if (isCurrentRequest()) hideHUD();
     }
   }
 
@@ -10952,17 +11354,21 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
   }
 
+  let chatAttachmentRevision = 0;
   function setAttachment(dataUrl, fileName) {
+    ++chatAttachmentRevision;
+    pendingFastChatFile = null;
     pendingAttachment = { dataUrl, name: fileName };
     attachmentPreviewDiv.style.display = 'flex';
     attachmentPreviewDiv.innerHTML = `
       <img class="attachment-thumb" src="${dataUrl}" alt="Attachment">
-      <button type="button" id="removeAttachmentBtn" class="remove-attachment"><i class="fa-solid fa-times"></i></button>`;
+      <button type="button" id="removeAttachmentBtn" class="remove-attachment" aria-label="Remove attached image"><i class="fa-solid fa-times"></i></button>`;
     document.getElementById('removeAttachmentBtn')?.addEventListener('click', clearAttachment);
     updateActionButton();
   }
 
   function setFileAttachment(file) {
+    ++chatAttachmentRevision;
     pendingFastChatFile = file;
     pendingAttachment = null;
     attachmentPreviewDiv.style.display = "flex";
@@ -11042,6 +11448,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   };
 
   function clearAttachment() {
+    ++chatAttachmentRevision;
     pendingAttachment = null;
     pendingFastChatFile = null;
     attachmentPreviewDiv.style.display = 'none';
@@ -11058,7 +11465,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const editingIndex = editingId ? chatHistory.findIndex(item => item.sender === 'user' && String(item.id || item.timestamp || '') === String(editingId)) : -1;
     const originalEntry = editingIndex >= 0 ? chatHistory[editingIndex] : null;
     const message = userInput.value.trim() || (originalEntry ? String(originalEntry.text || '') : '');
-    const attachedImage = pendingAttachment?.dataUrl || (originalEntry ? (chatImageCache.get(String(originalEntry.id || originalEntry.timestamp || '')) || null) : null);
+    const attachedImage = pendingAttachment?.dataUrl || (!pendingFastChatFile && originalEntry ? (chatImageCache.get(String(originalEntry.id || originalEntry.timestamp || '')) || null) : null);
     const attachedImageName = pendingAttachment?.name || "QOVARK_Attachment.jpg";
     const attachedFile = pendingFastChatFile || null;
     if (!message && !attachedImage && !attachedFile) return;
@@ -11150,9 +11557,20 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
           if (!handoffFile && attachedImage) {
             handoffFile = await createFastChatImageHandoffFile(attachedImage, attachedImageName);
           }
+          if (attachedImage && !handoffFile) return;
+          if (activeFastChatSendToken !== sendToken || auth.currentUser?.uid !== sendingUid || activeFastChatId !== sendingChatId) return;
           const latestAnswerNode = Array.from(chatContainer.querySelectorAll(".message.ai-message")).pop() || answerNode;
-          if (latestAnswerNode) {
-            addFastChatDeepAnalysisHandoff(latestAnswerNode, handoffFile, message);
+          const last = chatHistory.at(-1), prior = chatHistory.at(-2);
+          const localMatch = last?.id === answerNode?.dataset.messageId;
+          const storedPrompt = qovarkHistoryPrompt(prior?.text);
+          // Associate bytes only with a confirmed latest turn. A history-only card can
+          // always request reattachment when the original bytes are unavailable.
+          if (latestAnswerNode && last?.sender === "ai" && last.text === answer &&
+              prior?.sender === "user" && (localMatch || storedPrompt.prompt === message.trim())) {
+            const saved = qovarkRememberHandoff(sendingUid,sendingChatId,last.id,handoffFile,message,
+              qovarkEarlierInstructions(chatHistory,chatHistory.length-2));
+            latestAnswerNode.querySelector(".qovark-deep-analysis-handoff")?.remove();
+            addFastChatDeepAnalysisHandoff(latestAnswerNode, handoffFile, message, sendingUid, sendingChatId, saved);
           }
         }
       }
@@ -12100,7 +12518,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   sheetOverlay?.addEventListener('click', closeAttachSheet);
   bottomSheet?.querySelector('.sheet-handle')?.addEventListener('click', closeAttachSheet);
 
-  function openPicker(accept) {
+  function openPicker(accept, crop = false) {
+    qovarkCropNextGalleryImage = crop;
     closeAttachSheet();
     globalFileInput.accept = accept;
     globalFileInput.removeAttribute('capture');
@@ -12112,6 +12531,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     openNativePhoneCamera('chat');
   });
   document.getElementById('imageOption')?.addEventListener('click', () => {
+    qovarkCropNextGalleryImage = false;
     closeAttachSheet();
     const bridge = window.TexterAndroid;
     if (bridge && typeof bridge.openNativeMediaPicker === 'function') {
@@ -12148,25 +12568,30 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       try { bridge.openNativeMediaPicker('images'); return; }
       catch (error) { console.warn('Native crop gallery picker failed; using browser picker:', error); }
     }
-    openPicker('image/*');
+    openPicker('image/*', true);
   });
 
+  globalFileInput?.addEventListener('cancel', () => { qovarkCropNextGalleryImage = false; });
   globalFileInput?.addEventListener('change', e => {
+    const crop = qovarkCropNextGalleryImage;
+    qovarkCropNextGalleryImage = false;
     const file = e.target.files[0];
     if (!file) return;
 
     const isImage = file.type.startsWith('image/');
     const isSmall = file.size < 5 * 1024 * 1024;
 
-    if (isImage && qovarkCropNextGalleryImage) {
-      qovarkCropNextGalleryImage = false;
+    const revision = ++chatAttachmentRevision;
+    const owner = auth.currentUser, chat = activeFastChatId;
+    const current = () => revision === chatAttachmentRevision && owner === auth.currentUser && chat === activeFastChatId;
+    if (isImage && crop) {
       const reader = new FileReader();
-      reader.onload = ev => openQovarkScanCropper(ev.target.result, file.name);
+      reader.onload = ev => current() && openQovarkScanCropper(ev.target.result, file.name);
       reader.onerror = () => showToast("Could not read that photo.");
       reader.readAsDataURL(file);
     } else if (isImage && isSmall) {
       const reader = new FileReader();
-      reader.onload = ev => setAttachment(ev.target.result, file.name);
+      reader.onload = ev => current() && setAttachment(ev.target.result, file.name);
       reader.onerror = () => showToast("Could not read that image.");
       reader.readAsDataURL(file);
     } else {
@@ -12392,6 +12817,113 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   let selectedReportOutputFormat = null;
   let pendingDeepAnalysisSubmit = false;
   let activeReaderPage = null;
+
+  // The list remains compact. Only the opened report may paint a live draft.
+  let qovarkReaderOwner = null;
+  let qovarkReaderFinalRequest = null;
+  function qovarkReportDraftRestricted(page) {
+    return Boolean(page?.is_secured || page?.secured || page?.secure_document || page?.secureDocument ||
+      texterSecurityScopes.pages || texterSecurityScopes.files || texterSecurityScopes.reports || texterSecurityScopes.deepWork);
+  }
+  function qovarkIsPendingReport(page) {
+    return ["queued","processing"].includes(String(page?.sourceStatus || page?.status)) || (!page?.sourceStatus && page?.status === "in-progress");
+  }
+  function qovarkClearInlineAnalysis(keepPending = false) {
+    const reader = document.getElementById("reportReaderModal");
+    const banner = document.getElementById("qovarkInlineAnalysisStatus");
+    if (banner) { banner.hidden = true; banner.replaceChildren(); }
+    if (reader?.dataset.analysisLive === "true") {
+      const body = document.getElementById("readerReportContent");
+      if (body) body.replaceChildren();
+      if (!keepPending) delete reader.dataset.analysisLive;
+    }
+  }
+  function qovarkPaintInlineAnalysis(record) {
+    const reader = document.getElementById("reportReaderModal");
+    const page = activeReaderPage;
+    if (!reader?.classList.contains("active") || !page?.id || !qovarkIsPendingReport(page) || !qovarkReaderOwner || document.hidden || document.getElementById("qovarkAppLockShield")?.style.display === "flex" ||
+        qovarkReaderOwner !== auth.currentUser?.uid || String(page.id) !== String(record.documentId)) return;
+    const body = document.getElementById("readerReportContent");
+    const banner = document.getElementById("qovarkInlineAnalysisStatus");
+    if (!body || !banner) return;
+    const restricted = Boolean(record.restricted || record.draftRestricted || qovarkReportDraftRestricted(page));
+    const failed = record.status === "failed" || record.reportStatus === "failed";
+    const done = record.status === "completed" || record.reportStatus === "final";
+    const icon = document.createElement("i");
+    // Show the actual worker stage instead of inventing activity or timers.
+    const stage = String(record.stage || "queued");
+    const stages = {
+      queued: ["fa-hourglass-half", "Queued"],
+      validating_sources: ["fa-magnifying-glass", "Checking sources"],
+      extracting_sources: ["fa-file-lines", "Reading sources"],
+      analysing_sections: ["fa-brain", "Analysing sections"],
+      reviewing_visuals: ["fa-eye", "Reviewing visuals"],
+      synthesising_evidence: ["fa-layer-group", "Combining evidence"],
+      drafting_report: ["fa-pen-nib", "Writing report"],
+      validating_report: ["fa-list-check", "Checking report"],
+      saving_report: ["fa-floppy-disk", "Saving report"]
+    };
+    const info = Object.prototype.hasOwnProperty.call(stages,stage) ? stages[stage] : ["fa-spinner","Preparing report"];
+    icon.className = "fa-solid " + (failed ? "fa-circle-exclamation" : done ? "fa-circle-check" :
+      info[0] + (info[0] === "fa-spinner" ? " fa-spin" : " fa-fade"));
+    icon.setAttribute("aria-hidden","true");
+    const label = document.createElement("span");
+    const stageLabel = info[1];
+    label.textContent = failed ? "Analysis stopped" : done ? "Report ready" : stageLabel;
+    const units = document.createElement("span");
+    if (!done && !failed && record.completedUnits != null && Number(record.totalUnits)>0)
+      units.textContent = " · " + record.completedUnits + " of " + record.totalUnits + " steps";
+    const note = document.createElement("small");
+    note.className = "qovark-analysis-note";
+    note.textContent = failed ? "No final report was published." : done
+      ? (restricted ? "Reopen this report to verify your PIN and read the final version." : "Loading the validated report…")
+      : restricted ? "Protected report. Live draft is hidden." : (record.message || "Your analysis continues in the background.");
+    banner.replaceChildren(icon,label,units,note);
+    banner.hidden = false;
+    reader.dataset.analysisLive = "true";
+    const overview = document.getElementById("readerOverviewStatus");
+    if (overview) overview.textContent = failed ? "Failed" : done ? "Ready" : stageLabel;
+    const preview = document.getElementById("readerReportPreviewLabel");
+    if (preview) preview.textContent = done ? "Validated report" : failed ? "Analysis stopped" : "Live draft · not final";
+    // Keep authoritative Markdown in memory, not in HTML, and use the same
+    // escaped formatter as the final report. Never copy it into export state.
+    const markdown = (!restricted && !done && !failed) ? String(record.draft || "") : "";
+    const html = markdown ? formatAIText(markdown) : "";
+    if (html) { if (body.innerHTML !== html) body.innerHTML = html; }
+    else body.textContent = ""; // hidden/protected/terminal draft is never left in DOM
+    const principle = document.getElementById("qovarkDeepReportPrinciple");
+    if (principle) principle.hidden = true;
+  }
+  async function qovarkRefreshOpenAnalysisReader(pages, uid) {
+    const page = activeReaderPage, reader = document.getElementById("reportReaderModal");
+    if (!page || !reader?.classList.contains("active") || document.hidden || document.getElementById("qovarkAppLockShield")?.style.display === "flex" || qovarkReaderOwner !== uid ||
+        auth.currentUser?.uid !== uid || !qovarkIsPendingReport(page)) return;
+    const next = pages.find(item => String(item.id) === String(page.id));
+    if (!next || !["ready","completed","failed"].includes(next.status)) return;
+    if (next.status === "failed") {
+      showReportReader({...next,content:""});
+      return;
+    }
+    if (qovarkReportDraftRestricted(page) || qovarkReportDraftRestricted(next)) {
+      qovarkPaintInlineAnalysis({documentId:page.id,status:"completed",restricted:true});
+      return;
+    }
+    if (qovarkReaderFinalRequest === page) return;
+    qovarkReaderFinalRequest = page;
+    try {
+      const data = await pxxlRequest("/api/documents/" + encodeURIComponent(page.id));
+      if (activeReaderPage !== page || auth.currentUser?.uid !== uid || qovarkReaderOwner !== uid ||
+          !reader.classList.contains("active") || document.hidden || document.getElementById("qovarkAppLockShield")?.style.display === "flex" || qovarkReportDraftRestricted(page)) return;
+      const remote = mapPxxlPage(data.page || data);
+      if (qovarkReportDraftRestricted(remote) || !["ready","completed"].includes(remote.status)) return;
+      const scroll = reader.querySelector(".report-reader-scroll");
+      const top = scroll?.scrollTop || 0;
+      showReportReader({...next,...remote});
+      if (scroll) scroll.scrollTop = top;
+    } catch { /* next workspace refresh retries; do not show draft as final */ }
+    finally { if (qovarkReaderFinalRequest === page) qovarkReaderFinalRequest = null; }
+  }
+
   let activeBookingAnalyst = null;
   let currentExpertLocation = 'local';
   let currentExpertCategory = 'All';
@@ -12485,6 +13017,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   desktopNavBreakpoint?.addEventListener?.('change', updateNavLockState);
 
   function switchTab(index, options = {}) {
+    if (options.onDeepAnalysisEntry && !auth.currentUser) return;
     if (!Number.isInteger(index) || index < 0 || index > 4) return;
     if (isDesktopWorkspace() && !auth.currentUser) {
       showToast("Sign in to open this QOVARK workspace section.");
@@ -12507,11 +13040,12 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       requestPinAccess({
         reason: `open ${scope === "deepWork" ? "Deep Analysis" : scope === "pages" ? "Pages" : scope === "files" ? "Files" : scope === "alerts" ? "Alerts" : "Analyst Services"}`,
         alwaysVerify: requiresPin,
-        onSuccess: () => switchTab(index, { pinAuthorized: true })
+        onSuccess: () => switchTab(index, { ...options, pinAuthorized: true })
       });
       return;
     }
 
+    if (index === 2 && options.onDeepAnalysisEntry && !options.onDeepAnalysisEntry()) return;
     currentTabIndex = index;
     try {
       localStorage.setItem("texter_last_workspace_tab", String(index));
@@ -12533,7 +13067,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       filesView.classList.add('active'); navFiles.classList.add('active'); renderFiles();
       document.getElementById('badgeFiles').style.display = 'none';
     } else if (index === 2) {
-      deepWorkPage.classList.add('active'); centerNavBtn.classList.add('active'); renderDeepWorkFileZone();
+      deepWorkPage.classList.add('active'); centerNavBtn.classList.add('active'); renderDeepWorkFileZone(); void qovarkCheckDraftCapability();
     } else if (index === 3) {
       alertsView.classList.add('active'); navAlerts.classList.add('active');
       // Viewing the Alerts tab clears its red dot; users do not have to open each alert.
@@ -12659,6 +13193,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     document.getElementById('selectedCategoryIcon').className = `fa-solid ${selectedTaskCategory.icon}`;
     taskCategoryModal?.classList.remove('active');
     validateDeepAnalysisForm();
+    renderQovarkBrief();
   });
 
   // DEEP WORK FORM VALIDATION: category, file and instructions are all mandatory.
@@ -12670,7 +13205,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     const promptVal = promptInput?.value.trim() || '';
     const hasCategory = Boolean(selectedTaskCategory?.id);
     syncDeepWorkFileSelection();
-    const hasFile = selectedFilesForDeepWork.length > 0;
+    const hasFile = selectedFilesForDeepWork.length > 0 && !selectedFilesForDeepWork.some(file=>file.missingSavedSource);
     const hasPrompt = promptVal.length > 0;
     const errors = {
       category: showErrors && !hasCategory,
@@ -12695,7 +13230,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     return { isValid, hasCategory, hasFile, hasPrompt };
   }
 
-  document.getElementById('dwPromptInput')?.addEventListener('input', () => validateDeepAnalysisForm());
+  document.getElementById('dwPromptInput')?.addEventListener('input', () => { validateDeepAnalysisForm(); renderQovarkBrief(); });
   document.getElementById('dwPromptInput')?.addEventListener('blur', () => {
     if (deepValidationAttempted) validateDeepAnalysisForm(true);
   });
@@ -12830,6 +13365,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     select.innerHTML=files.map((file,index)=>`<option value="${index}">${escapeHTML(file.name||("File "+(index+1)))}</option>`).join("");
     select.value=String(selected);select.dataset.selectedIndex=String(selected);
     const item=files[selected];if(name)name.textContent=item.name||"Attached file";
+    if(item.missingSavedSource){body.textContent="This saved source is unavailable. Remove it or select it again.";return;}
     body.textContent="Loading the actual file contents…";
     try{
       if(item.dataUrl||(item.rawFile instanceof File&&item.rawFile.type.startsWith("image/"))){
@@ -12897,6 +13433,47 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   }
 
 
+  const qovarkSourceSaves = new Set();
+  async function qovarkSaveSelectedSource(item) {
+    const user=auth.currentUser;
+    const raw=item?.rawFile;
+    if(!user || !(raw instanceof File) || !selectedFilesForDeepWork.includes(item) ||
+        qovarkSourceSaves.has(item) || qovarkDeepAnalysisSubmitting) return;
+    if(raw.size>50*1024*1024) { showToast("Each file must be 50 MB or smaller."); return; }
+    const generation=deepAnalysisSubmissionGeneration;
+    const stillCurrent=()=>auth.currentUser===user && generation===deepAnalysisSubmissionGeneration;
+    qovarkSourceSaves.add(item);
+    renderDeepWorkFileZone();
+    try {
+      const form=new FormData();
+      form.append("files",raw,raw.name);
+      const result=await pxxlRequest("/api/files/upload",{method:"POST",body:form});
+      if(!stillCurrent())return;
+      const saved=result?.files?.[0];
+      if(!result?.success || result.files?.length!==1 ||
+         typeof saved?.id!=="string" || !saved.id.trim() || saved.status!=="stored") {
+        showToast("Save was not confirmed. Check Files before retrying.");
+        return;
+      }
+      // Only the selected local source is replaced. Do not re-add a removed source.
+      const index=selectedFilesForDeepWork.indexOf(item);
+      if(index>=0){
+        const stored={id:saved.id,type:"file",name:saved.title||raw.name,parentId:saved.folder_id||null,
+          mime_type:saved.mime_type||raw.type,size:saved.size,status:saved.status,
+          source_files:saved.source_files||[],storage_path:saved.storage_path||"",
+          storage_bucket:"contracts_bucket",is_secured:Boolean(saved.is_secured)};
+        selectedFilesForDeepWork[index]=stored;
+        syncDeepWorkFileSelection();
+      }
+      showToast("Saved to Files. You can reuse this source in other tasks.");
+      await loadPxxlWorkspace({quiet:true});
+    } catch(error) {
+      if(stillCurrent())showToast(error?.message||"Save failed. Your attachment is still in this task.");
+    } finally {
+      qovarkSourceSaves.delete(item);
+      if(stillCurrent())renderDeepWorkFileZone();
+    }
+  }
   function renderDeepWorkFileZone() {
     const dwFileZone = document.getElementById('dwFileZone');
     if (!dwFileZone) return;
@@ -12908,7 +13485,8 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
           ${selectedFilesForDeepWork.map((file, index) => `
             <div class="dw-selected-file-row" data-deep-file-id="${escapeHTML(file.id || String(index))}">
               <div class="file-icon file"><i class="fa-solid fa-file-lines"></i></div>
-              <div class="file-info"><div class="file-name" title="${escapeHTML(file.name)}">${escapeHTML(file.name)}</div><div class="file-meta">Attached &amp; ready</div></div>
+              <div class="file-info"><div class="file-name" title="${escapeHTML(file.name)}">${escapeHTML(file.name)}</div><div class="file-meta">${file.missingSavedSource ? "Unavailable — remove or select again" : file.rawFile instanceof File ? "Temporary attachment" : "Saved workspace source"}</div>
+                ${file.rawFile instanceof File && auth.currentUser ? `<button type="button" class="qovark-save-source" data-save-source="${index}" ${qovarkSourceSaves.has(file) ? "disabled" : ""}>${qovarkSourceSaves.has(file) ? "Saving..." : "Save to Files"}</button>` : ""}</div>
               <button type="button" class="remove-deep-file-btn" data-remove-deep-file="${index}" aria-label="Remove ${escapeHTML(file.name)}" style="background:transparent;border:0;color:var(--danger);font-size:17px;padding:7px;"><i class="fa-solid fa-xmark"></i></button>
             </div>`).join('')}
         </div>`;
@@ -12916,6 +13494,10 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         isSelectingFilesForDeepWork = true;
         switchTab(1);
       });
+      dwFileZone.querySelectorAll('[data-save-source]').forEach(button => button.addEventListener('click', event=>{
+        event.stopPropagation();
+        void qovarkSaveSelectedSource(selectedFilesForDeepWork[Number(button.dataset.saveSource)]);
+      }));
       dwFileZone.querySelectorAll('[data-remove-deep-file]').forEach(button => button.addEventListener('click', e => {
         e.preventDefault();
         e.stopPropagation();
@@ -13051,7 +13633,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       card.className = 'page-card';
       card.innerHTML = `
         <div class="page-card-top">
-          <div class="page-card-icon"><i class="fa-solid ${isReady ? 'fa-file-circle-check' : 'fa-hourglass-half'}"></i></div>
+          <div class="page-card-icon"><i class="fa-solid ${isReady ? 'fa-file-circle-check' : (page.status === 'failed' ? 'fa-circle-exclamation' : 'fa-spinner fa-spin')}"></i></div>
           <div class="page-card-content">
             <div class="page-card-title">${escapeHTML(page.title)}</div>
             <div class="page-card-meta">
@@ -13726,8 +14308,237 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     await downloadActiveQovarkReport(format);
   });
 
+  // Report review is opt-in and follows only the server's exact version state.
+  const qovarkReviewPending = new Map();
+  let qovarkReviewOperation = null;
+  function qovarkReviewRequired(page){return page?.review?.schemaVersion===1&&page.review.state!=="finalized"}
+  function qovarkReviewCurrent(page,owner,generation){
+    return auth.currentUser===owner&&deepAnalysisSubmissionGeneration===generation&&activeReaderPage===page&&
+      document.getElementById("reportReaderModal")?.classList.contains("active")&&!document.hidden&&
+      document.getElementById("qovarkAppLockShield")?.style.display!=="flex";
+  }
+  function qovarkReviewKey(page,owner){return owner.uid+":"+String(page.id)}
+  function qovarkReviewMessage(message){const el=document.getElementById("qovarkReviewStatus");if(el)el.textContent=message}
+  function qovarkOpenCorrection(page,pending=null){
+    const form=document.getElementById("qovarkReportCorrection"),notes=document.getElementById("qovarkReviewNotes"),extra=document.getElementById("qovarkReviewExtraFiles");
+    if(!form||!notes||!extra)return;
+    form.hidden=false;extra.replaceChildren();notes.value=pending?.notes||"";notes.disabled=Boolean(pending);
+    const files=myFilesData.filter(f=>f.type==="file"&&String(f.status).toLowerCase()==="stored"&&!f.offlineMetadataOnly);
+    for(const file of files){
+      const label=document.createElement("label"),input=document.createElement("input"),span=document.createElement("span");
+      input.type="checkbox";input.value=String(file.id);input.checked=Boolean(pending?.extraIds.includes(input.value));input.disabled=Boolean(pending);
+      span.textContent=String(file.name||"Saved file")+(file.is_secured?" (protected)":"");label.append(input,span);extra.append(label);
+    }
+    if(!files.length)extra.textContent="No saved files available. Upload evidence in Files first.";
+    const button=document.getElementById("qovarkQueueCorrection");button.textContent=pending?"Retry same revision":"Run revised analysis";
+  }
+  // Evidence is fetched only when the owner opens this version's source check.
+  let qovarkEvidenceRun=0;
+  function qovarkClearEvidence(){
+    ++qovarkEvidenceRun;
+    const panel=document.getElementById("qovarkEvidence");
+    if(panel){panel.hidden=true;panel.replaceChildren()}
+    const trigger=document.getElementById("qovarkInspectEvidence");
+    if(trigger){trigger.disabled=false;trigger.textContent="Inspect evidence";trigger.setAttribute?.("aria-expanded","false")}
+  }
+  function qovarkRedactExcerpt(value){
+    return String(value||"").replace(/[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/gu,"")
+      .replace(/(?:https?:\/\/|www\.)[^\s]+/giu,"[link removed]")
+      .replace(/[\w.%+-]+@[\w.-]+\.[a-z]{2,}/giu,"[email removed]")
+      .replace(/\b(?:password|passphrase|api[_ -]?key|access[_ -]?token|secret|pin)\s*[:=]\s*[^,;\n]+/giu,"[credential removed]")
+      .replace(/\b(?:passport|national id|nida|account(?: number)?|student id|customer id)\s*(?:no\.?|number)?\s*[:#=-]?\s*[a-z0-9-]{4,}\b/giu,"[ID removed]")
+      .replace(/\b(?:[A-F0-9]{8}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{12})\b/gi,"[reference removed]")
+      .replace(/(?:\+?\d[\s().-]*){8,}\d/g,"[number removed]");
+  }
+  function qovarkSnippetText(finding){
+    const link=finding?.link;
+    if(finding?.kind!=="uncertain"||link?.match!=="exact"||link.snippetEligible!==true||
+       typeof link.quote!=="string"||!link.quote.trim()||!link.excerpt?.includes(link.quote))return null;
+    // Do not include neighboring source text, filenames, report identifiers or links.
+    return qovarkRedactExcerpt("Question to check: "+finding.claim.slice(0,420)+"\n\nSource quotation: "+link.quote.slice(0,240));
+  }
+  function qovarkChooseEvidenceCorrection(page,finding){
+    const owner=auth.currentUser;
+    if(!owner||activeReaderPage!==page)return;
+    if(qovarkReviewPending.has(qovarkReviewKey(page,owner))){qovarkReviewMessage("Resolve the pending correction before creating another.");return}
+    const form=document.getElementById("qovarkReportCorrection"),notes=document.getElementById("qovarkReviewNotes");
+    if(form.hidden)qovarkOpenCorrection(page);
+    const instruction=(finding.kind==="missing_context"?"Address this missing information using the selected evidence: ":"Recheck this report statement against the sources: ")+finding.claim;
+    const value=notes.value.trim();
+    if(!value.includes(instruction)){
+      if(value.length+instruction.length+2>8000){qovarkReviewMessage("Shorten the current corrections before adding another finding.");return}
+      notes.value=value?value+"\n\n"+instruction:instruction;
+    }
+    if(finding.kind==="missing_context"){
+      const details=form.querySelector?.("details");if(details)details.open=true;
+    }
+    form.scrollIntoView?.({block:"nearest"});
+  }
+  function qovarkEvidenceCard(page,finding,current){
+    const card=document.createElement("article"),link=finding.link||{};
+    const add=(kind,content,container=card)=>{const el=document.createElement(kind);el.textContent=content;container.append(el);return el};
+    const kind=finding.kind==="missing_context"?"Missing context":finding.kind==="uncertain"?"Needs checking":"Finding";
+    card.className="qovark-evidence-row";card.dataset.kind=finding.kind;
+    add("strong",kind+" · Report line "+finding.reportLine);
+    add("p",finding.claim);
+    if(link.match==="exact"){
+      const summary=add("details","");add("summary","Matching text · "+link.sourceName+" · Extracted line "+link.extractedLine,summary);
+      add("blockquote",link.excerpt,summary);
+      if(link.extraction==="ocr")add("p","OCR text can contain errors. Check the original image.",summary);
+    }else add("p",link.match==="ambiguous"?"The text occurs more than once. No single source location was selected.":link.match==="limit"?"The source set exceeds the matching limit.":"No exact passage matched in the available extracted text.");
+    const actions=add("div","");actions.className="review-actions";
+    const action=(title,fn)=>{const b=add("button",title,actions);b.type="button";b.className="page-action-btn";b.addEventListener("click",()=>{if(current())fn()});return b};
+    action(finding.kind==="missing_context"?"Add evidence to correction":"Include in correction",()=>qovarkChooseEvidenceCorrection(page,finding));
+    const snippet=qovarkSnippetText(finding);
+    if(snippet&&typeof getLocalBlindReceipts==="function"){
+      const previous=getLocalBlindReceipts().find(r=>r.reviewRef?.documentId===page.id&&r.reviewRef?.revision===page.review.revision&&r.reviewRef?.findingId===finding.id);
+      if(previous)add("p","Private review requested · "+previous.caseRef+". Check Services for the response.");
+    }
+    if(snippet){
+      const preview=add("div","");preview.hidden=true;preview.className="qovark-private-preview";
+      action("Preview private review",()=>{preview.hidden=!preview.hidden});
+      add("p","Only the text below and the review instructions will be encrypted for the assigned reviewer. No original file is attached. Automatic redaction can miss names, addresses and other details. Remove them before continuing.",preview);
+      const text=add("textarea","",preview);text.value=snippet;text.maxLength=700;text.setAttribute("aria-label","Review excerpt before sharing");
+      const verify=add("button","Choose review category",preview);verify.type="button";verify.className="page-action-btn";
+      verify.addEventListener("click",()=>{
+        if(!current())return;
+        const clean=qovarkRedactExcerpt(text.value.trim());
+        if(!clean||clean.length<12||clean.length>700){qovarkReviewMessage("Keep the proposed excerpt between 12 and 700 characters.");return}
+        if(clean!==text.value.trim()){text.value=clean;qovarkReviewMessage("Additional sensitive text was removed. Review the excerpt again before proceeding.");return}
+        openExpertCategoryPicker("Review excerpt.txt","pages");
+        if(pendingExpertRequest)pendingExpertRequest.snippet={owner:auth.currentUser,generation:deepAnalysisSubmissionGeneration,
+          pageId:page.id,revision:page.review.revision,digest:page.review.digest,findingId:finding.id,text:clean};
+      });
+    }
+    return card;
+  }
+  async function qovarkInspectEvidence(){
+    const owner=auth.currentUser,page=activeReaderPage,generation=deepAnalysisSubmissionGeneration;
+    const panel=document.getElementById("qovarkEvidence"),trigger=document.getElementById("qovarkInspectEvidence");
+    if(!owner||!page?.review?.digest||!panel||!trigger||!qovarkReviewCurrent(page,owner,generation))return;
+    if(!panel.hidden){qovarkClearEvidence();return}
+    const digest=page.review.digest,revision=page.review.revision,run=++qovarkEvidenceRun;
+    const current=()=>run===qovarkEvidenceRun&&qovarkReviewCurrent(page,owner,generation)&&page.review?.digest===digest;
+    panel.hidden=false;trigger.setAttribute("aria-expanded","true");trigger.textContent="Hide evidence";
+    panel.textContent="Checking source passages…";
+    try{
+      const data=await pxxlRequest("/api/intellix/report-review/"+encodeURIComponent(page.id)+"/evidence?digest="+encodeURIComponent(digest));
+      if(!current())return;
+      if(data?.schemaVersion!==1||data.documentId!==page.id||data.digest!==digest||data.revision!==revision||!Array.isArray(data.findings))
+        throw Error("This evidence belongs to a different version. Reopen the report.");
+      panel.replaceChildren();
+      const info=document.createElement("p");info.textContent=data.sourcesWithText+" of "+data.sourceCount+" files have extracted text. A text match locates a passage, not proof of the conclusion."+
+        (data.limited?" Some content was outside the matching limits.":"");panel.append(info);
+      if(!data.findings.length){const empty=document.createElement("p");empty.textContent="No marked findings or suitable quotations were found. You can still request corrections.";panel.append(empty)}
+      for(const item of data.findings)panel.append(qovarkEvidenceCard(page,item,current));
+    }catch(error){
+      if(!current())return;
+      panel.textContent=error.message||"Evidence could not be loaded. Reopen the report.";
+      if(["PIN_REQUIRED","PIN_INVALID","PIN_NOT_SET"].includes(error.code)){
+        openSecurityPinModal(error.code,{onSuccess:()=>{if(current()){qovarkClearEvidence();void qovarkInspectEvidence()}}});
+      }
+    }
+  }
+  document.getElementById("qovarkInspectEvidence")?.addEventListener("click",()=>void qovarkInspectEvidence());
+  document.getElementById("closeReaderBtn")?.addEventListener("click",qovarkClearEvidence);
+  document.addEventListener?.("visibilitychange",()=>{if(document.hidden)qovarkClearEvidence()});
+  function qovarkRenderReportReview(page){
+    const panel=document.getElementById("qovarkReportReview"),reader=document.getElementById("reportReaderModal");
+    if(!panel||!reader)return;
+    const review=page?.review,managed=review?.schemaVersion===1;
+    qovarkClearEvidence();
+    const inspect=document.getElementById("qovarkInspectEvidence");
+    if(inspect)inspect.hidden=!managed||!review.digest||!["needs_review","finalized","acceptance_conflict"].includes(review.state);
+    const analyst=document.getElementById("sendReportToExpertBtn");
+    if(analyst){analyst.hidden=managed;analyst.style.display=managed?"none":""}
+    reader.dataset.reviewRequired=qovarkReviewRequired(page)?"true":"false";panel.hidden=!managed;
+    document.getElementById("qovarkReportCorrection").hidden=true;const notes=document.getElementById("qovarkReviewNotes");notes.value="";notes.disabled=false;
+    document.getElementById("qovarkReviewExtraFiles").replaceChildren();
+    if(!managed)return;
+    const canAccept=review.state==="needs_review",canCorrect=["needs_review","finalized","acceptance_conflict"].includes(review.state);
+    const status=review.state==="finalized"?"Finalized by you. Ready to export.":canAccept?"Draft ready. Review the content, request corrections or finalize.":
+      review.state==="acceptance_conflict"?"Previously accepted content changed. Request a new version.":review.state==="failed"?"This version failed. Open a previous version to try again.":"This version is still being prepared.";
+    document.getElementById("qovarkReviewTitle").textContent="Report version "+review.revision;qovarkReviewMessage(status);
+    const accept=document.getElementById("qovarkAcceptReport"),correct=document.getElementById("qovarkCorrectReport");
+    accept.hidden=!canAccept;correct.hidden=!canCorrect;accept.disabled=false;correct.disabled=false;document.getElementById("qovarkQueueCorrection").disabled=false;
+    const preview=document.getElementById("readerReportPreviewLabel");
+    if(preview&&canCorrect)preview.textContent=review.state==="finalized"?"Finalized report · version "+review.revision:"Draft report · version "+review.revision;
+    const history=document.getElementById("qovarkReviewHistory"),row=document.getElementById("qovarkReviewHistoryRow");history.replaceChildren();
+    for(const item of Array.isArray(review.history)?review.history:[]){
+      const option=document.createElement("option");option.value=String(item.documentId);option.textContent="Version "+item.revision+(item.available?"":" (removed)");
+      option.disabled=!item.available;option.selected=String(item.documentId)===String(page.id);history.append(option);
+    }
+    row.hidden=history.options.length<2;
+    const owner=auth.currentUser,pending=owner?qovarkReviewPending.get(qovarkReviewKey(page,owner)):null;
+    if(pending&&pending.digest===review.digest&&canCorrect){qovarkOpenCorrection(page,pending);qovarkReviewMessage("A revision may already be submitted. Retry the same request or inspect Versions.")}
+  }
+  async function qovarkReviewReportAction(action){
+    const page=activeReaderPage,owner=auth.currentUser,generation=deepAnalysisSubmissionGeneration,review=page?.review;
+    if(!owner||review?.schemaVersion!==1||!qovarkReviewCurrent(page,owner,generation)||qovarkReviewOperation)return;
+    const current=()=>qovarkReviewCurrent(page,owner,generation);
+    if(action==="accept"&&review.state!=="needs_review")return;
+    if(action==="revise"&&!["needs_review","finalized","acceptance_conflict"].includes(review.state))return;
+    let body={digest:review.digest},pending,key=qovarkReviewKey(page,owner);
+    if(action==="revise"){
+      pending=qovarkReviewPending.get(key);
+      if(pending&&pending.digest!==review.digest){qovarkReviewMessage("The report changed. Open a previous version or refresh Pages before correcting it.");return}
+      if(!pending){
+        const notes=document.getElementById("qovarkReviewNotes").value.trim();
+        const extraIds=[...document.querySelectorAll("#qovarkReviewExtraFiles input:checked")].map(node=>node.value).sort();
+        if(!notes||notes.length>8000){qovarkReviewMessage("Enter correction instructions (up to 8,000 characters).");return}
+        if(extraIds.length>10){qovarkReviewMessage("Choose up to 10 additional saved files.");return}
+        if(typeof window.crypto?.randomUUID!=="function"){qovarkReviewMessage("Open QOVARK in a secure browser to submit corrections.");return}
+        pending={requestId:window.crypto.randomUUID(),digest:review.digest,notes,extraIds};
+        qovarkReviewPending.set(key,pending);qovarkOpenCorrection(page,pending);
+      }
+      body=pending;
+    }
+    const operation={page};qovarkReviewOperation=operation;
+    const btn=document.getElementById(action==="accept"?"qovarkAcceptReport":"qovarkQueueCorrection");if(btn)btn.disabled=true;
+    qovarkReviewMessage(action==="accept"?"Finalizing report…":"Queuing revised analysis…");
+    try{
+      const result=await pxxlRequest("/api/intellix/report-review/"+encodeURIComponent(page.id)+"/"+action,{method:"POST",body:JSON.stringify(body)});
+      if(action==="revise"&&result?.success&&result.documentId&&result.jobId&&result.page?.id===result.documentId&&qovarkReviewPending.get(key)===pending)qovarkReviewPending.delete(key);
+      if(!current())return;
+      if(action==="accept"){
+        if(!result?.success||result.review?.state!=="finalized"||result.review.digest!==review.digest)throw Error("Finalization was not confirmed. Reopen this report.");
+        page.review=result.review;qovarkRenderReportReview(page);showToast("Report finalized. Export is available.");
+      }else{
+        if(!result?.success||!result.documentId||!result.jobId||result.page?.id!==result.documentId)throw Error("Submission was not confirmed. Retry the same correction or inspect Pages.");
+        const child=mapPxxlPage(result.page);myPagesData=[child,...myPagesData.filter(p=>p.id!==child.id)];
+        showToast("Revised analysis queued. The previous version is preserved.");openReportReader(child);void loadPxxlWorkspace({quiet:true});
+      }
+    }catch(error){
+      if(!current())return;
+      const code=error?.code||error?.data?.code;
+      const isPin=["PIN_REQUIRED","PIN_INVALID","PIN_NOT_SET"].includes(code);
+      // Validation, entitlement, and source errors are definitive before queueing.
+      if(action==="revise"&&[400,402,404,413,422].includes(error?.status)&&!isPin&&qovarkReviewPending.get(key)===pending){
+        qovarkReviewPending.delete(key);qovarkOpenCorrection(page);document.getElementById("qovarkReviewNotes").value=pending.notes;
+        for(const node of document.querySelectorAll("#qovarkReviewExtraFiles input"))node.checked=pending.extraIds.includes(node.value);
+      }
+      if(isPin){qovarkReviewMessage("Verify your Security PIN to continue.");openSecurityPinModal(code,{onSuccess:()=>{if(current())void qovarkReviewReportAction(action)}})}
+      else qovarkReviewMessage(error?.message||"Could not confirm the report action. Reopen Pages and try again.");
+    }finally{if(qovarkReviewOperation===operation)qovarkReviewOperation=null;if(current()&&btn)btn.disabled=false}
+  }
+  document.getElementById("qovarkAcceptReport")?.addEventListener("click",()=>void qovarkReviewReportAction("accept"));
+  document.getElementById("qovarkCorrectReport")?.addEventListener("click",()=>{
+    const page=activeReaderPage,owner=auth.currentUser;if(page&&owner)qovarkOpenCorrection(page,qovarkReviewPending.get(qovarkReviewKey(page,owner)));
+  });
+  document.getElementById("qovarkQueueCorrection")?.addEventListener("click",()=>void qovarkReviewReportAction("revise"));
+  document.getElementById("qovarkCancelCorrection")?.addEventListener("click",()=>{document.getElementById("qovarkReportCorrection").hidden=true});
+  document.getElementById("qovarkOpenReviewVersion")?.addEventListener("click",async()=>{
+    const parent=activeReaderPage,owner=auth.currentUser,generation=deepAnalysisSubmissionGeneration;
+    if(!owner||!parent?.review||!qovarkReviewCurrent(parent,owner,generation))return;
+    const id=document.getElementById("qovarkReviewHistory").value;
+    if(id===String(parent.id)||!parent.review.history.some(item=>String(item.documentId)===id&&item.available))return;
+    await loadPxxlWorkspace({quiet:true});if(!qovarkReviewCurrent(parent,owner,generation))return;
+    const page=myPagesData.find(p=>String(p.id)===id);if(page)openReportReader(page);else qovarkReviewMessage("This report version is unavailable in Pages.");
+  });
   function showReportReader(page) {
+    qovarkClearInlineAnalysis();
     activeReaderPage = page;
+    qovarkReaderOwner = auth.currentUser?.uid || null;
     const ratingMount = document.getElementById("deepReportRatingMount");
     if (ratingMount) {
       ratingMount.replaceChildren();
@@ -13769,6 +14580,11 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     if (reportScroll) reportScroll.scrollTop = 0;
     [deepWorkPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
     reader.classList.add('active');
+    qovarkRenderReportReview(page);
+    if (qovarkIsPendingReport(page)) {
+    const live = qovarkDeepAnalysisProgressCards.get(String(page.id))?.record;
+      qovarkPaintInlineAnalysis(live || {documentId:page.id,status:"queued",stage:page.sourceStatus || "queued"});
+    }
   }
 
   function openReportReader(page) {
@@ -13971,6 +14787,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
   async function downloadActiveQovarkReport(format = "pdf") {
     const page = activeReaderPage;
+    if(qovarkReviewRequired(page)){showToast("Finalize this report before downloading.");return false;}
     if (!page?.id || !(page.content || page.final_report)) {
       showToast("Open a completed report before downloading it.");
       return false;
@@ -14236,6 +15053,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
   document.getElementById('shareReportBtn')?.addEventListener('click', async () => {
     const page = activeReaderPage;
+    if(qovarkReviewRequired(page)){showToast("Finalize this report before sharing.");return;}
     if (!page?.id || !(page.content || page.final_report)) {
       showToast("Open a completed report before creating a share link.");
       return;
@@ -14286,6 +15104,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   });
   document.getElementById('sendReportToExpertBtn')?.addEventListener('click', () => {
     // Keep the report visible behind the category picker; confirmation switches to the request form.
+    if(activeReaderPage?.review?.schemaVersion===1){showToast("Use Inspect evidence to select a finding for private review.");return;}
     if (activeReaderPage) selectFirstBlindReviewerForExistingFile(activeReaderPage.title, { destination: 'pages' });
   });
 
@@ -15007,6 +15826,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   document.getElementById('confirmExpertCategoryPickerBtn')?.addEventListener('click', () => {
     if (!pendingExpertRequest || !selectedExpertCategoryForPicker) return;
     const request = pendingExpertRequest;
+    if(request.snippet&&(!qovarkSnippetOwnerCurrent(request.snippet)||activeReaderPage?.id!==request.snippet.pageId||
+      activeReaderPage?.review?.digest!==request.snippet.digest||document.hidden||document.getElementById("qovarkAppLockShield")?.style.display==="flex")){
+      closeExpertCategoryPicker();showToast("Reopen the report before requesting review.");return;
+    }
     currentExpertCategory = selectedExpertCategoryForPicker;
     closeExpertCategoryPicker();
     if (request.destination === 'pages') {
@@ -15014,7 +15837,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     } else {
       switchTab(4);
     }
-    openBookingModal(null, request.fileName, { destination: request.destination });
+    openBookingModal(null, request.fileName, { destination: request.destination, snippet:request.snippet });
   });
 
   function selectFirstBlindReviewerForExistingFile(fileName, options = {}) {
@@ -15071,13 +15894,53 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     try { localStorage.setItem('texter_blind_expert_fingerprint_' + expertRef, fingerprint); return true; } catch { return false; }
   }
 
+  // A finding uses the existing booking, key and receipt flow, with a bounded text file only.
+  let qovarkBookingSnippet=null, qovarkSnippetSending=false;
+  function qovarkSnippetOwnerCurrent(item){
+    return Boolean(item&&item.owner&&auth.currentUser===item.owner&&item.generation===deepAnalysisSubmissionGeneration);
+  }
+  function qovarkConfigureSnippet(item){
+    qovarkBookingSnippet=item||null;
+    const preview=document.getElementById("qovarkBookingExcerpt"),consent=document.getElementById("qovarkBookingConsent");
+    const content=document.getElementById("qovarkBookingText");
+    preview.hidden=!item;consent.checked=false;content.textContent=item?.text||"";
+    for(const el of [document.querySelector('label[for="serviceBlindFileInput"]'),document.getElementById("qovarkServiceChooseFile"),
+      document.getElementById("serviceBlindFileSize"),document.getElementById("serviceBlindFileHint")]){
+      if(el)el.hidden=Boolean(item);
+    }
+    blindServiceFileInput.disabled=Boolean(item);
+    if(item){
+      blindServiceFileInput.value="";
+      bookingNotesInput.value="Check the quoted passage against the question. Explain any uncertainty or missing context.";
+      bookingNotesInput.maxLength=500;
+    }else bookingNotesInput.removeAttribute("maxlength");
+  }
+  function qovarkSnippetFile(item,notes,consented){
+    if(!qovarkSnippetOwnerCurrent(item)||!consented||typeof item.text!=="string"||item.text.length<12||item.text.length>700||
+      !notes||notes.length>500||qovarkRedactExcerpt(item.text)!==item.text||qovarkRedactExcerpt(notes)!==notes)
+      throw Error("Check the redacted excerpt and instructions, then confirm consent.");
+    return new File([item.text],"Review excerpt.txt",{type:"text/plain"});
+  }
+  async function qovarkCheckSnippetVersion(item){
+    if(!qovarkSnippetOwnerCurrent(item)||qovarkBookingSnippet!==item)throw Error("Review session changed.");
+    const data=await pxxlRequest("/api/intellix/report-review/"+encodeURIComponent(item.pageId)+"/evidence?digest="+encodeURIComponent(item.digest));
+    if(!qovarkSnippetOwnerCurrent(item)||qovarkBookingSnippet!==item||data?.documentId!==item.pageId||data?.revision!==item.revision||
+      data?.digest!==item.digest||!data.findings?.some(x=>x.id===item.findingId&&qovarkSnippetText(x)))
+      throw Error("Report changed. Reopen the finding before sending.");
+  }
+  document.getElementById("qovarkBookingConsent")?.addEventListener("change",()=>validateServiceBookingForm());
+  bookingNotesInput?.addEventListener("input",()=>{
+    if(qovarkBookingSnippet){document.getElementById("qovarkBookingConsent").checked=false;validateServiceBookingForm()}
+  });
   function validateServiceBookingForm() {
     const hasNotes = Boolean(bookingNotesInput && bookingNotesInput.value.trim().length >= 8);
-    const hasFile = Boolean(blindServiceFileInput?.files?.[0]);
+    const hasFile=qovarkBookingSnippet
+      ? qovarkSnippetOwnerCurrent(qovarkBookingSnippet)&&document.getElementById("qovarkBookingConsent").checked
+      : Boolean(blindServiceFileInput?.files?.[0]);
     const hasCategory = Boolean(document.getElementById('blindRequestCategory')?.value);
     const passphrase = String(blindDeliveryPassphrase?.value || '');
     const hasPassphrase = passphrase.length >= 16;
-    const isReady = hasNotes && hasFile && hasCategory && hasPassphrase;
+    const isReady = hasNotes && hasFile && hasCategory && hasPassphrase && !qovarkSnippetSending;
     if (confirmBookingBtn) {
       confirmBookingBtn.disabled = !isReady;
       confirmBookingBtn.classList.toggle('btn-disabled', !isReady);
@@ -15813,6 +16676,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   const pagesServiceWorkContent = document.getElementById('pagesServiceWorkContent');
 
   function restoreBookingRequestForm() {
+    if(qovarkBookingSnippet){qovarkConfigureSnippet(null);bookingNotesInput.value="";blindDeliveryPassphrase.value=""}
     if (bookingRequestModal && bookingRequestModal.parentElement !== bookingModalOverlay) bookingModalOverlay?.appendChild(bookingRequestModal);
     bookingModalOverlay?.classList.remove('active');
     servicesBookingPane?.classList.remove('has-form');
@@ -15889,6 +16753,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if(blindDeliveryPassphrase) blindDeliveryPassphrase.value='';
     const hint=document.getElementById('serviceBlindFileHint');
     if(hint) hint.textContent=preselected?`You selected “${preselected}” from the workspace. Download it to this device first, then attach it here so it can be encrypted locally.`:'Choose a file stored on this device. It is encrypted locally before upload. Maximum 25 MB.';
+    qovarkConfigureSnippet(options.snippet||null);
     validateServiceBookingForm();
     presentBookingRequestForm(options.destination || 'services');
   }
@@ -15904,7 +16769,18 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   document.getElementById('cancelBookingBtn')?.addEventListener('click', restoreBookingRequestForm);
   document.getElementById('confirmBookingBtn')?.addEventListener('click', async () => {
     const submittedNotes=bookingNotesInput?.value.trim()||'';
-    const file=blindServiceFileInput?.files?.[0];
+    const snippet=qovarkBookingSnippet;
+    if(qovarkSnippetSending)return;
+    let file;
+    if(snippet){
+      const sanitized=qovarkRedactExcerpt(submittedNotes);
+      if(sanitized!==submittedNotes){
+        bookingNotesInput.value=sanitized;document.getElementById("qovarkBookingConsent").checked=false;
+        validateServiceBookingForm();showToast("Sensitive details were removed. Review the text and confirm again.");return;
+      }
+      try{file=qovarkSnippetFile(snippet,submittedNotes,document.getElementById("qovarkBookingConsent").checked)}
+      catch(error){showToast(error.message);return}
+    }else file=blindServiceFileInput?.files?.[0];
     const passphrase=String(blindDeliveryPassphrase?.value||'');
     const selectedReviewCategory=document.getElementById('blindRequestCategory')?.value||'';
     const requestedTurnaroundHours=Number(document.getElementById('blindRequestedTurnaround')?.value||72);
@@ -15917,6 +16793,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if(!window.crypto?.subtle){showToast('This device does not support secure browser encryption.');return;}
     const btn=document.getElementById('confirmBookingBtn');btn.disabled=true;btn.textContent='Securing request…';
     try{
+      if(snippet){qovarkSnippetSending=true;await qovarkCheckSnippetVersion(snippet)}
       const q=new URLSearchParams({category:selectedReviewCategory});
       const routeResponse=await fetch(`${PXXL_BASE}/api/blind-services/routing-key?${q}`,{cache:'no-store',credentials:'omit'});
       const routeData=await routeResponse.json();
@@ -15931,12 +16808,21 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       form.append('requestedTurnaroundHours',String(requestedTurnaroundHours));
       form.append('fileIv',envelope.fileIv);form.append('detailsCiphertext',envelope.detailsCiphertext);form.append('detailsIv',envelope.detailsIv);
       form.append('wrappedContentKey',envelope.wrappedContentKey);form.append('userPublicKeyJwk',JSON.stringify(envelope.userPublicKeyJwk));
+      if(snippet&&(!qovarkSnippetOwnerCurrent(snippet)||qovarkBookingSnippet!==snippet||document.hidden||
+          document.getElementById("qovarkAppLockShield")?.style.display==="flex"||
+          !document.getElementById("qovarkBookingConsent").checked||submittedNotes!==bookingNotesInput.value.trim()||
+          passphrase!==blindDeliveryPassphrase.value||requestedTurnaroundHours!==Number(document.getElementById("blindRequestedTurnaround")?.value||72)||
+          selectedReviewCategory!==document.getElementById("blindRequestCategory").value)){
+        showToast("The request changed. Check your excerpt before sending.");return;
+      }
       btn.textContent='Submitting encrypted request…';
       const response=await fetch(`${PXXL_BASE}/api/blind-services/submit`,{method:'POST',body:form,cache:'no-store'});
       const result=await response.json();if(!response.ok)throw new Error(result.error||'The encrypted case could not be submitted.');
+      if(snippet&&!qovarkSnippetOwnerCurrent(snippet))return;
       latestBlindRecoveryBackup=identity.backup;
       const caseKeyPersisted=saveLocalBlindCaseKey(result.caseRef,identity.backup);
       const receipt={caseRef:result.caseRef,receiptToken:result.receiptToken,category:selectedReviewCategory,requestedTurnaroundHours,originalFileBytes:file.size,createdAt:new Date().toISOString()};
+      if(snippet)receipt.reviewRef={documentId:snippet.pageId,revision:snippet.revision,findingId:snippet.findingId};
       const receipts=getLocalBlindReceipts();receipts.push(receipt);const receiptsPersisted=saveLocalBlindReceipts(receipts);
       latestBlindReceiptBundle=receipt;blindRecoveryBundleDownloadStarted=false;
       restoreBookingRequestForm();
@@ -15947,7 +16833,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       bookingNotesInput.value='';blindServiceFileInput.value='';blindDeliveryPassphrase.value='';
       validateServiceBookingForm();await refreshBlindReceipts({ forceSync: true });
     }catch(error){showToast('Something went wrong while submitting your request. Please try again.');}
-    finally{btn.disabled=false;btn.textContent='Send Encrypted Request';}
+    finally{if(snippet)qovarkSnippetSending=false;btn.textContent='Send Encrypted Request';validateServiceBookingForm();}
   });
   document.getElementById('downloadBlindRecoveryBundleBtn')?.addEventListener('click', async () => {
     const saved = await downloadBlindRecoveryBundle(latestBlindReceiptBundle, latestBlindRecoveryBackup);
@@ -15974,6 +16860,23 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   // Browser localStorage is only a per-device offline cache. Firestore is read once
   // for legacy migration and is not written by the chat workflow.
   const historyOverlayEl = document.getElementById("historyOverlay");
+  let chatSelectionRevision = 0;
+  function releaseFastChatComposer() {
+    const busy = activeFastChatSendLock !== null || !!activeFastChatController || isTyping;
+    activeFastChatSendToken += 1;
+    activeFastChatRequestToken += 1;
+    activeFastChatSendLock = null;
+    try { activeFastChatController?.abort(); } catch {}
+    activeFastChatController = null;
+    isTyping = false;
+    actionBtn.disabled = false;
+    if (busy) hideHUD();
+  }
+  function resetChatAttachment() {
+    releaseFastChatComposer();
+    qovarkCropNextGalleryImage = false;
+    clearAttachment();
+  }
   let activeFastChatOwnerUid = undefined;
   let activeFastChatId = "chat_" + Date.now();
   let qovarkChatHistorySyncUid = null;
@@ -16073,7 +16976,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   function activateFastChatIdentity(uid) {
     const identity=uid||null;
     if(activeFastChatOwnerUid!==undefined&&activeFastChatOwnerUid===identity)return;
-    if(activeFastChatOwnerUid!==undefined)saveLocalFastChatFor(activeFastChatOwnerUid);
+    ++chatSelectionRevision;
+    if(activeFastChatOwnerUid!==undefined){saveLocalFastChatFor(activeFastChatOwnerUid);resetChatAttachment();}
     try {
       activeFastChatId=localStorage.getItem(chatScopedKey("texter_fast_chat_id",identity||"guest"))||createFastChatId();
       const cached=JSON.parse(localStorage.getItem(chatScopedKey("texter_fast_chat_cache",identity||"guest"))||"[]");
@@ -16190,13 +17094,16 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   async function openFastChatById(chatId,uid) {
     const target=String(chatId||"");
     if(!target||target===QOVARK_ACTIVE_CHAT_STATE_ID||(auth.currentUser?.uid||null)!==uid)return;
+    const selection=++chatSelectionRevision;
+    const current=()=>selection===chatSelectionRevision&&(auth.currentUser?.uid||null)===uid;
     const previousId=activeFastChatId;
     const previousMessages=Array.isArray(chatHistory)?chatHistory.slice():[];
     saveLocalFastChatFor(uid);
     try {
       await syncPendingLocalChatBackups(uid);
+      if(!current())return;
       let remote=await fetchSupabaseFastChat(uid,target);
-      if((auth.currentUser?.uid||null)!==uid)return;
+      if(!current())return;
       let loadedFromServer=Array.isArray(remote)&&remote.length>0;
       const cached=loadLocalFastChatThread(uid,target);
       let localDirty=false;
@@ -16216,6 +17123,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
           return;
         }
       }
+      if(activeFastChatId!==target)resetChatAttachment();
       activeFastChatId=target;
       activeFastChatOwnerUid=uid;
       clearQovarkNewChatPending(uid);
@@ -16228,6 +17136,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       setHistoryOpen(false);
       updateScrollBottomButton();
     } catch(error) {
+      if(!current())return;
       console.warn("Could not open Supabase conversation:",error?.message||error);
       showToast("This conversation could not be loaded. Your current chat has been preserved.");
     }
@@ -16235,8 +17144,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   async function initializeSharedActiveFastChat(uid) {
     if(!uid||auth.currentUser?.uid!==uid)return;
+    const selection=chatSelectionRevision;
     await migrateLegacyFirestoreChatsToSupabase(uid);
-    if(auth.currentUser?.uid!==uid)return;
+    if(selection!==chatSelectionRevision||auth.currentUser?.uid!==uid)return;
     let cachedId="";
     let cachedMessages=[];
     const previousId=activeFastChatId;
@@ -16247,7 +17157,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       cachedMessages=Array.isArray(raw)?raw:[];
     }catch{}
     const result=await pxxlRequest("/api/chat/conversations?limit=1000&includeMessages=0&offset=0");
-    if(auth.currentUser?.uid!==uid)return;
+    if(selection!==chatSelectionRevision||auth.currentUser?.uid!==uid)return;
     const conversations=Array.isArray(result.conversations)?result.conversations:[];
     let pendingNewChat=false;
     try{pendingNewChat=localStorage.getItem(qovarkNewChatPendingKey(uid))==="true";}catch{}
@@ -16260,7 +17170,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     activeFastChatOwnerUid=uid;
     if(selected){
       const remote=await fetchSupabaseFastChat(uid,selectedId);
-      if(auth.currentUser?.uid!==uid)return;
+      if(selection!==chatSelectionRevision||auth.currentUser?.uid!==uid)return;
       if(Array.isArray(remote)&&remote.length){
         activeFastChatId=selectedId;
         chatHistory=remote;
@@ -16277,6 +17187,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const threadCache=pendingNewChat?loadLocalFastChatThread(uid,selectedId):null;
       chatHistory=threadCache?.length?threadCache:(cachedMessages.length?cachedMessages:previousMessages);
     }
+    if(activeFastChatId!==previousId)resetChatAttachment();
     latestAIText=chatHistory.filter(item=>item.sender==="ai").slice(-1)[0]?.text||"";
     editingUserMessageId=null;
     renderChatMessagesIntoMainFeed();
@@ -16327,6 +17238,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   document.getElementById("newChatBtn")?.addEventListener("click", async () => {
     const uid = auth.currentUser?.uid || null;
     persistFastChat();
+    ++chatSelectionRevision;
+    resetChatAttachment();
     activeFastChatId = createFastChatId();
     chatHistory = [];
     latestAIText = "";
@@ -16448,7 +17361,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   // TEXTER LIVE INTEGRATION LAYER — Firebase Auth + Pxxl API + Supabase
   // Supabase credentials remain server-side; this client only calls Pxxl.
   // =====================================================================
-  const PXXL_BASE = "https://api.qovark.com";
+  const PXXL_BASE = "https://qovark-api-test.pxxlspace.cv";
   let texterProfile = null;
   const QOVARK_DEFAULT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='48' fill='%23111827'/%3E%3Ccircle cx='48' cy='35' r='17' fill='%238b9bb8'/%3E%3Cpath d='M17 86c3-19 15-29 31-29s28 10 31 29' fill='%238b9bb8'/%3E%3C/svg%3E";
   const profileCacheKey = uid => `qovark_profile_cache_v1__${uid}`;
@@ -16550,6 +17463,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const headers = new Headers(fetchOptions.headers || {});
     if (user) {
       const token = await user.getIdToken();
+      if (auth.currentUser !== user) throw Error("Account changed. Request cancelled.");
       headers.set("Authorization", `Bearer ${token}`);
     }
     const pin = securityPin !== undefined
@@ -17630,6 +18544,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       texterWorkspaceLoaded = true;
       saveOfflineWorkspaceSnapshot(uidAtStart);
       renderPages(); renderFiles(); renderDeepWorkFileZone();
+      syncDeepAnalysisProgressFromWorkspace(uidAtStart, auth.currentUser, nextPages);
+      qovarkRefreshOpenAnalysisReader(nextPages,uidAtStart).catch(()=>{});
       if (newlyReady.length) {
         const readyTitle = newlyReady[0].title || 'Your report';
         showToast(newlyReady.length === 1 ? `${readyTitle} is ready in Pages.` : `${newlyReady.length} reports are ready in Pages.`);
@@ -17757,6 +18673,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
       qovarkHistoryRemoveLocalThread(uid, chatId);
       if (activeFastChatId === chatId && auth.currentUser?.uid === uid) {
+        ++chatSelectionRevision;
+        resetChatAttachment();
         activeFastChatId = createFastChatId();
         activeFastChatOwnerUid = uid;
         chatHistory = [];
@@ -18014,8 +18932,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   function renderChatMessagesIntoMainFeed() {
     chatContainer.innerHTML = "";
-    let previousUserPrompt = "";
-    chatHistory.forEach(m => {
+    let previousUserPrompt = "", previousUserIndex = -1;
+    chatHistory.forEach((m,index) => {
       const d = document.createElement("div");
       d.className = `message ${m.sender === "user" ? "user-message" : "ai-message"}`;
       if (m.sender === "ai") {
@@ -18023,7 +18941,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         d.innerHTML = formatAIText(m.text); addQovarkAIPrinciple(d); d.appendChild(buildAIActionBar(d.dataset.messageId));
         const requestedFormat = detectChatOutputPreference(previousUserPrompt);
         if (requestedFormat) addFastChatExportPreference(d, m.text || "", requestedFormat);
-      } else { renderUserMessageElement(d, m); previousUserPrompt = m.text || ""; }
+        qovarkRestoreHandoff(d,previousUserIndex,d.dataset.messageId);
+      } else { renderUserMessageElement(d, m); previousUserPrompt = m.text || ""; previousUserIndex=index; }
       chatContainer.appendChild(d);
     });
     chatContainer.style.display = "flex";
@@ -18077,6 +18996,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   const qovarkDeepAnalysisJobsStoragePrefix = "qovark_deep_analysis_jobs_v1_";
   const qovarkDeepAnalysisProgressStreams = new Map();
   const qovarkDeepAnalysisProgressCards = new Map();
+  const qovarkDeepAnalysisUnavailableIds = new Set();
+  const qovarkDeepAnalysisProtectedIds = new Set();
   let qovarkDeepAnalysisAuthUid = null;
 
   function readStoredDeepAnalysisJobs(uid) {
@@ -18106,6 +19027,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       message: String(record.message || "Task accepted and waiting for a worker."),
       reportStatus: String(record.reportStatus || "not_started"),
       completedUnits: record.completedUnits !== null && record.completedUnits !== undefined && Number.isFinite(Number(record.completedUnits)) ? Number(record.completedUnits) : null,
+      draftRestricted: Boolean(record.draftRestricted),
       totalUnits: record.totalUnits !== null && record.totalUnits !== undefined && Number.isFinite(Number(record.totalUnits)) ? Number(record.totalUnits) : null
     });
     saveStoredDeepAnalysisJobs(uid, jobs);
@@ -18115,24 +19037,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     saveStoredDeepAnalysisJobs(uid, readStoredDeepAnalysisJobs(uid).filter(item => String(item.documentId) !== String(documentId)));
   }
 
-  function ensureDeepAnalysisProgressContainer() {
-    let container = document.getElementById("qovarkDeepAnalysisProgress");
-    if (container) return container;
-    const panel = document.getElementById("pagesDeepAnalysisPanel");
-    if (!panel) return null;
-    container = document.createElement("div");
-    container.id = "qovarkDeepAnalysisProgress";
-    container.setAttribute("aria-live", "polite");
-    container.style.cssText = "display:flex;flex-direction:column;gap:12px;padding:0 16px 16px;";
-    panel.insertBefore(container, panel.firstChild);
-    return container;
-  }
-
   function getDeepAnalysisProgressCard(documentId, title) {
     const existing = qovarkDeepAnalysisProgressCards.get(documentId);
-    if (existing?.card?.isConnected) return existing;
-    const container = ensureDeepAnalysisProgressContainer();
-    if (!container) return null;
+    if (existing) return existing;
+    // Detached state nodes hold no visible Pages card.
     const card = document.createElement("article");
     card.style.cssText = "border:1px solid rgba(73,91,122,.2);border-radius:16px;padding:16px;background:var(--surface,#fff);box-shadow:0 8px 24px rgba(18,34,64,.06);";
     const heading = document.createElement("div");
@@ -18148,7 +19056,6 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const draft = document.createElement("pre");
     draft.style.cssText = "margin:6px 0 0;max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.88rem;line-height:1.5;color:var(--text-primary,#152238);";
     card.append(heading, state, progress, draftHeading, draft);
-    container.appendChild(card);
     const result = { card, heading, state, progress, draft, draftHeading };
     qovarkDeepAnalysisProgressCards.set(documentId, result);
     return result;
@@ -18170,16 +19077,20 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     card.progress.textContent = hasKnownUnits && Number.isFinite(knownTotal) && knownTotal > 0 && Number.isFinite(knownDone)
       ? Math.max(0, Math.min(100, Math.round((knownDone / knownTotal) * 100))) + "% · " + knownDone + " of " + knownTotal + " steps"
       : (record.stage ? "Stage: " + String(record.stage).replace(/_/g, " ") : "Waiting for progress");
-    const showDraft = !terminal && !failed && (record.reportStatus === "draft" || Boolean(draftText));
+    const restricted = Boolean(record.draftRestricted || qovarkDeepAnalysisProtectedIds.has(String(record.documentId)) || qovarkReportDraftRestricted(null));
+    const showDraft = !restricted && !terminal && !failed && (record.reportStatus === "draft" || Boolean(draftText));
     card.draftHeading.style.display = showDraft ? "block" : "none";
     card.draft.style.display = showDraft ? "block" : "none";
-    if (draftText !== null) card.draft.textContent = String(draftText);
-    else if (!showDraft) card.draft.textContent = "";
+    if (!showDraft) card.draft.textContent = "";
+    else if (draftText !== null) card.draft.textContent = String(draftText);
     card.card.dataset.analysisStatus = terminal ? "completed" : failed ? "failed" : "processing";
+    card.record = {...record,restricted,draft:showDraft ? card.draft.textContent : ""};
+    qovarkPaintInlineAnalysis(card.record);
   }
 
   function applyDeepAnalysisSnapshot(uid, record, snapshot) {
     if (!snapshot || typeof snapshot !== "object") return;
+    record.draftRestricted = snapshot.draftRestricted === true;
     record.status = String(snapshot.status || record.status || "queued");
     record.stage = String(snapshot.stage || record.stage || "queued");
     record.message = String(snapshot.message || record.message || "");
@@ -18204,6 +19115,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   function applyDeepAnalysisProgressEvent(uid, record, event) {
     if (!event || typeof event !== "object") return;
     const sequence = Number(event.sequence || 0);
+    if (event.draftRestricted === true) {
+      record.draftRestricted = true;
+      updateDeepAnalysisProgressCard(record, "");
+    }
     if (sequence && sequence <= Number(record.sequence || 0)) return;
     if (sequence) record.sequence = sequence;
     record.stage = String(event.stage || record.stage || "processing");
@@ -18212,7 +19127,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     record.totalUnits = event.totalUnits == null ? null : Number(event.totalUnits);
     record.reportStatus = String(event.reportStatus || record.reportStatus || "not_started");
     const card = getDeepAnalysisProgressCard(String(record.documentId), record.title);
-    if (card && typeof event.reportDelta === "string" && event.reportDelta) card.draft.textContent += event.reportDelta;
+    if (card && !record.draftRestricted && !qovarkDeepAnalysisProtectedIds.has(String(record.documentId)) && typeof event.reportDelta === "string" && event.reportDelta) card.draft.textContent += event.reportDelta;
     upsertStoredDeepAnalysisJob(uid, record);
     updateDeepAnalysisProgressCard(record, card?.draft?.textContent || "");
     if (record.reportStatus === "final" || record.stage === "ai_completed") {
@@ -18266,7 +19181,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   async function connectDeepAnalysisProgress(uid, user, initialRecord) {
     const documentId = String(initialRecord.documentId || "");
-    if (!documentId || qovarkDeepAnalysisProgressStreams.has(documentId)) return;
+    if (!documentId || qovarkDeepAnalysisProgressStreams.has(documentId) || qovarkDeepAnalysisUnavailableIds.has(documentId) || qovarkDeepAnalysisProgressStreams.size >= 3 || auth.currentUser?.uid !== uid) return;
     const controller = new AbortController();
     qovarkDeepAnalysisProgressStreams.set(documentId, controller);
     const record = { ...initialRecord };
@@ -18278,6 +19193,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         if (terminal) break;
         try {
           const token = await user.getIdToken();
+          if (controller.signal.aborted || auth.currentUser?.uid !== uid) break;
           const endpoint = PXXL_API_BASE + "/api/intellix/" + encodeURIComponent(documentId) +
             "/progress/stream?after_seq=" + encodeURIComponent(String(record.sequence || 0));
           const response = await fetch(endpoint, {
@@ -18285,10 +19201,15 @@ Size: ${activeViewedFile.size || 'N/A'}`,
             headers: { Authorization: "Bearer " + token },
             signal: controller.signal
           });
+          if (controller.signal.aborted || auth.currentUser?.uid !== uid) {
+            try { await response.body?.cancel(); } catch {}
+            break;
+          }
           if (response.status === 404) {
+            qovarkDeepAnalysisUnavailableIds.add(documentId);
             removeStoredDeepAnalysisJob(uid, documentId);
-            const card = getDeepAnalysisProgressCard(documentId, record.title);
-            if (card) card.state.textContent = "This analysis task is no longer available in your workspace.";
+            qovarkDeepAnalysisProgressCards.get(documentId)?.card.remove();
+            qovarkDeepAnalysisProgressCards.delete(documentId);
             break;
           }
           if (!response.ok) {
@@ -18309,8 +19230,12 @@ Size: ${activeViewedFile.size || 'N/A'}`,
               if (card) card.state.textContent = "Progress connection interrupted. Reconnecting…";
             }
           }, controller.signal);
+          if (!controller.signal.aborted && !["completed", "failed"].includes(record.status) && !["final", "failed"].includes(record.reportStatus)) {
+            await new Promise(resolve => setTimeout(resolve, retryDelay));
+            retryDelay = Math.min(15000, retryDelay * 2);
+          }
         } catch (error) {
-          if (controller.signal.aborted) break;
+          if (controller.signal.aborted || auth.currentUser?.uid !== uid) break;
           const card = getDeepAnalysisProgressCard(documentId, record.title);
           if (card) card.state.textContent = "Connection interrupted. Reconnecting to the saved analysis…";
           await new Promise(resolve => setTimeout(resolve, retryDelay));
@@ -18319,6 +19244,42 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
     } finally {
       if (qovarkDeepAnalysisProgressStreams.get(documentId) === controller) qovarkDeepAnalysisProgressStreams.delete(documentId);
+    }
+  }
+
+  // The authenticated workspace is authoritative, including tasks started
+  // on another device. Local storage is only a small metadata cache.
+  function syncDeepAnalysisProgressFromWorkspace(uid, user, pages) {
+    if (!uid || user?.uid !== uid || auth.currentUser?.uid !== uid || qovarkDeepAnalysisAuthUid !== uid) return;
+    const active = (pages || []).filter(page => page.id && ["queued", "processing"].includes(String(page.sourceStatus || page.status)));
+    const ids = new Set(active.map(page => String(page.id)));
+    qovarkDeepAnalysisProtectedIds.clear();
+    for (const page of active) {
+      const id = String(page.id);
+      if (page.is_secured || page.secured) {
+        qovarkDeepAnalysisProtectedIds.add(id);
+        const card = qovarkDeepAnalysisProgressCards.get(id);
+        if (card) { card.draft.textContent = ""; card.draft.style.display = "none"; card.draftHeading.style.display = "none"; if(card.record) {card.record = {...card.record,restricted:true,draft:""};qovarkPaintInlineAnalysis(card.record);} }
+      }
+    }
+    for (const [id, controller] of qovarkDeepAnalysisProgressStreams) {
+      if (!ids.has(id)) { controller.abort(); qovarkDeepAnalysisProgressStreams.delete(id); }
+    }
+    for (const [id, card] of qovarkDeepAnalysisProgressCards) {
+      if (!ids.has(id)) { card.card.remove(); qovarkDeepAnalysisProgressCards.delete(id); }
+    }
+    const cached = readStoredDeepAnalysisJobs(uid).filter(record => ids.has(record.documentId) && !qovarkDeepAnalysisUnavailableIds.has(record.documentId));
+    saveStoredDeepAnalysisJobs(uid, cached);
+    for (const page of active) {
+      const id = String(page.id);
+      if (qovarkDeepAnalysisUnavailableIds.has(id) || qovarkDeepAnalysisProgressStreams.has(id)) continue;
+      const existing = cached.find(record => record.documentId === id);
+      const record = existing && !["completed", "failed"].includes(existing.status) && !["final", "failed"].includes(existing.reportStatus)
+        ? existing : {documentId:id, title:page.title || "Deep Analysis report", outputFormat:page.outputFormat || "pdf", status:"queued", stage:"queued", sequence:0, reportStatus:"not_started"};
+      record.draftRestricted = Boolean(record.draftRestricted || page.is_secured || page.secured);
+      upsertStoredDeepAnalysisJob(uid, record);
+      // Limit simultaneous streams; later workspace refreshes start pending ones.
+      if (qovarkDeepAnalysisProgressStreams.size < 3) connectDeepAnalysisProgress(uid, user, record).catch(() => {});
     }
   }
 
@@ -18335,27 +19296,61 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const nextUid = user?.uid || null;
     if (nextUid === qovarkDeepAnalysisAuthUid) return;
     qovarkDeepAnalysisAuthUid = nextUid;
+    qovarkClearInlineAnalysis();
     for (const controller of qovarkDeepAnalysisProgressStreams.values()) controller.abort();
     qovarkDeepAnalysisProgressStreams.clear();
+    document.getElementById("qovarkDeepAnalysisProgress")?.remove();
+    qovarkDeepAnalysisProgressCards.clear();
+    qovarkDeepAnalysisUnavailableIds.clear();
+    qovarkDeepAnalysisProtectedIds.clear();
     if (user) resumeStoredDeepAnalysisJobs(user.uid, user);
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || !auth.currentUser || !activeReaderPage) return;
+    const live = qovarkDeepAnalysisProgressCards.get(String(activeReaderPage.id))?.record;
+    if (live) qovarkPaintInlineAnalysis(live);
+    if (qovarkIsPendingReport(activeReaderPage)) loadPxxlWorkspace({quiet:true}).catch(()=>{});
   });
 
   async function actuallySubmitDeepAnalysis() {
     if (qovarkDeepAnalysisSubmitting) return;
+    if (selectedFilesForDeepWork.some(file=>qovarkSourceSaves.has(file))) {
+      showToast("Wait for the selected source to finish saving.");return;
+    }
     qovarkDeepAnalysisSubmitting = true;
 
+    const originalUser = auth.currentUser;
+    const submissionGeneration = deepAnalysisSubmissionGeneration;
+    const stillCurrent = () => originalUser && auth.currentUser === originalUser &&
+      deepAnalysisSubmissionGeneration === submissionGeneration;
+    if (!originalUser) {
+      qovarkDeepAnalysisSubmitting = false;
+      showToast("Sign in again before submitting Deep Analysis.");
+      return;
+    }
     // Recheck the live prompt and confirmed generator at the final submission boundary.
     const promptText = document.getElementById("dwPromptInput")?.value.trim() || "";
     syncDeepWorkFileSelection();
+    const confirmedDraft=qovarkDraftSnapshot();
+    const confirmedFolder=currentFolderId;
     let liveCapabilities;
     try {
       liveCapabilities = await loadQovarkExportCapabilities(true);
+      if (!stillCurrent()) return;
     } catch (error) {
+      if (!stillCurrent()) return;
       qovarkDeepAnalysisSubmitting = false;
       showToast(error.message || "QOVARK could not verify the active export formats. No task was submitted.");
       return;
     }
 
+    if (!promptText || !selectedTaskCategory?.id ||
+        !qovarkSameDraft(confirmedDraft,qovarkDraftSnapshot()) || confirmedFolder!==currentFolderId) {
+      qovarkDeepAnalysisSubmitting = false;
+      showToast("Confirm your instructions and category before submitting.");
+      return;
+    }
     const sourceNames = (selectedFilesForDeepWork || []).map(file => file.fileName || file.name || file.title || "");
     const currentFormat = String(selectedReportOutputFormat || "").toLowerCase();
     const formatCheck = qovarkBuildFormatPolicy(
@@ -18384,7 +19379,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const localFiles = selected.map(item => item.rawFile instanceof File ? item.rawFile : null).filter(Boolean);
     const savedFileIds = selected.filter(item => !(item.rawFile instanceof File)).map(item => String(item.id));
 
-    if (!selected.length) {
+    if (!selected.length || selected.some(file=>file.missingSavedSource)) {
       qovarkDeepAnalysisSubmitting = false;
       showToast("Choose at least one file.");
       return;
@@ -18439,23 +19434,33 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       showToast("Sign in again before submitting Deep Analysis.");
       return;
     }
-    const submissionGeneration = deepAnalysisSubmissionGeneration;
     showHUD("Submitting analysis task…", true);
     try {
-      const result = await pxxlRequest("/api/intellix/submit", { method: "POST", body: form });
+      const durableResult = await qovarkSubmitSavedTaskIfActive(confirmedDraft,stillCurrent);
+      if (!stillCurrent()) return;
+      if (!durableResult && !qovarkSameDraft(confirmedDraft,qovarkDraftSnapshot())) { showToast("Confirm the updated task before submitting."); return; }
+      const result = durableResult || await pxxlRequest("/api/intellix/submit", { method: "POST", body: form });
       if (auth.currentUser?.uid !== submittingUid || submissionGeneration !== deepAnalysisSubmissionGeneration) return;
+      if (!result.success || !result.documentId || !result.jobId || result.page?.id !== result.documentId) {
+        hideHUD();
+        showToast("Could not confirm this task. Check Pages before retrying.");
+        return;
+      }
+      let acceptedPage;
       if (result.page) {
         const mapped = mapPxxlPage(result.page);
+        acceptedPage = mapped;
         mapped.outputFormat = result.page.output_format || result.page.outputFormat || outputFormat;
         mapped.is_secured = Boolean(
-          document.getElementById("secureDeepReportToggle")?.checked ||
-          result.page.is_secured || result.page.secure_document
+          confirmedDraft.secure ||
+          mapped.is_secured
         );
         mapped.fileName = selected.map(file => file.name).join(", ");
         mapped.title = mapped.fileName || mapped.title;
+        myPagesData = myPagesData.filter(page=>page.id!==mapped.id);
         myPagesData.unshift(mapped);
       }
-      if (result.documentId) {
+      if (result.documentId && (!durableResult || acceptedPage?.status==="in-progress")) {
         const progressRecord = {
           documentId: String(result.documentId),
           jobId: String(result.jobId || ""),
@@ -18474,6 +19479,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         connectDeepAnalysisProgress(submittingUid, auth.currentUser, progressRecord).catch(() => {});
       }
 
+      clearQovarkBrief();
       document.getElementById("dwPromptInput").value = "";
       selectedFilesForDeepWork = [];
       selectedFileForDeepWork = null;
@@ -18491,16 +19497,20 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         option.setAttribute("aria-pressed", "false");
       });
       renderDeepWorkFileZone();
-      await loadPxxlWorkspace();
-      await loadPxxlAlerts();
       hideHUD();
-      switchTab(0);
-      showToast(result.message || `Analysis task queued. Your ${outputFormat.toUpperCase()} report will appear in Pages.`);
+      // Never preload restricted drafts. Use the normal PIN-gated reader in that case.
+      if (stillCurrent() && !document.hidden && document.getElementById("qovarkAppLockShield")?.style.display !== "flex") {
+        if (durableResult && acceptedPage?.status!=="in-progress") openReportReader(acceptedPage);
+        else if (qovarkReportDraftRestricted(acceptedPage)) openReportReader(acceptedPage);
+        else showReportReader({ ...acceptedPage, content: "", final_report: "" });
+      }
+      // Acceptance is final even if the subsequent workspace refresh fails.
+      void Promise.allSettled([loadPxxlWorkspace({quiet:true}), loadPxxlAlerts()]);
     } catch (error) {
       if (auth.currentUser?.uid !== submittingUid || submissionGeneration !== deepAnalysisSubmissionGeneration) return;
       hideHUD();
       if (["PIN_REQUIRED", "PIN_INVALID", "PIN_NOT_SET"].includes(error?.code)) {
-        openSecurityPinModal(error.code, { onSuccess: actuallySubmitDeepAnalysis });
+        openSecurityPinModal(error.code, { onSuccess: () => qovarkRetryConfirmedDraft(originalUser,submissionGeneration,confirmedDraft,confirmedFolder) });
         const pinDescription = document.getElementById("texterPinDescription");
         if (pinDescription) {
           pinDescription.textContent = error.code === "PIN_NOT_SET"
@@ -18588,11 +19598,15 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       return;
     }
     const secure = Boolean(document.getElementById("secureDeepReportToggle")?.checked);
-    const deepWorkScopeRequiresPin = Boolean(texterSecurityScopes?.deepWork);
+    const deepWorkScopeRequiresPin = Boolean(texterSecurityScopes?.deepWork ||
+      (selectedFilesForDeepWork.some(item=>!(item.rawFile instanceof File)) &&
+        (texterSecurityScopes?.files || texterSecurityScopes?.pages || texterSecurityScopes?.reports)));
     if (secure || deepWorkScopeRequiresPin) {
+      const owner = auth.currentUser, generation = deepAnalysisSubmissionGeneration;
+      const draft=qovarkDraftSnapshot(), folder=currentFolderId;
       await requestPinAccess({
         reason: secure ? "secure this Deep Analysis report" : "submit Deep Analysis",
-        onSuccess: actuallySubmitDeepAnalysis,
+        onSuccess: () => qovarkRetryConfirmedDraft(owner,generation,draft,folder),
         alwaysVerify: false,
         allowSet: true
       });
@@ -18858,8 +19872,15 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   let deepAnalysisSubmissionGeneration = 0;
 
   function resetDeepAnalysisDraft() {
+    clearQovarkBrief();
+    qovarkResetSavedTask();
+    qovarkReviewPending.clear();qovarkReviewOperation=null;
+    qovarkClearEvidence();
+    if(pendingExpertRequest?.snippet)closeExpertCategoryPicker();
+    if(qovarkBookingSnippet){restoreBookingRequestForm();bookingNotesInput.value="";blindDeliveryPassphrase.value="";}
     // Invalidate any submit/verification continuation started by the previous account.
     deepAnalysisSubmissionGeneration += 1;
+    qovarkSourceSaves.clear();
     qovarkDeepAnalysisSubmitting = false;
     pendingPinContinuation = null;
     pinOnboardingFlow = false;
@@ -18884,7 +19905,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     currentFolderId = null;
     fileToAnalyze = null;
     contextTargetFile = null;
+    qovarkClearInlineAnalysis();
     activeReaderPage = null;
+    qovarkReaderOwner = null;
+    qovarkReaderFinalRequest = null;
     activeBookingAnalyst = null;
     latestWebResearchSnippet = "";
     pendingFastChatFile = null;
@@ -18931,13 +19955,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   }
 
   function clearAccountScopedWorkspace({ identityChanged = false } = {}) {
-    activeFastChatRequestToken += 1;
-    activeFastChatSendToken += 1;
-    activeFastChatSendLock = null;
-    try { activeFastChatController?.abort(); } catch {}
-    activeFastChatController = null;
-    isTyping = false;
+    releaseFastChatComposer();
     try { stopSpeechPlayback(); } catch {}
+    ++chatAttachmentRevision;
+    qovarkCropNextGalleryImage = false;
     pendingAttachment = null;
     userInput.value = '';
     attachmentPreviewDiv.style.display = 'none'; attachmentPreviewDiv.replaceChildren();
@@ -18959,6 +19980,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       } catch {}
       document.getElementById("dwBackBtn")?.click();
     }
+    qovarkHandoffEntries.clear();
     chatImageCache.clear(); editingUserMessageId = null; latestAIText = '';
     chatContainer.innerHTML = '';
     setHistoryOpen(false);
@@ -19187,15 +20209,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const btn = e.target.closest("#newChatBtn"); if (!btn) return;
     e.preventDefault(); e.stopImmediatePropagation();
     const uid = auth.currentUser?.uid || null;
-    activeFastChatSendToken += 1;
-    activeFastChatRequestToken += 1;
-    activeFastChatSendLock = null;
-    try { activeFastChatController?.abort(); } catch {}
-    activeFastChatController = null;
-    isTyping = false;
-    hideHUD();
-    updateActionButton();
     persistFastChat();
+    ++chatSelectionRevision;
+    resetChatAttachment();
     activeFastChatId = createFastChatId();
     try{localStorage.setItem(qovarkNewChatPendingKey(uid),"true");}catch{}
     chatHistory = []; latestAIText = ""; chatContainer.innerHTML = "";
@@ -19222,7 +20238,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   const originalOpenReportReader = openReportReader;
   openReportReader = function(page) {
     if (!page) return;
+    const readerUser = auth.currentUser, readerGeneration = deepAnalysisSubmissionGeneration;
+    const readerCurrent = () => readerUser === auth.currentUser && readerGeneration === deepAnalysisSubmissionGeneration;
     const fetchAndOpen = async () => {
+      if (!readerCurrent()) return;
       const uidAtStart = auth.currentUser?.uid || null;
       if (page?.offlineMetadataOnly && !qovarkIsOnline()) {
         showReportReader({ ...page, content: "This report's contents are kept online to protect your documents. Reconnect to the internet to open the full report.", file_url: "" });
@@ -19232,7 +20251,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       showHUD("Opening report…", true);
       try {
         const data = await pxxlRequest(`/api/documents/${encodeURIComponent(page.id)}`);
-        if (auth.currentUser?.uid !== uidAtStart) return;
+        if (!readerCurrent() || auth.currentUser?.uid !== uidAtStart || document.hidden || document.getElementById("qovarkAppLockShield")?.style.display === "flex") return;
         const remote = data.page || data;
         const mappedRemote = mapPxxlPage(remote);
         const merged = { ...page, ...mappedRemote, content: String(remote.status || '').toLowerCase() === 'failed' ? '' : (remote.final_report || remote.content || page.content), preview_url: data.preview_url,
@@ -19242,7 +20261,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       } catch (error) { showToast(error.message || "Could not open report."); }
       finally { hideHUD(); }
     };
-    const requiresPin = Boolean(page.is_secured || page.secured || page.secure_document || page.secureDocument || texterSecurityScopes.pages || texterSecurityScopes.files);
+    const requiresPin = qovarkReportDraftRestricted(page);
     if (requiresPin) {
       requestPinAccess({ reason: `open the protected report “${page.title || "report"}”`, alwaysVerify: true, onSuccess: fetchAndOpen });
     } else fetchAndOpen();
@@ -19255,11 +20274,65 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const name = document.getElementById("newFolderNameInput")?.value.trim();
     if (!name) { showToast("Enter a folder name."); return; }
     try {
-      const data = await pxxlRequest("/api/folders", { method: "POST", body: JSON.stringify({ name }) });
+      const data = await pxxlRequest("/api/folders", {
+        method: "POST",
+        body: JSON.stringify({ name, ...(currentFolderId ? { parentId: currentFolderId } : {}) })
+      });
       document.getElementById("newFolderNameInput").value = "";
       document.getElementById("folderModalOverlay").classList.remove("active");
       await loadPxxlWorkspace(); showToast(data.message || "Folder created.");
     } catch (error) { showToast(error.message); }
+  }, true);
+
+  // Signed-in Files uploads must be stored in the same owner-scoped workspace as Android.
+  // Guest/local uploads continue through the existing local-only handler.
+  document.addEventListener("change", async event => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.id !== "filesUploadInput" || !auth.currentUser) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const pickedFiles = Array.from(input.files || []);
+    input.value = "";
+    if (!pickedFiles.length) return;
+    if (pickedFiles.length > 10) {
+      showToast("Upload up to 10 files at a time.");
+      return;
+    }
+
+    const ownerUid = auth.currentUser.uid;
+    const form = new FormData();
+    for (const file of pickedFiles) form.append("files", file, file.name);
+    if (currentFolderId) form.append("folderId", String(currentFolderId));
+
+    try {
+      showHUD("Saving files to your QOVARK account…", true);
+      const data = await pxxlRequest("/api/files/upload", { method: "POST", body: form });
+      if (auth.currentUser?.uid !== ownerUid) return;
+
+      // Backend contract: { success: true, files: [...] }.
+      // A response is not treated as success unless every selected file has a saved row.
+      const savedFiles = Array.isArray(data.files) ? data.files : [];
+      if (!data.success || savedFiles.length !== pickedFiles.length || savedFiles.some(file => !file?.id)) {
+        throw new Error("QOVARK did not confirm that every selected file was saved. Refresh Files before retrying.");
+      }
+
+      await loadPxxlWorkspace({ quiet: true });
+      if (auth.currentUser?.uid !== ownerUid) return;
+      if (currentFolderId) renderFiles(document.getElementById("folderFileList"), currentFolderId, "");
+      else renderFiles();
+
+      showToast(savedFiles.length === 1
+        ? "File saved to your QOVARK account."
+        : savedFiles.length + " files saved to your QOVARK account.");
+    } catch (error) {
+      if (auth.currentUser?.uid === ownerUid) {
+        showToast(error?.message || "QOVARK could not save the selected files.");
+      }
+    } finally {
+      hideHUD();
+    }
   }, true);
 
   // Human Services now uses the isolated blind-review endpoints above.
