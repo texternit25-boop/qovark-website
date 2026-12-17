@@ -6936,7 +6936,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   <!-- INPUT AREA -->
   <div class="input-area" id="inputArea">
-    <button type="button" class="plus-btn" id="plusBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="bottomSheet"><i class="fa-solid fa-plus"></i></button>
+    <button type="button" class="plus-btn" id="plusBtn" aria-label="Attach to Fast Chat" aria-haspopup="dialog" aria-expanded="false" aria-controls="bottomSheet"><span aria-hidden="true" style="display:inline-block;width:1em;height:1em;background:linear-gradient(currentColor,currentColor) center/83% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 83% no-repeat;pointer-events:none"></span></button>
     <div class="input-box">
       <div id="attachmentPreview" class="attachment-preview"></div>
       <textarea id="userInput" rows="1" placeholder="Ask QOVARK..."></textarea>
@@ -7078,7 +7078,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         <h1 class="view-title">Files</h1>
         <p class="view-subtitle">Upload, capture &amp; organize workspace resources</p>
       </div>
-        <button type="button" class="files-add-btn" id="filesAddBtn" aria-label="Add a file"><i class="fa-solid fa-plus"></i></button>
+        <button type="button" class="files-add-btn" id="filesAddBtn" aria-haspopup="dialog" aria-controls="filesActionSheet" aria-label="Add a file"><span aria-hidden="true" style="display:inline-block;width:1em;height:1em;background:linear-gradient(currentColor,currentColor) center/83% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 83% no-repeat;pointer-events:none"></span></button>
       </div>
     </div>
     <div class="files-workspace-grid">
@@ -7221,7 +7221,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <input type="text" id="folderSearchInput" class="search-input" placeholder="Search inside folder...">
     </div>
     <div class="file-list-container" id="folderFileList" style="padding: 16px 18px 85px;"></div>
-    <button type="button" class="folder-fab" id="folderAddBtn"><i class="fa-solid fa-plus"></i></button>
+    <button type="button" class="folder-fab" id="folderAddBtn" aria-label="Add to this folder" aria-haspopup="dialog" aria-controls="filesActionSheet"><span aria-hidden="true" style="display:inline-block;width:1em;height:1em;background:linear-gradient(currentColor,currentColor) center/83% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 83% no-repeat;pointer-events:none"></span></button>
   </div>
 
   <!-- BOTTOM SHEETS & INPUTS -->
@@ -8228,16 +8228,19 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const panel = $(sheetId);
     panel?.classList.add("open");
     panel?.setAttribute("aria-hidden", "false");
+    if (sheetId === "bottomSheet") $("plusBtn")?.setAttribute("aria-expanded", "true");
     const overlay = $(overlayId);
     const desktop = window.matchMedia && window.matchMedia("(min-width: 900px)").matches;
     if (sheetId === "bottomSheet" && desktop) {
       if (overlay) overlay.style.display = "none";
-      $("plusBtn")?.setAttribute("aria-expanded", "true");
       requestAnimationFrame(() => window.__qovarkPositionFastChatAttachmentMenu?.());
     } else if (overlay) {
       overlay.style.display = "block";
     }
   }
+
+  // The workspace module and the offline boot handlers use the same sheet state.
+  window.__qovarkSheetActions = Object.freeze({openSheet, closeSheet});
 
   // Desktop dialogs close with Escape; phone sheets keep their existing touch behavior.
   document.addEventListener("keydown", event => {
@@ -12048,6 +12051,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   });
 
   // ==================== ATTACHMENT BOTTOM SHEET & INTERCEPT ====================
+  const {openSheet, closeSheet} = window.__qovarkSheetActions;
   const plusBtn = document.getElementById('plusBtn');
   const bottomSheet = document.getElementById('bottomSheet');
   const sheetOverlay = document.getElementById('sheetOverlay');
