@@ -10566,8 +10566,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const timeoutId = setTimeout(() => controller.abort(), attachedFile || useStreaming ? 5 * 60 * 1000 : 90000);
     let reader = null;
 
+    const requestChatId = activeFastChatId;
+    const isCurrentRequest = () =>
+      (auth.currentUser?.uid || null) === requestUid &&
+      activeFastChatId === requestChatId &&
+      requestToken === activeFastChatRequestToken;
     try {
-      const requestChatId = activeFastChatId;
       const body = {
         message: userMessage || (imageData ? "What's in this image?" : attachedFile ? "Please inspect the attached file." : ""),
         personality: aiPersonality,
@@ -10579,6 +10583,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (imageData) body.imageData = imageData;
 
       const headers = { Authorization: "Bearer " + await requestUser.getIdToken() };
+      if (!isCurrentRequest() || controller.signal.aborted) return null;
       let requestBody = JSON.stringify(body);
       if (attachedFile) {
         const form = new FormData();
@@ -10595,10 +10600,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         body: requestBody,
         signal: controller.signal
       });
-      const isCurrentRequest = () =>
-        (auth.currentUser?.uid || null) === requestUid &&
-        activeFastChatId === requestChatId &&
-        requestToken === activeFastChatRequestToken;
       if (!isCurrentRequest()) return null;
 
 
@@ -10644,7 +10645,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
             const fallbackAnswer = await fetchStaticChatFallback();
             if (fallbackAnswer) return fallbackAnswer;
           } catch (fallbackError) {
-            lastAIError = fallbackError;
+            if (isCurrentRequest()) lastAIError = fallbackError;
           }
         }
         const error = new Error(failure.error || failure.message || failure.response || "The AI request could not be started.");
@@ -10702,6 +10703,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       let streamFailure = null;
       let firstDeltaReceived = false;
       const dispatch = block => {
+        if (!isCurrentRequest()) return;
         let eventName = "message";
         const dataLines = [];
         for (const line of block.split(/\r?\n/)) {
@@ -10730,6 +10732,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       let streamEnded = false;
       while (!streamEnded && !streamFailure) {
         const item = await reader.read();
+        if (!isCurrentRequest()) return null;
         streamEnded = item.done;
         buffer += decoder.decode(item.value || new Uint8Array(), { stream: !item.done });
         buffer = buffer.replace(/\r\n/g, "\n");
@@ -10750,7 +10753,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
             const fallbackAnswer = await fetchStaticChatFallback();
             if (fallbackAnswer) return fallbackAnswer;
           } catch (fallbackError) {
-            lastAIError = fallbackError;
+            if (isCurrentRequest()) lastAIError = fallbackError;
             throw fallbackError;
           }
         }
@@ -10770,13 +10773,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       chatContainer.classList.add("expanded");
       return finalAnswer.trim();
     } catch (error) {
-      lastAIError = error;
+      if (isCurrentRequest()) lastAIError = error;
       return null;
     } finally {
       try { await reader?.cancel(); } catch {}
       clearTimeout(timeoutId);
       if (activeFastChatController === controller) activeFastChatController = null;
-      if (requestToken === activeFastChatRequestToken) hideHUD();
+      if (isCurrentRequest()) hideHUD();
     }
   }
 
@@ -10949,17 +10952,21 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
   }
 
+  let chatAttachmentRevision = 0;
   function setAttachment(dataUrl, fileName) {
+    ++chatAttachmentRevision;
+    pendingFastChatFile = null;
     pendingAttachment = { dataUrl, name: fileName };
     attachmentPreviewDiv.style.display = 'flex';
     attachmentPreviewDiv.innerHTML = `
       <img class="attachment-thumb" src="${dataUrl}" alt="Attachment">
-      <button type="button" id="removeAttachmentBtn" class="remove-attachment"><i class="fa-solid fa-times"></i></button>`;
+      <button type="button" id="removeAttachmentBtn" class="remove-attachment" aria-label="Remove attached image"><i class="fa-solid fa-times"></i></button>`;
     document.getElementById('removeAttachmentBtn')?.addEventListener('click', clearAttachment);
     updateActionButton();
   }
 
   function setFileAttachment(file) {
+    ++chatAttachmentRevision;
     pendingFastChatFile = file;
     pendingAttachment = null;
     attachmentPreviewDiv.style.display = "flex";
@@ -11039,6 +11046,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   };
 
   function clearAttachment() {
+    ++chatAttachmentRevision;
     pendingAttachment = null;
     pendingFastChatFile = null;
     attachmentPreviewDiv.style.display = 'none';
@@ -11055,7 +11063,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const editingIndex = editingId ? chatHistory.findIndex(item => item.sender === 'user' && String(item.id || item.timestamp || '') === String(editingId)) : -1;
     const originalEntry = editingIndex >= 0 ? chatHistory[editingIndex] : null;
     const message = userInput.value.trim() || (originalEntry ? String(originalEntry.text || '') : '');
-    const attachedImage = pendingAttachment?.dataUrl || (originalEntry ? (chatImageCache.get(String(originalEntry.id || originalEntry.timestamp || '')) || null) : null);
+    const attachedImage = pendingAttachment?.dataUrl || (!pendingFastChatFile && originalEntry ? (chatImageCache.get(String(originalEntry.id || originalEntry.timestamp || '')) || null) : null);
     const attachedImageName = pendingAttachment?.name || "QOVARK_Attachment.jpg";
     const attachedFile = pendingFastChatFile || null;
     if (!message && !attachedImage && !attachedFile) return;
@@ -12096,7 +12104,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   sheetOverlay?.addEventListener('click', closeAttachSheet);
   bottomSheet?.querySelector('.sheet-handle')?.addEventListener('click', closeAttachSheet);
 
-  function openPicker(accept) {
+  function openPicker(accept, crop = false) {
+    qovarkCropNextGalleryImage = crop;
     closeAttachSheet();
     globalFileInput.accept = accept;
     globalFileInput.removeAttribute('capture');
@@ -12108,6 +12117,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     openNativePhoneCamera('chat');
   });
   document.getElementById('imageOption')?.addEventListener('click', () => {
+    qovarkCropNextGalleryImage = false;
     closeAttachSheet();
     const bridge = window.TexterAndroid;
     if (bridge && typeof bridge.openNativeMediaPicker === 'function') {
@@ -12144,25 +12154,30 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       try { bridge.openNativeMediaPicker('images'); return; }
       catch (error) { console.warn('Native crop gallery picker failed; using browser picker:', error); }
     }
-    openPicker('image/*');
+    openPicker('image/*', true);
   });
 
+  globalFileInput?.addEventListener('cancel', () => { qovarkCropNextGalleryImage = false; });
   globalFileInput?.addEventListener('change', e => {
+    const crop = qovarkCropNextGalleryImage;
+    qovarkCropNextGalleryImage = false;
     const file = e.target.files[0];
     if (!file) return;
 
     const isImage = file.type.startsWith('image/');
     const isSmall = file.size < 5 * 1024 * 1024;
 
-    if (isImage && qovarkCropNextGalleryImage) {
-      qovarkCropNextGalleryImage = false;
+    const revision = ++chatAttachmentRevision;
+    const owner = auth.currentUser, chat = activeFastChatId;
+    const current = () => revision === chatAttachmentRevision && owner === auth.currentUser && chat === activeFastChatId;
+    if (isImage && crop) {
       const reader = new FileReader();
-      reader.onload = ev => openQovarkScanCropper(ev.target.result, file.name);
+      reader.onload = ev => current() && openQovarkScanCropper(ev.target.result, file.name);
       reader.onerror = () => showToast("Could not read that photo.");
       reader.readAsDataURL(file);
     } else if (isImage && isSmall) {
       const reader = new FileReader();
-      reader.onload = ev => setAttachment(ev.target.result, file.name);
+      reader.onload = ev => current() && setAttachment(ev.target.result, file.name);
       reader.onerror = () => showToast("Could not read that image.");
       reader.readAsDataURL(file);
     } else {
@@ -15970,6 +15985,23 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   // Browser localStorage is only a per-device offline cache. Firestore is read once
   // for legacy migration and is not written by the chat workflow.
   const historyOverlayEl = document.getElementById("historyOverlay");
+  let chatSelectionRevision = 0;
+  function releaseFastChatComposer() {
+    const busy = activeFastChatSendLock !== null || !!activeFastChatController || isTyping;
+    activeFastChatSendToken += 1;
+    activeFastChatRequestToken += 1;
+    activeFastChatSendLock = null;
+    try { activeFastChatController?.abort(); } catch {}
+    activeFastChatController = null;
+    isTyping = false;
+    actionBtn.disabled = false;
+    if (busy) hideHUD();
+  }
+  function resetChatAttachment() {
+    releaseFastChatComposer();
+    qovarkCropNextGalleryImage = false;
+    clearAttachment();
+  }
   let activeFastChatOwnerUid = undefined;
   let activeFastChatId = "chat_" + Date.now();
   let qovarkChatHistorySyncUid = null;
@@ -16069,7 +16101,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   function activateFastChatIdentity(uid) {
     const identity=uid||null;
     if(activeFastChatOwnerUid!==undefined&&activeFastChatOwnerUid===identity)return;
-    if(activeFastChatOwnerUid!==undefined)saveLocalFastChatFor(activeFastChatOwnerUid);
+    ++chatSelectionRevision;
+    if(activeFastChatOwnerUid!==undefined){saveLocalFastChatFor(activeFastChatOwnerUid);resetChatAttachment();}
     try {
       activeFastChatId=localStorage.getItem(chatScopedKey("texter_fast_chat_id",identity||"guest"))||createFastChatId();
       const cached=JSON.parse(localStorage.getItem(chatScopedKey("texter_fast_chat_cache",identity||"guest"))||"[]");
@@ -16186,13 +16219,16 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   async function openFastChatById(chatId,uid) {
     const target=String(chatId||"");
     if(!target||target===QOVARK_ACTIVE_CHAT_STATE_ID||(auth.currentUser?.uid||null)!==uid)return;
+    const selection=++chatSelectionRevision;
+    const current=()=>selection===chatSelectionRevision&&(auth.currentUser?.uid||null)===uid;
     const previousId=activeFastChatId;
     const previousMessages=Array.isArray(chatHistory)?chatHistory.slice():[];
     saveLocalFastChatFor(uid);
     try {
       await syncPendingLocalChatBackups(uid);
+      if(!current())return;
       let remote=await fetchSupabaseFastChat(uid,target);
-      if((auth.currentUser?.uid||null)!==uid)return;
+      if(!current())return;
       let loadedFromServer=Array.isArray(remote)&&remote.length>0;
       const cached=loadLocalFastChatThread(uid,target);
       let localDirty=false;
@@ -16212,6 +16248,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
           return;
         }
       }
+      if(activeFastChatId!==target)resetChatAttachment();
       activeFastChatId=target;
       activeFastChatOwnerUid=uid;
       clearQovarkNewChatPending(uid);
@@ -16224,6 +16261,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       setHistoryOpen(false);
       updateScrollBottomButton();
     } catch(error) {
+      if(!current())return;
       console.warn("Could not open Supabase conversation:",error?.message||error);
       showToast("This conversation could not be loaded. Your current chat has been preserved.");
     }
@@ -16231,8 +16269,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   async function initializeSharedActiveFastChat(uid) {
     if(!uid||auth.currentUser?.uid!==uid)return;
+    const selection=chatSelectionRevision;
     await migrateLegacyFirestoreChatsToSupabase(uid);
-    if(auth.currentUser?.uid!==uid)return;
+    if(selection!==chatSelectionRevision||auth.currentUser?.uid!==uid)return;
     let cachedId="";
     let cachedMessages=[];
     const previousId=activeFastChatId;
@@ -16243,7 +16282,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       cachedMessages=Array.isArray(raw)?raw:[];
     }catch{}
     const result=await pxxlRequest("/api/chat/conversations?limit=1000&includeMessages=0&offset=0");
-    if(auth.currentUser?.uid!==uid)return;
+    if(selection!==chatSelectionRevision||auth.currentUser?.uid!==uid)return;
     const conversations=Array.isArray(result.conversations)?result.conversations:[];
     let pendingNewChat=false;
     try{pendingNewChat=localStorage.getItem(qovarkNewChatPendingKey(uid))==="true";}catch{}
@@ -16256,7 +16295,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     activeFastChatOwnerUid=uid;
     if(selected){
       const remote=await fetchSupabaseFastChat(uid,selectedId);
-      if(auth.currentUser?.uid!==uid)return;
+      if(selection!==chatSelectionRevision||auth.currentUser?.uid!==uid)return;
       if(Array.isArray(remote)&&remote.length){
         activeFastChatId=selectedId;
         chatHistory=remote;
@@ -16273,6 +16312,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const threadCache=pendingNewChat?loadLocalFastChatThread(uid,selectedId):null;
       chatHistory=threadCache?.length?threadCache:(cachedMessages.length?cachedMessages:previousMessages);
     }
+    if(activeFastChatId!==previousId)resetChatAttachment();
     latestAIText=chatHistory.filter(item=>item.sender==="ai").slice(-1)[0]?.text||"";
     editingUserMessageId=null;
     renderChatMessagesIntoMainFeed();
@@ -16323,6 +16363,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   document.getElementById("newChatBtn")?.addEventListener("click", async () => {
     const uid = auth.currentUser?.uid || null;
     persistFastChat();
+    ++chatSelectionRevision;
+    resetChatAttachment();
     activeFastChatId = createFastChatId();
     chatHistory = [];
     latestAIText = "";
@@ -17753,6 +17795,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
       qovarkHistoryRemoveLocalThread(uid, chatId);
       if (activeFastChatId === chatId && auth.currentUser?.uid === uid) {
+        ++chatSelectionRevision;
+        resetChatAttachment();
         activeFastChatId = createFastChatId();
         activeFastChatOwnerUid = uid;
         chatHistory = [];
@@ -18927,13 +18971,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   }
 
   function clearAccountScopedWorkspace({ identityChanged = false } = {}) {
-    activeFastChatRequestToken += 1;
-    activeFastChatSendToken += 1;
-    activeFastChatSendLock = null;
-    try { activeFastChatController?.abort(); } catch {}
-    activeFastChatController = null;
-    isTyping = false;
+    releaseFastChatComposer();
     try { stopSpeechPlayback(); } catch {}
+    ++chatAttachmentRevision;
+    qovarkCropNextGalleryImage = false;
     pendingAttachment = null;
     userInput.value = '';
     attachmentPreviewDiv.style.display = 'none'; attachmentPreviewDiv.replaceChildren();
@@ -19183,15 +19224,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const btn = e.target.closest("#newChatBtn"); if (!btn) return;
     e.preventDefault(); e.stopImmediatePropagation();
     const uid = auth.currentUser?.uid || null;
-    activeFastChatSendToken += 1;
-    activeFastChatRequestToken += 1;
-    activeFastChatSendLock = null;
-    try { activeFastChatController?.abort(); } catch {}
-    activeFastChatController = null;
-    isTyping = false;
-    hideHUD();
-    updateActionButton();
     persistFastChat();
+    ++chatSelectionRevision;
+    resetChatAttachment();
     activeFastChatId = createFastChatId();
     try{localStorage.setItem(qovarkNewChatPendingKey(uid),"true");}catch{}
     chatHistory = []; latestAIText = ""; chatContainer.innerHTML = "";
