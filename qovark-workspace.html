@@ -8228,16 +8228,18 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const panel = $(sheetId);
     panel?.classList.add("open");
     panel?.setAttribute("aria-hidden", "false");
+    if (sheetId === "bottomSheet") $("plusBtn")?.setAttribute("aria-expanded", "true");
     const overlay = $(overlayId);
     const desktop = window.matchMedia && window.matchMedia("(min-width: 900px)").matches;
     if (sheetId === "bottomSheet" && desktop) {
       if (overlay) overlay.style.display = "none";
-      $("plusBtn")?.setAttribute("aria-expanded", "true");
       requestAnimationFrame(() => window.__qovarkPositionFastChatAttachmentMenu?.());
     } else if (overlay) {
       overlay.style.display = "block";
     }
   }
+
+  window.__qovarkSheetActions = Object.freeze({openSheet, closeSheet});
 
   // Desktop dialogs close with Escape; phone sheets keep their existing touch behavior.
   document.addEventListener("keydown", event => {
@@ -12048,6 +12050,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   });
 
   // ==================== ATTACHMENT BOTTOM SHEET & INTERCEPT ====================
+  const {openSheet, closeSheet} = window.__qovarkSheetActions;
   const plusBtn = document.getElementById('plusBtn');
   const bottomSheet = document.getElementById('bottomSheet');
   const sheetOverlay = document.getElementById('sheetOverlay');
