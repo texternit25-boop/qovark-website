@@ -14321,6 +14321,8 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       const div = document.createElement('div');
       div.className = 'file-item';
       div.dataset.fileId = String(item.id || '');
+      // The list is rebuilt by every workspace refresh; keep the open file highlighted.
+      if (container.id === 'fileListContainer' && activeViewedFile && item.id && String(activeViewedFile.id || '') === String(item.id) && isDesktopWorkspace()) div.classList.add('preview-selected');
 
       const isFolder = item.type === 'folder';
       const isPhoto = !isFolder && isImageFileItem(item);
@@ -14435,18 +14437,29 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     return template.innerHTML;
   }
 
+  // Revisiting a file should not re-download its preview. Protected files are never cached,
+  // so a locked PIN always applies; entries are per account, expire after 5 minutes, max 8.
+  const qovarkPreviewCache = new Map();
   async function qovarkFetchStoredPreview(item, page = 1) {
     const user = auth.currentUser;
     if (!user) throw new Error("Sign in to preview this saved file.");
+    const startPage = Math.max(1, Number.parseInt(String(page || 1), 10) || 1);
+    const cacheKey = item.is_secured ? "" : [user.uid, item.id, item.size || "", item.status || "", startPage].join("|");
+    const cached = cacheKey && qovarkPreviewCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < 300000) return JSON.parse(JSON.stringify(cached.value));
     const headers = { Authorization:"Bearer "+await user.getIdToken() };
     if (texterSecurityPin) headers["x-security-pin"] = texterSecurityPin;
-    const startPage = Math.max(1, Number.parseInt(String(page || 1), 10) || 1);
     const response = await fetch(`${PXXL_BASE}/api/documents/${encodeURIComponent(item.id)}/preview?sourceIndex=0&page=${startPage}`,{headers});
     if (!response.ok) {
       let detail=""; try { detail=(await response.json()).error||""; } catch {}
       throw new Error(detail || (response.status===403 ? "Unlock this protected file, then try again." : "QOVARK could not retrieve the saved file contents."));
     }
-    return await response.json();
+    const value = await response.json();
+    if (cacheKey && value && typeof value === "object") {
+      qovarkPreviewCache.set(cacheKey, { at: Date.now(), value: JSON.parse(JSON.stringify(value)) });
+      while (qovarkPreviewCache.size > 8) qovarkPreviewCache.delete(qovarkPreviewCache.keys().next().value);
+    }
+    return value;
   }
 
   async function qovarkFetchLocalPreview(file, page = 1) {
@@ -14651,8 +14664,30 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     contentBox.textContent=activeViewedTextContent||"Preview is unavailable for this file type. Use Open With to choose a compatible app.";
   }
 
+  let qovarkViewerLoadingId="";
+  function qovarkShowFileViewer(item){
+    if(isDesktopWorkspace()&&desktopFilePreviewPane&&fileViewerPanel){
+      desktopFilePreviewPane.appendChild(fileViewerPanel);desktopFilePreviewPane.classList.add("has-preview");fileViewerOverlay?.classList.remove("active");
+      document.querySelectorAll("#fileListContainer .file-item.preview-selected").forEach(node=>node.classList.remove("preview-selected"));
+      document.querySelectorAll("#fileListContainer .file-item").forEach(node=>{if(node.dataset.fileId===String(item.id||""))node.classList.add("preview-selected");});
+    }else{
+      if(fileViewerPanel&&fileViewerPanel.parentElement!==fileViewerOverlay)fileViewerOverlay?.appendChild(fileViewerPanel);
+      fileViewerOverlay?.classList.add("active");
+    }
+  }
+  // Re-selecting the file that is already open (or still loading) must not reload it.
   async function openFileViewer(item) {
     if(!item||item.type==="folder")return;
+    const id=String(item.id||""),box=document.getElementById("viewerFileContent");
+    if(id&&isDesktopWorkspace()&&box&&activeViewedFile&&String(activeViewedFile.id||"")===id&&(qovarkViewerLoadingId===id||box.childElementCount>0)){
+      activeViewedFile=item;qovarkShowFileViewer(item);return;
+    }
+    qovarkViewerLoadingId=id;
+    try{await qovarkOpenFileViewerNow(item);}
+    finally{if(qovarkViewerLoadingId===id)qovarkViewerLoadingId="";}
+  }
+
+  async function qovarkOpenFileViewerNow(item) {
     if(activeViewedObjectUrl){URL.revokeObjectURL(activeViewedObjectUrl);activeViewedObjectUrl=null;}
     activeViewedFile=item;activeViewedTextContent="";
     const title=document.getElementById("viewerFileTitle"),meta=document.getElementById("viewerFileMeta"),contentBox=document.getElementById("viewerFileContent");
@@ -14661,6 +14696,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     if(meta)meta.textContent=`${item.size||"Document"} • ${item.date||"Workspace file"}`;
     contentBox.classList.remove("code-viewer-box","file-preview-rich");
     contentBox.textContent="Loading the saved file contents…";
+    if(isDesktopWorkspace())qovarkShowFileViewer(item);
 
     if(item.offlineMetadataOnly&&!qovarkIsOnline()){
       contentBox.textContent="This file is saved as offline metadata only. Reconnect using the same QOVARK account to retrieve its original contents.";
@@ -14703,14 +14739,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       catch(error){if(activeViewedFile===item)contentBox.textContent=error?.message||"QOVARK could not load the actual file contents.";}
     }else contentBox.textContent="The original file is not available in this local session. Sign in to the QOVARK account that owns it and refresh Files.";
 
-    if(isDesktopWorkspace()&&desktopFilePreviewPane&&fileViewerPanel){
-      desktopFilePreviewPane.appendChild(fileViewerPanel);desktopFilePreviewPane.classList.add("has-preview");fileViewerOverlay?.classList.remove("active");
-      document.querySelectorAll("#fileListContainer .file-item.preview-selected").forEach(node=>node.classList.remove("preview-selected"));
-      document.querySelectorAll("#fileListContainer .file-item").forEach(node=>{if(node.dataset.fileId===String(item.id||""))node.classList.add("preview-selected");});
-    }else{
-      if(fileViewerPanel&&fileViewerPanel.parentElement!==fileViewerOverlay)fileViewerOverlay?.appendChild(fileViewerPanel);
-      fileViewerOverlay?.classList.add("active");
-    }
+    if(activeViewedFile===item)qovarkShowFileViewer(item);
   }
 
   document.getElementById('closeFileViewerBtn')?.addEventListener('click', closeFileViewer);
