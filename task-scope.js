@@ -1,6 +1,7 @@
 (function(root){
   const {inspect,questions}=typeof module!=='undefined'&&module.exports?require('./scope-intake'):root.taskIntake;
   function draft(task,info){
+    const outputs = /\b(report|memo|proposal|presentation|slides?|plan|design|analysis|summary|table|pdf|docx?|pptx?|spreadsheet|essay|brief|budget|schedule|outline|letter|email|dashboard|checklist|comparison|diagram|model|chart|code)\b/i;
     const lines=info.notes.flatMap(t=>t.split(/\n+|(?<=[.!?])\s+/)).filter(Boolean);
     const objective=info.goal.split(/\n+|(?<=[.!?])\s+/)[0];
     const deliverable=[...lines].reverse().find(t=>outputs.test(t))||'';
