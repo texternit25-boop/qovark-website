@@ -6889,7 +6889,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   <!-- TOP BAR -->
   <div class="top-bar">
-    <button class="icon history-trigger" id="openChatHistoryBtn" type="button" aria-label="Chat history">
+    <button class="icon history-trigger" id="openChatHistoryBtn" type="button" aria-label="Tasks">
       <i class="fa-solid fa-bars-staggered"></i>
     </button>
     <div class="brand">
@@ -6996,7 +6996,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         </button>
         <p id="categoryValidationMessage" class="dw-validation-message" role="alert">Please select a task category.</p>
 
-        <div class="work-tools"><label class="dw-label" for="dwPromptInput">Task Brief</label>
+        <qovark-tasks></qovark-tasks>
+<div class="work-tools"><label class="dw-label" for="dwPromptInput">Task Brief</label>
           <button type="button" id="freshBrief">New brief</button></div>
         <textarea id="dwPromptInput" class="dw-textarea" aria-required="true" placeholder="Describe what you want analyzed, built, or synthesized from your document..."></textarea>
         <div class="work-tools"><label for="briefFormat">Deliverable</label>
@@ -8067,13 +8068,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   <!-- CHAT HISTORY SIDEBAR -->
   <div class="history-overlay" id="historyOverlay" aria-hidden="true">
-    <aside class="history-sidebar" id="historySidebar" role="dialog" aria-modal="true" aria-label="Chat history">
+    <aside class="history-sidebar" id="historySidebar" role="dialog" aria-modal="true" aria-label="Tasks">
       <div class="history-head">
-        <div><strong>History</strong><small>Conversations and work</small></div>
-        <button type="button" id="closeChatHistoryBtn" aria-label="Close chat history"><i class="fa-solid fa-xmark"></i></button>
+        <div><strong>Tasks</strong><small>Fast Chat workspace</small></div>
+        <button type="button" id="closeChatHistoryBtn" aria-label="Close tasks"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="work-tools"><button type="button" id="workChats" aria-pressed="true">Chats</button>
-        <button type="button" id="workTasks" aria-pressed="false">Tasks &amp; Projects</button>
+        <button type="button" id="workTasks" aria-pressed="false">Legacy projects</button>
         <input type="search" id="workSearch" aria-label="Search history" placeholder="Search chats"></div>
       <div class="history-toolbar">
         <button type="button" id="newChatBtn" class="new-chat-btn"><i class="fa-solid fa-plus"></i> New chat</button>
@@ -8634,6 +8635,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 })();
 </script>
 
+<script src="./workspace-tasks.js"></script>
+<link rel="stylesheet" href="./workspace-tasks.css">
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -16730,7 +16733,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     try{localStorage.setItem(chatScopedKey("texter_fast_chat_id",uid),String(chatId));}catch{}
   }
 
-  async function openFastChatById(chatId,uid) {
+  async function openFastChatById(chatId,uid,allowEmpty=false) {
     const target=String(chatId||"");
     if(!target||target===QOVARK_ACTIVE_CHAT_STATE_ID||(auth.currentUser?.uid||null)!==uid)return;
     const selection=++chatSelectionRevision;
@@ -16757,6 +16760,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if(!Array.isArray(remote)||remote.length===0){
         if(cached?.length)remote=cached;
         else if(previousId===target&&previousMessages.length)remote=previousMessages;
+          else if(allowEmpty && Array.isArray(remote))remote=[];
         else {
           showToast("This conversation has no confirmed server copy yet. Your current chat has been kept unchanged.");
           return;
@@ -16800,7 +16804,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const conversations=Array.isArray(result.conversations)?result.conversations:[];
     let pendingNewChat=false;
     try{pendingNewChat=localStorage.getItem(qovarkNewChatPendingKey(uid))==="true";}catch{}
-    const selected=pendingNewChat&&cachedId
+    if(/^chat_[a-f0-9]{32}$/.test(cachedId) && !conversations.some(c=>c.chatId===cachedId)) pendingNewChat=true;
+      const selected=pendingNewChat&&cachedId
       ?null
       :(conversations.find(item=>String(item.chatId)===cachedId)||conversations[0]||null);
     const selectedId=pendingNewChat&&cachedId
@@ -20135,6 +20140,21 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   if (!currentUser) window.__qovarkReleaseComposer?.();
   window.__TEXTER_AUTH_RESTORED = true;
   window.__TEXTER_MODULE_READY = true;
+  document.querySelector('qovark-tasks')?.mount?.({
+    uid:()=> organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid,
+    request:pxxlRequest,
+    active:()=> !isDeepModeActive && activeFastChatOwnerUid===auth.currentUser?.uid ? activeFastChatId : null,
+    empty:()=>!chatHistory.length,
+    feed:chatContainer,
+    open:async (task,uid)=>{
+      if(activeFastChatSendLock!==null || isTyping) return showToast('Finish the current response first.');
+      await openFastChatById(task.chat_id,uid,true);
+      if(auth.currentUser?.uid===uid && activeFastChatId===task.chat_id){
+        document.getElementById('dwBackBtn')?.click();
+        if(!chatHistory.length) localStorage.setItem(qovarkNewChatPendingKey(uid),'true');
+      }
+    }
+  });
   window.__TEXTER_MODULE_ERROR = null;
   
 </script>
