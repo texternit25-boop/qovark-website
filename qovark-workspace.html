@@ -10547,6 +10547,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     } catch {}
     return null;
   }
+  function briefSignature() {
+    return JSON.stringify([organizer?.draft,workEl("dwPromptInput").value,workEl("briefFormat").value,
+      selectedTaskCategory?.id,workEl("secureDeepReportToggle").checked,selectedFilesForDeepWork.map(f=>f.id)]);
+  }
   function saveBrief() {
     const w = organizer;
     if (!currentWork(w) || w.restoring) return;
@@ -13354,6 +13358,10 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   function renderDeepWorkFileZone() {
     const dwFileZone = document.getElementById('dwFileZone');
     if (!dwFileZone) return;
+      if (currentWork(organizer)) {
+        selectedFilesForDeepWork = selectedFilesForDeepWork.map(f => f.missing ? myFilesData.find(x => x.id === f.id) || f : f);
+        if (organizer.tasks) refreshWork(organizer);
+      }
     syncDeepWorkFileSelection();
     workEl("keepSources").hidden = !selectedFilesForDeepWork.some(f => f.rawFile);
     if (deepWorkPage.classList.contains("active")) saveBrief();
@@ -18165,10 +18173,6 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         })
       ];
       texterWorkspaceLoaded = true;
-      if (currentWork(organizer)) {
-        selectedFilesForDeepWork = selectedFilesForDeepWork.map(f => f.missing ? myFilesData.find(x => x.id === f.id) || f : f);
-        if (organizer.tasks) refreshWork(organizer);
-      }
       saveOfflineWorkspaceSnapshot(uidAtStart);
       renderPages(); renderFiles(); renderDeepWorkFileZone();
       // The open folder has its own list; keep it in step with the server too (delete, new subfolder, auto-refresh).
@@ -18939,6 +18943,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const owner = auth.currentUser?.uid, generation = deepAnalysisSubmissionGeneration;
     const attempt = organizer?.draft;
     const originalFormat = selectedReportOutputFormat;
+    const originalBrief = briefSignature();
     if (!owner || workEl("keepSources").disabled) return;
     qovarkDeepAnalysisSubmitting = true;
 
@@ -18954,7 +18959,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       return;
     }
     if (generation !== deepAnalysisSubmissionGeneration || owner !== auth.currentUser?.uid) return;
-    if (attempt !== organizer?.draft || originalFormat !== selectedReportOutputFormat ||
+    if (originalBrief !== briefSignature() || attempt !== organizer?.draft || originalFormat !== selectedReportOutputFormat ||
         workEl("dwPromptInput").value.trim() !== promptText || !validateDeepAnalysisForm().isValid) {
       qovarkDeepAnalysisSubmitting = false;
       showToast("Brief changed. Review and start again.");
@@ -19141,6 +19146,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     e.stopImmediatePropagation();
 
     if (btn.id === "runAnalysisBtn") {
+      const confirmedBrief = briefSignature();
       const owner = auth.currentUser?.uid, generation = deepAnalysisSubmissionGeneration;
       if (workEl("keepSources").disabled) return;
       if (qovarkDeepAnalysisSubmitting) return;
@@ -19178,7 +19184,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         return;
       }
       if (owner !== auth.currentUser?.uid || generation !== deepAnalysisSubmissionGeneration ||
-          workEl("dwPromptInput").value !== promptText || qovarkDeepAnalysisSubmitting) return;
+          confirmedBrief !== briefSignature() || workEl("dwPromptInput").value !== promptText || qovarkDeepAnalysisSubmitting) return;
       pendingDeepAnalysisSubmit = true;
       const preferred = intent.format || workEl("briefFormat").value;
       const result = syncQovarkDeepFormatOptions(promptText, preferred, capabilities);
@@ -19191,7 +19197,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         return;
       }
       document.getElementById("reportFormatValidation")?.classList.remove("visible");
-      if (preferred === selectedReportOutputFormat) document.getElementById("confirmReportFormatBtn").click();
+      if (preferred === selectedReportOutputFormat && preferred === workEl("briefFormat").value) document.getElementById("confirmReportFormatBtn").click();
       else document.getElementById("reportFormatModal")?.classList.add("active");
       return;
     }

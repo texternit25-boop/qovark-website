@@ -13,7 +13,7 @@ function setup(cache = new Map()) {
   const nodes = new Map();
   function node(id) {
     return {id, value:"", children:[], classList:{add(){},remove(){},toggle(){},contains(){return false;}},
-      append(...args){this.children.push(...args);this.firstChild ||= args[0];},
+      appendChild(child){this.append(child);},append(...args){this.children.push(...args);this.firstChild ||= args[0];},
       replaceChildren(){this.children=[];},querySelectorAll(){return [];},querySelector(){return null;},
       style:{setProperty(){}},setAttribute(){},addEventListener(name,fn){this["on"+name]=fn;},
       click(){return this.onclick?.({target:this,currentTarget:this});},closest(){return this;},add(){}};
