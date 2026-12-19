@@ -9048,11 +9048,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const button = shield.querySelector("#qovarkAppLockRetryBtn");
     if (button) button.textContent = biometricMode ? "Try biometric unlock" : "Enter Security PIN";
     shield.style.display = "flex";
+    lockOrganizer();
   }
 
   function hideQovarkAppLockShield() {
     const shield = document.getElementById("qovarkAppLockShield");
     if (shield) shield.style.display = "none";
+    unlockOrganizer();
   }
 
   function refreshBiometricUnlockControl() {
@@ -10453,24 +10455,76 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   // Workspace organizer. Only references and editable drafts, never report bodies or file bytes.
   let organizer = null;
   const workEl = id => document.getElementById(id);
+  // Legacy organizer snapshots contain plaintext briefs. Retire only this feature's keys.
+  const organizerPrefix = "qovark.organizer.1.";
+  function clearOrganizerStorage(storage, keep = "") {
+    try {
+      for (const key of Object.keys(storage)) {
+        if (key.startsWith(organizerPrefix) && key !== keep && key !== keep + ".active") storage.removeItem(key);
+      }
+    } catch {}
+  }
+  clearOrganizerStorage(localStorage);
+
+  function organizerLocked() {
+    return workEl("qovarkAppLockShield")?.style.display === "flex";
+  }
+  function lockOrganizer() {
+    clearOrganizerStorage(sessionStorage);
+    const w = organizer;
+    if (!w || w.locked) return;
+    w.locked = true;
+    clearTimeout(w.timer);
+    workEl("projectList").replaceChildren();
+    workEl("workSearch").value = "";
+    if (w.draft) {
+      w.lockedSignature = briefSignature();
+      workEl("dwPromptInput").value = "";
+      selectedFilesForDeepWork = [];
+      selectedFileForDeepWork = null;
+      renderDeepWorkFileZone();
+    }
+  }
+  function unlockOrganizer() {
+    const w = organizer;
+    if (!w?.locked || w.uid !== auth.currentUser?.uid || organizerLocked()) return;
+    w.locked = false;
+    if (w.accepted) {
+      const { id, signature } = w.accepted;
+      w.accepted = null;
+      const edited = w.lockedSignature !== signature ? readBrief(snapshot(w)[w.draft]) : null;
+      finishBrief(w,id);
+      clearBriefForm();
+      if (edited) showBrief(w,"draft:" + crypto.randomUUID(),edited);
+    }
+    const brief = readBrief(snapshot(w)[w.draft]);
+    if (brief && (!texterSecurityScopes.deepWork || texterSecurityPin)) showBrief(w,w.draft,brief);
+    refreshWork(w);
+    syncWork(w);
+  }
   function workspaceFor(uid) {
     if (!uid || uid !== auth.currentUser?.uid) return null;
     if (organizer?.uid === uid) return organizer;
-    const key = "qovark.organizer.1." + uid;
+    const key = organizerPrefix + uid;
     let cache;
-    try { cache = JSON.parse(localStorage.getItem(key)); } catch {}
-    organizer = { uid, key, base: cache?.base || {}, changes: cache?.changes || {},
+    try { if (!organizerLocked() && !texterSecurityScopes.deepWork) cache = JSON.parse(sessionStorage.getItem(key)); } catch {}
+    organizer = { uid, key, locked:organizerLocked(), base: cache?.base || {}, changes: cache?.changes || {},
       files: new Map(), chats: [], draft: "", tasks: false, status: "Saved on this device" };
     return organizer;
   }
-  function currentWork(w) { return !!w && w === organizer && auth.currentUser?.uid === w.uid; }
+  function currentWork(w) { return !!w && w === organizer && auth.currentUser?.uid === w.uid && !w.locked && !organizerLocked(); }
   function snapshot(w) {
     const all = { ...w.base, ...w.changes };
     for (const key of Object.keys(all)) if (all[key] === null) delete all[key];
     return all;
   }
   function rememberWork(w) {
-    try { localStorage.setItem(w.key, JSON.stringify({base:w.base,changes:w.changes})); }
+    if (!currentWork(w)) return;
+    // Only unprotected drafts can survive a refresh in the same signed-in tab.
+    const cacheable = entries => Object.fromEntries(Object.entries(entries).filter(([key,value]) =>
+      !key.startsWith("draft:") || value === null ||
+      (!texterSecurityScopes.deepWork && !readBrief(value)?.secure && !readBrief(w.changes[key])?.secure)));
+    try { sessionStorage.setItem(w.key, JSON.stringify({base:cacheable(w.base),changes:cacheable(w.changes)})); }
     catch { showToast("Device storage full. Keep this tab open until synced."); }
   }
   function editWork(w, changes) {
@@ -10573,13 +10627,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   }
   function saveBrief() {
     const w = organizer;
-    if (!currentWork(w) || w.restoring) return;
+    if (!currentWork(w) || w.restoring || (texterSecurityScopes.deepWork && !texterSecurityPin)) return;
     if (!w.draft) {
       if (!workEl("dwPromptInput").value.trim() && !selectedFilesForDeepWork.length && !selectedTaskCategory) return;
       w.draft = "draft:" + crypto.randomUUID();
       w.chat = "";
     }
-    try { localStorage.setItem(w.key + ".active",w.draft); } catch {}
+    try { sessionStorage.setItem(w.key + ".active",w.draft); } catch {}
     const text = workEl("dwPromptInput").value;
     const files = selectedFilesForDeepWork.map(f => {
       if (f.rawFile) w.files.set(String(f.id), f);
@@ -10592,7 +10646,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     if (existing !== serialized) editWork(w, {[w.draft]:serialized});
   }
   function showBrief(w, key, brief) {
-    if (!currentWork(w) || qovarkDeepAnalysisSubmitting) return;
+    if (!currentWork(w) || qovarkDeepAnalysisSubmitting || (texterSecurityScopes.deepWork && !texterSecurityPin)) return;
     if (w.draft && key !== w.draft) saveBrief();
     w.restoring = true;
     w.draft = key;
@@ -10815,7 +10869,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     workEl("dwPromptInput").value = "";
     workEl("briefFormat").value = "pdf";
     workEl("secureDeepReportToggle").checked = false;
-    try { localStorage.removeItem(organizer.key + ".active"); } catch {}
+    try { sessionStorage.removeItem(organizer.key + ".active"); } catch {}
   }
   function finishBrief(w,id) {
     if (!currentWork(w) || !w.draft) return;
@@ -12902,7 +12956,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   desktopNavBreakpoint?.addEventListener?.('change', updateNavLockState);
 
   function switchTab(index, options = {}) {
-    if (options.briefOwner && !currentWork(options.briefOwner)) return;
+    if (organizerLocked() || (options.briefOwner && !currentWork(options.briefOwner))) return;
     if (!Number.isInteger(index) || index < 0 || index > 4) return;
     if (isDesktopWorkspace() && !auth.currentUser) {
       showToast("Sign in to open this QOVARK workspace section.");
@@ -12956,10 +13010,14 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       }
     } else if (index === 2) {
       const w = workspaceFor(auth.currentUser?.uid);
+      if (w && !options.brief && w.draft && !workEl("dwPromptInput").value && texterSecurityPin) {
+        const saved = readBrief(snapshot(w)[w.draft]);
+        if (saved) showBrief(w,w.draft,saved);
+      }
       if (w && options.brief) showBrief(w,options.briefKey,options.brief);
       else if (w && !w.draft && !selectedFilesForDeepWork.length && !workEl("dwPromptInput").value) {
         let key;
-        try { key = localStorage.getItem(w.key + ".active"); } catch {}
+        try { key = sessionStorage.getItem(w.key + ".active"); } catch {}
         const saved = readBrief(snapshot(w)[key]);
         if (saved) showBrief(w,key,saved);
       }
@@ -17765,6 +17823,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         await pxxlRequest("/api/user/verify-pin", { method: "POST", securityPin: pin, body: JSON.stringify({ pin }) });
       }
       texterSecurityPin = pin;
+      if (currentWork(organizer)) syncWork(organizer);
       const wasOnboarding = pinOnboardingFlow;
       const continuation = pendingPinContinuation;
       pendingPinContinuation = null;
@@ -17812,6 +17871,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       updated[input.dataset.securityScope] = input.checked;
     });
     texterSecurityScopes = updated;
+    if (updated.deepWork) clearOrganizerStorage(sessionStorage);
     persistSecurityScopes();
     const scopesModal = document.getElementById("securityScopesModal");
     scopesModal?.classList.remove("active");
@@ -18918,7 +18978,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const attempt = organizer?.draft;
     const originalFormat = selectedReportOutputFormat;
     const originalBrief = briefSignature();
-    if (!owner || workEl("keepSources").disabled) return;
+    if (!owner || organizerLocked() || workEl("keepSources").disabled) return;
     qovarkDeepAnalysisSubmitting = true;
 
     // Recheck the live prompt and confirmed generator at the final submission boundary.
@@ -19060,6 +19120,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
       const id = result.documentId || result.page?.id;
       if (!id) throw new Error("Task status unknown. Check Pages before retrying.");
+      if (organizer?.locked) {
+        organizer.accepted = {id,signature:originalBrief};
+        hideHUD();
+        return;
+      }
       const editedDuringSubmit = originalBrief !== briefSignature();
       finishBrief(workspaceFor(submittingUid),id);
       if (editedDuringSubmit) {
@@ -19126,6 +19191,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     e.preventDefault();
     e.stopImmediatePropagation();
 
+    if (organizerLocked()) return;
     if (btn.id === "runAnalysisBtn") {
       const confirmedBrief = briefSignature();
       const owner = auth.currentUser?.uid, generation = deepAnalysisSubmissionGeneration;
@@ -19545,6 +19611,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     inMemoryBlindReceipts = []; inMemoryBlindVerificationProofs = [];
     Object.keys(inMemoryBlindCaseKeys).forEach(key => delete inMemoryBlindCaseKeys[key]);
     currentFolderId = null;
+    clearOrganizerStorage(sessionStorage, auth.currentUser?.uid && !identityChanged ? organizerPrefix + auth.currentUser.uid : "");
     if (organizer) clearTimeout(organizer.timer);
     organizer = null;
     workEl("workSearch").value = "";

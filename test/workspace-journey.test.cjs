@@ -9,7 +9,15 @@ function block(start,end) {
   return html.slice(a,b);
 }
 
-function setup(cache = new Map()) {
+function storage() {
+  return Object.create({
+    getItem(key){return this[key] ?? null;},
+    setItem(key,value){this[key]=String(value);},
+    removeItem(key){delete this[key];}
+  });
+}
+
+function setup(cache = storage(), persistent = storage()) {
   const nodes = new Map();
   function node(id) {
     return {id, value:"", children:[], classList:{add(){},remove(){},toggle(){},contains(){return false;}},
@@ -28,7 +36,7 @@ function setup(cache = new Map()) {
     document:{getElementById:get,createElement:node,querySelectorAll:()=>[],
       addEventListener(name,fn){ctx.capture = fn;}},
     window:{addEventListener(){},prompt:()=>"Thesis"},Option:function(){},
-    localStorage:{getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)},
+    sessionStorage:cache, localStorage:persistent,
     setTimeout(){},clearTimeout(){},texterSecurityScopes:{},texterSecurityPin:null,
     showToast(){},chatHistory:[{id:"1",sender:"user",text:"Use my references"},{sender:"ai",text:"Mock"},
       {id:"2",sender:"user",text:"Audit my draft"},{sender:"ai",text:"Mock response"}],
@@ -121,12 +129,12 @@ test("failed confirmation retains text and permits explicit retry without a file
   assert.equal(c.posts.length,2);
   assert.equal(c.myPagesData.length,1);
 });
-test("restart restores draft and blocks silent omission of temporary files",async()=>{
-  const cache=new Map(), c=setup(cache);
+test("same-tab refresh restores draft and blocks silent omission of temporary files",async()=>{
+  const cache=storage(), c=setup(cache);
   handoff(c,new File(["sample"],"source.txt"));
   c.get("dwPromptInput").value="Edited";
   c.saveBrief();
-  const next=setup(cache), key=cache.get(c.w.key+".active");
+  const next=setup(cache), key=cache.getItem(c.w.key+".active");
   next.openBrief(next.w,key,next.readBrief(next.snapshot(next.w)[key]));
   assert.equal(next.get("dwPromptInput").value,"Edited");
   assert.equal(next.selectedFilesForDeepWork[0].missing,true);
@@ -231,4 +239,53 @@ test("mobile project file enters Files only through its PIN-gated tab",()=>{
   c.auth.currentUser.uid="B";
   unlock();
   assert.equal(opened,undefined);
+});
+
+test("PIN lock removes legacy snapshots, draft DOM and session data even with sync pending",async()=>{
+  const legacy=storage();
+  legacy.setItem("qovark.organizer.1.A","PRIVATE");
+  legacy.setItem("other","keep");
+  const c=setup(storage(),legacy);
+  handoff(c);
+  c.get("dwPromptInput").value="PRIVATE";
+  c.saveBrief();
+  assert.deepEqual(Object.keys(legacy),["other"]);
+  assert.match(JSON.stringify(c.sessionStorage),/PRIVATE/);
+  const pending=c.syncWork(c.w);
+  c.get("qovarkAppLockShield").style.display="flex";
+  c.lockOrganizer();
+  await pending;
+  assert.equal(c.get("dwPromptInput").value,"");
+  assert.equal(c.currentWork(c.w),false);
+  assert.deepEqual(Object.keys(c.sessionStorage),[]);
+  c.get("qovarkAppLockShield").style.display="none";
+  c.unlockOrganizer();
+  assert.equal(c.get("dwPromptInput").value,"PRIVATE");
+  c.get("secureDeepReportToggle").checked=true;
+  c.saveBrief();
+  assert.doesNotMatch(JSON.stringify(c.sessionStorage),/PRIVATE/);
+});
+test("switching identities during lock cannot restore the previous brief",()=>{
+  const c=setup();
+  handoff(c);
+  c.lockOrganizer();
+  c.auth.currentUser.uid="B";
+  c.unlockOrganizer();
+  assert.equal(c.get("dwPromptInput").value,"");
+  assert.equal(Object.keys(c.snapshot(c.workspaceFor("B"))).length,0);
+  assert.deepEqual(Object.keys(c.sessionStorage),[]);
+});
+test("PIN-scoped briefs stay out of both storage areas, even after successful sync",async()=>{
+  const c=setup();
+  c.texterSecurityScopes.deepWork=true;
+  c.texterSecurityPin="test";
+  handoff(c);
+  await c.syncWork(c.w);
+  assert.doesNotMatch(JSON.stringify([c.localStorage,c.sessionStorage]),/Audit my draft/);
+  c.texterSecurityPin=null;
+  c.lockOrganizer();
+  c.unlockOrganizer();
+  c.saveBrief();
+  assert.equal(c.get("dwPromptInput").value,"");
+  assert.match(c.readBrief(c.snapshot(c.w)[c.w.draft]).text,/Audit my draft/);
 });
