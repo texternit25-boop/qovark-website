@@ -10547,6 +10547,15 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     } catch {}
     return null;
   }
+  function guardedSubmit() {
+    const owner = auth.currentUser?.uid, generation = deepAnalysisSubmissionGeneration;
+    const confirmed = briefSignature();
+    return () => {
+      if (!owner || owner !== auth.currentUser?.uid || generation !== deepAnalysisSubmissionGeneration) return;
+      if (confirmed !== briefSignature()) return showToast("The brief changed. Review it before submitting.");
+      return actuallySubmitDeepAnalysis();
+    };
+  }
   function briefSignature() {
     return JSON.stringify([organizer?.draft,workEl("dwPromptInput").value,workEl("briefFormat").value,
       selectedTaskCategory?.id,workEl("secureDeepReportToggle").checked,selectedFilesForDeepWork.map(f=>f.id)]);
@@ -10568,7 +10577,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const brief = {text, files, category:selectedTaskCategory?.id || "", chat:w.chat || "",
       format:workEl("briefFormat").value, secure:workEl("secureDeepReportToggle").checked};
     const serialized = JSON.stringify(brief);
-    if (snapshot(w)[w.draft] !== serialized) editWork(w, {[w.draft]:serialized});
+    const existing = Object.hasOwn(w.changes,w.draft) ? w.changes[w.draft] : w.base[w.draft];
+    if (existing !== serialized) editWork(w, {[w.draft]:serialized});
   }
   function showBrief(w, key, brief) {
     if (!currentWork(w) || qovarkDeepAnalysisSubmitting) return;
@@ -10746,7 +10756,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
     for (const file of myFilesData) {
       if (file.type !== "file" || pages.has(String(file.id))) continue;
-      if (!entries["link:file:" + file.id] && !search) continue;
+      if (!entries["link:file:" + file.id] && (!search || !file.name.toLowerCase().includes(search))) continue;
       row("file:" + file.id,file.name,"File",() => {
         setHistoryOpen(false);
         switchTab(1,{projectFile:file.id,briefOwner:w});
@@ -10823,56 +10833,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       });
     } finally { btn.disabled = false; }
   };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   function createQovarkAIPrinciple() {
     const note = document.createElement("p");
@@ -11579,7 +11539,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
           if (!handoffFile && attachedImage) {
             handoffFile = await createFastChatImageHandoffFile(attachedImage, attachedImageName);
           }
-          if (auth.currentUser?.uid !== sendingUid || activeFastChatId !== sendingChatId || sendToken !== activeFastChatSendToken) return;
+          if ((auth.currentUser?.uid || null) !== sendingUid || activeFastChatId !== sendingChatId || sendToken !== activeFastChatSendToken) return;
           const latestAnswerNode = Array.from(chatContainer.querySelectorAll(".message.ai-message")).pop() || answerNode;
           if (latestAnswerNode) {
             if (handoffFile && sendingUid && auth.currentUser?.uid === sendingUid) workspaceFor(sendingUid).files.set("turn:" + chatHistory.filter(m => m.sender === "user").at(-1)?.id,handoffFile);
@@ -13288,6 +13248,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     select.innerHTML=files.map((file,index)=>`<option value="${index}">${escapeHTML(file.name||("File "+(index+1)))}</option>`).join("");
     select.value=String(selected);select.dataset.selectedIndex=String(selected);
     const item=files[selected];if(name)name.textContent=item.name||"Attached file";
+    if (item.missing) { body.textContent = "This source is unavailable. Remove it and choose the saved file again."; return; }
     body.textContent="Loading the actual file contents…";
     try{
       if(item.dataUrl||(item.rawFile instanceof File&&item.rawFile.type.startsWith("image/"))){
@@ -19086,9 +19047,16 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
       const id = result.documentId || result.page?.id;
       if (!id) throw new Error("Task status unknown. Check Pages before retrying.");
+      const editedDuringSubmit = originalBrief !== briefSignature();
       finishBrief(workspaceFor(submittingUid),id);
-      workEl("briefFormat").value = "pdf";
+      if (editedDuringSubmit) {
+        saveBrief();
+        hideHUD();
+        showToast("Task accepted. Later edits remain as a separate draft.");
+        return;
+      }
       document.getElementById("dwPromptInput").value = "";
+      workEl("briefFormat").value = "pdf";
       selectedFilesForDeepWork = [];
       selectedFileForDeepWork = null;
       selectedTaskCategory = null;
@@ -19114,7 +19082,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if (auth.currentUser?.uid !== submittingUid || submissionGeneration !== deepAnalysisSubmissionGeneration) return;
       hideHUD();
       if (["PIN_REQUIRED", "PIN_INVALID", "PIN_NOT_SET"].includes(error?.code)) {
-        openSecurityPinModal(error.code, { onSuccess: actuallySubmitDeepAnalysis });
+        openSecurityPinModal(error.code, { onSuccess: guardedSubmit() });
         const pinDescription = document.getElementById("texterPinDescription");
         if (pinDescription) {
           pinDescription.textContent = error.code === "PIN_NOT_SET"
@@ -19197,9 +19165,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         return;
       }
       document.getElementById("reportFormatValidation")?.classList.remove("visible");
-      if (preferred === selectedReportOutputFormat && preferred === workEl("briefFormat").value) document.getElementById("confirmReportFormatBtn").click();
-      else document.getElementById("reportFormatModal")?.classList.add("active");
-      return;
+      if (preferred !== selectedReportOutputFormat || preferred !== workEl("briefFormat").value) {
+        document.getElementById("reportFormatModal")?.classList.add("active");
+        return;
+      }
+
     }
 
     if (!pendingDeepAnalysisSubmit || qovarkDeepAnalysisSubmitting) return;
@@ -19212,7 +19182,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (secure || deepWorkScopeRequiresPin) {
       await requestPinAccess({
         reason: secure ? "secure this Deep Analysis report" : "submit Deep Analysis",
-        onSuccess: actuallySubmitDeepAnalysis,
+        onSuccess: guardedSubmit(),
         alwaysVerify: false,
         allowSet: true
       });
@@ -19668,6 +19638,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     try {
       await loadPxxlProfile();
       if (auth.currentUser?.uid !== nextUid) return;
+      syncWork(workspaceFor(nextUid));
       await refreshPxxlData();
       if (auth.currentUser?.uid !== nextUid) return;
       // Firestore chat documents are the active cross-device source of truth.

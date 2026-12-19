@@ -57,7 +57,6 @@ function setup(cache = new Map()) {
     block("  async function actuallySubmitDeepAnalysis()", "  // Google authentication. Browser preview")
   ].join("\n"),ctx);
   ctx.get = get;
-  get("confirmReportFormatBtn").onclick = () => { ctx.submission = clickRun(ctx,"confirmReportFormatBtn"); };
   ctx.w = ctx.workspaceFor("A");
   return ctx;
 }
@@ -101,7 +100,7 @@ test("confirm once, reuse canonical sources and link report and chat to intentio
   select.value=key;
   select.onchange();
   await Promise.all([clickRun(c),clickRun(c)]);
-  await c.submission;
+ 
   assert.equal(c.posts.length,1);
   assert.equal(c.posts[0].get("fileId"),"saved");
   assert.equal(c.posts[0].get("file"),null);
@@ -114,11 +113,11 @@ test("failed confirmation retains text and permits explicit retry without a file
   const c=setup();
   handoff(c);
   c.fail=true;
-  await clickRun(c); await c.submission;
+  await clickRun(c);
   assert.ok(c.w.draft);
   assert.equal(c.myPagesData.length,0);
   c.fail=false;
-  await clickRun(c); await c.submission;
+  await clickRun(c);
   assert.equal(c.posts.length,2);
   assert.equal(c.myPagesData.length,1);
 });
@@ -152,4 +151,57 @@ test("remote sync merges unrelated edits and ignores a late response after switc
   const other=c.workspaceFor("B");
   await pending;
   assert.equal(Object.keys(c.snapshot(other)).length,0);
+});
+
+test("a stale confirmation after an edit, cancelled PIN or account switch cannot submit",async()=>{
+  for(const change of ["edit","account","cancel"]){
+    const c=setup();
+    handoff(c);
+    c.get("secureDeepReportToggle").checked=true;
+    let proceed;
+    c.requestPinAccess=async options=>{proceed=options.onSuccess;};
+    await clickRun(c);
+    assert.equal(typeof proceed,"function");
+    assert.equal(c.posts.length,0);
+    if(change==="edit") c.get("dwPromptInput").value="Changed after review";
+    if(change==="account") c.auth.currentUser.uid="B";
+    if(change!=="cancel") await proceed();
+    assert.equal(c.posts.length,0);
+  }
+});
+test("an edit during the submission is not lost when acceptance arrives",async()=>{
+  const c=setup();
+  handoff(c);
+  const original=c.w.draft;
+  c.pxxlRequest=async url=>{
+    if(url.endsWith("organizer")) return {entries:{},revision:0};
+    c.get("dwPromptInput").value="Additional edits";
+    c.saveBrief();
+    return {page:{id:"accepted"}};
+  };
+  await clickRun(c);
+  assert.equal(c.snapshot(c.w)[original],undefined);
+  assert.equal(c.snapshot(c.w)["task:accepted"],"chat");
+  assert.equal(c.readBrief(c.snapshot(c.w)[c.w.draft]).text,"Additional edits");
+});
+test("standalone completed reports open the existing protected reader without resubmission",()=>{
+  const c=setup(), report={id:"ready",status:"ready",title:"Thesis",is_secured:true};
+  c.myPagesData.push(report);
+  c.w.tasks=true;
+  c.openReportReader=page=>{c.opened=page;};
+  c.refreshWork(c.w);
+  const section=c.get("projectList").children.find(el=>el.id==="section");
+  const row=section.children.find(el=>el.id==="article");
+  row.children[0].click();
+  assert.equal(c.opened,report);
+  assert.equal(c.posts.length,0);
+});
+test("two offline edits to the same draft retain both versions",async()=>{
+  const c=setup();
+  const draft=text=>JSON.stringify({text,files:[]});
+  c.w.base={"draft:1":draft("original")};
+  c.editWork(c.w,{"draft:1":draft("local")});
+  c.pxxlRequest=async(url,opts)=>opts?{revision:3}:{revision:2,entries:{"draft:1":draft("remote")}};
+  await c.syncWork(c.w);
+  assert.deepEqual(Object.values(c.snapshot(c.w)).map(v=>JSON.parse(v).text).sort(),["local","remote"]);
 });
