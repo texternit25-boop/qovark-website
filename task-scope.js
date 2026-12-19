@@ -1,44 +1,5 @@
-// Build drafts locally from user-authored turns. Assistant suggestions are never
-// promoted into requirements, and file labels grant no access to stored content.
 (function(root){
-  const finished = /^(?:yes|done|finished|ready|nothing else|no more (?:files|information|details)|that['’]?s (?:all|everything)|i['’]?m done|i have (?:provided|supplied|sent|attached) everything)[.!\s]*$/i;
-  const outputs = /\b(report|memo|proposal|presentation|slides?|plan|design|analysis|summary|table|pdf|docx?|pptx?|spreadsheet|essay|brief|budget|schedule|outline|letter|email|dashboard|checklist|comparison|diagram|model|chart|code)\b/i;
-  const actions = /\b(build|write|create|compare|design|evaluate|analyse|analyze|calculate|review|explain|summari[sz]e|research|prepare|develop|draft|plan|assess|investigate|estimate|need|want|help me|find|produce|identify|improve|solve|determine|objective|goal)\b/i;
-  const questions = {
-    Education:'What should the learner understand or be able to do?',
-    Business:'What decision should the work support, and for whom?',
-    Engineering:'What should the design or analysis achieve?',
-    'Work & Operations':'Which process or outcome are you trying to improve?',
-    Other:'What would you like to accomplish with this task?'
-  };
-  function inspect(turns){
-    const files = new Set(), notes = [];
-    let complete=false,waiting=false;
-    for(const turn of turns){
-      if(turn.sender!=='user') continue;
-      const text=String(turn.text||'')
-        .replace(/\[file attached: ([^\]\n]+)\]|📎[ \t]*([^\n]+)|\[image attached\]/gi,(_,a,b)=>{
-          files.add((a||b||'Attached image').trim());return '';
-        }).trim();
-      if(turn.imageName) files.add(turn.imageName);
-      if(!text || /^(?:please (?:analyse the attached image|inspect the attached file(?: and explain its contents)?)|hi|hello|hey|thanks|thank you)[.!\s]*$/i.test(text)) continue;
-      if(finished.test(text)){complete=true;waiting=false;continue}
-      if(/^(?:no|not yet|wait|more to come)[.!\s]*$/i.test(text)){complete=false;waiting=true;continue}
-      if(complete && /^(?:ok|okay|great|continue|go ahead|proceed)[.! ]*$/i.test(text))continue;
-      complete=/(?:that's all|nothing else|no more files|all (?:files|information) (?:supplied|attached))[.! ]*$/i.test(text);
-      notes.push(text);
-    }
-    // Do not offer a draft for a format alone ("write a report") or a greeting.
-    const subject=t=>t.toLowerCase()
-      .replace(/\b(i|we|a|an|the|to|please|can|could|you|my|me|for|about|help|with|some|this|that|it|on|in|as|how|do|would|like|make|want|need|give|create|prepare|write|produce|draft|detailed|short|long|professional|brief|report|proposal|essay|pdf|memo|presentation|project|output|format|file|attached|document|work|task)\b/g,' ')
-      .replace(/[^\p{L}\p{N}]+/gu,'').length>=3;
-    const meaningful=notes.filter(t=>! /^(?:expected output|deliverable|output|format)\s*[:–-]/i.test(t));
-    const goal=meaningful.find(t=>t.length>=10 && (subject(t)||files.size) &&
-      (actions.test(t)||outputs.test(t)||t.endsWith('?')||/[^\u0000-\u007F]{6}/.test(t))) ||
-      (meaningful.length>1 && outputs.test(meaningful[0]) && subject(meaningful[1]) ?
-        meaningful.slice(0,2).join(' ') : '');
-    return {goal,notes,files:[...files],complete,waiting};
-  }
+  const {inspect,questions}=typeof module!=='undefined'&&module.exports?require('./scope-intake'):root.taskIntake;
   function draft(task,info){
     const lines=info.notes.flatMap(t=>t.split(/\n+|(?<=[.!?])\s+/)).filter(Boolean);
     const objective=info.goal.split(/\n+|(?<=[.!?])\s+/)[0];
@@ -88,11 +49,12 @@
     }
     window.visualViewport?.addEventListener('resize',fit);
     window.visualViewport?.addEventListener('scroll',fit);
-    function show(task,brief){
+    function show(task,brief,source=''){
       editing=task;
       form.querySelector('small').textContent=task.name;
       for(const [key,value] of Object.entries(brief))if(form.elements.namedItem(key))form.elements.namedItem(key).value=value;
-      status.textContent='Continue saves and confirms this scope.';
+      status.textContent=source==='fallback'?'Local extraction fallback · Review before saving.':
+        source==='mock'?'Mock AI draft · Review before saving.':'Continue saves and confirms this scope.';
       fit();dialog.showModal();form.querySelector('.qs-body').scrollTop=0;
     }
     function reset(){
@@ -139,11 +101,20 @@
       if(!valid()||api.busy()||processing||dialog.open)return;
       if(current.scope_brief)return show(current,current.scope_brief);
       const info=inspect(api.turns()),ticket=epoch,task=current;
-      if(!info.goal||info.waiting)return;
+      if(!info.goal||!info.complete||info.waiting)return;
       processing=true;api.hud('Creating scope brief…');
       try{
-        await new Promise(resolve=>setTimeout(resolve,180));
-        if(ticket===epoch&&valid()&&!api.busy()&&task.id===current.id&&!dialog.open)show(task,draft(task,info));
+        const result=await api.request('/api/workspace/tasks/scope/generate',{
+          method:'POST',body:JSON.stringify({id:task.id})
+        });
+        if(ticket!==epoch||!valid()||api.busy()||task.id!==current.id||dialog.open)return;
+        const latest=inspect(api.turns());
+        if(!latest.complete||!latest.goal||result.id!==task.id)return;
+        const brief=result.source==='fallback'?draft(task,latest):result.brief;
+        if(result.source==='fallback'&&result.labels?.length)brief.files=result.labels.join('\n');
+        show({...task,revision:result.revision},brief,result.source);
+      }catch(error){
+        if(ticket===epoch)api.toast(error.message||'Could not prepare scope. Please retry.');
       }finally{processing=false;api.hide()}
     };
     function sync(task,uid){
@@ -157,10 +128,10 @@
       const info=inspect(turns);
       if(!turns.length&&!task.scope_brief){card.remove();return}
       const confirmed=!!task.scope_confirmed_at&&!!task.scope_brief;
-      create.hidden=!confirmed&&(!info.goal||info.waiting);
+      create.hidden=!confirmed&&(!info.goal||!info.complete||info.waiting);
       create.textContent=confirmed?'View Scope Brief':'Create Scope Brief';
       ask.textContent=confirmed?'':!info.goal?questions[task.category]:
-        info.waiting?'Add the remaining details, then say “done” when you’re ready.':
+        info.waiting?'Add any remaining details and let me know when you’re ready.':
         info.complete?'':info.files.length?'Your files are included. Have you finished adding supporting information?':
         'Have you finished adding supporting information?';
       if(last?.sender==='ai' && /\?\s*$/.test(last.text) && (!info.goal || /anything else|finished|all (?:the )?(?:supporting|files)|more (?:information|details|files)/i.test(last.text)))ask.textContent='';
