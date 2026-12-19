@@ -48,3 +48,5 @@ jobs:
 
           console.log(`Validated ${checked} inline JavaScript blocks in ${file}.`);
           NODE
+      - name: Run website regressions with simulated requests
+        run: node --test test/*.test.cjs
