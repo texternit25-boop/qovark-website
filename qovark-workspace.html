@@ -6114,7 +6114,8 @@
     .plus-btn { flex:0 0 42px; width:42px; height:42px; }
   }
 
-  /* A real file-content preview is available on touch layouts too; it stays below the attachment controls. */
+  /* Stacked layouts (narrow window / phone): the attached file is already listed above the form, so the
+     separate preview card must not appear under the submit button. It only shows side by side (>= 900px). */
   @media (max-width:899px) {
     #deepWorkPage.active {
       display:flex!important;
@@ -6133,7 +6134,7 @@
       align-items:stretch!important;
     }
     #deepWorkPage.has-selected-preview .deep-work-preview-pane {
-      display:flex!important;
+      display:none!important;
       position:relative!important;
       inset:auto!important;
       grid-column:auto!important;
@@ -8570,6 +8571,25 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
   }
   updateNavLocks();
+  // When the app reopens on Pages/Files/Deep Analysis/Alerts/Services, the saved tab is restored only after
+  // sign-in finishes. Until then keep the Fast Chat input hidden so it does not flash over that tab.
+  (function holdComposerWhileResuming() {
+    try {
+      const saved = Number(safeGet("texter_last_workspace_tab"));
+      if (safeGet("texter_resume_deep_work") !== "true" || !Number.isInteger(saved) || saved < 0 || saved > 4) return;
+      const input = document.querySelector(".input-area");
+      if (!input) return;
+      input.style.display = "none";
+      window.__qovarkComposerHold = true;
+      const release = () => {
+        window.__qovarkComposerHold = false;
+        const tabOpen = ["deepWorkPage", "pagesView", "filesView", "alertsView", "servicesView"].some(id => $(id)?.classList.contains("active"));
+        if (!tabOpen && input.style.display === "none") input.style.display = "flex";
+      };
+      window.__qovarkReleaseComposer = release;
+      setTimeout(release, 6000); // never leave the chat without its input if the restore does not happen
+    } catch {}
+  })();
   // Keep any early tab choice so the full module can adopt it once Firebase loads.
   window.__TEXTER_EARLY_NAV_STATE = { deepActive: false, index: null };
   // If the Firebase modules never arrive, explain why cloud sign-in/sync is unavailable.
@@ -17675,6 +17695,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     } catch { return false; }
   }
 
+  const QOVARK_REPORT_STATUSES = ["queued", "processing", "ai_completed", "in_review", "verified", "completed", "failed"];
   async function loadPxxlWorkspace({ quiet = false } = {}) {
     const uidAtStart = auth.currentUser?.uid;
     if (!uidAtStart) return;
@@ -17684,12 +17705,35 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if (auth.currentUser?.uid !== uidAtStart) return;
       const folders = Array.isArray(data.folders) ? data.folders : [];
       const files = Array.isArray(data.files) ? data.files : [];
-      const nextPages = files.filter(x => ["queued", "processing", "ai_completed", "in_review", "verified", "completed", "failed"].includes(String(x.status || '').toLowerCase())).map(mapPxxlPage);
+      const nextPages = files.filter(x => QOVARK_REPORT_STATUSES.includes(String(x.status || '').toLowerCase())).map(mapPxxlPage);
       const newlyReady = nextPages.filter(page => page.status === 'ready' && previousPageStates.get(String(page.id)) === 'in-progress');
       myPagesData = nextPages;
+      // Sending a saved file to Deep Analysis makes the backend add a second documents row (the report job)
+      // for the same source file. That job already lives in Pages, so keep Files to the one saved copy.
+      const sourceFileInfo = row => {
+        const source = Array.isArray(row.source_files) ? row.source_files[0] : null;
+        return {
+          name: String(source?.file_name || source?.filename || row.file_name || row.title || "").trim().toLowerCase(),
+          size: Number(source?.size || source?.size_bytes || row.size || 0)
+        };
+      };
+      const savedCopies = new Map();
+      files.filter(row => String(row.status || "").toLowerCase() === "stored").forEach(row => {
+        const info = sourceFileInfo(row);
+        if (!info.name) return;
+        if (!savedCopies.has(info.name)) savedCopies.set(info.name, []);
+        savedCopies.get(info.name).push(info.size);
+      });
+      const duplicatesSavedFile = row => {
+        if (!QOVARK_REPORT_STATUSES.includes(String(row.status || "").toLowerCase())) return false;
+        const info = sourceFileInfo(row);
+        const sizes = savedCopies.get(info.name);
+        return Boolean(sizes && sizes.some(size => !size || !info.size || size === info.size));
+      };
+      const filesForList = files.filter(row => !duplicatesSavedFile(row));
       myFilesData = [
         ...folders.map(f => ({ id: f.id, type: "folder", name: f.name, parentId: f.parent_id || null, created_at: f.created_at })),
-        ...files.map(f => {
+        ...filesForList.map(f => {
           const source = Array.isArray(f.source_files) ? f.source_files[0] : null;
           const fileName = source?.file_name || source?.filename || f.file_name || f.title || "Document";
           const fileSize = source?.size || source?.size_bytes || f.size || 0;
@@ -18114,8 +18158,12 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       } else { renderUserMessageElement(d, m); previousUserPrompt = m.text || ""; }
       chatContainer.appendChild(d);
     });
-    chatContainer.style.display = "flex";
-    fastInputArea.style.display = "flex";
+    // Re-rendering history must not pull Fast Chat on top of an open tab (or one that is being restored).
+    const workspaceTabOpen = ["deepWorkPage", "pagesView", "filesView", "alertsView", "servicesView"].some(id => document.getElementById(id)?.classList.contains("active"));
+    if (!workspaceTabOpen && !window.__qovarkComposerHold) {
+      chatContainer.style.display = "flex";
+      fastInputArea.style.display = "flex";
+    }
     chatContainer.scrollTop = chatContainer.scrollHeight;
     updateScrollBottomButton();
   };
@@ -19154,7 +19202,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         showQovarkAppLockShield();
         requestAppResumeUnlock(() => restoreWorkspaceView(true));
       } else restoreWorkspaceView(false);
+      window.__qovarkReleaseComposer?.();
     } catch (error) {
+      window.__qovarkReleaseComposer?.();
       console.warn("Pxxl profile sync:", error);
       if (error?.code === "QOVARK_ACCOUNT_LINK_REQUIRED") {
         const message = "This email is already connected to a different QOVARK sign-in identity. No accounts were merged. Sign out and use the sign-in method you originally used; contact QOVARK support for verified account recovery.";
@@ -19541,6 +19591,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   // the initial persisted auth state has settled.
   await window.__TEXTER_AUTH_READY;
   currentUser = auth.currentUser || null;
+  if (!currentUser) window.__qovarkReleaseComposer?.();
   window.__TEXTER_AUTH_RESTORED = true;
   window.__TEXTER_MODULE_READY = true;
   window.__TEXTER_MODULE_ERROR = null;
