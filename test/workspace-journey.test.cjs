@@ -205,3 +205,30 @@ test("two offline edits to the same draft retain both versions",async()=>{
   await c.syncWork(c.w);
   assert.deepEqual(Object.values(c.snapshot(c.w)).map(v=>JSON.parse(v).text).sort(),["local","remote"]);
 });
+
+test("mobile project file enters Files only through its PIN-gated tab",()=>{
+  const c=setup();
+  let unlock,opened;
+  Object.assign(c,{
+    isDesktopWorkspace:()=>false, scopeForTab:()=>"files",texterSecurityScopes:{files:true},
+    requestPinAccess:opts=>{unlock=opts.onSuccess;},
+    renderFiles(){},updateDeepFileSelectionUI(){},openFileViewer:file=>{opened=file;}
+  });
+  for(const id of ["deepWorkPage","pagesView","filesView","alertsView","servicesView","chatContainer",
+    "fastInputArea","scrollToBottomBtn","navPages","navFiles","centerNavBtn","navAlerts","navServices","navChatDesktop"]) c[id]=c.get(id);
+  vm.runInContext(block("  function switchTab(index,","  centerNavBtn?.addEventListener"),c);
+  c.myFilesData.push({type:"file",id:"saved",name:"Notes"});
+  c.editWork(c.w,{"project:1":"Study","link:file:saved":"project:1"});
+  c.w.tasks=true;
+  c.refreshWork(c.w);
+  c.get("projectList").children.find(el=>el.id==="section").children.find(el=>el.id==="article").children[0].click();
+  assert.equal(opened,undefined);
+  assert.equal(typeof unlock,"function");
+  unlock();
+  assert.equal(opened,c.myFilesData[0]);
+  assert.equal(c.currentTabIndex,1);
+  opened=undefined;
+  c.auth.currentUser.uid="B";
+  unlock();
+  assert.equal(opened,undefined);
+});

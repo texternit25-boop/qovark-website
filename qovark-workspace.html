@@ -10501,6 +10501,17 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         if (!currentWork(w)) return;
         for (const key of Object.keys(pending)) if (pending[key] === w.changes[key]) delete w.changes[key];
       }
+      // A background refresh must not turn a stale open form into an edit.
+      if (w.draft && !Object.hasOwn(w.changes,w.draft) && w.base[w.draft] !== entries[w.draft]) {
+        const updated = readBrief(entries[w.draft]);
+        if (updated && !qovarkDeepAnalysisSubmitting && workEl("dwPromptInput") !== document.activeElement) {
+          w.base = entries;
+          showBrief(w,w.draft,updated);
+        } else if (w.base[w.draft]) {
+          w.draft = "draft:" + crypto.randomUUID();
+          showToast("Another device changed this brief. Your open copy is separate.");
+        }
+      }
       w.base = entries;
       w.retry = false;
       rememberWork(w);
@@ -10603,10 +10614,14 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   }
   function openBrief(w, key, brief) {
     if (!currentWork(w) || qovarkDeepAnalysisSubmitting) return;
+    openWorkTab(w,2,{briefKey:key,brief});
+  }
+  function openWorkTab(w,tab,options = {}) {
+    if (!currentWork(w)) return;
     setHistoryOpen(false);
     isDeepModeActive = true;
     updateNavLockState();
-    switchTab(2, {briefOwner:w, briefKey:key, brief});
+    switchTab(tab,{...options,briefOwner:w});
   }
   function addFastChatDeepAnalysisHandoff(messageElement, file = null, originalPrompt = "", turns = chatHistory) {
     const uid = auth.currentUser?.uid, chat = activeFastChatId;
@@ -10745,9 +10760,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
             category:taskCategoriesList.find(c => c.label === page.category || c.id === page.category)?.id});
           return;
         }
-        setHistoryOpen(false);
-        if (ready) openReportReader(page);
-        else switchTab(0);
+        if (ready) { setHistoryOpen(false); openReportReader(page); }
+        else openWorkTab(w,0);
       },source);
     }
     for (const chat of w.chats) {
@@ -10758,8 +10772,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (file.type !== "file" || pages.has(String(file.id))) continue;
       if (!entries["link:file:" + file.id] && (!search || !file.name.toLowerCase().includes(search))) continue;
       row("file:" + file.id,file.name,"File",() => {
-        setHistoryOpen(false);
-        switchTab(1,{projectFile:file.id,briefOwner:w});
+        openWorkTab(w,1,{projectFile:file.id});
       });
     }
     for (const section of groups.values()) if (section.childElementCount === 1) {
@@ -13319,10 +13332,10 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   function renderDeepWorkFileZone() {
     const dwFileZone = document.getElementById('dwFileZone');
     if (!dwFileZone) return;
-      if (currentWork(organizer)) {
-        selectedFilesForDeepWork = selectedFilesForDeepWork.map(f => f.missing ? myFilesData.find(x => x.id === f.id) || f : f);
-        if (organizer.tasks) refreshWork(organizer);
-      }
+    if (currentWork(organizer)) {
+      selectedFilesForDeepWork = selectedFilesForDeepWork.map(f => f.missing ? myFilesData.find(x => x.type === "file" && x.id === f.id) || f : f);
+      if (organizer.tasks) refreshWork(organizer);
+    }
     syncDeepWorkFileSelection();
     workEl("keepSources").hidden = !selectedFilesForDeepWork.some(f => f.rawFile);
     if (deepWorkPage.classList.contains("active")) saveBrief();
