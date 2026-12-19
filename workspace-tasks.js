@@ -26,8 +26,15 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       get('fieldset').append(label);
     }
     let owner=false, tasks=[], expanded=new Set(), editing, requestId, generation=0, busy=false;
+    const scope=window.mountTaskScope?.(api,task=>{
+      generation++;
+      tasks=[task,...tasks.filter(t=>t.id!==task.id)];
+      expanded.add(task.id);
+      render();
+    });
     function syncTitle(){
       const task=owner && owner===api.uid() && tasks.find(t=>t.chat_id===api.active());
+      scope?.sync(task||null,owner);
       if(title.textContent!==(task?.name || '')) title.textContent=task?.name || '';
       brand.style.setProperty('display',task?'none':'flex','important');
       if(task && api.empty()){
@@ -49,7 +56,17 @@ customElements.define('qovark-tasks',class extends HTMLElement {
           <button disabled>TEXTER AI Check</button></div>`;
         row.querySelector('strong').textContent=task.name;
         row.querySelector('small').textContent=task.category;
-        const [toggle,resume,rename,chat]=row.querySelectorAll('button');
+        const [toggle,resume,rename,chat,brief]=row.querySelectorAll('button');
+        if(scope && task.scope_brief && task.scope_confirmed_at){
+          brief.disabled=false;
+          brief.innerHTML='Scope Brief <span class="qs-tick" aria-label="Confirmed">✓</span>';
+          brief.onclick=async()=>{
+            const uid=owner;
+            if(uid!==api.uid()||api.busy())return;
+            await api.open(task,uid);
+            if(owner===uid)scope.open(tasks.find(t=>t.id===task.id)||task,uid);
+          };
+        }
         const details=row.lastElementChild;
         function show(){
           details.hidden=!expanded.has(task.id);
@@ -114,6 +131,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         owner=api.uid();
         generation++;
         tasks=[];
+        scope?.reset();
         expanded.clear();
         editing=null;
         form.reset();
