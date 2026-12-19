@@ -19,3 +19,10 @@ test('scope readiness and attribution',()=>{
   assert.ok(brief.requirements.includes('SI units'));
   assert.ok(!JSON.stringify(brief).includes('1000'));
 });
+test('supporting information must be complete before generation',()=>{
+ const base=[turn('Review the bridge design'),{sender:'ai',text:'Have you finished adding supporting information?'}];
+ assert.equal(inspect(base).complete,false);
+ for(const text of ['Yes, thanks!',"That's all I have for now.",'I have shared everything you need','Nimemaliza, hiyo ni yote.','No more files.'])assert.ok(inspect([...base,turn(text)]).complete,text);
+ for(const text of ['Not yet','I have not uploaded everything','Do not go ahead','I still have one more file','Bado'])assert.ok(!inspect([...base,turn(text)]).complete,text);
+ assert.ok(!inspect([...base,turn('Done'),turn('📎 new.pdf')]).complete);
+});
