@@ -1,0 +1,155 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const html = fs.readFileSync(require.resolve("../qovark-workspace.html"),"utf8");
+function block(start,end) {
+  const a = html.indexOf(start), b = html.indexOf(end,a);
+  assert.ok(a >= 0 && b > a,start);
+  return html.slice(a,b);
+}
+
+function setup(cache = new Map()) {
+  const nodes = new Map();
+  function node(id) {
+    return {id, value:"", children:[], classList:{add(){},remove(){},toggle(){},contains(){return false;}},
+      append(...args){this.children.push(...args);this.firstChild ||= args[0];},
+      replaceChildren(){this.children=[];},querySelectorAll(){return [];},querySelector(){return null;},
+      style:{setProperty(){}},setAttribute(){},addEventListener(name,fn){this["on"+name]=fn;},
+      click(){return this.onclick?.({target:this,currentTarget:this});},closest(){return this;},add(){}};
+  }
+  function get(id) {
+    if (!nodes.has(id)) nodes.set(id,node(id));
+    return nodes.get(id);
+  }
+  get("historySidebar").querySelector = () => get("toolbar");
+  const ctx = vm.createContext({
+    auth:{currentUser:{uid:"A"}}, activeFastChatId:"chat", crypto, File, FormData,
+    document:{getElementById:get,createElement:node,querySelectorAll:()=>[],
+      addEventListener(name,fn){ctx.capture = fn;}},
+    window:{addEventListener(){},prompt:()=>"Thesis"},Option:function(){},
+    localStorage:{getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)},
+    setTimeout(){},clearTimeout(){},texterSecurityScopes:{},texterSecurityPin:null,
+    showToast(){},chatHistory:[{id:"1",sender:"user",text:"Use my references"},{sender:"ai",text:"Mock"},
+      {id:"2",sender:"user",text:"Audit my draft"},{sender:"ai",text:"Mock response"}],
+    selectedTaskCategory:null,taskCategoriesList:[{id:"Research & Docs",label:"Research"}],
+    qovarkDeepAnalysisSubmitting:false,selectedFilesForDeepWork:[],myFilesData:[],myPagesData:[],
+    isDeepModeActive:false,setHistoryOpen(){},updateNavLockState(){},renderDeepWorkFileZone(){},
+    switchTab(tab,opts){ctx.tab=tab;if(opts?.brief)ctx.showBrief(opts.briefOwner,opts.briefKey,opts.brief);},
+    deepAnalysisSubmissionGeneration:0,deepValidationAttempted:false,currentFolderId:null,
+    loadQovarkExportCapabilities:async()=>({}),analyzeQovarkOutputIntent:()=>({}),
+    syncQovarkDeepFormatOptions(text,format){ctx.selectedReportOutputFormat=format;return {policy:{pdf:{allowed:true}}};},
+    qovarkBuildFormatPolicy:()=>({intent:{},policy:{pdf:{allowed:true}}}),
+    showHUD(){}, hideHUD(){}, requireSignedIn:()=>true, loadPxxlWorkspace:async()=>{},
+    loadPxxlAlerts:async()=>{}, mapPxxlPage:page=>({...page}), readStoredDeepAnalysisJobs:()=>[],
+    posts:[], async pxxlRequest(path,opts){
+      if(path.endsWith("organizer")) return {entries:{},revision:0};
+      assert.equal(path,"/api/intellix/submit");
+      ctx.posts.push(opts.body);
+      if(ctx.fail)throw Error("Rejected");
+      return {page:{id:"report",title:"Review"}};
+    }
+  });
+  vm.runInContext([
+    block("  function shouldRecommendDeepAnalysis(","  function createQovarkAIPrinciple("),
+    block("  function syncDeepWorkFileSelection()", "  let deepWorkPreviewRequestId"),
+    block("  function validateDeepAnalysisForm(", "\n  }\n")+"\n  }",
+    block("  async function actuallySubmitDeepAnalysis()", "  // Google authentication. Browser preview")
+  ].join("\n"),ctx);
+  ctx.get = get;
+  get("confirmReportFormatBtn").onclick = () => { ctx.submission = clickRun(ctx,"confirmReportFormatBtn"); };
+  ctx.w = ctx.workspaceFor("A");
+  return ctx;
+}
+function clickRun(ctx,id="runAnalysisBtn"){
+  return ctx.capture({target:ctx.get(id),preventDefault(){},stopImmediatePropagation(){}});
+}
+function handoff(c,file=null) {
+  const message = c.get("answer");
+  c.addFastChatDeepAnalysisHandoff(message,file,"Audit my draft");
+  const action = message.children[0].children[1];
+  assert.equal(action.textContent,"Open in Deep Analysis");
+  assert.equal(c.tab,undefined);
+  action.click();
+}
+test("ordinary chat stays in chat, a document review prepares an editable brief only",()=>{
+  const c=setup();
+  assert.equal(c.shouldRecommendDeepAnalysis("Hello there"),false);
+  assert.equal(c.shouldRecommendDeepAnalysis("Compare these papers"),true);
+  assert.equal(c.makeBrief("Investigate trends","","table.csv").category,"Data Synthesis");
+  handoff(c);
+  assert.equal(c.tab,2);
+  assert.match(c.get("dwPromptInput").value,/Use my references[\s\S]+Key questions[\s\S]+Deliverable/);
+  assert.equal(c.posts.length,0);
+  c.get("freshBrief").click();
+  assert.equal(c.posts.length,0);
+  assert.equal(c.get("dwPromptInput").value,"");
+});
+test("confirm once, reuse canonical sources and link report and chat to intentional project",async()=>{
+  const c=setup();
+  handoff(c,new File(["mock"],"paper.pdf"));
+  assert.equal(c.myFilesData.length,0);
+  c.qovarkSaveFilesToAccount=async(files,done)=>done([{id:"saved"}]);
+  await c.get("keepSources").click();
+  assert.deepEqual(Object.keys(c.snapshot(c.w)).filter(k=>k.startsWith("project:")),[]);
+  c.w.tasks=true;
+  c.refreshWork(c.w);
+  c.get("projectList").children[0].click();
+  const key=Object.keys(c.snapshot(c.w)).find(k=>k.startsWith("project:"));
+  assert.ok(key);
+  const select=c.projectPicker(c.w,c.w.draft,c.snapshot(c.w),"Brief");
+  select.value=key;
+  select.onchange();
+  await Promise.all([clickRun(c),clickRun(c)]);
+  await c.submission;
+  assert.equal(c.posts.length,1);
+  assert.equal(c.posts[0].get("fileId"),"saved");
+  assert.equal(c.posts[0].get("file"),null);
+  assert.equal(c.snapshot(c.w)["link:task:report"],key);
+  assert.equal(c.snapshot(c.w)["task:report"],"chat");
+  assert.equal(c.w.draft,"");
+  assert.equal(c.myPagesData.length,1);
+});
+test("failed confirmation retains text and permits explicit retry without a file",async()=>{
+  const c=setup();
+  handoff(c);
+  c.fail=true;
+  await clickRun(c); await c.submission;
+  assert.ok(c.w.draft);
+  assert.equal(c.myPagesData.length,0);
+  c.fail=false;
+  await clickRun(c); await c.submission;
+  assert.equal(c.posts.length,2);
+  assert.equal(c.myPagesData.length,1);
+});
+test("restart restores draft and blocks silent omission of temporary files",async()=>{
+  const cache=new Map(), c=setup(cache);
+  handoff(c,new File(["sample"],"source.txt"));
+  c.get("dwPromptInput").value="Edited";
+  c.saveBrief();
+  const next=setup(cache), key=cache.get(c.w.key+".active");
+  next.openBrief(next.w,key,next.readBrief(next.snapshot(next.w)[key]));
+  assert.equal(next.get("dwPromptInput").value,"Edited");
+  assert.equal(next.selectedFilesForDeepWork[0].missing,true);
+  assert.equal(next.validateDeepAnalysisForm().isValid,false);
+  next.auth.currentUser.uid="B";
+  const other=next.workspaceFor("B");
+  assert.equal(Object.keys(next.snapshot(other)).length,0);
+  next.editWork(next.w,{"project:old":"unsafe"});
+  assert.equal(next.snapshot(other)["project:old"],undefined);
+});
+test("remote sync merges unrelated edits and ignores a late response after switching accounts",async()=>{
+  const c=setup();
+  c.editWork(c.w,{"alias:chat":"New title"});
+  let body;
+  c.pxxlRequest=async(url,opts)=>opts?(body=JSON.parse(opts.body)):{revision:4,entries:{"project:1":"Study"}};
+  await c.syncWork(c.w);
+  assert.equal(body.revision,4);
+  assert.equal(body.entries["project:1"],"Study");
+  assert.equal(body.entries["alias:chat"],"New title");
+  const pending=c.syncWork(c.w);
+  c.auth.currentUser.uid="B";
+  const other=c.workspaceFor("B");
+  await pending;
+  assert.equal(Object.keys(c.snapshot(other)).length,0);
+});
