@@ -28,10 +28,11 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     let owner=false, tasks=[], expanded=new Set(), editing, requestId, generation=0, busy=false;
     function syncTitle(){
       const task=owner && owner===api.uid() && tasks.find(t=>t.chat_id===api.active());
-      title.textContent=task?.name || '';
+      if(title.textContent!==(task?.name || '')) title.textContent=task?.name || '';
       brand.style.setProperty('display',task?'none':'flex','important');
       if(task && api.empty()){
-        welcome.textContent='How can I help you with '+(task.category==='Other'?'your task':task.category.toLowerCase())+'?';
+        const greeting='How can I help you with '+(task.category==='Other'?'your task':task.category.toLowerCase())+'?';
+        if(welcome.textContent!==greeting) welcome.textContent=greeting;
         if(!welcome.isConnected) api.feed.prepend(welcome);
       } else welcome.remove();
       for(const row of list.children) row.classList.toggle('selected',row.dataset.chat===task?.chat_id);
@@ -98,7 +99,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       busy=submit.disabled=get('form header button').disabled=true;
       try {
         const {task}=await api.request(endpoint+(editing?'/rename':''),{method:'POST',body:JSON.stringify(body)});
-        if(uid!==api.uid() || uid!==owner)return;
+        if(uid!==api.uid() || uid!==owner || !modal.open)return;
         tasks=[task,...tasks.filter(t=>t.id!==task.id)];
         expanded.add(task.id);
         status.textContent='';
@@ -114,6 +115,9 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         generation++;
         tasks=[];
         expanded.clear();
+        editing=null;
+        form.reset();
+        get('p').textContent='';
         modal.close();
         get('.qt-add').disabled=!owner;
         status.textContent=owner?'Loading tasks…':'Sign in and unlock to use tasks';
@@ -123,12 +127,19 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       syncTitle();
     }
     check();
+    api.observeIdentity(check);
     setInterval(check,600);
     setInterval(refresh,45000);
     window.addEventListener('focus',refresh);
     new MutationObserver(()=>{if(document.getElementById('historyOverlay').classList.contains('open'))refresh()})
       .observe(document.getElementById('historyOverlay'),{attributes:true,attributeFilter:['class']});
-    const resize=()=>modal.style.maxHeight=(window.visualViewport?.height || innerHeight)-32+'px';
+    const resize=()=>{
+      const viewport=window.visualViewport;
+      modal.style.maxHeight=Math.max(120,(viewport?.height || innerHeight)-32)+'px';
+      modal.style.top=(viewport?.offsetTop || 0)+'px';
+      modal.style.bottom=Math.max(0,innerHeight-(viewport?.height || innerHeight)-(viewport?.offsetTop || 0))+'px';
+    };
+    window.visualViewport?.addEventListener('scroll',resize);
     window.visualViewport?.addEventListener('resize',resize);
     resize();
   }
