@@ -121,8 +121,8 @@ function workspaceSetup({ folderId, workspace }) {
     renderFiles: (container, parent, search) => { if (container) log.folderRenders.push({ parent, search }); else log.mainRenders++; },
     document: { getElementById: id => id === "folderFileList" ? { id } : id === "folderSearchInput" ? { value: "inv" } : id === "folderOverlayView" ? overlay : null }
   });
-  vm.runInContext(part("  async function loadPxxlWorkspace(", "  async function loadPxxlAlerts()"), ctx);
-  return { log, load: () => vm.runInContext("loadPxxlWorkspace", ctx)({ quiet: true }), get folder() { return vm.runInContext("currentFolderId", ctx); } };
+  vm.runInContext(part("  const QOVARK_REPORT_STATUSES", "  async function loadPxxlAlerts()"), ctx);
+  return { log, ctx, load: () => vm.runInContext("loadPxxlWorkspace", ctx)({ quiet: true }), get folder() { return vm.runInContext("currentFolderId", ctx); } };
 }
 
 test("a workspace refresh also redraws the open folder (so deletes and new subfolders show up)", async () => {
@@ -137,4 +137,25 @@ test("if the open folder no longer exists on the server, the folder view is clos
   const t = workspaceSetup({ folderId: "gone", workspace: { folders: [{ id: "fo1", name: "A" }], files: [] } });
   await t.load();
   assert.equal(t.log.folderRenders.length, 0); assert.equal(t.log.closed, 1); assert.equal(t.folder, null);
+});
+
+const stored = (id, name, size = 2048) => ({ id, title: name, status: "stored", source_files: [{ file_name: name, size }], size });
+const job = (id, name, status = "processing", size = 2048) => ({ id, title: name, status, source_files: [{ file_name: name, size }], size });
+async function filesAfterLoad(workspace) {
+  const t = workspaceSetup({ folderId: null, workspace });
+  await t.load();
+  const plain = value => JSON.parse(JSON.stringify(value)); // vm results live in another realm
+  return { files: plain(vm.runInContext("myFilesData", t.ctx)).filter(i => i.type === "file").map(i => i.id), pages: plain(vm.runInContext("myPagesData", t.ctx)).map(p => p.id) };
+}
+
+test("Files lists a saved file once after it is sent to Deep Analysis; the report stays in Pages", async () => {
+  const r = await filesAfterLoad({ folders: [], files: [stored("d1", "contract.pdf"), job("j1", "contract.pdf")] });
+  assert.deepEqual(r.files, ["d1"]);
+  assert.deepEqual(r.pages, ["j1"]);
+});
+
+test("Files keeps a report whose file was never saved, and different files with the same name or other sizes", async () => {
+  assert.deepEqual((await filesAfterLoad({ folders: [], files: [job("j1", "direct.pdf")] })).files, ["j1"], "direct device upload: the report is the only copy");
+  assert.deepEqual((await filesAfterLoad({ folders: [], files: [stored("d1", "a.pdf", 100), job("j1", "a.pdf", "completed", 999)] })).files.sort(), ["d1", "j1"], "same name but a different size is a different file");
+  assert.deepEqual((await filesAfterLoad({ folders: [], files: [stored("d1", "a.pdf"), stored("d2", "a.pdf")] })).files.sort(), ["d1", "d2"], "two saved copies are never hidden");
 });
