@@ -8635,6 +8635,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 })();
 </script>
 
+<link rel="stylesheet" href="./task-scope.css">
+<script src="./task-scope.js"></script>
 <script src="./workspace-tasks.js"></script>
 <link rel="stylesheet" href="./workspace-tasks.css">
 <script type="module">
@@ -11557,6 +11559,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       // The backend receives them together as a single multimodal user turn.
       const displayMessage = attachedFile ? [message, "📎 " + attachedFile.name].filter(Boolean).join("\n") : message;
       addMessage(displayMessage, "user", attachedImage);
+      if(attachedImage && chatHistory.at(-1)?.sender==="user") chatHistory.at(-1).imageName=attachedImageName;
       if (attachedImage || attachedFile) clearAttachment();
       const useStreaming = shouldStreamFastChat(message, attachedImage, attachedFile);
       if (useStreaming) {
@@ -20147,6 +20150,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     active:()=> !isDeepModeActive && activeFastChatOwnerUid===auth.currentUser?.uid ? activeFastChatId : null,
     empty:()=>!chatHistory.length,
     feed:chatContainer,
+    turns:()=>chatHistory,
+    busy:()=>isTyping || activeFastChatSendLock!==null,
+    hud:showHUD,hide:hideHUD,toast:showToast,speak:speakText,stop:stopSpeechPlayback,
     open:async (task,uid)=>{
       if(activeFastChatSendLock!==null || isTyping) return showToast('Finish the current response first.');
       await openFastChatById(task.chat_id,uid,true);
