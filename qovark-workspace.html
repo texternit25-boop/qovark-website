@@ -6996,8 +6996,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         </button>
         <p id="categoryValidationMessage" class="dw-validation-message" role="alert">Please select a task category.</p>
 
-        <qovark-tasks></qovark-tasks>
-<div class="work-tools"><label class="dw-label" for="dwPromptInput">Task Brief</label>
+        <div class="work-tools"><label class="dw-label" for="dwPromptInput">Task Brief</label>
           <button type="button" id="freshBrief">New brief</button></div>
         <textarea id="dwPromptInput" class="dw-textarea" aria-required="true" placeholder="Describe what you want analyzed, built, or synthesized from your document..."></textarea>
         <div class="work-tools"><label for="briefFormat">Deliverable</label>
@@ -8073,6 +8072,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         <div><strong>Tasks</strong><small>Fast Chat workspace</small></div>
         <button type="button" id="closeChatHistoryBtn" aria-label="Close tasks"><i class="fa-solid fa-xmark"></i></button>
       </div>
+      <qovark-tasks></qovark-tasks>
       <div class="work-tools"><button type="button" id="workChats" aria-pressed="true">Chats</button>
         <button type="button" id="workTasks" aria-pressed="false">Legacy projects</button>
         <input type="search" id="workSearch" aria-label="Search history" placeholder="Search chats"></div>
@@ -20142,6 +20142,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   window.__TEXTER_MODULE_READY = true;
   document.querySelector('qovark-tasks')?.mount?.({
     uid:()=> organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid,
+    observeIdentity:callback=>onAuthStateChanged(auth,callback),
     request:pxxlRequest,
     active:()=> !isDeepModeActive && activeFastChatOwnerUid===auth.currentUser?.uid ? activeFastChatId : null,
     empty:()=>!chatHistory.length,
