@@ -141,17 +141,19 @@
       state.id=task.id;
       state.owner=uid;
       state.kind=kind;
-      try { sessionStorage.setItem(sessionKey(uid),task.id); } catch {}
       const epoch=state.epoch;
-      root.hidden=false;
-      pages.classList.add('has-task-report');
-      get('#taskReportTitle').textContent=task.name || 'Report';
-      updateVersions();
-      showActions();
-      note('Loading report versions…');
-      api.open();
-      try { await load(selection); }
-      catch (error) { if(current(epoch))note(error.message || 'Could not load report versions.'); }
+      return api.open(async()=>{
+        if (!current(epoch)) return;
+        try { sessionStorage.setItem(sessionKey(uid),task.id); } catch {}
+        root.hidden=false;
+        pages.classList.add('has-task-report');
+        get('#taskReportTitle').textContent=task.name || 'Report';
+        updateVersions();
+        showActions();
+        note('Loading report versions…');
+        try { await load(selection); }
+        catch (error) { if(current(epoch))note(error.message || 'Could not load report versions.'); }
+      });
     }
 
     function onProgress(event) {

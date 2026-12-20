@@ -13055,6 +13055,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       document.getElementById('badgeServices').style.display = 'none';
     }
     updateDeepFileSelectionUI();
+    options.onOpened?.();
   }
 
   centerNavBtn?.addEventListener('click', () => {
@@ -20186,11 +20187,14 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,
     request:pxxlRequest,markdown:formatAIText,speak:speakText,stop:stopSpeechPlayback,
     export:exportTaskReport,watch:watchTaskReport,
-    open:()=>{
+    open:onOpened=>{
       document.getElementById("closeChatHistoryBtn")?.click();
       isDeepModeActive=true;
       updateNavLockState();
-      switchTab(0);
+      if (texterSecurityScopes.deepWork && !texterSecurityPin && !texterSecurityScopes.pages) {
+        return requestPinAccess({reason:"open task reports",onSuccess:()=>switchTab(0,{onOpened})});
+      }
+      switchTab(0,{onOpened});
     }
   });
   const taskAnalysis = window.QOVARK_TASK_ANALYSIS_PREVIEW && window.mountTaskAnalysis?.({
