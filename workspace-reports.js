@@ -5,6 +5,12 @@
     const get=selector=>root.querySelector(selector);
     const article=get('#readerReportContent');
     const actions=get('.report-reader-actions');
+    const readerScroll=get('.report-reader-scroll');
+    const actionHome=document.createComment('Original report controls');
+    actions.before(actionHome);
+    const exportButton=get('#openReportExportModalBtn');
+    const exportCaption=exportButton.querySelector('.export-picker-copy span');
+    const exportCaptionOriginal=exportCaption.textContent;
     actions.insertAdjacentHTML('beforeend',`
       <button type="button" class="page-action-btn" name="read"><i class="fa-solid fa-volume-high"></i> Read Aloud</button>
       <button type="button" class="page-action-btn" data-revise>Revise</button>
@@ -32,7 +38,13 @@
   </section>
   <p role="status" aria-live="polite"></p>
 </div>`);
-    const status=get('.task-review [role=status]');
+    const review=get('.task-review');
+    const status=review.querySelector('[role=status]');
+    function placeActions(taskReader){
+      exportCaption.textContent=taskReader?'Export':exportCaptionOriginal;
+      if(taskReader) article.before(actions,review);
+      else actionHome.after(actions,review);
+    }
     const draftPanel=pages.querySelector('#pagesDeepAnalysisPanel');
     const finalPanel=pages.querySelector('#pagesServiceWorkPanel');
     const heading=pages.querySelector('.service-work-panel-heading');
@@ -68,12 +80,13 @@
     const current = epoch => epoch===state.epoch && state.id && state.owner===api.uid();
     const changed = () => window.dispatchEvent(new Event('qovark-task-saved'));
 
-    let refresh=0;
+    let refresh=0, openRequest=0, exporting=false;
     const reading=()=>root.classList.contains('task-reader') && root.classList.contains('active');
     function note(text) { status.textContent=text; }
     function resetForms() {
       revision.reset();
       revision.hidden=true;
+      exporting=false;
       revisionRequest=null;
       approve.hidden=true;
       submitting=approvePending=false;
@@ -91,6 +104,8 @@
       api.clearReader();
       get('#readerOverviewSource').previousElementSibling.textContent='Source file';
       root.classList.remove('task-reader','active');
+      placeActions(false);
+      actions.hidden=false;
       article.replaceChildren();
       get('#readerReportTitle').textContent=get('#readerReportMeta').textContent=get('#readerOverviewSource').textContent=get('#readerOverviewCategory').textContent='';
       note('');
@@ -98,6 +113,8 @@
     }
 
     function close(clearSession=true) {
+      openRequest++;
+      pages.removeAttribute('aria-busy');
       if (clearSession && state.owner) {
         try { sessionStorage.removeItem(sessionKey(state.owner)); } catch {}
       }
@@ -112,7 +129,9 @@
 
     function showActions() {
       const ready=!!state.report, pending=state.list.versions.some(item=>item.credit_status==='reserved');
-      for(const el of actions.querySelectorAll('#copyReportBtn,#downloadReportBtn,#openReportExportModalBtn,[name=read]')) el.disabled=!ready;
+      actions.hidden=!ready;
+      for(const el of actions.querySelectorAll('#copyReportBtn,#downloadReportBtn,[name=read]')) el.disabled=!ready;
+      exportButton.disabled=!ready||exporting;
       if(api.texter)get('[data-texter]').hidden=!ready;
       get('[data-revise]').hidden=!ready;
       get('[data-revise]').disabled=pending;
@@ -179,22 +198,30 @@
 
     async function display(item) {
       const epoch=state.epoch, selection=++state.selection, kind=state.kind;
+      const sameReport=reading()&&state.version===item.version&&state.displayKind===kind;
+      const lastPreview=sameReport?state.previewText:'';
+      state.previewText=lastPreview;
+      state.displayKind=kind;
       state.item=item;
       state.version=item.version;
       state.report=null;
       resetForms();
       api.stop();
       const page={taskReport:true,pane:kind==='final'?'service':'deep',category:state.category,
-        title:state.list.task.name+' · '+(kind==='final'?'Final report':'Draft')+' v'+item.version,
-        fileName:state.list.task.name,content:'',status:'processing',output_format:item.document?.output_format};
-      function present(report) {
-        api.reader(report?{...page,content:report.content,status:'ready',output_format:report.output_format}:page);
+        title:(kind==='final'?'Final report':'Draft')+' v'+item.version,
+        fileName:state.list.task.name,content:lastPreview,status:'processing',output_format:item.document?.output_format};
+      function present(report,keepView=false) {
+        const scrollTop=readerScroll.scrollTop;
+        const view=keepView?{...page,keepOverview:true}:page;
+        api.reader(report?{...view,content:report.content,status:'ready',output_format:report.output_format}:view);
+        placeActions(true);
+        if(keepView)readerScroll.scrollTop=scrollTop;
         get('#readerReportMeta').textContent=dates(item);
         get('#readerOverviewSource').previousElementSibling.textContent='Task';
         if(item.credit_status==='released')get('#readerOverviewStatus').textContent='Interrupted';
         showActions();
       }
-      present();
+      present(null,sameReport);
       if (item.credit_status && item.credit_status!=='settled') {
         note(item.credit_status==='released'?'Analysis stopped. Any saved partial draft is retained.':'Connecting to the saved analysis…');
         if(item.document_id)api.watch(item.document_id,state.list.task.name,item.version);
@@ -205,7 +232,7 @@
         const {report}=await api.request(endpoint()+'/'+item.version+'?kind='+kind);
         if (!current(epoch)||selection!==state.selection||!reading()) return;
         state.report=report;
-        present(report);
+        present(report,true);
         if(state.checkId){
           api.texter?.open(context(),state.checkId);
           state.checkId=null;
@@ -219,24 +246,33 @@
     async function open(task,kind='draft',selection=null,auto=false,checkId=null) {
       const uid=api.uid();
       if(!uid||!task?.id)return;
-      close();
-      state.id=task.id;
-      state.owner=uid;
-      state.kind=kind;
-      state.category=task.category;
-      state.checkId=checkId;
-      const epoch=state.epoch;
+      const ticket=++openRequest;
       return api.open(async()=>{
-        if(!current(epoch))return;
+        if(ticket!==openRequest||uid!==api.uid())return;
+        const sameTask=state.id===task.id && state.owner===uid;
+        if(!sameTask)close();
+        state.id=task.id;
+        state.owner=uid;
+        state.kind=kind;
+        state.category=task.category||state.category;
+        state.checkId=checkId;
+        const epoch=state.epoch;
         try { sessionStorage.setItem(sessionKey(uid),task.id); } catch {}
         mode(true);
-        pages.querySelector('.view-subtitle').textContent=task.name || 'Loading reports…';
-        draftPanel.scrollTop=finalPanel.scrollTop=0;
-        populate('draft',[]);
-        populate('final',[]);
+        const subtitle=pages.querySelector('.view-subtitle');
+        const title=task.name||state.list?.task.name;
+        subtitle.textContent=sameTask&&title?title:[title,'Loading reports…'].filter(Boolean).join(' · ');
+        if(!sameTask){
+          draftPanel.scrollTop=finalPanel.scrollTop=0;
+          populate('draft',[]);
+          populate('final',[]);
+        }
+        pages.setAttribute('aria-busy','true');
         api.pane(kind==='final'?'service':'deep',false);
+        const request=openRequest;
         try { await load(selection,auto || !!selection); }
-        catch(error) { if(current(epoch)) pages.querySelector('.view-subtitle').textContent=error.message || 'Could not load reports.'; }
+        catch(error) { if(current(epoch)&&request===openRequest)subtitle.textContent=[title,error.message||'Could not load reports.'].filter(Boolean).join(' · '); }
+        finally { if(request===openRequest)pages.removeAttribute('aria-busy'); }
       });
     }
 
@@ -247,7 +283,10 @@
       if (!item) return;
       const active=reading() && state.kind==='draft' && item.version===state.version;
       if (active && !state.report) {
-        if (snapshot.draftSnapshot) article.innerHTML=api.markdown(snapshot.draftSnapshot);
+        if (snapshot.draftSnapshot){
+          state.previewText=snapshot.draftSnapshot;
+          article.innerHTML=api.markdown(snapshot.draftSnapshot);
+        }
         note(snapshot.message || String(snapshot.stage || '').replaceAll('_',' '));
       }
       if (item.credit_status==='reserved' && ['completed','failed'].includes(snapshot.status)) {
@@ -324,17 +363,16 @@
 
     get('[name=read]').onclick=()=>{if(state.report)api.speak(article.innerText);};
     async function download(format){
-      if(!state.report||!current(state.epoch)) return;
+      if(!state.report||!current(state.epoch)||exporting) return;
       const epoch=state.epoch, selection=state.selection;
-      const button=get('#downloadReportBtn');
-      button.disabled=true;
+      exporting=exportButton.disabled=true;
       try {
         await api.export(endpoint()+'/'+state.version+'/export',state.kind,format,state.report);
         if(current(epoch)&&selection===state.selection)note('Export prepared.');
       } catch(error) {
         if(current(epoch)&&selection===state.selection)note(error.message || 'Export failed. Your saved report remains available.');
       } finally {
-        if(current(epoch)&&selection===state.selection)button.disabled=false;
+        if(current(epoch)&&selection===state.selection)exporting=exportButton.disabled=false;
       }
     };
     window.addEventListener('qovark-report-progress',onProgress);

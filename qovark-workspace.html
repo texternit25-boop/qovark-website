@@ -14274,7 +14274,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       if (reportRef) ratingMount.appendChild(createQovarkReportRating("deep_analysis", reportRef));
     }
     const reader = document.getElementById('reportReaderModal');
-    setReportOverviewExpanded(true);
+    if(!page.keepOverview) setReportOverviewExpanded(!page.taskReport || !matchMedia('(max-width:899px)').matches);
     document.getElementById('readerReportTitle').textContent = page.title || page.file_name || "Report";
     const timeLabel = page.createdAt ? formatRelativeTime(page.createdAt) : (page.submittedAt || "");
     document.getElementById('readerReportMeta').textContent = `${page.category || "Report"} • ${timeLabel} • ${((page.status === 'ready' || page.status === 'completed') ? 'Ready' : 'In Progress')}`;
@@ -20255,11 +20255,13 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   const taskAnalysis = window.QOVARK_TASK_ANALYSIS_PREVIEW && window.mountTaskAnalysis?.({
     request:pxxlRequest,
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,
-    open:()=>{
+    open:onOpened=>{
       document.getElementById('closeChatHistoryBtn')?.click();
-      isDeepModeActive = true;
-      updateNavLockState();
-      switchTab(2,{taskAnalysis:true});
+      switchTab(2,{taskAnalysis:true,onOpened:()=>{
+        isDeepModeActive=true;
+        updateNavLockState();
+        onOpened();
+      }});
     },
     pages:(task,analysis)=>{
       const user = auth.currentUser;

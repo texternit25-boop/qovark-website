@@ -3,13 +3,18 @@
     const panel = document.createElement('section');
     panel.className = 'qa-task-pane';
     panel.hidden = true;
-    panel.innerHTML = `<h1>Deep Analysis</h1><div class="qa-task-name"></div>
-      <dl></dl><section class="qa-support"><h2>Verified supporting files</h2><ul></ul></section>
-      <form><label class="qa-add">Add supporting files<input type="file" name="files" multiple></label>
+    panel.innerHTML = `<h1>Deep Analysis</h1>
+      <section class="qa-brief" aria-labelledby="qa-brief-heading">
+        <h2 id="qa-brief-heading">Confirmed scope</h2><dl></dl>
+        <div class="qa-support"><h3>Verified supporting files</h3><ul></ul></div>
+      </section>
+      <form><label class="qa-add">Additional supporting files<input type="file" name="files" multiple></label>
         <fieldset hidden><legend>Confirm simulated credits</legend>
           <label><input type="checkbox" name="credit"> Reserve 1 simulated credit for this analysis</label>
         </fieldset>
-        <p role="status" aria-live="polite"></p><button class="dw-btn primary-submit" type="submit">Submit for Deep Analysis</button>
+        <div class="qa-submit-row"><p role="status" aria-live="polite"></p>
+          <button class="dw-btn primary-submit" type="submit">Submit for Deep Analysis</button>
+        </div>
       </form>`;
     const page = document.getElementById('deepWorkPage');
     document.getElementById('dwContent').append(panel);
@@ -33,7 +38,6 @@
       form.elements.credit.required = false;
       panel.querySelector('dl').replaceChildren();
       panel.querySelector('ul').replaceChildren();
-      panel.querySelector('.qa-task-name').textContent = '';
       status.textContent = '';
     }
 
@@ -53,9 +57,16 @@
       current = task;
       owner = api.uid();
       const epoch = ticket;
-      panel.hidden = false;
-      page.classList.add('has-task-analysis');
-      panel.querySelector('.qa-task-name').textContent = task.name;
+      // Scope/PIN navigation authorizes the existing page before presenting its task content.
+      return api.open(async () => {
+        if (!valid(epoch)) return;
+        panel.hidden = false;
+        page.classList.add('has-task-analysis');
+        await loadTask(task, epoch, review);
+      });
+    }
+
+    async function loadTask(task, epoch, review) {
       const details = panel.querySelector('dl');
       for (const [label,value] of [
         ['Category',task.category],['Objective',task.scope_brief.objective],
@@ -75,8 +86,7 @@
       submit.disabled = true;
       submit.hidden = false;
       submit.textContent = 'Submit for Deep Analysis';
-      status.textContent = 'Checking analysis and supporting files…';
-      api.open();
+      status.textContent = 'Loading supporting files…';
       try {
         const result = await api.request('/api/workspace/tasks/'+task.id+'/analysis');
         if (!valid(epoch)) return;
@@ -91,7 +101,7 @@
           submit.textContent = 'Open draft in Pages';
           submit.disabled = false;
           loaded = result.analysis;
-          if (!review) showPages(result.analysis);
+          form.elements.files.parentElement.hidden = true;
         } else {
           loaded = true;
           form.elements.files.disabled = review;

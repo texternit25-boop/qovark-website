@@ -3,7 +3,7 @@
 #pagesView[data-report-task] :is(#goToDeepWorkBtn,#pagesServiceWorkProofList,#qovarkDeepAnalysisProgress),
 #pagesView[data-report-task] .service-work-panel-heading p:empty,
 #reportReaderModal:not(.task-reader) :is(.task-review,[name=read],[data-revise],[data-approve]),
-#reportReaderModal.task-reader :is(#shareReportBtn,#openReportExternalBtn,#sendReportToExpertBtn,[hidden]),
+#reportReaderModal.task-reader [hidden],
 #reportExportModalOptions [hidden] { display:none !important; }
 
 #pagesView[data-report-task] #pagesServiceWorkList { flex-direction:column; }
@@ -26,6 +26,47 @@
 .task-review textarea, .task-review input[type=file] { width: 100%; min-width: 0; }
 .task-review [role=status]:empty { display: none; }
 
-@media(max-width:600px) {
-  #reportReaderModal.task-reader .report-reader-actions > [data-approve] { grid-column:1/-1; }
+/* Keep reading controls together in the existing full-page viewer. */
+#pagesView[aria-busy=true] :is(#pagesEmptyState,#pagesServiceWorkEmpty) {display:none!important}
+#reportReaderModal.task-reader .report-reader-actions {
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:6px!important;
+  padding:6px 0 10px!important;
+  margin:0 0 8px!important;
+}
+#reportReaderModal.task-reader .report-reader-actions > :is(button.page-action-btn,#openReportExportModalBtn) {
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:6px!important;
+  width:auto!important;
+  min-width:0!important;
+  min-height:40px!important;
+  height:auto!important;
+  flex:0 1 auto!important;
+  margin:0!important;
+  padding:6px 10px!important;
+  font-size:12px!important;
+  white-space:normal!important;
+}
+#reportReaderModal.task-reader .report-reader-actions[hidden],
+#reportReaderModal.task-reader .report-reader-actions > :is([hidden],#downloadReportBtn,#shareReportBtn,#openReportExternalBtn,#sendReportToExpertBtn) {display:none!important}
+#reportReaderModal.task-reader #openReportExportModalBtn .export-picker-copy {
+  display:inline!important;
+  text-align:center!important;
+}
+#reportReaderModal.task-reader #openReportExportModalBtn .export-picker-copy > span {
+  color:inherit!important;
+  font:inherit!important;
+}
+#reportReaderModal.task-reader #reportExportSelectionLabel {display:none!important}
+#reportReaderModal.task-reader .task-review {padding-bottom:0}
+#reportReaderModal.task-reader .task-review [role=status] {margin:0 0 8px;font-size:13px;color:var(--text-muted,var(--text))}
+@media(max-width:899px) {
+  #reportReaderModal.task-reader .report-reader-actions > :is(button.page-action-btn,#openReportExportModalBtn) {
+    min-height:44px!important;
+  }
 }

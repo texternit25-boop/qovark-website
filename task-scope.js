@@ -23,15 +23,16 @@
       <header><div><small></small><h2 id="qsHeading">Scope Brief</h2></div>
         <button type="button" aria-label="Close scope brief">×</button></header>
       <div class="qs-body">
-        <label>Objective<textarea name="objective" rows="3" maxlength="4000" required></textarea></label>
+        <label>Objective<textarea name="objective" rows="2" maxlength="4000" required></textarea></label>
         <label>Category<select name="category"></select></label>
-        <label>Requirements<textarea name="requirements" rows="4" maxlength="24000" placeholder="Constraints, audience and priorities"></textarea></label>
+        <label>Requirements<textarea name="requirements" rows="3" maxlength="24000" placeholder="Constraints, audience and priorities"></textarea></label>
         <label>Supporting files<textarea name="files" rows="2" maxlength="8000" placeholder="No files supplied"></textarea></label>
         <label>Expected output<textarea name="output" rows="2" maxlength="4000" placeholder="Describe the deliverable and format" required></textarea></label>
       </div>
       <div role="status"></div>
-      <footer><button type="button">Copy</button><button type="button">Read Aloud</button>
-        <button class="qs-action" type="submit">Continue →</button></footer>
+      <footer><div class="qs-tools">
+        <button type="button">Copy</button><button type="button">Read Aloud</button>
+        </div><button class="qs-action" type="submit">Continue →</button></footer>
     </form>`;
     document.body.append(dialog);
     const form=dialog.querySelector('form'),status=form.querySelector('[role=status]');
@@ -45,8 +46,11 @@
       label.firstChild.textContent+'\n'+(label.querySelector('select,textarea').value.trim()||'—')).join('\n\n');
     function fit(){
       const view=window.visualViewport;
-      dialog.style.height=Math.min(810,(view?.height||innerHeight)-24)+'px';
-      dialog.style.top=((view?.offsetTop||0)+Math.max(12,((view?.height||innerHeight)-810)/2))+'px';
+      const height=view?.height||innerHeight;
+      const top=view?.offsetTop||0;
+      dialog.style.setProperty('--scope-viewport-height', height+'px');
+      dialog.style.setProperty('--scope-viewport-top', top+'px');
+      dialog.style.setProperty('--scope-viewport-bottom', Math.max(0,innerHeight-height-top)+'px');
     }
     window.visualViewport?.addEventListener('resize',fit);
     window.visualViewport?.addEventListener('scroll',fit);
@@ -142,9 +146,10 @@
       if(last?.sender==='ai' && /\?\s*$/.test(last.text) && (!info.goal || /anything else|finished|all (?:the )?(?:supporting|files)|more (?:information|details|files)/i.test(last.text)))ask.textContent='';
       ask.hidden=!ask.textContent;
       if(ask.hidden&&create.hidden){card.remove();return}
-      const nearBottom=api.feed.scrollHeight-api.feed.clientHeight-api.feed.scrollTop<100;
-      api.feed.append(card);
-      if(nearBottom)api.feed.scrollTop=api.feed.scrollHeight;
+      const nearBottom=api.feed.scrollHeight-api.feed.clientHeight-api.feed.scrollTop<80;
+      // Keep the action in the transcript and preserve scroll position when reviewing older messages.
+      if(card!==api.feed.lastElementChild) api.feed.append(card);
+      if(nearBottom&&!document.body.classList.contains('keyboard-open'))api.feed.scrollTop=api.feed.scrollHeight;
     }
     return {sync,reset,open(task,uid){
       if(uid!==api.uid()||api.active()!==task.chat_id||!task.scope_brief)return;
