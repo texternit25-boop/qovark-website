@@ -12998,6 +12998,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       return;
     }
 
+    if (activeReaderPage?.taskReport) taskReports.leaveReader();
     currentTabIndex = index;
     try {
       localStorage.setItem("texter_last_workspace_tab", String(index));
@@ -13013,7 +13014,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     [navPages, navFiles, centerNavBtn, navAlerts, navServices, navChatDesktop].forEach(nav => nav?.classList.remove('active'));
 
     if (index === 0) {
-      pagesView.classList.add('active'); navPages.classList.add('active'); renderPages(); selectPagesPane('deep', false);
+      pagesView.classList.add('active'); navPages.classList.add('active'); renderPages(); selectPagesPane(options.pane || 'deep', false);
       document.getElementById('badgePages').style.display = 'none';
     } else if (index === 1) {
       filesView.classList.add('active'); navFiles.classList.add('active'); renderFiles();
@@ -13546,20 +13547,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     }
   }, { passive: true });
 
-  function renderPages() {
-    const pagesList = document.getElementById('pagesList');
-    const pagesEmptyState = document.getElementById('pagesEmptyState');
-    pagesList.innerHTML = '';
-    if (!myPagesData.length) {
-      pagesEmptyState.style.display = 'flex';
-      pagesList.style.display = 'none';
-      renderServiceWorkPages();
-      return;
-    }
-    pagesEmptyState.style.display = 'none';
-    pagesList.style.display = 'flex';
-
-    myPagesData.forEach(page => {
+  function createPageCard(page) {
       const isReady = page.status === 'ready' || page.status === 'completed';
       const card = document.createElement('div');
       card.className = 'page-card';
@@ -13583,6 +13571,25 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
           <button type="button" class="page-action-btn accent expert-page-btn"><i class="fa-solid fa-user-check"></i> Expert</button>
           <button type="button" class="page-action-btn danger delete-page-btn"><i class="fa-solid fa-trash"></i> Delete</button>
         </div>`;
+      return card;
+  }
+
+  function renderPages() {
+    if (pagesView.dataset.reportTask) return;
+    const pagesList = document.getElementById('pagesList');
+    const pagesEmptyState = document.getElementById('pagesEmptyState');
+    pagesList.innerHTML = '';
+    if (!myPagesData.length) {
+      pagesEmptyState.style.display = 'flex';
+      pagesList.style.display = 'none';
+      renderServiceWorkPages();
+      return;
+    }
+    pagesEmptyState.style.display = 'none';
+    pagesList.style.display = 'flex';
+
+    myPagesData.forEach(page => {
+      const card = createPageCard(page);
       card.querySelector('.open-page-btn').addEventListener('click', () => openReportReader(page));
       card.querySelector('.reload-page-btn').addEventListener('click', async event => {
         const button = event.currentTarget;
@@ -13617,6 +13624,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   }
 
   function renderServiceWorkPages() {
+    if (pagesView.dataset.reportTask) return;
     const list = document.getElementById('pagesServiceWorkList');
     const empty = document.getElementById('pagesServiceWorkEmpty');
     const proofList = document.getElementById('pagesServiceWorkProofList');
@@ -14163,7 +14171,9 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     const prompt = String(page.prompt || page.instructions || "");
     const availability = {};
     for (const key of Object.keys(qovarkFormatNames)) {
-      const capability = qovarkExportCapabilities && qovarkExportCapabilities[key];
+      const capability = page.taskReport
+        ? {available: ["pdf","docx","xlsx","html","txt","csv"].includes(key)}
+        : qovarkExportCapabilities && qovarkExportCapabilities[key];
       const contentCheck = qovarkCanExportReportFormat(key, content, prompt);
       availability[key] = {
         allowed: Boolean(capability && capability.available === true && contentCheck.ok),
@@ -14185,6 +14195,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     if (downloadButton) downloadButton.innerHTML = '<i class="fa-solid fa-download"></i> Download ' + escapeHTML(safe ? safe.toUpperCase() : "FILE");
     document.querySelectorAll("#reportExportModalOptions [data-export-format]").forEach(option => {
       const key = option.dataset.exportFormat;
+      option.hidden = !!page.taskReport && key === "pptx";
       const state = availability[key] || { allowed: false, reason: "Unsupported output format." };
       option.disabled = !state.allowed;
       option.classList.toggle("format-unavailable", !state.allowed);
@@ -14202,14 +14213,14 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       confirm.innerHTML = '<i class="fa-solid fa-download"></i> Prepare ' + escapeHTML(safe ? qovarkReportExportLabels[safe] : "file");
     }
     const hint = document.getElementById("reportExportCompatibilityHint");
-    if (hint) hint.textContent = "Excel supports structured report sections such as sources, schema, findings, risks and limitations; CSV requires exactly one table; PowerPoint requires slide-ready sections. Narrative-only reports do not produce artificial spreadsheets.";
+    if (hint) hint.textContent = page.taskReport ? "Excel requires structured content. CSV requires one table." : "Excel supports structured report sections such as sources, schema, findings, risks and limitations; CSV requires exactly one table; PowerPoint requires slide-ready sections. Narrative-only reports do not produce artificial spreadsheets.";
     return safe;
   }
 
   document.getElementById("openReportExportModalBtn")?.addEventListener("click", async () => {
     if (!activeReaderPage) return;
     try {
-      await loadQovarkExportCapabilities();
+      if (!activeReaderPage.taskReport) await loadQovarkExportCapabilities();
       const title = activeReaderPage.title || activeReaderPage.file_name || "QOVARK report";
       const name = document.getElementById("reportExportFileName");
       if (name) name.textContent = String(title).replace(/\.[^.]+$/, "");
@@ -14242,6 +14253,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
   function showReportReader(page) {
     activeReaderPage = page;
+    document.getElementById('reportReaderModal').classList.toggle('task-reader', !!page.taskReport);
     const ratingMount = document.getElementById("deepReportRatingMount");
     if (ratingMount) {
       ratingMount.replaceChildren();
@@ -14328,7 +14340,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   });
   document.getElementById('closeReaderBtn')?.addEventListener('click', () => {
     document.getElementById('reportReaderModal').classList.remove('active');
-    switchTab(0, { pinAuthorized: true });
+    switchTab(0, { pinAuthorized: true, pane: activeReaderPage?.pane });
   });
   document.getElementById('copyReportBtn')?.addEventListener('click', async () => {
     const content = activeReaderPage?.content || activeReaderPage?.final_report || "";
@@ -14484,6 +14496,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   }
 
   async function downloadActiveQovarkReport(format = "pdf") {
+    if (activeReaderPage?.taskReport) return taskReports.download(format);
     const page = activeReaderPage;
     if (!page?.id || !(page.content || page.final_report)) {
       showToast("Open a completed report before downloading it.");
@@ -15459,7 +15472,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         if (alert.localBlindReady) saveLocalBlindStatusAlerts(getLocalBlindStatusAlerts().map(item => item.id === alert.id ? { ...item, unread: false } : item));
         renderAlerts();
         if (alert.localBlindReady) {
-          if (alert.target === 'pages') { switchTab(0); selectPagesPane('service'); showToast('Open Pages → Service Work to view the report.'); }
+          if (alert.target === 'pages') { taskReports?.close(); switchTab(0); selectPagesPane('service'); showToast('Open Pages → Service Work to view the report.'); }
           else switchTab(4);
           return;
         }
@@ -20091,8 +20104,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && document.getElementById("reportReaderModal")?.classList.contains("active")) {
-      document.getElementById("reportReaderModal").classList.remove("active");
-      switchTab(0, { pinAuthorized: true });
+      document.getElementById("closeReaderBtn").click();
     }
   });
 
@@ -20187,6 +20199,15 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,
     request:pxxlRequest,markdown:formatAIText,speak:speakText,stop:stopSpeechPlayback,
     export:exportTaskReport,watch:watchTaskReport,
+    card:createPageCard, pane:selectPagesPane, render:renderPages,
+    reader:showReportReader,
+    clearReader:()=>{if(activeReaderPage?.taskReport) activeReaderPage=null;},
+    unlock:onSuccess=>{
+      if (texterSecurityScopes.reports || texterSecurityScopes.files) {
+        return requestPinAccess({reason:"open this report",alwaysVerify:true,onSuccess});
+      }
+      onSuccess();
+    },
     open:onOpened=>{
       document.getElementById("closeChatHistoryBtn")?.click();
       isDeepModeActive=true;
@@ -20209,14 +20230,17 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     pages:(task,analysis)=>{
       const user = auth.currentUser;
       if (!user || organizerLocked()) return;
-      if(taskReports) return taskReports.open(task);
+      if(taskReports) return taskReports.open(task,'draft',1);
       const record = {documentId:analysis.document_id,title:task.name,status:'queued'};
       upsertStoredDeepAnalysisJob(user.uid,record);
       switchTab(0);
       connectDeepAnalysisProgress(user.uid,user,record).catch(()=>{});
     }
   });
-  document.getElementById('dwBackBtn')?.addEventListener('click',()=>taskAnalysis?.close());
+  document.getElementById('dwBackBtn')?.addEventListener('click',()=>{
+    taskAnalysis?.close();
+    taskReports?.close();
+  });
   document.querySelector('qovark-tasks')?.mount?.({
     analysis:taskAnalysis,reports:taskReports,
     uid:()=> organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid,

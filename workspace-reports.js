@@ -1,15 +1,55 @@
 (function () {
   window.mountWorkspaceReports = function (api) {
-    const pages = document.getElementById('pagesView');
-    const root = document.createElement('section');
-    root.className = 'task-report';
-    root.hidden = true;
-    root.setAttribute('aria-labelledby','taskReportTitle');
-    root.innerHTML = "<header class=\"tr-head\">\n  <button type=\"button\" data-library>← My Pages</button>\n  <h1 id=\"taskReportTitle\">Report</h1><p class=\"tr-meta\"></p>\n  <div class=\"tr-versions\" aria-label=\"Report versions\">\n    <button type=\"button\" data-kind=\"draft\" aria-pressed=\"true\">Drafts</button>\n    <button type=\"button\" data-kind=\"final\" aria-pressed=\"false\">Final Reports</button>\n    <label>Version <select name=\"version\" aria-label=\"Report version\"></select></label>\n  </div>\n  <div class=\"tr-actions\">\n    <button type=\"button\" name=\"copy\">Copy</button><button type=\"button\" name=\"read\">Read Aloud</button>\n    <label>Format <select name=\"format\" aria-label=\"Export format\"></select></label>\n    <button type=\"button\" name=\"export\">Export</button>\n    <button type=\"button\" data-revise hidden>Revise</button>\n    <button type=\"button\" data-approve hidden>Approve Final Report</button>\n  </div>\n  <form class=\"tr-revision\" hidden>\n    <label>Correction instructions<textarea name=\"correction\" required maxlength=\"10000\" rows=\"4\"></textarea></label>\n    <label>Additional supporting files<input name=\"files\" type=\"file\" multiple></label>\n    <label class=\"tr-credit\"><input name=\"credit\" type=\"checkbox\" required> Reserve 1 simulated credit for this revision</label>\n    <button type=\"submit\">Confirm and start revision</button>\n  </form>\n  <section class=\"tr-approval\" hidden>\n    <p></p><button type=\"button\" data-cancel-approve>Cancel</button>\n    <button type=\"button\" data-confirm-approve>Confirm final approval</button>\n  </section>\n  <p role=\"status\" aria-live=\"polite\"></p>\n</header>\n<article class=\"tr-document\" aria-label=\"Report content\"></article>";
-    pages.append(root);
-    const get = selector => root.querySelector(selector);
-    const article = get('article'), status = get('[role=status]'), versionMenu = get('select[name=version]');
-    const revision = get('form'), approve = get('.tr-approval');
+    const pages=document.getElementById('pagesView');
+    const root=document.getElementById('reportReaderModal');
+    const get=selector=>root.querySelector(selector);
+    const article=get('#readerReportContent');
+    const actions=get('.report-reader-actions');
+    actions.insertAdjacentHTML('beforeend',`
+      <button type="button" class="page-action-btn" name="read"><i class="fa-solid fa-volume-high"></i> Read Aloud</button>
+      <button type="button" class="page-action-btn" data-revise>Revise</button>
+      <button type="button" class="page-action-btn accent" data-approve>Approve Final Report</button>`);
+    get('#copyReportBtn').after(get('[name=read]'));
+    actions.insertAdjacentHTML('afterend',`<div class="task-review"><form class="tr-revision" hidden>
+    <label>Correction instructions<textarea name="correction" required maxlength="10000" rows="4"></textarea></label>
+    <label>Additional supporting files<input name="files" type="file" multiple></label>
+    <label class="tr-credit"><input name="credit" type="checkbox" required> Reserve 1 simulated credit for this revision</label>
+    <button class="page-action-btn" type="submit">Confirm and start revision</button>
+  </form>
+  <section class="tr-approval" hidden>
+    <p></p><button class="page-action-btn" type="button" data-cancel-approve>Cancel</button>
+    <button class="page-action-btn" type="button" data-confirm-approve>Confirm final approval</button>
+  </section>
+  <p role="status" aria-live="polite"></p>
+</div>`);
+    const status=get('.task-review [role=status]');
+    const draftPanel=pages.querySelector('#pagesDeepAnalysisPanel');
+    const finalPanel=pages.querySelector('#pagesServiceWorkPanel');
+    const heading=pages.querySelector('.service-work-panel-heading');
+    const draftHeading=heading.cloneNode(true);
+    draftHeading.querySelector('i').className='fa-solid fa-file-lines';
+    draftPanel.prepend(draftHeading);
+    const labels=[
+      ['#pagesDeepTab span','Drafts'],['#pagesServiceTab span','Final Reports'],
+      ['.view-subtitle',''],['#pagesServiceWorkContent h2','Final Reports'],
+      ['#pagesServiceWorkContent .service-work-eyebrow','APPROVED'],
+      ['#pagesServiceWorkContent .service-work-panel-heading p',''],
+      ['#pagesServiceWorkEmpty strong','No final reports yet'],
+      ['#pagesServiceWorkEmpty span','Approved versions will appear here.'],
+      ['#pagesEmptyState h3','No drafts yet'],['#pagesEmptyState p','']
+    ].map(([selector,label])=>{const el=pages.querySelector(selector);return {el,label,original:el.textContent};});
+    draftHeading.querySelector('h2').textContent='Drafts';
+    draftHeading.querySelector('.service-work-eyebrow').textContent='VERSIONS';
+    draftHeading.querySelector('p').remove();
+    const panelNames=[draftPanel,finalPanel].map(p=>p.getAttribute('aria-label'));
+    function mode(enabled) {
+      for(const {el,label,original} of labels) el.textContent=enabled?label:original;
+      draftPanel.setAttribute('aria-label',enabled?'Drafts':panelNames[0]);
+      finalPanel.setAttribute('aria-label',enabled?'Final Reports':panelNames[1]);
+      if(enabled) pages.dataset.reportTask=state.id;
+      else delete pages.dataset.reportTask;
+    }
+    const revision = get('.tr-revision'), approve = get('.tr-approval');
     const time = value => value ? new Date(value).toLocaleString() : '—';
     const state = {id:null,owner:null,kind:'draft',version:null,item:null,report:null,list:null,epoch:0,selection:0};
     let submitting = false, approvePending = false, revisionRequest = null;
@@ -17,11 +57,10 @@
     const endpoint = () => '/api/workspace/tasks/'+state.id+'/reports';
     const current = epoch => epoch===state.epoch && state.id && state.owner===api.uid();
     const changed = () => window.dispatchEvent(new Event('qovark-task-saved'));
-    const formatOptions = [['pdf','PDF'],['docx','Word'],['xlsx','Excel'],['txt','Plain Text'],['html','HTML'],['csv','CSV']];
-    for (const [format,label] of formatOptions) get('select[name=format]').add(new Option(label,format));
 
+    let refresh=0;
+    const reading=()=>root.classList.contains('task-reader') && root.classList.contains('active');
     function note(text) { status.textContent=text; }
-
     function resetForms() {
       revision.reset();
       revision.hidden=true;
@@ -32,127 +71,155 @@
       get('[data-confirm-approve]').disabled=false;
     }
 
+
+    function leaveReader() {
+      state.selection++;
+      state.version=state.report=state.item=null;
+      resetForms();
+      api.stop();
+      api.clearReader();
+      get('#readerOverviewSource').previousElementSibling.textContent='Source file';
+      root.classList.remove('task-reader','active');
+      article.replaceChildren();
+      get('#readerReportTitle').textContent=get('#readerReportMeta').textContent=get('#readerOverviewSource').textContent=get('#readerOverviewCategory').textContent='';
+      note('');
+      for(const el of actions.querySelectorAll('#copyReportBtn,#downloadReportBtn,#openReportExportModalBtn')) el.disabled=false;
+    }
+
     function close(clearSession=true) {
       if (clearSession && state.owner) {
         try { sessionStorage.removeItem(sessionKey(state.owner)); } catch {}
       }
       state.epoch++;
-      state.selection++;
-      state.id=state.owner=state.version=state.report=state.item=state.list=null;
-      resetForms();
-      root.hidden=true;
-      pages.classList.remove('has-task-report');
-      article.replaceChildren();
-      note('');
-      api.stop();
-    }
-
-    function setContent(text) {
-      if (!text) article.replaceChildren();
-      else article.innerHTML=api.markdown(text);
+      if(root.classList.contains('task-reader')) leaveReader();
+      state.id=state.owner=state.list=null;
+      if(pages.dataset.reportTask) {
+        mode(false);
+        api.render();
+      }
     }
 
     function showActions() {
-      const ready=Boolean(state.report), already=state.list?.approvals.some(item=>item.version===state.version);
-      const pending=state.list?.versions.some(item=>item.credit_status==='reserved');
-      for (const name of ['copy','read','format','export']) get('[name='+name+']').disabled=!ready;
+      const ready=!!state.report, pending=state.list.versions.some(item=>item.credit_status==='reserved');
+      for(const el of actions.querySelectorAll('#copyReportBtn,#downloadReportBtn,#openReportExportModalBtn,[name=read]')) el.disabled=!ready;
       get('[data-revise]').hidden=!ready;
-      get('[data-revise]').disabled=!!pending;
-      get('[data-approve]').hidden=!ready||state.kind==='final'||already;
-      get('[data-approve]').disabled=!!pending;
-      get('.tr-approval').hidden ||= !ready || !!pending;
+      get('[data-revise]').disabled=pending;
+      get('[data-approve]').hidden=!ready||state.kind==='final'||state.list.approvals.some(item=>item.version===state.version);
+      get('[data-approve]').disabled=pending;
     }
 
-    function updateVersions() {
-      const list=state.list;
-      const drafts=list?.versions || [];
-      const finals=list?.approvals || [];
-      get('[data-kind=draft]').textContent='Drafts ('+drafts.filter(item=>item.credit_status==='settled').length+')';
-      get('[data-kind=final]').textContent='Final Reports ('+finals.length+')';
-      for (const button of root.querySelectorAll('[data-kind]'))
-        button.setAttribute('aria-pressed',String(button.dataset.kind===state.kind));
-      const items=state.kind==='draft'?drafts:finals;
-      versionMenu.replaceChildren();
-      for (const item of items) {
-        const label=item.credit_status==='reserved'?' · Processing':item.credit_status==='released'?' · Interrupted':'';
-        versionMenu.add(new Option('Version '+item.version+label,item.version));
-      }
-      versionMenu.disabled=!items.length;
-      if (state.version) versionMenu.value=String(state.version);
-      return items;
+    function dates(item) {
+      return 'Created '+time(item.created_at || item.draft_created_at)+
+        ' · Modified '+time(item.document?.updated_at || item.draft_updated_at)+
+        (item.approved_at?' · Approved '+time(item.approved_at):'');
     }
 
-    async function load(selection=null) {
+    function populate(kind,items) {
+      const final=kind==='final';
+      const list=pages.querySelector(final?'#pagesServiceWorkList':'#pagesList');
+      const empty=pages.querySelector(final?'#pagesServiceWorkEmpty':'#pagesEmptyState');
+      list.replaceChildren();
+      list.style.display=items.length?'flex':'none';
+      empty.style.display=items.length?'none':'flex';
       const epoch=state.epoch;
+      for(const item of items) {
+        const interrupted=item.credit_status==='released', pending=item.credit_status==='reserved';
+        const card=api.card({title:'Version '+item.version,description:dates(item),
+          durationText:final?'Approved':state.list.approvals.some(a=>a.version===item.version)?'Approved copy saved':'Saved draft',
+          outputFormat:item.document?.output_format,etaText:interrupted?'Interrupted':'Processing',
+          status:interrupted?'failed':pending?'processing':'ready'});
+        const open=card.querySelector('.open-page-btn');
+        card.querySelector('.page-card-actions').replaceChildren(open);
+        open.onclick=()=>select(kind,item,epoch);
+        list.append(card);
+      }
+    }
+
+    function select(kind,item,epoch) {
+      api.unlock(()=>{
+        if(!current(epoch)||!pages.classList.contains('active')) return;
+        state.kind=kind;
+        display(item);
+      });
+    }
+
+    async function load(selection=null,auto=false) {
+      if(!pages.dataset.reportTask || !current(state.epoch))return;
+      const epoch=state.epoch, request=++refresh, previous=state.selection;
       const result=await api.request(endpoint());
-      if (!current(epoch)) return;
+      if (!current(epoch)||refresh!==request) return;
       state.list=result;
-      get('#taskReportTitle').textContent=result.task.name;
-      const items=updateVersions();
+      pages.querySelector('.view-subtitle').textContent=result.task.name;
+      populate('draft',result.versions);
+      populate('final',result.approvals);
+      if(reading()) showActions();
+      const items=state.kind==='draft'?result.versions:result.approvals;
       const target=items.find(item=>item.version===selection) ||
+        (auto && items.find(item=>item.credit_status==='reserved')) ||
         (state.kind==='draft' && items.find(item=>item.credit_status==='settled')) || items[0];
+      if(target && previous===state.selection) {
+        if(auto) select(state.kind,target,epoch);
+        else if(selection && reading()) await display(target);
+      }
       const pending=result.versions.find(item=>item.credit_status==='reserved');
-      if (pending?.document_id) api.watch(pending.document_id,result.task.name,pending.version);
-      await display(target || null);
+      if (pending?.document_id && pending.version!==state.version) api.watch(pending.document_id,result.task.name,pending.version);
     }
 
     async function display(item) {
       const epoch=state.epoch, selection=++state.selection, kind=state.kind;
       state.item=item;
-      state.version=item?.version ?? null;
+      state.version=item.version;
       state.report=null;
       resetForms();
-      setContent('');
-      showActions();
-      get('.tr-meta').textContent='';
-      if (!item) {
-        note(kind==='final'?'This task has no approved reports.':'This task has no drafts yet.');
-        return;
+      api.stop();
+      const page={taskReport:true,pane:kind==='final'?'service':'deep',category:state.category,
+        title:state.list.task.name+' · '+(kind==='final'?'Final report':'Draft')+' v'+item.version,
+        fileName:state.list.task.name,content:'',status:'processing',output_format:item.document?.output_format};
+      function present(report) {
+        api.reader(report?{...page,content:report.content,status:'ready',output_format:report.output_format}:page);
+        get('#readerReportMeta').textContent=dates(item);
+        get('#readerOverviewSource').previousElementSibling.textContent='Task';
+        if(item.credit_status==='released')get('#readerOverviewStatus').textContent='Interrupted';
+        showActions();
       }
-      versionMenu.value=String(item.version);
-      get('.tr-meta').textContent='Created '+time(item.created_at || item.draft_created_at)+
-        ' · Modified '+time(item.document?.updated_at || item.draft_updated_at)+
-        (item.approved_at?' · Approved '+time(item.approved_at):'');
+      present();
       if (item.credit_status && item.credit_status!=='settled') {
         note(item.credit_status==='released'?'Analysis stopped. Any saved partial draft is retained.':'Connecting to the saved analysis…');
-        if (item.document_id) api.watch(item.document_id,state.list.task.name,item.version);
+        if(item.document_id)api.watch(item.document_id,state.list.task.name,item.version);
         return;
       }
-
       note('Opening version '+item.version+'…');
       try {
         const {report}=await api.request(endpoint()+'/'+item.version+'?kind='+kind);
-        if (!current(epoch)||selection!==state.selection) return;
+        if (!current(epoch)||selection!==state.selection||!reading()) return;
         state.report=report;
-        setContent(report.content);
-        const pending=state.list.versions.find(entry=>entry.credit_status==='reserved');
-        note(pending?'Version '+pending.version+' is processing. Select it to see the draft.':'');
-      } catch (error) {
-        if (current(epoch)&&selection===state.selection) note(error.message || 'Could not open this version.');
-      } finally {
-        if (current(epoch)&&selection===state.selection) showActions();
+        present(report);
+        note('');
+      } catch(error) {
+        if(current(epoch)&&selection===state.selection)note(error.message || 'Could not open this version.');
       }
     }
 
-    async function open(task,kind='draft',selection=null) {
+    async function open(task,kind='draft',selection=null,auto=false) {
       const uid=api.uid();
-      if (!uid || !task?.id) return;
-      close(false);
+      if(!uid||!task?.id)return;
+      close();
       state.id=task.id;
       state.owner=uid;
       state.kind=kind;
+      state.category=task.category;
       const epoch=state.epoch;
       return api.open(async()=>{
-        if (!current(epoch)) return;
+        if(!current(epoch))return;
         try { sessionStorage.setItem(sessionKey(uid),task.id); } catch {}
-        root.hidden=false;
-        pages.classList.add('has-task-report');
-        get('#taskReportTitle').textContent=task.name || 'Report';
-        updateVersions();
-        showActions();
-        note('Loading report versions…');
-        try { await load(selection); }
-        catch (error) { if(current(epoch))note(error.message || 'Could not load report versions.'); }
+        mode(true);
+        pages.querySelector('.view-subtitle').textContent=task.name || 'Loading reports…';
+        draftPanel.scrollTop=finalPanel.scrollTop=0;
+        populate('draft',[]);
+        populate('final',[]);
+        api.pane(kind==='final'?'service':'deep',false);
+        try { await load(selection,auto || !!selection); }
+        catch(error) { if(current(epoch)) pages.querySelector('.view-subtitle').textContent=error.message || 'Could not load reports.'; }
       });
     }
 
@@ -161,31 +228,19 @@
       if (uid!==api.uid() || uid!==state.owner || !state.list) return;
       const item=state.list.versions.find(version=>version.document_id===id);
       if (!item) return;
-      const active=state.kind==='draft' && item.version===state.version;
+      const active=reading() && state.kind==='draft' && item.version===state.version;
       if (active && !state.report) {
-        if (snapshot.draftSnapshot) setContent(snapshot.draftSnapshot);
+        if (snapshot.draftSnapshot) article.innerHTML=api.markdown(snapshot.draftSnapshot);
         note(snapshot.message || String(snapshot.stage || '').replaceAll('_',' '));
       }
       if (item.credit_status==='reserved' && ['completed','failed'].includes(snapshot.status)) {
         const epoch=state.epoch;
         item.credit_status=snapshot.status==='completed'?'settled':'released';
         changed();
-        load(state.version).catch(error=>{if(current(epoch))note(error.message || 'Could not refresh saved versions.');});
+        load(active?state.version:null).catch(error=>{if(current(epoch))note(error.message || 'Could not refresh saved versions.');});
       }
     }
 
-    for (const button of root.querySelectorAll('[data-kind]')) button.onclick=()=>{
-      if (!current(state.epoch) || button.dataset.kind===state.kind || submitting || approvePending) return;
-      state.kind=button.dataset.kind;
-      const items=updateVersions();
-      display((state.kind==='draft'&&items.find(item=>item.credit_status==='settled'))||items[0]||null);
-    };
-    versionMenu.onchange=()=>{
-      const number=Number(versionMenu.value);
-      const items=state.kind==='draft'?state.list?.versions:state.list?.approvals;
-      display(items?.find(item=>item.version===number)||null);
-    };
-    get('[data-library]').onclick=close.bind(null,true);
     get('[data-revise]').onclick=()=>{
       approve.hidden=true;
       revision.hidden=!revision.hidden;
@@ -204,7 +259,8 @@
       approvePending=get('[data-confirm-approve]').disabled=true;
       try {
         await api.request(endpoint()+'/'+number+'/approve',{method:'POST',body:JSON.stringify({confirmApproval:true})});
-        if (!current(epoch)||selection!==state.selection) return;
+        if (!current(epoch)) return;
+        if(selection!==state.selection) { changed(); await load(); return; }
         state.kind='final';
         changed();
         await load(number);
@@ -228,11 +284,12 @@
       body.set('requestId',revisionRequest);
       submitting=true;
       for(const input of revision.elements)input.disabled=true;
-      versionMenu.disabled=true;
+
       note('Submitting the revision…');
       try {
         const result=await api.request(endpoint()+'/'+state.version+'/revise',{method:'POST',body});
-        if(!current(epoch)||selection!==state.selection)return;
+        if(!current(epoch))return;
+        if(selection!==state.selection) { changed(); await load(); return; }
         state.kind='draft';
         changed();
         await load(result.revision.version);
@@ -242,22 +299,17 @@
         if(current(epoch)&&selection===state.selection) {
           submitting=false;
           for(const input of revision.elements)input.disabled=false;
-          versionMenu.disabled=false;
+
         }
       }
     };
     revision.elements.correction.oninput=revision.elements.files.onchange=()=>{revisionRequest=null;};
 
-    get('[name=copy]').onclick=async()=>{
-      try { if (state.report) await navigator.clipboard.writeText(state.report.content); }
-      catch { note('Clipboard is unavailable. Select the report text to copy.'); return; }
-      if(state.report)note('Report copied.');
-    };
     get('[name=read]').onclick=()=>{if(state.report)api.speak(article.innerText);};
-    get('[name=export]').onclick=async()=>{
-      if(!state.report) return;
-      const epoch=state.epoch, selection=state.selection, format=get('[name=format]').value;
-      const button=get('[name=export]');
+    async function download(format){
+      if(!state.report||!current(state.epoch)) return;
+      const epoch=state.epoch, selection=state.selection;
+      const button=get('#downloadReportBtn');
       button.disabled=true;
       try {
         await api.export(endpoint()+'/'+state.version+'/export',state.kind,format,state.report);
@@ -270,13 +322,13 @@
     };
     window.addEventListener('qovark-report-progress',onProgress);
     document.addEventListener('visibilitychange',()=>{
-      if(!document.hidden&&state.id&&pages.classList.contains('active')&&!submitting&&!approvePending&&revision.hidden)load(state.version).catch(()=>{});
+      if(!document.hidden && pages.classList.contains('active') && pages.dataset.reportTask) load().catch(()=>{});
     });
-    return {open,close,restore(){
+    return {open,close,download,leaveReader,restore(){
       const uid=api.uid();
       let id;
       try { if(uid) id=sessionStorage.getItem(sessionKey(uid)); } catch {}
-      if(id) open({id});
+      if(id) open({id},'draft',null,true);
     }};
   };
 })();
