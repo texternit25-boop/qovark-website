@@ -52,10 +52,14 @@
     window.visualViewport?.addEventListener('scroll',fit);
     function show(task,brief,source=''){
       editing=task;
+      const confirmed=!!task.scope_confirmed_at;
+      for(const input of form.querySelectorAll('textarea'))input.readOnly=confirmed;
+      form.elements.category.disabled=confirmed;
+      save.hidden=confirmed;
       form.querySelector('small').textContent=task.name;
       for(const [key,value] of Object.entries(brief))if(form.elements.namedItem(key))form.elements.namedItem(key).value=value;
       status.textContent=source==='fallback'?'Local extraction fallback · Review before saving.':
-        source==='mock'?'Mock AI draft · Review before saving.':'Continue saves and confirms this scope.';
+        source==='mock'?'Mock AI draft · Review before saving.':confirmed?'Confirmed scope':'Continue saves and confirms this scope.';
       fit();dialog.showModal();form.querySelector('.qs-body').scrollTop=0;
     }
     function reset(){
@@ -74,7 +78,7 @@
     read.onclick=()=>{if(active())api.speak(plain())};
     form.onsubmit=async e=>{
       e.preventDefault();
-      if(!active()||saving)return;
+      if(!active()||saving||editing.scope_confirmed_at)return;
       const brief=values(),{id,revision}=editing,ticket=epoch;
       if(!brief.objective.trim()||!brief.output.trim()){
         status.textContent='Add an objective and expected output.';return;

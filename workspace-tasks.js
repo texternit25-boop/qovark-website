@@ -31,6 +31,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       tasks=[task,...tasks.filter(t=>t.id!==task.id)];
       expanded.add(task.id);
       render();
+      api.analysis?.open(task);
     });
     function syncTitle(){
       const task=owner && owner===api.uid() && tasks.find(t=>t.chat_id===api.active());
@@ -56,9 +57,14 @@ customElements.define('qovark-tasks',class extends HTMLElement {
           <button disabled>TEXTER AI Check</button></div>`;
         row.querySelector('strong').textContent=task.name;
         row.querySelector('small').textContent=task.category;
-        const [toggle,resume,rename,chat,brief]=row.querySelectorAll('button');
+        const [toggle,resume,rename,chat,brief,drafts]=row.querySelectorAll('button');
         if(scope && task.scope_brief && task.scope_confirmed_at){
           brief.disabled=false;
+          if(api.analysis){
+            drafts.disabled=false;
+            drafts.textContent=task.stage==='draft'?'Drafts ✓':'Deep Analysis';
+            drafts.onclick=()=>{if(owner===api.uid())api.analysis.open(task)};
+          }
           brief.innerHTML='Scope Brief <span class="qs-tick" aria-label="Confirmed">✓</span>';
           brief.onclick=async()=>{
             const uid=owner;
@@ -134,6 +140,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         scope?.reset();
         expanded.clear();
         editing=null;
+        api.analysis?.close();
         form.reset();
         get('p').textContent='';
         modal.close();
@@ -149,6 +156,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     setInterval(check,600);
     setInterval(refresh,45000);
     window.addEventListener('focus',refresh);
+    window.addEventListener('qovark-task-saved',refresh);
     new MutationObserver(()=>{if(document.getElementById('historyOverlay').classList.contains('open'))refresh()})
       .observe(document.getElementById('historyOverlay'),{attributes:true,attributeFilter:['class']});
     const resize=()=>{
