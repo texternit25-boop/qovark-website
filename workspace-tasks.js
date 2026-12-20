@@ -1,8 +1,8 @@
 customElements.define('qovark-tasks',class extends HTMLElement {
   mount(api) {
     const endpoint='/api/workspace/tasks';
-    this.innerHTML=`<button class="qt-add">＋ New task</button>
-      <small role="status"></small><div class="qt-list"></div>
+    this.innerHTML=`<button type="button" class="qt-add"><span aria-hidden="true">+</span> New task</button>
+      <small class="qt-status" role="status"></small><div class="qt-list"></div><p class="qt-no-results" hidden>No matching tasks.</p>
       <dialog aria-label="Task details"><form>
         <header><strong>New task</strong><button type="button" aria-label="Cancel">×</button></header>
         <label>Task name<input required maxlength="100" autocomplete="off" autofocus></label>
@@ -11,7 +11,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       </form></dialog>`;
     const get=s=>this.querySelector(s);
     const modal=get('dialog'), form=get('form'), input=get('input'), list=get('.qt-list');
-    const status=get('small'), submit=get('form .qt-add');
+    const status=get('.qt-status'), submit=get('form .qt-add');
     const brand=document.querySelector('.top-bar .brand-copy');
     const title=document.createElement('strong');
     title.className='qt-title';
@@ -26,6 +26,50 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       get('fieldset').append(label);
     }
     let owner=false, tasks=[], expanded=new Set(), editing, requestId, generation=0, busy=false;
+    let query='';
+    let conversations=new Map();
+    let openActions=null;
+    this.hasChat=(id,uid)=>owner===uid && owner===api.uid() && tasks.some(task=>task.chat_id===id);
+    this.setConversations=(uid,items)=>{
+      if(uid!==owner || uid!==api.uid())return;
+      conversations=new Map(items.map(item=>[item.chatId,item]));
+      for(const row of list.children){
+        const entry=row.querySelector('[data-chat-count]');
+        const count=conversations.get(row.dataset.chat)?.messageCount;
+        entry.textContent=Number.isFinite(count)?count:'';
+      }
+      filter();
+    };
+    this.search=value=>{query=value.trim().toLowerCase();filter();};
+    function filter(){
+      for(const row of list.children){
+        const conversation=conversations.get(row.dataset.chat);
+        const searchable=[row.dataset.search,conversation?.title,conversation?.preview].filter(Boolean).join(' ').toLowerCase();
+        row.hidden=!!query&&!searchable.includes(query);
+      }
+      const empty=get('.qt-no-results');
+      empty.hidden=!query||Array.from(list.children).some(row=>!row.hidden);
+    }
+    function closeActions(){
+      if(!openActions)return false;
+      const {trigger,menu}=openActions;
+      trigger.setAttribute('aria-expanded','false');
+      menu.hidden=true;
+      openActions=null;
+      return true;
+    }
+    document.addEventListener('click',event=>{
+      if(openActions&&!openActions.menu.contains(event.target)&&!openActions.trigger.contains(event.target))closeActions();
+    });
+    this.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&openActions){
+        const {trigger}=openActions;
+        closeActions();
+        trigger.focus();
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    });
     const scope=window.mountTaskScope?.(api,task=>{
       generation++;
       tasks=[task,...tasks.filter(t=>t.id!==task.id)];
@@ -52,26 +96,79 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       return true;
     };
     function render(){
+      closeActions();
       list.replaceChildren();
       for(const task of tasks){
         const row=document.createElement('section');
         row.dataset.chat=task.chat_id;
-        row.innerHTML=`<header><button aria-label="Toggle details">›</button><button><strong></strong><small></small></button>
-          <button aria-label="Rename task"><i class="fa-solid fa-pen"></i></button></header>
-          <div><button>Chat history</button><button disabled>Scope brief</button>
-          <button disabled>Drafts</button><button disabled>Final reports</button>
-          <button disabled>TEXTER AI Check</button></div>`;
+        row.dataset.search=task.name+' '+task.category;
+        row.className='qt-task';
+        const detailsId='task-entries-'+task.id;
+        const actionsId='task-actions-'+task.id;
+        row.innerHTML=`<header class="qt-row">
+          <button class="qt-disclosure" type="button" aria-controls="${detailsId}" aria-expanded="false">
+            <span class="qt-chevron" aria-hidden="true"></span>
+            <span class="qt-task-label"><strong></strong><small></small></span>
+          </button>
+          <button class="qt-more" type="button" aria-controls="${actionsId}" aria-expanded="false">⋯</button>
+        </header>
+        <div id="${actionsId}" class="qt-actions" hidden>
+          <button type="button">Rename task</button>
+          <button type="button">Share conversation</button>
+        </div>
+        <div id="${detailsId}" class="qt-entries" hidden>
+          <button type="button"><span>Chat</span><span class="qt-count" data-chat-count></span></button>
+          <button type="button" disabled>Scope Brief</button>
+          <button type="button" disabled>Drafts</button>
+          <button type="button" disabled>Final Reports</button>
+          <button type="button" disabled>TEXTER</button>
+          <button type="button" class="qt-analysis" hidden>Start Deep Analysis</button>
+        </div>`;
         row.querySelector('strong').textContent=task.name;
         row.querySelector('small').textContent=task.category;
-        const [toggle,resume,rename,chat,brief,drafts,finals]=row.querySelectorAll('button');
+        const [toggle,more,rename,share,chat,brief,drafts,finals,checks,analysis]=row.querySelectorAll('button');
+        more.setAttribute('aria-label','Actions for '+task.name);
+        const menu=row.querySelector('.qt-actions');
+        more.onclick=()=>{
+          const wasOpen=openActions?.trigger===more;
+          closeActions();
+          if(!wasOpen){
+            openActions={trigger:more,menu};
+            more.setAttribute('aria-expanded','true');
+            menu.hidden=false;
+          }
+        };
+        share.disabled=!api.share;
+        share.onclick=()=>{
+          if(owner!==api.uid())return;
+          closeActions();
+          more.focus();
+          api.share(task,owner,share);
+        };
+        const count=conversations.get(task.chat_id)?.messageCount;
+        if(Number.isFinite(count)) row.querySelector('[data-chat-count]').textContent=count;
+        const tick=(button,label)=>{
+          const marker=document.createElement('span');
+          marker.className='qs-tick';
+          marker.setAttribute('aria-label',label);
+          marker.textContent='✓';
+          button.append(marker);
+        };
+        const setCount=(button,label,total)=>{
+          const name=document.createElement('span');
+          name.textContent=label;
+          const count=document.createElement('span');
+          count.className='qt-count';
+          count.textContent=total;
+          button.replaceChildren(name,count);
+        };
         if(scope && task.scope_brief && task.scope_confirmed_at){
           brief.disabled=false;
           if(api.analysis){
-            drafts.disabled=false;
-            drafts.textContent=task.stage==='draft'?'Drafts ✓':'Deep Analysis';
-            drafts.onclick=()=>{if(owner===api.uid())api.analysis.open(task)};
+            analysis.hidden=Boolean(task.draft_count||task.analysis_pending||task.final_count);
+            analysis.onclick=()=>{if(owner===api.uid())api.analysis.open(task);};
           }
-          brief.innerHTML='Scope Brief <span class="qs-tick" aria-label="Confirmed">✓</span>';
+          tick(brief,'Scope confirmed');
           brief.onclick=async()=>{
             const uid=owner;
             if(uid!==api.uid()||api.busy())return;
@@ -79,49 +176,40 @@ customElements.define('qovark-tasks',class extends HTMLElement {
             if(owner===uid)scope.open(tasks.find(t=>t.id===task.id)||task,uid);
           };
         }
-        if (api.reports && task.scope_brief) {
-          const draftCount=task.draft_count || 0, finalCount=task.final_count || 0;
-          if (draftCount || task.analysis_pending) {
-            drafts.textContent='Drafts ('+draftCount+')';
-            if (draftCount) {
-              const tick=document.createElement('span');
-              tick.className='qs-tick';
-              tick.setAttribute('aria-label','Draft saved');
-              tick.textContent=' ✓';
-              drafts.append(tick);
-            }
+        if(api.reports){
+          const draftCount=task.draft_count||0;
+          const finalCount=task.final_count||0;
+          setCount(drafts,'Drafts',draftCount);
+          if(draftCount||task.analysis_pending){
+            if(draftCount)tick(drafts,'Draft saved');
             drafts.disabled=false;
             drafts.onclick=()=>{if(owner===api.uid())api.reports.open(task);};
           }
-          finals.textContent='Final Reports ('+finalCount+')';
+          setCount(finals,'Final Reports',finalCount);
+          if(task.completed&&finalCount)tick(finals,'Task completed');
           finals.disabled=!finalCount;
-          if (task.completed && finalCount) {
-            const tick=document.createElement('span');
-            tick.className='qs-tick';
-            tick.setAttribute('aria-label','Task completed');
-            tick.textContent=' ✓';
-            finals.append(tick);
-          }
           finals.onclick=()=>{if(owner===api.uid())api.reports.open(task,'final');};
         }
         if(api.texter){
-          const checks=row.querySelector('div button:last-child');
-          checks.textContent='TEXTER ('+(task.check_count||0)+')';
-          checks.disabled=!task.has_checks;
+          const count=task.check_count||0;
+          setCount(checks,'TEXTER',count);
+          if(count)tick(checks,'Check saved');
+          checks.disabled=!(task.has_checks||count);
           checks.onclick=()=>{if(owner===api.uid())api.texter.history(task);};
         }
-        const details=row.lastElementChild;
+        const details=row.querySelector('.qt-entries');
         function show(){
           details.hidden=!expanded.has(task.id);
           toggle.setAttribute('aria-expanded',String(!details.hidden));
         }
         show();
         toggle.onclick=()=>{if(expanded.has(task.id)) expanded.delete(task.id); else expanded.add(task.id);show()};
-        resume.onclick=chat.onclick=()=>{if(owner===api.uid()) api.open(task,owner)};
-        rename.onclick=()=>edit(task);
+        chat.onclick=()=>{if(owner===api.uid())api.open(task,owner);};
+        rename.onclick=()=>{closeActions();more.focus();edit(task);};
         list.append(row);
       }
       syncTitle();
+      filter();
     }
     async function refresh(){
       if(!owner || busy || document.hidden)return;
@@ -130,7 +218,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         const result=await api.request(endpoint);
         if(ticket!==generation || owner!==api.uid())return;
         const next=result.tasks.sort((a,b)=>b.updated_at.localeCompare(a.updated_at));
-        if(JSON.stringify(next)!==JSON.stringify(tasks)){tasks=next;render()}
+        if(JSON.stringify(next)!==JSON.stringify(tasks)){tasks=next;render();api.historyChanged?.();}
         status.textContent=tasks.length?'':'Create your first task';
       }catch{if(ticket===generation) status.textContent='Tasks unavailable · Reopen to retry'}
     }
@@ -160,7 +248,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       try {
         const {task}=await api.request(endpoint+(editing?'/rename':''),{method:'POST',body:JSON.stringify(body)});
         if(uid!==api.uid() || uid!==owner || !modal.open)return;
-        tasks=[task,...tasks.filter(t=>t.id!==task.id)];
+        tasks=[{...tasks.find(t=>t.id===task.id),...task},...tasks.filter(t=>t.id!==task.id)];
         expanded.add(task.id);
         status.textContent='';
         render();
@@ -174,6 +262,8 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         owner=api.uid();
         generation++;
         tasks=[];
+        conversations.clear();
+        query="";
         scope?.reset();
         expanded.clear();
         editing=null;
@@ -196,8 +286,11 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     setInterval(refresh,45000);
     window.addEventListener('focus',refresh);
     window.addEventListener('qovark-task-saved',refresh);
-    new MutationObserver(()=>{if(document.getElementById('historyOverlay').classList.contains('open'))refresh()})
-      .observe(document.getElementById('historyOverlay'),{attributes:true,attributeFilter:['class']});
+    const overlay=document.getElementById('historyOverlay');
+    new MutationObserver(()=>{
+      if(overlay.classList.contains('open'))refresh();
+      else closeActions();
+    }).observe(overlay,{attributes:true,attributeFilter:['class']});
     const resize=()=>{
       const viewport=window.visualViewport;
       modal.style.maxHeight=Math.max(120,(viewport?.height || innerHeight)-32)+'px';
