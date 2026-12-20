@@ -17,7 +17,7 @@
     const submit = form.querySelector('button');
     const confirmation = form.querySelector('fieldset');
     const status = form.querySelector('[role=status]');
-    let current, owner, ticket = 0, pending = false, loaded = false;
+    let current, owner, ticket = 0, pending = false, loaded = false, reviewOnly=false;
 
     function valid(epoch) {
       return epoch === ticket && owner && api.uid() === owner && current;
@@ -46,9 +46,10 @@
       api.pages(current,analysis);
     }
 
-    async function open(task) {
+    async function open(task, {review=false}={}) {
       if (!api.uid() || !task.scope_brief) return;
       close();
+      reviewOnly=review;
       current = task;
       owner = api.uid();
       const epoch = ticket;
@@ -70,7 +71,9 @@
       }
       confirmation.hidden = true;
       form.elements.files.disabled = true;
+      form.elements.files.parentElement.hidden = review;
       submit.disabled = true;
+      submit.hidden = false;
       submit.textContent = 'Submit for Deep Analysis';
       status.textContent = 'Checking analysis and supporting files…';
       api.open();
@@ -88,10 +91,12 @@
           submit.textContent = 'Open draft in Pages';
           submit.disabled = false;
           loaded = result.analysis;
-          showPages(result.analysis);
+          if (!review) showPages(result.analysis);
         } else {
           loaded = true;
-          form.elements.files.disabled = false;
+          form.elements.files.disabled = review;
+          submit.hidden = review;
+          if (review) status.textContent = 'No saved analysis is available.';
           submit.disabled = false;
         }
       } catch(error) {
@@ -105,8 +110,9 @@
     form.onsubmit = async event => {
       event.preventDefault();
       if (!valid(ticket) || pending) return;
-      if (!loaded) return open(current);
+      if (!loaded) return open(current,{review:reviewOnly});
       if (loaded !== true) return showPages(loaded);
+      if (reviewOnly) return;
       if (confirmation.hidden) {
         confirmation.hidden = false;
         submit.textContent = 'Confirm and submit';
@@ -127,6 +133,7 @@
         const {analysis} = await api.request('/api/workspace/tasks/'+current.id+'/analysis',{method:'POST',body});
         if (!valid(epoch)) return;
         loaded = analysis;
+        window.dispatchEvent(new Event('qovark-task-saved'));
         status.textContent = '';
         confirmation.hidden = true;
         form.elements.credit.required = false;
@@ -142,6 +149,6 @@
         }
       }
     };
-    return {open,close};
+    return {open,close,taskId:()=>current?.id};
   };
 })();

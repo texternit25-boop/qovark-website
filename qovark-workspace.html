@@ -13010,6 +13010,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     }
 
     if (activeReaderPage?.taskReport) taskReports.leaveReader();
+    if (index === 2 && !options.taskAnalysis) document.querySelector('qovark-tasks')?.leaveAnalysis?.();
     currentTabIndex = index;
     try {
       localStorage.setItem("texter_last_workspace_tab", String(index));
@@ -20258,7 +20259,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       document.getElementById('closeChatHistoryBtn')?.click();
       isDeepModeActive = true;
       updateNavLockState();
-      switchTab(2);
+      switchTab(2,{taskAnalysis:true});
     },
     pages:(task,analysis)=>{
       const user = auth.currentUser;
@@ -20276,6 +20277,20 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   });
   taskSidebar?.mount?.({
     analysis:taskAnalysis,reports:taskReports,texter,
+    progressContext:()=>{
+      if(document.getElementById('reportReaderModal').classList.contains('active')){
+        return activeReaderPage?.taskReport && {id:pagesView.dataset.reportTask,stage:activeReaderPage.pane==='service'?'Final':'Draft'};
+      }
+      if(pagesView.classList.contains('active')){
+        return {id:pagesView.dataset.reportTask,stage:currentPagesPane==='service'?'Final':'Draft'};
+      }
+      if(deepWorkPage.classList.contains('active')){
+        return {id:taskAnalysis?.taskId(),stage:'Analysis'};
+      }
+      const otherView=[filesView,alertsView,servicesView].some(view=>view.classList.contains('active'));
+      return !isDeepModeActive&&!otherView&&activeFastChatOwnerUid===auth.currentUser?.uid
+        ? {chatId:activeFastChatId,stage:document.getElementById('taskScope')?.open?'Scope':'Chat'} : null;
+    },
     share:(task,uid,button)=>shareQovarkHistoryConversation(uid,{chatId:task.chat_id,title:task.name},button),
     historyChanged:()=>{
       if(historyOverlayEl.classList.contains("open")) renderFastChatHistory();
@@ -20290,7 +20305,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     busy:()=>isTyping || activeFastChatSendLock!==null,
     hud:showHUD,hide:hideHUD,toast:showToast,speak:speakText,stop:stopSpeechPlayback,
     open:async (task,uid)=>{
-      if(activeFastChatSendLock!==null || isTyping) return showToast('Finish the current response first.');
+      if(activeFastChatSendLock!==null || isTyping){
+        showToast('Finish the current response first.');
+        return false;
+      }
       taskAnalysis?.close();
       taskReports?.close();
       await openFastChatById(task.chat_id,uid,true);

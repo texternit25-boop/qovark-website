@@ -158,3 +158,122 @@ qovark-tasks form .qt-add{background:var(--mint)!important;color:var(--paper)}
 @keyframes qt-in{from{opacity:0;transform:translateY(7px)}}
 @media(max-height:600px){qovark-tasks dialog{padding:14px}}
 @media(prefers-reduced-motion:reduce){qovark-tasks *{animation:none!important;transition:none!important}}
+
+/* The workflow uses the existing viewport and top bar as its layout anchors. */
+#appContent .top-bar .brand.has-task-name {min-width:0;gap:9px!important}
+#appContent .top-bar .brand.has-task-name .brand-copy {display:none!important}
+#appContent .top-bar .brand.has-task-name .brand-symbol {display:block!important;flex-shrink:0}
+#appContent .top-bar .brand.has-task-name .qt-title {
+  max-width:none;
+  font-weight:700;
+  color:var(--text);
+}
+#appContent .task-progress[hidden] {display:none!important}
+#appContent .task-progress {
+  --workflow-complete:#208564;
+  position:absolute;
+  box-sizing:border-box;
+  inset:var(--task-workflow-top,72px) 0 auto;
+  z-index:5100;
+  padding:4px clamp(14px,4vw,44px);
+  background:var(--surface);
+  color:var(--text);
+  border-bottom:1px solid var(--border);
+}
+#appContent.has-task-workflow :is(#chatArea,#pagesView,#deepWorkPage,#reportReaderModal) {
+  top:calc(var(--task-workflow-top,72px) + var(--task-workflow-height,0px))!important;
+}
+.task-progress ol {
+  list-style:none;
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  max-width:970px;
+  padding:0;
+  margin:0 auto;
+}
+.task-progress li {display:flex;align-items:center;gap:6px;min-width:0}
+.task-progress li:not(:last-child)::after {
+  content:"";
+  flex:1;
+  height:1px;
+  background:var(--border);
+}
+.task-progress button {font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.task-progress button:disabled {cursor:default}
+.task-progress button:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+.task-progress li button {
+  display:flex;
+  min-width:0;
+  align-items:center;
+  gap:8px;
+  min-height:44px;
+  border-radius:10px;
+  padding:4px 8px;
+  font-size:13px;
+  font-weight:660;
+}
+.task-progress li button:enabled:hover {background:var(--primary-soft)}
+.task-progress-mark {
+  display:grid;
+  place-items:center;
+  width:26px;
+  height:26px;
+  flex:0 0 26px;
+  box-sizing:border-box;
+  border:1px solid currentColor;
+  border-radius:50%;
+  font-size:12px;
+}
+.task-progress [data-state=pending] {color:var(--text-muted,var(--text))}
+.task-progress [data-state=active] {color:var(--accent)}
+.task-progress [data-state=failed] {color:var(--danger,#e67564)}
+.task-progress [data-state=completed] .task-progress-mark {
+  color:white;
+  background:var(--workflow-complete);
+  border-color:var(--workflow-complete);
+}
+.task-progress [aria-current=step] {box-shadow:inset 0 -2px var(--accent)}
+.task-progress-summary {display:none}
+
+@media (max-width:899px) {
+  #appContent .task-progress {padding:0 10px}
+  .task-progress-summary {
+    display:flex;
+    gap:8px;
+    width:100%;
+    justify-content:space-between;
+    align-items:center;
+    min-height:44px;
+    padding:3px 8px;
+    text-align:left;
+    font-size:13px!important;
+    font-weight:660!important;
+  }
+  .task-progress-summary::after {
+    content:"";
+    width:7px;
+    height:7px;
+    margin-right:3px;
+    border-right:2px solid var(--accent);
+    border-bottom:2px solid var(--accent);
+    transform:rotate(45deg);
+  }
+  .task-progress-summary[aria-expanded=true]::after {transform:rotate(225deg)}
+  .task-progress-summary[aria-expanded=false]+ol,
+  body.keyboard-open .task-progress ol {display:none}
+  .task-progress li {position:relative;justify-content:center}
+  .task-progress li:not(:last-child)::after {position:absolute;right:-8px;top:16px;width:16px}
+  .task-progress li button {
+    flex-direction:column;
+    gap:4px;
+    min-height:49px;
+    width:100%;
+    padding:4px 0 6px;
+    font-size:11px;
+  }
+  body.keyboard-open .task-progress-summary::after {visibility:hidden}
+  body.keyboard-open #appContent.has-task-workflow :is(#pagesView,#deepWorkPage,#reportReaderModal) {
+    height:auto!important;
+    max-height:none!important;
+  }
+}

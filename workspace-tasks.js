@@ -1,3 +1,109 @@
+function mountTaskProgress(api, navigate) {
+  const header = document.querySelector('.top-bar');
+  const app = document.getElementById('appContent');
+  const panel = document.createElement('nav');
+  panel.className = 'task-progress';
+  panel.hidden = true;
+  panel.setAttribute('aria-label', 'Task workflow');
+  panel.innerHTML = `<button type="button" class="task-progress-summary" aria-expanded="false" aria-controls="taskProgressStages"></button>
+    <ol id="taskProgressStages"></ol>`;
+  header.after(panel);
+  const summary = panel.querySelector('button');
+  const stages = ['Chat','Scope','Analysis','Draft','Final'];
+  const items = stages.map((name, index) => {
+    const item = document.createElement('li');
+    item.innerHTML = '<button type="button"><span class="task-progress-mark" aria-hidden="true"></span><span></span></button>';
+    const button = item.querySelector('button');
+    button.lastElementChild.textContent = name;
+    button.onclick = () => navigate(name);
+    panel.querySelector('ol').append(item);
+    return {item,button,index,name};
+  });
+  let task, evidence, key, ticket = 0, stage, renderingKey;
+  window.addEventListener('qovark-report-progress',event=>{
+    const {id,uid,snapshot}=event.detail||{};
+    if(task && uid===api.uid() && id===evidence?.documentId &&
+      ['completed','failed'].includes(snapshot?.status))sync(task,stage,uid,true);
+  });
+  function collapse() {
+    summary.setAttribute('aria-expanded', 'false');
+  }
+  summary.onclick = () => {
+    if (!document.body.classList.contains('keyboard-open')){
+      summary.setAttribute('aria-expanded', String(summary.getAttribute('aria-expanded') !== 'true'));
+    }
+  };
+  new MutationObserver(() => {
+    if (document.body.classList.contains('keyboard-open')) collapse();
+  }).observe(document.body,{attributes:true,attributeFilter:['class']});
+  const position = () => {
+    app.style.setProperty('--task-workflow-top',header.offsetHeight + 'px');
+    app.style.setProperty('--task-workflow-height',panel.offsetHeight + 'px');
+  };
+  const resize = new ResizeObserver(position);
+  resize.observe(header);
+  resize.observe(panel);
+
+  function paint() {
+    if (!task) return;
+    const scopeSaved = Boolean(task.scope_confirmed_at && task.scope_brief);
+    const legacyDraftSaved = task.draft_count===undefined && ['draft','final'].includes(task.stage);
+    const draftSaved = Boolean(task.draft_count || legacyDraftSaved || evidence?.draftSaved);
+    const finalSaved = Boolean(task.final_count || evidence?.finalSaved);
+    const complete = [scopeSaved,scopeSaved,draftSaved,draftSaved,Boolean(task.completed && (finalSaved || task.final_count===undefined))];
+    const running = evidence?.credit ? evidence.credit==='reserved' : task.analysis_pending;
+    const failed = !running && evidence?.credit === 'released';
+    const current = running ? 'Analysis' : failed ? 'Analysis' : stage;
+    summary.textContent = stages.filter((_,index)=>complete[index]).length + ' of 5 complete · ' +
+      (failed ? 'Analysis interrupted' : running ? 'Analysis in progress' : current);
+    const enabled = [true,scopeSaved,draftSaved||failed||running,draftSaved,finalSaved];
+    for (const {item,button,index,name} of items) {
+      const state = name==='Analysis'&&failed ? 'failed' : name==='Analysis'&&running ? 'active' :
+        complete[index] ? 'completed' : name===current ? 'active' : 'pending';
+      item.dataset.state = state;
+      button.disabled = !enabled[index];
+      if (name === stage) button.setAttribute('aria-current','step');
+      else button.removeAttribute('aria-current');
+      button.querySelector('.task-progress-mark').textContent = state==='completed'?'✓':state==='failed'?'!':String(index+1);
+      button.setAttribute('aria-label',name + ', ' + state +
+        (name==='Final'&&finalSaved&&!complete[index] ? ', earlier approvals available' : ''));
+    }
+  }
+
+  function sync(next,view,owner,force=false) {
+    stage=view;
+    const identity=next && owner ? owner+':'+next.id : null;
+    if(identity !== key){
+      collapse();
+      evidence=null;
+      renderingKey=null;
+      ticket++;
+      key=identity;
+    }
+    task=next;
+    panel.hidden=!next;
+    app.classList.toggle('has-task-workflow',Boolean(next));
+    if(!next)return;
+    const revision=[next.revision,next.updated_at,next.analysis_pending,next.draft_count,next.final_count].join('|');
+    if((force||revision!==renderingKey)&&next.scope_confirmed_at){
+      renderingKey=revision;
+      const request=++ticket;
+      const path='/api/workspace/tasks/'+next.id;
+      const reports=Boolean(api.reports);
+      api.request(path+(reports?'/reports':'/analysis')).then(data=>{
+        if(request!==ticket||api.uid()!==owner)return;
+        if(reports){
+          const versions=(data.versions||[]).slice().sort((a,b)=>b.version-a.version);
+          evidence={credit:versions[0]?.credit_status,documentId:versions[0]?.document_id,draftSaved:versions.some(v=>v.credit_status==='settled'),finalSaved:!!data.approvals?.length};
+        } else evidence={credit:data.analysis?.credit_status,documentId:data.analysis?.document_id,draftSaved:data.analysis?.credit_status==='settled'};
+        paint();
+      }).catch(()=>{});
+    }
+    paint();
+  }
+  return {sync};
+}
+
 customElements.define('qovark-tasks',class extends HTMLElement {
   mount(api) {
     const endpoint='/api/workspace/tasks';
@@ -70,6 +176,24 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         event.stopPropagation();
       }
     });
+    let activeTask;
+    const progress=mountTaskProgress(api, name=>{
+      const task=activeTask, uid=owner;
+      if(!task||!uid||uid!==api.uid())return;
+      if(name==='Chat')api.open(task,uid);
+      else if(name==='Scope')openSavedScope(task);
+      else if(name==='Analysis')api.analysis?.open(task,{review:true});
+      else if(name==='Draft'&&api.reports)api.reports.open(task);
+      else if(name==='Draft')api.analysis?.open(task);
+      else if(name==='Final')api.reports?.open(task,'final');
+    });
+    this.leaveAnalysis=()=>api.analysis?.close();
+    async function openSavedScope(task){
+      const uid=owner;
+      if(uid!==api.uid()||api.busy())return;
+      const selected=await api.open(task,uid);
+      if(selected!==false&&uid===owner&&uid===api.uid())scope?.open(tasks.find(t=>t.id===task.id)||task,uid);
+    }
     const scope=window.mountTaskScope?.(api,task=>{
       generation++;
       tasks=[task,...tasks.filter(t=>t.id!==task.id)];
@@ -77,12 +201,21 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       render();
       api.analysis?.open(task);
     });
-    function syncTitle(){
-      const task=owner && owner===api.uid() && tasks.find(t=>t.chat_id===api.active());
-      scope?.sync(task||null,owner);
-      if(title.textContent!==(task?.name || '')) title.textContent=task?.name || '';
-      brand.style.setProperty('display',task?'none':'flex','important');
-      if(task && api.empty()){
+    function syncTitle(force=false){
+      const context=api.progressContext();
+      const task=owner && owner===api.uid() && context &&
+        tasks.find(t=>context.id?t.id===context.id:context.chatId&&t.chat_id===context.chatId);
+      activeTask=task||null;
+      const chatTask=task&&context.chatId?task:null;
+      scope?.sync(chatTask,owner);
+      progress.sync(task||null,context?.stage,owner,force);
+      const name=task?.name||'';
+      if(title.textContent!==name){
+        title.textContent=name;
+        title.title=name;
+      }
+      brand.parentElement.classList.toggle('has-task-name',Boolean(task));
+      if(chatTask && api.empty()){
         const greeting='How can I help you with '+(task.category==='Other'?'your task':task.category.toLowerCase())+'?';
         if(welcome.textContent!==greeting) welcome.textContent=greeting;
         if(!welcome.isConnected) api.feed.prepend(welcome);
@@ -169,12 +302,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
             analysis.onclick=()=>{if(owner===api.uid())api.analysis.open(task);};
           }
           tick(brief,'Scope confirmed');
-          brief.onclick=async()=>{
-            const uid=owner;
-            if(uid!==api.uid()||api.busy())return;
-            await api.open(task,uid);
-            if(owner===uid)scope.open(tasks.find(t=>t.id===task.id)||task,uid);
-          };
+          brief.onclick=()=>openSavedScope(task);
         }
         if(api.reports){
           const draftCount=task.draft_count||0;
@@ -285,7 +413,15 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     setInterval(check,600);
     setInterval(refresh,45000);
     window.addEventListener('focus',refresh);
-    window.addEventListener('qovark-task-saved',refresh);
+    window.addEventListener('qovark-task-saved',()=>{
+      syncTitle(true);
+      refresh();
+    });
+    const viewChanges=new MutationObserver(()=>syncTitle());
+    for(const id of ['deepWorkPage','pagesView','reportReaderModal','filesView','alertsView','servicesView','taskScope']){
+      const view=document.getElementById(id);
+      if(view)viewChanges.observe(view,{attributes:true,attributeFilter:['class','open','data-report-task']});
+    }
     const overlay=document.getElementById('historyOverlay');
     new MutationObserver(()=>{
       if(overlay.classList.contains('open'))refresh();
