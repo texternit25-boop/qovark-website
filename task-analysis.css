@@ -22,3 +22,5 @@
 .qa-task-pane p:empty { display: none; }
 .qa-task-pane .primary-submit { width: 100%; min-height: 44px; }
 .qa-task-pane button:disabled { opacity: .65; }
+
+body:has(#deepWorkPage.has-task-analysis.active) .top-bar .brand { visibility: hidden; }
