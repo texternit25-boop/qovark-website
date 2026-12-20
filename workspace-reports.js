@@ -9,6 +9,16 @@
       <button type="button" class="page-action-btn" name="read"><i class="fa-solid fa-volume-high"></i> Read Aloud</button>
       <button type="button" class="page-action-btn" data-revise>Revise</button>
       <button type="button" class="page-action-btn accent" data-approve>Approve Final Report</button>`);
+    if(api.texter){
+      const button=document.createElement('button');
+      button.className='page-action-btn';
+      button.type='button';
+      button.dataset.texter='';
+      button.textContent='Check with TEXTER';
+      button.onclick=()=>{if(reading()&&state.report)api.texter.open(context());};
+      actions.append(button);
+    }
+    const context=()=>({task_id:state.id,version:state.version,kind:state.kind,title:state.list.task.name});
     get('#copyReportBtn').after(get('[name=read]'));
     actions.insertAdjacentHTML('afterend',`<div class="task-review"><form class="tr-revision" hidden>
     <label>Correction instructions<textarea name="correction" required maxlength="10000" rows="4"></textarea></label>
@@ -73,6 +83,7 @@
 
 
     function leaveReader() {
+      api.texter?.close();
       state.selection++;
       state.version=state.report=state.item=null;
       resetForms();
@@ -102,6 +113,7 @@
     function showActions() {
       const ready=!!state.report, pending=state.list.versions.some(item=>item.credit_status==='reserved');
       for(const el of actions.querySelectorAll('#copyReportBtn,#downloadReportBtn,#openReportExportModalBtn,[name=read]')) el.disabled=!ready;
+      if(api.texter)get('[data-texter]').hidden=!ready;
       get('[data-revise]').hidden=!ready;
       get('[data-revise]').disabled=pending;
       get('[data-approve]').hidden=!ready||state.kind==='final'||state.list.approvals.some(item=>item.version===state.version);
@@ -194,13 +206,17 @@
         if (!current(epoch)||selection!==state.selection||!reading()) return;
         state.report=report;
         present(report);
+        if(state.checkId){
+          api.texter?.open(context(),state.checkId);
+          state.checkId=null;
+        }
         note('');
       } catch(error) {
         if(current(epoch)&&selection===state.selection)note(error.message || 'Could not open this version.');
       }
     }
 
-    async function open(task,kind='draft',selection=null,auto=false) {
+    async function open(task,kind='draft',selection=null,auto=false,checkId=null) {
       const uid=api.uid();
       if(!uid||!task?.id)return;
       close();
@@ -208,6 +224,7 @@
       state.owner=uid;
       state.kind=kind;
       state.category=task.category;
+      state.checkId=checkId;
       const epoch=state.epoch;
       return api.open(async()=>{
         if(!current(epoch))return;
@@ -324,7 +341,19 @@
     document.addEventListener('visibilitychange',()=>{
       if(!document.hidden && pages.classList.contains('active') && pages.dataset.reportTask) load().catch(()=>{});
     });
-    return {open,close,download,leaveReader,restore(){
+    function revise(ctx,text){
+      if(!reading()||!state.report||ctx.task_id!==state.id||ctx.version!==state.version||
+        ctx.kind!==state.kind||get('[data-revise]').disabled||submitting||approvePending)return false;
+      const combined=[revision.elements.correction.value,text].filter(Boolean).join('\n\n');
+      if(combined.length>10000)return false;
+      approve.hidden=true;
+      revision.hidden=false;
+      revisionRequest=null;
+      revision.elements.correction.value=combined;
+      revision.elements.credit.checked=false;
+      return true;
+    }
+    return {open,close,download,leaveReader,revise,restore(){
       const uid=api.uid();
       let id;
       try { if(uid) id=sessionStorage.getItem(sessionKey(uid)); } catch {}

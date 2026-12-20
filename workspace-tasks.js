@@ -104,6 +104,12 @@ customElements.define('qovark-tasks',class extends HTMLElement {
           }
           finals.onclick=()=>{if(owner===api.uid())api.reports.open(task,'final');};
         }
+        if(api.texter){
+          const checks=row.querySelector('div button:last-child');
+          checks.textContent='TEXTER ('+(task.check_count||0)+')';
+          checks.disabled=!task.has_checks;
+          checks.onclick=()=>{if(owner===api.uid())api.texter.history(task);};
+        }
         const details=row.lastElementChild;
         function show(){
           details.hidden=!expanded.has(task.id);
@@ -173,6 +179,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         editing=null;
         api.analysis?.close();
         api.reports?.close(false);
+        api.texter?.reset();
         form.reset();
         get('p').textContent='';
         modal.close();

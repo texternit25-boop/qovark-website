@@ -8641,6 +8641,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./task-analysis.css">
 <script src="./task-analysis.js"></script>
 <link rel="stylesheet" href="./workspace-reports.css">
+<link rel="stylesheet" href="./texter.css">
+<script src="./texter.js"></script>
 <script src="./workspace-reports.js"></script>
 <script src="./workspace-tasks.js"></script>
 <link rel="stylesheet" href="./workspace-tasks.css">
@@ -13053,6 +13055,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       }
     } else if (index === 4) {
       servicesView.classList.add('active'); navServices.classList.add('active'); refreshBlindRelayStatus(); renderExperts(); refreshBlindReceipts();
+      if(window.QOVARK_TEXTER_PREVIEW) document.dispatchEvent(new Event("texter-services"));
       document.getElementById('badgeServices').style.display = 'none';
     }
     updateDeepFileSelectionUI();
@@ -20103,7 +20106,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   window.texterPxxlRequest = pxxlRequest;
 
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && document.getElementById("reportReaderModal")?.classList.contains("active")) {
+    if (event.key === "Escape" && !document.querySelector(".tx-panel[open]") && document.getElementById("reportReaderModal")?.classList.contains("active")) {
       document.getElementById("closeReaderBtn").click();
     }
   });
@@ -20195,11 +20198,25 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     await qovarkSaveReportFile(new File([blob],"QOVARK - "+title+" - v"+report.version+extensionForOutputFormat(format),{type:blob.type}));
   }
 
+  const texter = window.QOVARK_TEXTER_PREVIEW && window.mountTexter?.({
+    uid:()=>organizerLocked()?null:auth.currentUser?.uid,request:pxxlRequest,
+    unlock:onSuccess=>{
+      const uid=auth.currentUser?.uid;
+      if(!uid || organizerLocked())return;
+      const show=()=>{if(uid===auth.currentUser?.uid&&!organizerLocked())onSuccess();};
+      if(['services','files','pages','reports','deepWork'].some(k=>texterSecurityScopes[k])&&!texterSecurityPin)
+        return requestPinAccess({reason:"open TEXTER",alwaysVerify:true,onSuccess:show});
+      show();
+    },
+    openReport:c=>taskReports.open({id:c.task_id,name:c.title},c.kind,c.version,false,c.id),
+    revise:(ctx,text)=>taskReports.revise(ctx,text),
+    focus:()=>document.querySelector('.tr-revision textarea')?.focus()
+  });
   const taskReports = window.QOVARK_TASK_REPORTS_PREVIEW && window.mountWorkspaceReports?.({
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,
     request:pxxlRequest,markdown:formatAIText,speak:speakText,stop:stopSpeechPlayback,
     export:exportTaskReport,watch:watchTaskReport,
-    card:createPageCard, pane:selectPagesPane, render:renderPages,
+    texter,card:createPageCard, pane:selectPagesPane, render:renderPages,
     reader:showReportReader,
     clearReader:()=>{if(activeReaderPage?.taskReport) activeReaderPage=null;},
     unlock:onSuccess=>{
@@ -20242,7 +20259,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     taskReports?.close();
   });
   document.querySelector('qovark-tasks')?.mount?.({
-    analysis:taskAnalysis,reports:taskReports,
+    analysis:taskAnalysis,reports:taskReports,texter,
     uid:()=> organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid,
     observeIdentity:callback=>onAuthStateChanged(auth,callback),
     request:pxxlRequest,
@@ -20263,6 +20280,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
     }
   });
+  if(texter){
+    document.addEventListener('texter-services',()=>texter.servicesHistory());
+    if(servicesView.classList.contains('active'))texter.servicesHistory();
+  }
   if (taskReports) {
     const initialUid=auth.currentUser?.uid;
     onAuthStateChanged(auth,user=>{if(user?.uid!==initialUid)taskReports.close(false);});
