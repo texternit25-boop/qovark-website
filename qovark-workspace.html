@@ -4721,7 +4721,7 @@
 
   /* The open conversation feed must grow vertically and scroll, never compress messages. */
   #chatArea {
-    display: flex !important;
+    display: flex;
     flex-direction: column !important;
     justify-content: flex-start !important;
     align-items: stretch !important;
@@ -5288,6 +5288,8 @@
   #pagesView .pages-expert-request-pane .booking-request-modal > p { line-height:1.55 !important; }
   #pagesView .pages-expert-request-pane .booking-modal-actions { margin-top:auto; padding-top:15px; }
 
+  #servicesView[data-texter] {--services-columns:minmax(0,1fr)}
+  #servicesView[data-texter] #servicesBookingPane {display:none}
   /* Services: category browser stays in its own column; the real request form opens beside it. */
   #servicesView.app-view.active {
     display:flex !important;
@@ -5299,7 +5301,7 @@
   }
   #servicesView .services-desktop-layout {
     display:grid !important;
-    grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr) !important;
+    grid-template-columns:var(--services-columns,minmax(0,.88fr) minmax(0,1.12fr)) !important;
     gap:22px !important;
     flex:1 1 auto !important;
     min-height:0 !important;
@@ -5405,7 +5407,7 @@
     font-weight:750 !important;
   }
   #servicesView .service-receipts-card { margin-top:auto !important; }
-  #servicesView .services-booking-pane {
+  #servicesView:not([data-texter]) .services-booking-pane {
     display:flex !important;
     flex-direction:column !important;
     align-items:stretch !important;
@@ -6967,6 +6969,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </div>
   </div>
 
+  <section class="app-view" id="taskAnalysisPage" aria-label="Task Deep Analysis"></section>
+
   <!-- DEEP WORK PAGE (CENTER TAB) -->
   <div class="deep-work-page" id="deepWorkPage">
     <div class="dw-top-bar">
@@ -8065,27 +8069,32 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </div>
   </div>
 
-  <!-- CHAT HISTORY SIDEBAR -->
+  <!-- TASK SIDEBAR -->
   <div class="history-overlay" id="historyOverlay" aria-hidden="true">
     <aside class="history-sidebar" id="historySidebar" role="dialog" aria-modal="true" aria-label="Tasks">
       <div class="history-head">
-        <div><strong>Tasks</strong><small>Fast Chat workspace</small></div>
-        <button type="button" id="closeChatHistoryBtn" aria-label="Close tasks"><i class="fa-solid fa-xmark"></i></button>
+        <strong>Tasks</strong>
+        <button type="button" id="closeChatHistoryBtn" aria-label="Close tasks"><span aria-hidden="true">×</span></button>
       </div>
-      <qovark-tasks></qovark-tasks>
-      <div class="work-tools"><button type="button" id="workChats" aria-pressed="true">Chats</button>
-        <button type="button" id="workTasks" aria-pressed="false">Legacy projects</button>
-        <input type="search" id="workSearch" aria-label="Search history" placeholder="Search chats"></div>
-      <div class="history-toolbar">
-        <button type="button" id="newChatBtn" class="new-chat-btn"><i class="fa-solid fa-plus"></i> New chat</button>
-        <div class="history-secondary-actions">
-          <button type="button" id="shareCurrentChatBtn" class="qovark-history-tool qovark-share-current"><i class="fa-solid fa-share-nodes"></i><span>Share current</span></button>
-          <button type="button" id="manageSharedLinksBtn" class="qovark-history-tool qovark-share-manage"><i class="fa-solid fa-link"></i><span>Shared links</span></button>
-        </div>
+      <div class="task-sidebar-scroll">
+        <label class="task-search">
+          <span class="task-search-icon" aria-hidden="true"></span>
+          <input type="search" id="workSearch" aria-label="Search tasks, conversations and projects" placeholder="Search workspace">
+        </label>
+        <qovark-tasks></qovark-tasks>
+        <details id="taskArchive">
+          <summary>Earlier conversations &amp; projects</summary>
+          <div class="task-archive-actions">
+            <button type="button" id="newChatBtn" class="new-chat-btn">Start standalone chat</button>
+            <button type="button" id="manageSharedLinksBtn" class="qovark-share-manage">Manage shared links</button>
+          </div>
+          <h2>Standalone conversations</h2>
+          <div id="chatHistoryList" class="chat-history-list"><div class="history-empty">Your conversations will appear here.</div></div>
+          <h2>Legacy projects</h2>
+          <div id="projectList"></div>
+        </details>
+        <div class="history-foot" id="historyAccountStatus"></div>
       </div>
-      <div id="chatHistoryList" class="chat-history-list"><div class="history-empty">Your conversations will appear here.</div></div>
-      <div id="projectList" hidden></div>
-      <div class="history-foot" id="historyAccountStatus">Sign in to sync chats across devices.</div>
     </aside>
   </div>
 </div>
@@ -8610,7 +8619,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       window.__qovarkComposerHold = true;
       const release = () => {
         window.__qovarkComposerHold = false;
-        const tabOpen = ["deepWorkPage", "pagesView", "filesView", "alertsView", "servicesView"].some(id => $(id)?.classList.contains("active"));
+        const tabOpen = ["deepWorkPage", "taskAnalysisPage", "reportReaderModal", "pagesView", "filesView", "alertsView", "servicesView"].some(id => $(id)?.classList.contains("active"));
         if (!tabOpen && input.style.display === "none") input.style.display = "flex";
       };
       window.__qovarkReleaseComposer = release;
@@ -8635,12 +8644,16 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 })();
 </script>
 
+<link rel="stylesheet" href="./workspace-controls.css">
+<script src="./workspace-controls.js"></script>
 <link rel="stylesheet" href="./task-scope.css">
 <script src="./scope-intake.js"></script>
 <script src="./task-scope.js"></script>
 <link rel="stylesheet" href="./task-analysis.css">
 <script src="./task-analysis.js"></script>
 <link rel="stylesheet" href="./workspace-reports.css">
+<link rel="stylesheet" href="./texter.css">
+<script src="./texter.js"></script>
 <script src="./workspace-reports.js"></script>
 <script src="./workspace-tasks.js"></script>
 <link rel="stylesheet" href="./workspace-tasks.css">
@@ -8836,7 +8849,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     if (title) title.textContent = options.title || 'Confirm action';
     if (copy) copy.textContent = String(message || 'Continue with this action?');
     if (accept) { accept.textContent = options.confirmText || 'Continue'; accept.classList.toggle('danger', Boolean(options.danger)); }
+    const previousFocus = document.activeElement;
     overlay.classList.add('active'); overlay.setAttribute('aria-hidden', 'false');
+    cancel?.focus();
     return new Promise(resolve => {
       let settled = false;
       const finish = value => {
@@ -8845,19 +8860,20 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         accept?.removeEventListener('click', acceptClick);
         cancel?.removeEventListener('click', cancelClick);
         overlay.removeEventListener('click', outsideClick);
-        document.removeEventListener('keydown', escapeKey);
+        document.removeEventListener('keydown', escapeKey, true);
+        if (previousFocus?.isConnected) previousFocus.focus();
         if (qovarkConfirmResolver === finish) qovarkConfirmResolver = null;
         resolve(value);
       };
       const acceptClick = () => finish(true);
       const cancelClick = () => finish(false);
       const outsideClick = event => { if (event.target === overlay) finish(false); };
-      const escapeKey = event => { if (event.key === 'Escape') finish(false); };
+      const escapeKey = event => { if (event.key === 'Escape') { event.stopImmediatePropagation(); finish(false); } };
       qovarkConfirmResolver = finish;
       accept?.addEventListener('click', acceptClick);
       cancel?.addEventListener('click', cancelClick);
       overlay.addEventListener('click', outsideClick);
-      document.addEventListener('keydown', escapeKey);
+      document.addEventListener('keydown', escapeKey, true);
     });
   }
 
@@ -9728,7 +9744,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       // Return cleanly to Main Fast Chat Page
       isDeepModeActive = false;
       updateNavLockState();
-      [deepWorkPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
+      [deepWorkPage, taskAnalysisPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
       chatContainer.style.display = 'flex';
       fastInputArea.style.display = 'flex';
       [navPages, navFiles, centerNavBtn, navAlerts, navServices, navChatDesktop].forEach(nav => nav?.classList.remove('active'));
@@ -10689,7 +10705,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   }
   function addFastChatDeepAnalysisHandoff(messageElement, file = null, originalPrompt = "", turns = chatHistory) {
     const uid = auth.currentUser?.uid, chat = activeFastChatId;
-    if (!uid || !messageElement || (!file && !originalPrompt.trim())) return;
+    if (!uid || !messageElement || document.querySelector('qovark-tasks')?.hasChat?.(chat,uid) || (!file && !originalPrompt.trim())) return;
     const context = turns.filter(m => m.sender === "user").slice(-3,-1)
       .map(m => String(m.text || "").slice(0,500)).join("\n");
     const brief = {...makeBrief(originalPrompt,context,file?.name || ""), chat, files:[]};
@@ -10737,6 +10753,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     select.value = entries["link:" + id] || "";
     select.onchange = () => {
       editWork(w,{["link:" + id]:select.value || null});
+      renderFastChatHistory();
       refreshWork(w);
     };
     return select;
@@ -10750,17 +10767,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       const title = entries["alias:" + item.dataset.chatKey] || item.dataset.originalTitle;
       const label = item.querySelector("strong");
       label.textContent = label.title = title;
-      item.style.setProperty("display",title.toLowerCase().includes(search) ? "flex" : "none","important");
+      const visible = (title + " " + (item.dataset.preview || "")).toLowerCase().includes(search);
+      item.style.setProperty("display",visible ? "flex" : "none","important");
+      const editor = item.nextElementSibling;
+      if (editor?.classList.contains("work-editor")) editor.hidden = !visible;
     }
     const tasks = workEl("projectList");
-    list.style.setProperty("display",w.tasks ? "none" : "flex","important");
-    workEl("historySidebar").querySelector(".history-toolbar").style.setProperty("display",w.tasks ? "none" : "flex","important");
-    tasks.hidden = !w.tasks;
-    workEl("workChats").setAttribute("aria-pressed",String(!w.tasks));
-    workEl("workTasks").setAttribute("aria-pressed",String(w.tasks));
-    workEl("workSearch").placeholder = w.tasks ? "Find tasks, projects and files" : "Search chats";
-    if (!w.tasks) return;
-    const top = tasks.scrollTop;
+    if (!workEl("taskArchive").open) return;
     tasks.replaceChildren();
     const create = workNode("button","+ New project");
     create.onclick = () => {
@@ -10830,7 +10843,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
     for (const chat of w.chats) {
       const id = chat.chatId;
-      if (entries["link:chat:" + id]) row("chat:" + id,entries["alias:" + id] || chat.title,"Conversation",() => openFastChatById(id,w.uid));
+      if (!taskSidebar?.hasChat?.(id,w.uid) && entries["link:chat:" + id]) row("chat:" + id,entries["alias:" + id] || chat.title,"Conversation",() => openFastChatById(id,w.uid));
     }
     for (const file of myFilesData) {
       if (file.type !== "file" || pages.has(String(file.id))) continue;
@@ -10843,19 +10856,26 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       section.hidden = !!search && !section.firstChild.textContent.toLowerCase().includes(search);
       section.append(workNode("small","Choose a project on a task or chat. Search to add saved files."));
     }
-    tasks.scrollTop = top;
   }
-  function workView(tasks) {
-    const w = workspaceFor(auth.currentUser?.uid);
-    if (!w) return;
-    w.tasks = tasks;
-    workEl("workSearch").value = "";
-    refreshWork(w);
-    if (tasks) syncWork(w);
-  }
-  workEl("workTasks").onclick = () => workView(true);
-  workEl("workChats").onclick = () => workView(false);
-  workEl("workSearch").oninput = () => refreshWork(organizer);
+  const taskSidebar = document.querySelector("qovark-tasks");
+  const taskArchive = workEl("taskArchive");
+  let archiveBeforeSearch;
+  taskArchive.addEventListener("toggle", () => {
+    if (!organizer) return;
+    organizer.tasks = taskArchive.open;
+    if (taskArchive.open) refreshWork(organizer);
+  });
+  workEl("workSearch").addEventListener("input", event => {
+    const query = event.target.value.trim();
+    if (query && archiveBeforeSearch === undefined) archiveBeforeSearch = taskArchive.open;
+    if (query) taskArchive.open = true;
+    else if (archiveBeforeSearch !== undefined) {
+      taskArchive.open = archiveBeforeSearch;
+      archiveBeforeSearch = undefined;
+    }
+    taskSidebar?.search?.(query);
+    refreshWork(organizer);
+  });
   workEl("dwPromptInput").addEventListener("input",saveBrief);
   workEl("briefFormat").onchange = saveBrief;
   workEl("secureDeepReportToggle").addEventListener("change",saveBrief);
@@ -12862,6 +12882,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   document.getElementById("deepWorkPreviewCloseBtn")?.addEventListener("click",()=>deepWorkPage?.classList.add("deep-preview-collapsed"));
 
   const deepWorkPage = document.getElementById('deepWorkPage');
+  const taskAnalysisPage = document.getElementById('taskAnalysisPage');
   const pagesView = document.getElementById('pagesView');
   const filesView = document.getElementById('filesView');
   const alertsView = document.getElementById('alertsView');
@@ -12963,7 +12984,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     const shouldLock = !isDeepModeActive && !isDesktopWorkspace();
     [navPages, navFiles, navAlerts, navServices].forEach(nav => {
       if (!nav) return;
-      nav.classList.toggle('disabled', shouldLock);
+      nav.classList.toggle('disabled', shouldLock && !(window.QOVARK_TASK_REPORTS_PREVIEW && nav===navPages));
     });
   }
   const desktopNavBreakpoint = window.matchMedia?.('(min-width: 900px)');
@@ -12977,7 +12998,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       document.getElementById("accountBtn")?.click();
       return;
     }
-    if (!isDeepModeActive && index !== 2 && !isDesktopWorkspace()) return;
+    if (!isDeepModeActive && index !== 2 && !isDesktopWorkspace() && !options.taskReports) return;
     if (isDesktopWorkspace() && index !== 2 && !isDeepModeActive) {
       isDeepModeActive = true;
       updateNavLockState();
@@ -12998,13 +13019,18 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       return;
     }
 
+    if (options.taskAnalysis && !taskAnalysis?.taskId()) return;
     if (activeReaderPage?.taskReport) taskReports.leaveReader();
+    if (index === 2 && !options.taskAnalysis) document.querySelector('qovark-tasks')?.leaveAnalysis?.();
     currentTabIndex = index;
     try {
       localStorage.setItem("texter_last_workspace_tab", String(index));
+      const analysisKey='qovarkTaskAnalysis:'+auth.currentUser?.uid;
+      if(options.taskAnalysis)sessionStorage.setItem(analysisKey,taskAnalysis.taskId());
+      else sessionStorage.removeItem(analysisKey);
       localStorage.setItem("texter_resume_deep_work", index === 2 || index === 0 || index === 1 || index === 3 || index === 4 ? "true" : "false");
     } catch {}
-    [deepWorkPage, pagesView, filesView, alertsView, servicesView, document.getElementById("reportReaderModal")].forEach(v => v?.classList.remove('active'));
+    [deepWorkPage, taskAnalysisPage, pagesView, filesView, alertsView, servicesView, document.getElementById("reportReaderModal")].forEach(v => v?.classList.remove('active'));
     chatContainer.style.display = 'none';
     fastInputArea.style.display = 'none';
     scrollToBottomBtn?.classList.remove('visible');
@@ -13023,6 +13049,9 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         const source = myFilesData.find(f => f.id === options.projectFile);
         if (source) openFileViewer(source);
       }
+    } else if (index === 2 && options.taskAnalysis) {
+      centerNavBtn.classList.add('active');
+      taskAnalysisPage.classList.add('active');
     } else if (index === 2) {
       const w = workspaceFor(auth.currentUser?.uid);
       if (w && !options.brief && w.draft && !workEl("dwPromptInput").value && texterSecurityPin) {
@@ -13053,13 +13082,15 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       }
     } else if (index === 4) {
       servicesView.classList.add('active'); navServices.classList.add('active'); refreshBlindRelayStatus(); renderExperts(); refreshBlindReceipts();
+      if(window.QOVARK_TEXTER_PREVIEW) document.dispatchEvent(new Event("texter-services"));
       document.getElementById('badgeServices').style.display = 'none';
     }
-    updateDeepFileSelectionUI();
+    if (!options.taskAnalysis) updateDeepFileSelectionUI();
     options.onOpened?.();
   }
 
   centerNavBtn?.addEventListener('click', () => {
+    if (taskAnalysisPage.classList.contains('active') || taskSidebar?.openActiveAnalysis?.()) return;
     if (!isDeepModeActive) {
       showHUD("Opening Deep Analysis...", true);
       isDeepModeActive = true;
@@ -13072,19 +13103,21 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   });
 
   navPages?.addEventListener('click', () => {
-    if (!isDeepModeActive && document.querySelector("qovark-tasks")?.openActiveReport?.()) return;
+    if (taskReports && auth.currentUser) { taskReports.openAll(); return; }
     switchTab(0);
   });
   navFiles?.addEventListener('click', () => switchTab(1));
   navAlerts?.addEventListener('click', () => switchTab(3));
   navServices?.addEventListener('click', () => switchTab(4));
-  navChatDesktop?.addEventListener('click', () => document.getElementById('dwBackBtn')?.click());
+  navChatDesktop?.addEventListener('click', () => {
+    if (!taskSidebar?.returnToChat?.()) document.getElementById('dwBackBtn')?.click();
+  });
 
   document.getElementById('dwBackBtn')?.addEventListener('click', () => {
     try { localStorage.setItem("texter_resume_deep_work", "false"); localStorage.removeItem("texter_last_workspace_tab"); } catch {}
     isDeepModeActive = false;
     updateNavLockState();
-    [deepWorkPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
+    [deepWorkPage, taskAnalysisPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
     chatContainer.style.display = 'flex';
     fastInputArea.style.display = 'flex';
     [navPages, navFiles, centerNavBtn, navAlerts, navServices, navChatDesktop].forEach(nav => nav?.classList.remove('active'));
@@ -13504,7 +13537,9 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
   // PAGES
   document.getElementById('goToDeepWorkBtn')?.addEventListener('click', () => switchTab(2));
-  document.getElementById('pagesBackBtn')?.addEventListener('click', () => switchTab(2));
+  document.getElementById('pagesBackBtn')?.addEventListener('click', () => {
+    if (!taskSidebar?.openActiveAnalysis?.()) switchTab(2);
+  });
 
   let pagesLiveRefreshBusy = false;
   setInterval(async () => {
@@ -13575,7 +13610,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   }
 
   function renderPages() {
-    if (pagesView.dataset.reportTask) return;
+    if (pagesView.dataset.reportCollection) return;
     const pagesList = document.getElementById('pagesList');
     const pagesEmptyState = document.getElementById('pagesEmptyState');
     pagesList.innerHTML = '';
@@ -13624,9 +13659,10 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   }
 
   function renderServiceWorkPages() {
-    if (pagesView.dataset.reportTask) return;
-    const list = document.getElementById('pagesServiceWorkList');
-    const empty = document.getElementById('pagesServiceWorkEmpty');
+    const archive = document.getElementById('archivedReviewsList');
+    if (!archive && pagesView.dataset.reportCollection) return;
+    const list = archive || document.getElementById('pagesServiceWorkList');
+    const empty = document.getElementById(archive?'archivedReviewsEmpty':'pagesServiceWorkEmpty');
     const proofList = document.getElementById('pagesServiceWorkProofList');
     if (!list || !empty) return;
     list.innerHTML = '';
@@ -14261,14 +14297,14 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       if (reportRef) ratingMount.appendChild(createQovarkReportRating("deep_analysis", reportRef));
     }
     const reader = document.getElementById('reportReaderModal');
-    setReportOverviewExpanded(true);
+    if(!page.keepOverview) setReportOverviewExpanded(!page.taskReport || !matchMedia('(max-width:899px)').matches);
     document.getElementById('readerReportTitle').textContent = page.title || page.file_name || "Report";
     const timeLabel = page.createdAt ? formatRelativeTime(page.createdAt) : (page.submittedAt || "");
     document.getElementById('readerReportMeta').textContent = `${page.category || "Report"} • ${timeLabel} • ${((page.status === 'ready' || page.status === 'completed') ? 'Ready' : 'In Progress')}`;
     const format = String(page.outputFormat || page.output_format || "pdf").toUpperCase();
     document.getElementById('readerFormatBadge').textContent = format;
     const previewLabel = document.getElementById("readerReportPreviewLabel");
-    if (previewLabel) previewLabel.textContent = "Report preview · " + format + " export";
+    if (previewLabel) previewLabel.textContent = page.taskReport ? "Report preview" : "Report preview · " + format + " export";
     document.getElementById('readerOverviewCategory').textContent = page.category || "Not specified";
     document.getElementById('readerOverviewStatus').textContent = (page.status === 'ready' || page.status === 'completed') ? 'Ready' : 'In Progress';
     document.getElementById('readerOverviewFormat').textContent = format;
@@ -14293,7 +14329,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     }
     const reportScroll = reader.querySelector('.report-reader-scroll');
     if (reportScroll) reportScroll.scrollTop = 0;
-    [deepWorkPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
+    [deepWorkPage, taskAnalysisPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
     reader.classList.add('active');
   }
 
@@ -14339,6 +14375,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     );
   });
   document.getElementById('closeReaderBtn')?.addEventListener('click', () => {
+    if(activeReaderPage?.taskReport && taskReports.returnToPages())return;
     document.getElementById('reportReaderModal').classList.remove('active');
     switchTab(0, { pinAuthorized: true, pane: activeReaderPage?.pane });
   });
@@ -15472,8 +15509,18 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         if (alert.localBlindReady) saveLocalBlindStatusAlerts(getLocalBlindStatusAlerts().map(item => item.id === alert.id ? { ...item, unread: false } : item));
         renderAlerts();
         if (alert.localBlindReady) {
-          if (alert.target === 'pages') { taskReports?.close(); switchTab(0); selectPagesPane('service'); showToast('Open Pages → Service Work to view the report.'); }
+          if (texter) switchTab(4,{onOpened:()=>texter.openArchive()});
+          else if (alert.target === 'pages') { switchTab(0); selectPagesPane('service'); }
           else switchTab(4);
+          return;
+        }
+        if(alert.checkId && texter){
+          if(alert.reportTaskId)taskReports?.open({id:alert.reportTaskId},alert.checkKind,alert.reportVersion,false,alert.checkId);
+          else switchTab(4,{onOpened:()=>texter.open(null,alert.checkId)});
+          return;
+        }
+        if(alert.reportTaskId && taskReports){
+          taskReports.open({id:alert.reportTaskId},'draft',alert.reportVersion);
           return;
         }
         if (alert.linkedPageId) {
@@ -16381,7 +16428,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   window.addEventListener('resize', () => {
     if (!activeBookingDestination || !bookingRequestModal) return;
-    if (!isDesktopWorkspace()) {
+    if (!isDesktopWorkspace() || window.QOVARK_TEXTER_PREVIEW) {
       if (bookingRequestModal.parentElement !== bookingModalOverlay) bookingModalOverlay?.appendChild(bookingRequestModal);
       servicesBookingPane?.classList.remove('has-form');
       pagesExpertRequestPane?.classList.remove('has-form');
@@ -16402,7 +16449,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   function presentBookingRequestForm(destination = 'services') {
     activeBookingDestination = destination === 'pages' ? 'pages' : 'services';
-    if (!isDesktopWorkspace()) {
+    if (!isDesktopWorkspace() || window.QOVARK_TEXTER_PREVIEW) {
       if (bookingRequestModal && bookingRequestModal.parentElement !== bookingModalOverlay) bookingModalOverlay?.appendChild(bookingRequestModal);
       bookingModalOverlay?.classList.add('active');
       return;
@@ -16892,7 +16939,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     historyOverlayEl?.classList.toggle("open", open);
     historyOverlayEl?.setAttribute("aria-hidden", String(!open));
     if (open) startQovarkHistoryTitleRefresh();
-    if (open) { workView(false); syncWork(organizer); }
+    if (open) { refreshWork(organizer); syncWork(organizer); }
   }
   document.getElementById("openChatHistoryBtn")?.addEventListener("click", event => {
     event.preventDefault();
@@ -18277,8 +18324,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         const isProblemNotice = /failed|failure|exception|error/i.test(sourceTitle + ' ' + sourceMessage);
         return {
           id: a.id, serverBacked: true,
-          title: isReadyNotice ? 'Your work is ready' : (isProblemNotice ? 'Work failed' : safeUserFacingText(sourceTitle || 'Workspace update', 'Workspace update')),
-          desc: isReadyNotice ? 'Your Deep Analysis report is ready. Open Pages to review it.' : (isProblemNotice ? 'Something went wrong. Please try again from Pages.' : 'Your workspace has an update.'),
+          reportTaskId:a.report_task_id, reportVersion:a.report_version,
+          checkId:a.texter_check_id, checkKind:a.texter_check_kind,
+          title: a.texter_check_id ? 'Your TEXTER check is ready' : isReadyNotice ? 'Your work is ready' : (isProblemNotice ? 'Work failed' : safeUserFacingText(sourceTitle || 'Workspace update', 'Workspace update')),
+          desc: a.texter_check_id ? 'Open the saved findings in TEXTER.' : isReadyNotice ? 'Your Deep Analysis report is ready. Open Pages to review it.' : (isProblemNotice ? 'Something went wrong. Please try again from Pages.' : 'Your workspace has an update.'),
           duration: safeUserFacingText(a.duration_text || '', ''), unread: !a.is_read,
           createdAt: a.created_at ? new Date(a.created_at).getTime() : Date.now(), documentId: a.document_id
         };
@@ -18513,8 +18562,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const items = qovarkHistoryComposeItems(uid, sourceItems);
     const w = workspaceFor(uid);
     w.chats = items;
+    taskSidebar?.setConversations?.(uid, items);
+    const standalone = items.filter(item => !taskSidebar?.hasChat?.(item.chatId,uid) &&
+      !snapshot(w)["link:chat:" + item.chatId]);
     const signature = JSON.stringify([uid, String(activeFastChatId || ""), cloudAvailable,
-      items.map(item => [item.chatId,item.title,item.titleSource || "extractive",item.updatedAt,Number(item.messageCount || 0),Boolean(item.localOnly)])]);
+      standalone.map(item => [item.chatId,item.title,item.titleSource || "extractive",item.updatedAt,Number(item.messageCount || 0),Boolean(item.localOnly)])]);
     if (listEl.dataset.qovarkHistorySignature === signature) {
       refreshWork(w);
       if (statusEl) statusEl.textContent = cloudAvailable ? "Your conversations are synced across signed-in devices" : "Cloud history unavailable · device copies preserved";
@@ -18523,7 +18575,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
     const previousScrollTop = listEl.scrollTop;
     const fragment = document.createDocumentFragment();
-    for (const item of items) {
+    for (const item of standalone) {
       const chatId = String(item.chatId || "");
       if (!chatId || chatId === QOVARK_ACTIVE_CHAT_STATE_ID) continue;
       const title = String(item.title || "New conversation");
@@ -18531,6 +18583,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       wrapper.className = "history-chat-entry";
       wrapper.dataset.chatKey = chatId;
       wrapper.dataset.originalTitle = title;
+      wrapper.dataset.preview = item.preview || "";
       const openButton = document.createElement("button");
       openButton.type = "button";
       openButton.className = "history-chat-item" + (chatId === activeFastChatId ? " current" : "");
@@ -18589,7 +18642,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
     if (!fragment.childNodes.length) {
       listEl.innerHTML = cloudAvailable
-        ? '<div class="history-empty"><i class="fa-regular fa-comments"></i><strong>No conversations yet</strong><span>Your saved chats will appear here.</span></div>'
+        ? '<div class="history-empty"><i class="fa-regular fa-comments"></i><strong>No standalone conversations</strong><span>Earlier chats without a task or project appear here.</span></div>'
         : '<div class="history-empty"><i class="fa-solid fa-cloud-arrow-down"></i><strong>History unavailable</strong><span>Your device copies are preserved.</span></div>';
     } else {
       listEl.replaceChildren(fragment);
@@ -18687,7 +18740,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       chatContainer.appendChild(d);
     });
     // Re-rendering history must not pull Fast Chat on top of an open tab (or one that is being restored).
-    const workspaceTabOpen = ["deepWorkPage", "pagesView", "filesView", "alertsView", "servicesView"].some(id => document.getElementById(id)?.classList.contains("active"));
+    const workspaceTabOpen = ["deepWorkPage", "taskAnalysisPage", "reportReaderModal", "pagesView", "filesView", "alertsView", "servicesView"].some(id => document.getElementById(id)?.classList.contains("active"));
     if (!workspaceTabOpen && !window.__qovarkComposerHold) {
       chatContainer.style.display = "flex";
       fastInputArea.style.display = "flex";
@@ -18851,8 +18904,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     record.completedUnits = snapshot.completedUnits == null ? null : Number(snapshot.completedUnits);
     record.totalUnits = snapshot.totalUnits == null ? null : Number(snapshot.totalUnits);
     record.reportStatus = String(snapshot.reportStatus || record.reportStatus || "not_started");
+    record.draftSnapshot=String(snapshot.draftSnapshot || "");
     upsertStoredDeepAnalysisJob(uid, record);
-    updateDeepAnalysisProgressCard(record, String(snapshot.draftSnapshot || ""));
+    updateDeepAnalysisProgressCard(record, record.draftSnapshot);
     if (record.status === "completed" || record.reportStatus === "final") {
       record.status = "completed";
       record.reportStatus = "final";
@@ -18875,11 +18929,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     record.completedUnits = event.completedUnits == null ? null : Number(event.completedUnits);
     record.totalUnits = event.totalUnits == null ? null : Number(event.totalUnits);
     record.reportStatus = String(event.reportStatus || record.reportStatus || "not_started");
-    const card = getDeepAnalysisProgressCard(String(record.documentId), record.title);
-    if (card && typeof event.reportDelta === "string" && event.reportDelta) card.draft.textContent += event.reportDelta;
+    if (typeof event.draftSnapshot === 'string') record.draftSnapshot=event.draftSnapshot;
+    else if (event.reportDelta) record.draftSnapshot=(record.draftSnapshot || '')+event.reportDelta;
     upsertStoredDeepAnalysisJob(uid, record);
     if (currentWork(organizer) && organizer.tasks) refreshWork(organizer);
-    updateDeepAnalysisProgressCard(record, card?.draft?.textContent || "");
+    updateDeepAnalysisProgressCard(record, record.draftSnapshot || "");
     if (record.reportStatus === "final" || record.stage === "ai_completed") {
       record.status = "completed";
       record.reportStatus = "final";
@@ -18970,9 +19024,21 @@ Size: ${activeViewedFile.size || 'N/A'}`,
             if (eventName === "snapshot") {
               applyDeepAnalysisSnapshot(uid, record, payload);
               window.dispatchEvent(new CustomEvent('qovark-report-progress',{detail:{uid,id:documentId,snapshot:payload}}));
-              if (payload.status === "completed") window.dispatchEvent(new Event("qovark-task-saved"));
+              if (payload.status === "completed") {
+                loadPxxlAlerts();
+                window.dispatchEvent(new Event("qovark-task-saved"));
+              }
             }
-            else if (eventName === "progress") applyDeepAnalysisProgressEvent(uid, record, payload);
+            else if (eventName === "progress" && Number(payload.sequence || 0)>Number(record.sequence || 0)) {
+              applyDeepAnalysisProgressEvent(uid, record, payload);
+              window.dispatchEvent(new CustomEvent('qovark-report-progress',{detail:{
+                uid,id:documentId,snapshot:{...payload,status:record.status,draftSnapshot:record.draftSnapshot}
+              }}));
+              if (record.status==="completed") {
+                loadPxxlAlerts();
+                window.dispatchEvent(new Event('qovark-task-saved'));
+              }
+            }
             else if (eventName === "error") {
               const card = getDeepAnalysisProgressCard(documentId, record.title);
               if (card) card.state.textContent = "Progress connection interrupted. Reconnecting…";
@@ -19655,6 +19721,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     organizer = null;
     workEl("workSearch").value = "";
     workEl("projectList").replaceChildren();
+    taskArchive.open = false;
+    archiveBeforeSearch = undefined;
+    taskSidebar?.search?.("");
     workEl("briefFormat").value = "pdf";
     resetDeepAnalysisDraft();
     texterProfile = null; texterWorkspaceLoaded = false; texterAlertsLoaded = false;
@@ -19774,6 +19843,15 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const savedTab = Number(localStorage.getItem("texter_last_workspace_tab"));
       const restoreWorkspaceView = (pinAlreadyVerified = false) => {
         if (resume && Number.isInteger(savedTab) && savedTab >= 0 && savedTab <= 4) {
+          // Auth initialization can finish after the task reader or analysis has already opened.
+          if (taskAnalysisPage.classList.contains('active') ||
+              document.querySelector('#reportReaderModal.active.task-reader')) return;
+          if (savedTab===2 && taskAnalysis) {
+            let taskId;
+            try { taskId=sessionStorage.getItem('qovarkTaskAnalysis:'+nextUid); } catch {}
+            if (taskId && taskSidebar?.restoreAnalysis?.(taskId,nextUid)) return;
+          }
+          if(savedTab===0 && taskReports && pagesView.dataset.reportCollection) return;
           isDeepModeActive = true; updateNavLockState(); switchTab(savedTab, { pinAuthorized: pinAlreadyVerified });
         }
       };
@@ -20103,7 +20181,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   window.texterPxxlRequest = pxxlRequest;
 
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && document.getElementById("reportReaderModal")?.classList.contains("active")) {
+    if (event.key === "Escape" && !document.querySelector(".tx-panel[open]") && document.getElementById("reportReaderModal")?.classList.contains("active")) {
       document.getElementById("closeReaderBtn").click();
     }
   });
@@ -20195,12 +20273,27 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     await qovarkSaveReportFile(new File([blob],"QOVARK - "+title+" - v"+report.version+extensionForOutputFormat(format),{type:blob.type}));
   }
 
+  const texter = window.QOVARK_TEXTER_PREVIEW && window.mountTexter?.({
+    uid:()=>organizerLocked()?null:auth.currentUser?.uid,request:pxxlRequest,alerts:()=>loadPxxlAlerts(),
+    unlock:onSuccess=>{
+      const uid=auth.currentUser?.uid;
+      if(!uid || organizerLocked())return;
+      const show=()=>{if(uid===auth.currentUser?.uid&&!organizerLocked())onSuccess();};
+      if(['services','files','pages','reports','deepWork'].some(k=>texterSecurityScopes[k])&&!texterSecurityPin)
+        return requestPinAccess({reason:"open TEXTER",alwaysVerify:true,onSuccess:show});
+      show();
+    },
+    openReport:c=>taskReports.open({id:c.task_id,name:c.title},c.kind,c.version,false,c.id),
+    revise:(ctx,text)=>taskReports.revise(ctx,text),
+    focus:()=>document.querySelector('.tr-revision textarea')?.focus()
+  });
   const taskReports = window.QOVARK_TASK_REPORTS_PREVIEW && window.mountWorkspaceReports?.({
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,
     request:pxxlRequest,markdown:formatAIText,speak:speakText,stop:stopSpeechPlayback,
+    confirm:confirmInApp,
     export:exportTaskReport,watch:watchTaskReport,
-    card:createPageCard, pane:selectPagesPane, render:renderPages,
-    reader:showReportReader,
+    texter,card:createPageCard, pane:selectPagesPane, render:renderPages,
+    reader:showReportReader,standalone:()=>myPagesData,openStandalone:openReportReader,
     clearReader:()=>{if(activeReaderPage?.taskReport) activeReaderPage=null;},
     unlock:onSuccess=>{
       if (texterSecurityScopes.reports || texterSecurityScopes.files) {
@@ -20213,19 +20306,22 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       isDeepModeActive=true;
       updateNavLockState();
       if (texterSecurityScopes.deepWork && !texterSecurityPin && !texterSecurityScopes.pages) {
-        return requestPinAccess({reason:"open task reports",onSuccess:()=>switchTab(0,{onOpened})});
+        return requestPinAccess({reason:"open task reports",onSuccess:()=>switchTab(0,{onOpened,taskReports:true})});
       }
-      switchTab(0,{onOpened});
+      switchTab(0,{onOpened,taskReports:true});
     }
   });
   const taskAnalysis = window.QOVARK_TASK_ANALYSIS_PREVIEW && window.mountTaskAnalysis?.({
     request:pxxlRequest,
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,
-    open:()=>{
+    back:()=>navChatDesktop.click(),
+    open:onOpened=>{
       document.getElementById('closeChatHistoryBtn')?.click();
-      isDeepModeActive = true;
-      updateNavLockState();
-      switchTab(2);
+      switchTab(2,{taskAnalysis:true,onOpened:()=>{
+        isDeepModeActive=true;
+        updateNavLockState();
+        onOpened();
+      }});
     },
     pages:(task,analysis)=>{
       const user = auth.currentUser;
@@ -20241,8 +20337,26 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     taskAnalysis?.close();
     taskReports?.close();
   });
-  document.querySelector('qovark-tasks')?.mount?.({
-    analysis:taskAnalysis,reports:taskReports,
+  taskSidebar?.mount?.({
+    analysis:taskAnalysis,reports:taskReports,texter,
+    progressContext:()=>{
+      if(document.getElementById('reportReaderModal').classList.contains('active')){
+        return activeReaderPage?.taskReport && {id:pagesView.dataset.reportTask,stage:activeReaderPage.pane==='service'?'Final':'Draft'};
+      }
+      if(pagesView.classList.contains('active')){
+        return {id:pagesView.dataset.reportTask,stage:currentPagesPane==='service'?'Final':'Draft'};
+      }
+      if(taskAnalysisPage.classList.contains('active')){
+        return {id:taskAnalysis?.taskId(),stage:'Analysis'};
+      }
+      const otherView=[deepWorkPage,filesView,alertsView,servicesView].some(view=>view.classList.contains('active'));
+      return !isDeepModeActive&&!otherView&&activeFastChatOwnerUid===auth.currentUser?.uid
+        ? {chatId:activeFastChatId,stage:document.getElementById('taskScope')?.open?'Scope':'Chat'} : null;
+    },
+    share:(task,uid,button)=>shareQovarkHistoryConversation(uid,{chatId:task.chat_id,title:task.name},button),
+    historyChanged:()=>{
+      if(historyOverlayEl.classList.contains("open")) renderFastChatHistory();
+    },
     uid:()=> organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid,
     observeIdentity:callback=>onAuthStateChanged(auth,callback),
     request:pxxlRequest,
@@ -20253,7 +20367,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     busy:()=>isTyping || activeFastChatSendLock!==null,
     hud:showHUD,hide:hideHUD,toast:showToast,speak:speakText,stop:stopSpeechPlayback,
     open:async (task,uid)=>{
-      if(activeFastChatSendLock!==null || isTyping) return showToast('Finish the current response first.');
+      if(activeFastChatSendLock!==null || isTyping){
+        showToast('Finish the current response first.');
+        return false;
+      }
       taskAnalysis?.close();
       taskReports?.close();
       await openFastChatById(task.chat_id,uid,true);
@@ -20263,6 +20380,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
     }
   });
+  if(texter){
+    document.addEventListener('texter-services',()=>texter.servicesHistory());
+    if(servicesView.classList.contains('active'))texter.servicesHistory();
+  }
   if (taskReports) {
     const initialUid=auth.currentUser?.uid;
     onAuthStateChanged(auth,user=>{if(user?.uid!==initialUid)taskReports.close(false);});

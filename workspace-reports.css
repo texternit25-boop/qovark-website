@@ -1,31 +1,56 @@
 /* Keep the workspace swipe viewport, panel scroll containers and reader grid. */
-#pagesView:not([data-report-task]) #pagesDeepAnalysisPanel > .service-work-panel-heading,
-#pagesView[data-report-task] :is(#goToDeepWorkBtn,#pagesServiceWorkProofList,#qovarkDeepAnalysisProgress),
-#pagesView[data-report-task] .service-work-panel-heading p:empty,
-#reportReaderModal:not(.task-reader) :is(.task-review,[name=read],[data-revise],[data-approve]),
-#reportReaderModal.task-reader :is(#shareReportBtn,#openReportExternalBtn,#sendReportToExpertBtn,[hidden]),
+#pagesView:not([data-report-collection]) #pagesDeepAnalysisPanel > .service-work-panel-heading,
+#pagesView[data-report-collection] :is(#goToDeepWorkBtn,#pagesServiceWorkProofList,#qovarkDeepAnalysisProgress),
+#pagesView[data-report-collection] .service-work-panel-heading p:empty,
+#reportReaderModal:not(.task-reader) .task-review,
+.task-review [hidden],
 #reportExportModalOptions [hidden] { display:none !important; }
 
-#pagesView[data-report-task] #pagesServiceWorkList { flex-direction:column; }
-#pagesView[data-report-task] .page-card-actions { grid-template-columns:1fr !important; }
-#pagesView[data-report-task] .page-card-description { white-space:normal; overflow-wrap:anywhere; }
-#pagesView[data-report-task] #pagesDeepAnalysisPanel > .service-work-panel-heading { margin-bottom:14px !important; }
-#reportReaderModal.task-reader [data-approve] { white-space:normal; height:auto; }
+#pagesView[data-report-collection] #pagesServiceWorkList { flex-direction:column; }
+#pagesView[data-report-collection] .page-card-actions { grid-template-columns:1fr !important; }
+#pagesView[data-report-collection] .page-card-description { white-space:normal; overflow-wrap:anywhere; }
+#pagesView[data-report-collection] #pagesDeepAnalysisPanel > .service-work-panel-heading { margin-bottom:14px !important; }
 .task-review { padding-bottom:max(12px,env(safe-area-inset-bottom)); }
 .task-review textarea {
   color:var(--text); background:var(--surface); border:1px solid var(--border);
   border-radius:10px; padding:10px; font:inherit;
 }
 .task-review label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: .88rem; }
-.task-review form, .task-review .tr-approval {
+.task-review form {
   margin: 12px 0; border: 1px solid var(--border,rgba(127,146,175,.3));
   border-radius: 12px; padding: 12px; background: var(--surface,transparent);
 }
 .task-review form > label { display: flex; align-items: flex-start; flex-direction: column; gap: 8px; margin-bottom: 10px; }
 .task-review form > .tr-credit { flex-direction: row; align-items: center; }
-.task-review textarea, .task-review input[type=file] { width: 100%; min-width: 0; }
+.task-review textarea { width: 100%; min-width: 0; }
+.task-review progress {width:min(100%,320px);accent-color:var(--accent);margin:2px 0 12px}
 .task-review [role=status]:empty { display: none; }
 
-@media(max-width:600px) {
-  #reportReaderModal.task-reader .report-reader-actions > [data-approve] { grid-column:1/-1; }
+/* Keep reading controls together in the existing full-page viewer. */
+#pagesView[aria-busy=true] :is(#pagesEmptyState,#pagesServiceWorkEmpty) {display:none!important}
+.task-report-actions:not([hidden]) {
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+  margin:0 0 12px;
+}
+.task-report-actions .page-action-btn {
+  flex:none;min-height:40px;padding:8px 14px;white-space:nowrap;
+}
+.task-report-actions [data-more] {width:44px;font-size:16px}
+.task-report-actions [aria-expanded=true] {border-color:var(--accent);color:var(--accent)}
+.task-report-actions button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.task-report-actions button:disabled {opacity:.55;cursor:default}
+#taskReportTools:not([hidden]) {display:flex;gap:6px;flex:0 0 100%;flex-wrap:wrap}
+#reportReaderModal.task-reader .task-review {padding-bottom:0}
+#reportReaderModal.task-reader .task-review [role=status] {margin:0 0 8px;font-size:13px;color:var(--text-muted,var(--text))}
+@media(max-width:899px) {
+  .task-report-actions:not([hidden]) {gap:5px}
+  .task-report-actions .page-action-btn {
+    padding:6px 8px;
+    min-height:44px;
+  }
+}
+@media(max-width:369px) {
+  .task-report-actions #openReportExportModalBtn {width:44px}
+  .task-report-actions #openReportExportModalBtn span {display:none}
+  .task-report-actions .page-action-btn {padding-inline:5px;font-size:11px}
 }

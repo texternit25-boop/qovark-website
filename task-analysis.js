@@ -1,23 +1,30 @@
 (function () {
   window.mountTaskAnalysis = function (api) {
-    const panel = document.createElement('section');
+    const page = document.getElementById('taskAnalysisPage');
+    const panel = document.createElement('div');
     panel.className = 'qa-task-pane';
-    panel.hidden = true;
-    panel.innerHTML = `<h1>Deep Analysis</h1><div class="qa-task-name"></div>
-      <dl></dl><section class="qa-support"><h2>Verified supporting files</h2><ul></ul></section>
-      <form><label class="qa-add">Add supporting files<input type="file" name="files" multiple></label>
+    panel.innerHTML = `<header><h1>Deep Analysis</h1>
+      <button class="page-action-btn" type="button" data-back>← Fast Chat</button></header>
+      <section class="qa-brief" aria-labelledby="qa-brief-heading">
+        <h2 id="qa-brief-heading">Confirmed scope</h2><dl></dl>
+        <div class="qa-support"><h3>Verified supporting files</h3><ul></ul></div>
+      </section>
+      <form><div class="qa-add"><input type="file" name="files" multiple></div>
         <fieldset hidden><legend>Confirm simulated credits</legend>
           <label><input type="checkbox" name="credit"> Reserve 1 simulated credit for this analysis</label>
         </fieldset>
-        <p role="status" aria-live="polite"></p><button class="dw-btn primary-submit" type="submit">Submit for Deep Analysis</button>
+        <div class="qa-submit-row"><p role="status" aria-live="polite"></p>
+          <button class="dw-btn primary-submit" type="submit">Submit for Deep Analysis</button>
+        </div>
       </form>`;
-    const page = document.getElementById('deepWorkPage');
-    document.getElementById('dwContent').append(panel);
+    page.append(panel);
+    panel.querySelector('[data-back]').onclick = api.back;
     const form = panel.querySelector('form');
-    const submit = form.querySelector('button');
+    const submit = form.querySelector('[type=submit]');
+    const uploadStatus = window.mountWorkspaceUpload(form.elements.files,'Add supporting files');
     const confirmation = form.querySelector('fieldset');
     const status = form.querySelector('[role=status]');
-    let current, owner, ticket = 0, pending = false, loaded = false;
+    let current, owner, ticket = 0, pending = false, loaded = false, reviewOnly=false;
 
     function valid(epoch) {
       return epoch === ticket && owner && api.uid() === owner && current;
@@ -27,13 +34,11 @@
       ticket++;
       owner = current = null;
       pending = loaded = false;
-      panel.hidden = true;
-      page.classList.remove('has-task-analysis');
+      page.classList.remove('active');
       form.reset();
       form.elements.credit.required = false;
       panel.querySelector('dl').replaceChildren();
       panel.querySelector('ul').replaceChildren();
-      panel.querySelector('.qa-task-name').textContent = '';
       status.textContent = '';
     }
 
@@ -46,15 +51,22 @@
       api.pages(current,analysis);
     }
 
-    async function open(task) {
+    async function open(task, {review=false}={}) {
       if (!api.uid() || !task.scope_brief) return;
       close();
+      reviewOnly=review;
       current = task;
       owner = api.uid();
       const epoch = ticket;
-      panel.hidden = false;
-      page.classList.add('has-task-analysis');
-      panel.querySelector('.qa-task-name').textContent = task.name;
+      // Scope/PIN navigation authorizes the existing page before presenting its task content.
+      return api.open(async () => {
+        if (!valid(epoch)) return;
+        page.scrollTop = panel.scrollTop = 0;
+        await loadTask(task, epoch, review);
+      });
+    }
+
+    async function loadTask(task, epoch, review) {
       const details = panel.querySelector('dl');
       for (const [label,value] of [
         ['Category',task.category],['Objective',task.scope_brief.objective],
@@ -70,14 +82,21 @@
       }
       confirmation.hidden = true;
       form.elements.files.disabled = true;
+      form.elements.files.parentElement.hidden = true;
       submit.disabled = true;
+      submit.hidden = true;
       submit.textContent = 'Submit for Deep Analysis';
-      status.textContent = 'Checking analysis and supporting files…';
-      api.open();
+      status.textContent = 'Loading supporting files…';
       try {
         const result = await api.request('/api/workspace/tasks/'+task.id+'/analysis');
         if (!valid(epoch)) return;
         const list = panel.querySelector('ul');
+        // Keep descriptive notes, but don't list the same verified names twice.
+        const notes=task.scope_brief.files?.trim();
+        if(notes && notes===result.files?.join('\n')){
+          details.lastElementChild.remove();
+          details.lastElementChild.remove();
+        }
         for (const file of result.files?.length ? result.files : ['No verified files']) {
           const item = document.createElement('li');
           item.textContent = file;
@@ -85,18 +104,23 @@
         }
         status.textContent = '';
         if (result.analysis) {
+          submit.hidden = false;
           submit.textContent = 'Open draft in Pages';
           submit.disabled = false;
           loaded = result.analysis;
-          showPages(result.analysis);
+          form.elements.files.parentElement.hidden = true;
         } else {
           loaded = true;
-          form.elements.files.disabled = false;
+          form.elements.files.parentElement.hidden = review;
+          form.elements.files.disabled = review;
+          submit.hidden = review;
+          if (review) status.textContent = 'No saved analysis is available.';
           submit.disabled = false;
         }
       } catch(error) {
         if (!valid(epoch)) return;
         status.textContent = error.message || 'Could not load this task.';
+        submit.hidden = false;
         submit.textContent = 'Retry';
         submit.disabled = false;
       }
@@ -105,8 +129,9 @@
     form.onsubmit = async event => {
       event.preventDefault();
       if (!valid(ticket) || pending) return;
-      if (!loaded) return open(current);
+      if (!loaded) return open(current,{review:reviewOnly});
       if (loaded !== true) return showPages(loaded);
+      if (reviewOnly) return;
       if (confirmation.hidden) {
         confirmation.hidden = false;
         submit.textContent = 'Confirm and submit';
@@ -123,17 +148,22 @@
       body.set('requestId',crypto.randomUUID());
       pending = submit.disabled = form.elements.files.disabled = true;
       status.textContent = 'Submitting…';
+      uploadStatus('Uploading selected files…');
       try {
         const {analysis} = await api.request('/api/workspace/tasks/'+current.id+'/analysis',{method:'POST',body});
         if (!valid(epoch)) return;
         loaded = analysis;
+        window.dispatchEvent(new Event('qovark-task-saved'));
         status.textContent = '';
         confirmation.hidden = true;
         form.elements.credit.required = false;
         submit.textContent = 'Open draft in Pages';
         showPages(analysis);
       } catch (error) {
-        if (valid(epoch)) status.textContent = error.message || 'Could not confirm submission. Retry to check the saved job.';
+        if (valid(epoch)) {
+          status.textContent = error.message || 'Could not confirm submission. Retry to check the saved job.';
+          uploadStatus('Upload could not be confirmed. Files are still selected.');
+        }
       } finally {
         if (valid(epoch)) {
           pending = false;
@@ -142,6 +172,6 @@
         }
       }
     };
-    return {open,close};
+    return {open,close,taskId:()=>current?.id};
   };
 })();
