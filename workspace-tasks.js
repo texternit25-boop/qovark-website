@@ -45,6 +45,12 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       } else welcome.remove();
       for(const row of list.children) row.classList.toggle('selected',row.dataset.chat===task?.chat_id);
     }
+    this.openActiveReport=()=>{
+      const task=owner===api.uid() && tasks.find(item=>item.chat_id===api.active());
+      if(!api.reports || !task || !(task.draft_count || task.analysis_pending || task.final_count)) return false;
+      api.reports.open(task);
+      return true;
+    };
     function render(){
       list.replaceChildren();
       for(const task of tasks){
@@ -57,7 +63,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
           <button disabled>TEXTER AI Check</button></div>`;
         row.querySelector('strong').textContent=task.name;
         row.querySelector('small').textContent=task.category;
-        const [toggle,resume,rename,chat,brief,drafts]=row.querySelectorAll('button');
+        const [toggle,resume,rename,chat,brief,drafts,finals]=row.querySelectorAll('button');
         if(scope && task.scope_brief && task.scope_confirmed_at){
           brief.disabled=false;
           if(api.analysis){
@@ -72,6 +78,31 @@ customElements.define('qovark-tasks',class extends HTMLElement {
             await api.open(task,uid);
             if(owner===uid)scope.open(tasks.find(t=>t.id===task.id)||task,uid);
           };
+        }
+        if (api.reports && task.scope_brief) {
+          const draftCount=task.draft_count || 0, finalCount=task.final_count || 0;
+          if (draftCount || task.analysis_pending) {
+            drafts.textContent='Drafts ('+draftCount+')';
+            if (draftCount) {
+              const tick=document.createElement('span');
+              tick.className='qs-tick';
+              tick.setAttribute('aria-label','Draft saved');
+              tick.textContent=' ✓';
+              drafts.append(tick);
+            }
+            drafts.disabled=false;
+            drafts.onclick=()=>{if(owner===api.uid())api.reports.open(task);};
+          }
+          finals.textContent='Final Reports ('+finalCount+')';
+          finals.disabled=!finalCount;
+          if (task.completed && finalCount) {
+            const tick=document.createElement('span');
+            tick.className='qs-tick';
+            tick.setAttribute('aria-label','Task completed');
+            tick.textContent=' ✓';
+            finals.append(tick);
+          }
+          finals.onclick=()=>{if(owner===api.uid())api.reports.open(task,'final');};
         }
         const details=row.lastElementChild;
         function show(){
@@ -141,6 +172,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         expanded.clear();
         editing=null;
         api.analysis?.close();
+        api.reports?.close(false);
         form.reset();
         get('p').textContent='';
         modal.close();

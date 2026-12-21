@@ -1,0 +1,31 @@
+/* Keep the workspace swipe viewport, panel scroll containers and reader grid. */
+#pagesView:not([data-report-task]) #pagesDeepAnalysisPanel > .service-work-panel-heading,
+#pagesView[data-report-task] :is(#goToDeepWorkBtn,#pagesServiceWorkProofList,#qovarkDeepAnalysisProgress),
+#pagesView[data-report-task] .service-work-panel-heading p:empty,
+#reportReaderModal:not(.task-reader) :is(.task-review,[name=read],[data-revise],[data-approve]),
+#reportReaderModal.task-reader :is(#shareReportBtn,#openReportExternalBtn,#sendReportToExpertBtn,[hidden]),
+#reportExportModalOptions [hidden] { display:none !important; }
+
+#pagesView[data-report-task] #pagesServiceWorkList { flex-direction:column; }
+#pagesView[data-report-task] .page-card-actions { grid-template-columns:1fr !important; }
+#pagesView[data-report-task] .page-card-description { white-space:normal; overflow-wrap:anywhere; }
+#pagesView[data-report-task] #pagesDeepAnalysisPanel > .service-work-panel-heading { margin-bottom:14px !important; }
+#reportReaderModal.task-reader [data-approve] { white-space:normal; height:auto; }
+.task-review { padding-bottom:max(12px,env(safe-area-inset-bottom)); }
+.task-review textarea {
+  color:var(--text); background:var(--surface); border:1px solid var(--border);
+  border-radius:10px; padding:10px; font:inherit;
+}
+.task-review label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: .88rem; }
+.task-review form, .task-review .tr-approval {
+  margin: 12px 0; border: 1px solid var(--border,rgba(127,146,175,.3));
+  border-radius: 12px; padding: 12px; background: var(--surface,transparent);
+}
+.task-review form > label { display: flex; align-items: flex-start; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.task-review form > .tr-credit { flex-direction: row; align-items: center; }
+.task-review textarea, .task-review input[type=file] { width: 100%; min-width: 0; }
+.task-review [role=status]:empty { display: none; }
+
+@media(max-width:600px) {
+  #reportReaderModal.task-reader .report-reader-actions > [data-approve] { grid-column:1/-1; }
+}
