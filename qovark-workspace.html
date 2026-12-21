@@ -8638,6 +8638,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./task-scope.css">
 <script src="./scope-intake.js"></script>
 <script src="./task-scope.js"></script>
+<link rel="stylesheet" href="./task-analysis.css">
+<script src="./task-analysis.js"></script>
 <script src="./workspace-tasks.js"></script>
 <link rel="stylesheet" href="./workspace-tasks.css">
 <script type="module">
@@ -18787,7 +18789,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     progress.style.cssText = "margin-top:6px;color:var(--text-secondary,#627087);font-size:.84rem;";
     const draftHeading = document.createElement("div");
     draftHeading.style.cssText = "margin-top:12px;font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-secondary,#627087);";
-    draftHeading.textContent = "Live draft · not final";
+    draftHeading.textContent = "Analysis draft";
     const draft = document.createElement("pre");
     draft.style.cssText = "margin:6px 0 0;max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.88rem;line-height:1.5;color:var(--text-primary,#152238);";
     card.append(heading, state, progress, draftHeading, draft);
@@ -18813,7 +18815,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     card.progress.textContent = hasKnownUnits && Number.isFinite(knownTotal) && knownTotal > 0 && Number.isFinite(knownDone)
       ? Math.max(0, Math.min(100, Math.round((knownDone / knownTotal) * 100))) + "% · " + knownDone + " of " + knownTotal + " steps"
       : (record.stage ? "Stage: " + String(record.stage).replace(/_/g, " ") : "Waiting for progress");
-    const showDraft = !terminal && !failed && (record.reportStatus === "draft" || Boolean(draftText));
+    const showDraft = Boolean(draftText) || (!terminal && !failed && record.reportStatus === "draft");
     card.draftHeading.style.display = showDraft ? "block" : "none";
     card.draft.style.display = showDraft ? "block" : "none";
     if (draftText !== null) card.draft.textContent = String(draftText);
@@ -18926,7 +18928,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
             "/progress/stream?after_seq=" + encodeURIComponent(String(record.sequence || 0));
           const response = await fetch(endpoint, {
             method: "GET",
-            headers: { Authorization: "Bearer " + token },
+            headers: { Authorization: "Bearer " + token, ...(texterSecurityPin ? {"x-security-pin":texterSecurityPin} : {}) },
             signal: controller.signal
           });
           if (response.status === 404) {
@@ -18946,7 +18948,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
           retryDelay = 1000;
           await readDeepAnalysisSse(response, (eventName, payload) => {
             if (controller.signal.aborted || auth.currentUser?.uid !== uid) return;
-            if (eventName === "snapshot") applyDeepAnalysisSnapshot(uid, record, payload);
+            if (eventName === "snapshot") {
+              applyDeepAnalysisSnapshot(uid, record, payload);
+              if (payload.status === "completed") window.dispatchEvent(new Event("qovark-task-saved"));
+            }
             else if (eventName === "progress") applyDeepAnalysisProgressEvent(uid, record, payload);
             else if (eventName === "error") {
               const card = getDeepAnalysisProgressCard(documentId, record.title);
@@ -18981,6 +18986,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     qovarkDeepAnalysisAuthUid = nextUid;
     for (const controller of qovarkDeepAnalysisProgressStreams.values()) controller.abort();
     qovarkDeepAnalysisProgressStreams.clear();
+    for (const entry of qovarkDeepAnalysisProgressCards.values()) entry.card.remove();
+    qovarkDeepAnalysisProgressCards.clear();
     if (user) resumeStoredDeepAnalysisJobs(user.uid, user);
   });
 
@@ -20147,7 +20154,27 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   if (!currentUser) window.__qovarkReleaseComposer?.();
   window.__TEXTER_AUTH_RESTORED = true;
   window.__TEXTER_MODULE_READY = true;
+  const taskAnalysis = window.QOVARK_TASK_ANALYSIS_PREVIEW && window.mountTaskAnalysis?.({
+    request:pxxlRequest,
+    uid:()=>organizerLocked()?null:auth.currentUser?.uid,
+    open:()=>{
+      document.getElementById('closeChatHistoryBtn')?.click();
+      isDeepModeActive = true;
+      updateNavLockState();
+      switchTab(2);
+    },
+    pages:(task,analysis)=>{
+      const user = auth.currentUser;
+      if (!user || organizerLocked()) return;
+      const record = {documentId:analysis.document_id,title:task.name,status:'queued'};
+      upsertStoredDeepAnalysisJob(user.uid,record);
+      switchTab(0);
+      connectDeepAnalysisProgress(user.uid,user,record).catch(()=>{});
+    }
+  });
+  document.getElementById('dwBackBtn')?.addEventListener('click',()=>taskAnalysis?.close());
   document.querySelector('qovark-tasks')?.mount?.({
+    analysis:taskAnalysis,
     uid:()=> organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid,
     observeIdentity:callback=>onAuthStateChanged(auth,callback),
     request:pxxlRequest,
@@ -20159,6 +20186,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     hud:showHUD,hide:hideHUD,toast:showToast,speak:speakText,stop:stopSpeechPlayback,
     open:async (task,uid)=>{
       if(activeFastChatSendLock!==null || isTyping) return showToast('Finish the current response first.');
+      taskAnalysis?.close();
       await openFastChatById(task.chat_id,uid,true);
       if(auth.currentUser?.uid===uid && activeFastChatId===task.chat_id){
         document.getElementById('dwBackBtn')?.click();

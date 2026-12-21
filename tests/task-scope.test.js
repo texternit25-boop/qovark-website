@@ -26,3 +26,20 @@ test('supporting information must be complete before generation',()=>{
  for(const text of ['Not yet','I have not uploaded everything','Do not go ahead','I still have one more file','Bado'])assert.ok(!inspect([...base,turn(text)]).complete,text);
  assert.ok(!inspect([...base,turn('Done'),turn('📎 new.pdf')]).complete);
 });
+
+test('handles casual readiness replies without treating incomplete uploads as ready',()=>{
+ const goal=turn('Please proofread the attached document. [file attached: notes.pdf]');
+ const prompt={sender:'ai',text:'Have you finished adding supporting information?'};
+ for(const text of ['yes thats everything','im ready','Yes, ready now','Done with the supporting files',
+   'all good','Ive uploaded everything','Thats all for now']) {
+   const state=inspect([goal,prompt,turn(text)]);
+   assert.ok(state.goal && state.complete && !state.waiting,text);
+   assert.deepEqual(state.files,['notes.pdf']);
+ }
+ for(const text of ['im not really ready','thats everything except for one file','Go ahead when I upload the last file',
+   'No, I havent uploaded everything','I have a final file to upload','Ready?']) {
+   assert.equal(inspect([goal,prompt,turn(text)]).complete,false,text);
+ }
+ assert.equal(inspect([goal,turn('Looks good')]).complete,false);
+ assert.equal(inspect([goal,prompt,turn('im ready'),turn('[file attached: notes.pdf]')]).complete,false);
+});
