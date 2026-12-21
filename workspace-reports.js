@@ -43,7 +43,7 @@
     more.onclick=()=>expandTools(tools.hidden);
     tools.append(readButton);
     if(api.texter){
-      const check=control('Check with TEXTER','data-texter','list-check');
+      const check=control(api.processing ? 'Check with TEXTER' : 'TEXTER checks','data-texter','list-check');
       check.onclick=()=>{if(reading()&&state.report)api.texter.open(context());};
       tools.append(check);
     }
@@ -199,7 +199,9 @@
       const pending=state.list.versions.some(item=>item.credit_status==='reserved');
       actions.hidden=!state.report;
       exportButton.disabled=!state.report||exporting;
-      reviseButton.disabled=approveButton.disabled=pending;
+      reviseButton.hidden=!api.processing;
+      reviseButton.disabled=pending || !api.processing;
+      approveButton.disabled=pending;
       if(canApprove()){
         if(!approveButton.isConnected) reviseButton.after(approveButton);
       } else {
@@ -473,6 +475,7 @@
 
     revision.onsubmit=async event=>{
       event.preventDefault();
+      if (!api.processing) return;
       if (!current(state.epoch)||!state.report||submitting||!revision.elements.credit.checked) return;
       const epoch=state.epoch, selection=state.selection;
       const body=new FormData(revision);

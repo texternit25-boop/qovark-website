@@ -2310,8 +2310,9 @@
     background: var(--surface);
     border-top: 1px solid var(--border);
     border-radius: 24px 24px 0 0;
+    visibility: hidden;
     transform: translateY(105%);
-    transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), visibility 0s linear .3s;
     z-index: 30001;
     padding-bottom: 24px;
     pointer-events: none;
@@ -2319,6 +2320,8 @@
 
   .bottom-sheet.open {
     transform: translateY(0) !important;
+    visibility: visible;
+    transition-delay: 0s;
     pointer-events: auto;
   }
 
@@ -8646,6 +8649,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
 <link rel="stylesheet" href="./workspace-controls.css">
 <script src="./workspace-controls.js"></script>
+<script src="./workspace-capabilities.js"></script>
 <link rel="stylesheet" href="./task-scope.css">
 <script src="./scope-intake.js"></script>
 <script src="./task-scope.js"></script>
@@ -8779,6 +8783,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   let pendingPostContinueAction = null;
 
   const PXXL_API_BASE = "https://api.qovark.com";
+  const workspaceCapabilities = await window.loadWorkspaceCapabilities(PXXL_API_BASE, window.QOVARK_WORKSPACE_MODE);
   const FAST_CHAT_API_URL = `${PXXL_API_BASE}/api/chat`;
   const FAST_CHAT_STREAM_URL = FAST_CHAT_API_URL.replace(/\/+$/, "") + "/stream";
   const hud = document.getElementById('hud');
@@ -12984,7 +12989,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     const shouldLock = !isDeepModeActive && !isDesktopWorkspace();
     [navPages, navFiles, navAlerts, navServices].forEach(nav => {
       if (!nav) return;
-      nav.classList.toggle('disabled', shouldLock && !(window.QOVARK_TASK_REPORTS_PREVIEW && nav===navPages));
+      nav.classList.toggle('disabled', shouldLock && !(workspaceCapabilities.reports && nav===navPages));
     });
   }
   const desktopNavBreakpoint = window.matchMedia?.('(min-width: 900px)');
@@ -13082,7 +13087,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       }
     } else if (index === 4) {
       servicesView.classList.add('active'); navServices.classList.add('active'); refreshBlindRelayStatus(); renderExperts(); refreshBlindReceipts();
-      if(window.QOVARK_TEXTER_PREVIEW) document.dispatchEvent(new Event("texter-services"));
+      if(workspaceCapabilities.texter) document.dispatchEvent(new Event("texter-services"));
       document.getElementById('badgeServices').style.display = 'none';
     }
     if (!options.taskAnalysis) updateDeepFileSelectionUI();
@@ -16428,7 +16433,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   window.addEventListener('resize', () => {
     if (!activeBookingDestination || !bookingRequestModal) return;
-    if (!isDesktopWorkspace() || window.QOVARK_TEXTER_PREVIEW) {
+    if (!isDesktopWorkspace() || workspaceCapabilities.texter) {
       if (bookingRequestModal.parentElement !== bookingModalOverlay) bookingModalOverlay?.appendChild(bookingRequestModal);
       servicesBookingPane?.classList.remove('has-form');
       pagesExpertRequestPane?.classList.remove('has-form');
@@ -16449,7 +16454,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   function presentBookingRequestForm(destination = 'services') {
     activeBookingDestination = destination === 'pages' ? 'pages' : 'services';
-    if (!isDesktopWorkspace() || window.QOVARK_TEXTER_PREVIEW) {
+    if (!isDesktopWorkspace() || workspaceCapabilities.texter) {
       if (bookingRequestModal && bookingRequestModal.parentElement !== bookingModalOverlay) bookingModalOverlay?.appendChild(bookingRequestModal);
       bookingModalOverlay?.classList.add('active');
       return;
@@ -17179,7 +17184,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const user = auth.currentUser;
     // securityPin is a client-only override used for the first verification request.
     // It is removed before fetch so it is never sent as an unknown RequestInit option.
-    const { securityPin, ...fetchOptions } = options;
+    const { securityPin, onSnapshot, ...fetchOptions } = options;
     const headers = new Headers(fetchOptions.headers || {});
     if (user) {
       const token = await user.getIdToken();
@@ -17195,6 +17200,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     }
     const response = await fetch(`${PXXL_BASE}${path}`, { ...fetchOptions, headers });
     const type = response.headers.get("content-type") || "";
+    if (response.ok && onSnapshot && type.includes("text/event-stream")) {
+      return readDeepAnalysisSse(response,(event,value)=>{
+        if(event==="snapshot")onSnapshot(value);
+      },fetchOptions.signal);
+    }
     const data = type.includes("application/json")
       ? await response.json()
       : { message: await response.text() };
@@ -20273,8 +20283,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     await qovarkSaveReportFile(new File([blob],"QOVARK - "+title+" - v"+report.version+extensionForOutputFormat(format),{type:blob.type}));
   }
 
-  const texter = window.QOVARK_TEXTER_PREVIEW && window.mountTexter?.({
-    uid:()=>organizerLocked()?null:auth.currentUser?.uid,request:pxxlRequest,alerts:()=>loadPxxlAlerts(),
+  const texter = workspaceCapabilities.texter && window.mountTexter?.({
+    processing:workspaceCapabilities.processing.texter,
+    uid:()=>organizerLocked()?null:auth.currentUser?.uid,request:pxxlRequest,alerts:()=>loadPxxlAlerts(),confirm:confirmInApp,
     unlock:onSuccess=>{
       const uid=auth.currentUser?.uid;
       if(!uid || organizerLocked())return;
@@ -20287,7 +20298,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     revise:(ctx,text)=>taskReports.revise(ctx,text),
     focus:()=>document.querySelector('.tr-revision textarea')?.focus()
   });
-  const taskReports = window.QOVARK_TASK_REPORTS_PREVIEW && window.mountWorkspaceReports?.({
+  const taskReports = workspaceCapabilities.reports && window.mountWorkspaceReports?.({
+    processing:workspaceCapabilities.processing.reports,
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,
     request:pxxlRequest,markdown:formatAIText,speak:speakText,stop:stopSpeechPlayback,
     confirm:confirmInApp,
@@ -20311,7 +20323,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       switchTab(0,{onOpened,taskReports:true});
     }
   });
-  const taskAnalysis = window.QOVARK_TASK_ANALYSIS_PREVIEW && window.mountTaskAnalysis?.({
+  const taskAnalysis = workspaceCapabilities.analysis && window.mountTaskAnalysis?.({
+    processing:workspaceCapabilities.processing.analysis,
     request:pxxlRequest,
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,
     back:()=>navChatDesktop.click(),

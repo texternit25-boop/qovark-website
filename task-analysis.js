@@ -111,10 +111,11 @@
           form.elements.files.parentElement.hidden = true;
         } else {
           loaded = true;
-          form.elements.files.parentElement.hidden = review;
-          form.elements.files.disabled = review;
-          submit.hidden = review;
-          if (review) status.textContent = 'No saved analysis is available.';
+          form.elements.files.parentElement.hidden = review || !api.processing;
+          form.elements.files.disabled = review || !api.processing;
+          submit.hidden = review || !api.processing;
+          if (!api.processing) status.textContent = 'New analysis is unavailable. You can still review the confirmed scope.';
+          else if (review) status.textContent = 'No saved analysis is available.';
           submit.disabled = false;
         }
       } catch(error) {
@@ -131,7 +132,7 @@
       if (!valid(ticket) || pending) return;
       if (!loaded) return open(current,{review:reviewOnly});
       if (loaded !== true) return showPages(loaded);
-      if (reviewOnly) return;
+      if (reviewOnly || !api.processing) return;
       if (confirmation.hidden) {
         confirmation.hidden = false;
         submit.textContent = 'Confirm and submit';
