@@ -12,7 +12,6 @@
   padding:0;
   margin:0 0 10px;
 }
-#appContent.has-task-workflow #chatArea .qovark-deep-analysis-handoff {display:none!important}
 .qs-prompt p {margin:0 0 8px;color:var(--qs-note)}
 .qs-prompt p[hidden] + .qs-action {
   background:var(--qs-panel);
@@ -63,7 +62,19 @@
 #taskScope :focus-visible,.qs-prompt :focus-visible{outline:2px solid var(--qs-accent);outline-offset:2px}
 #taskScope [role=status]{font-size:13px;color:var(--qs-note);padding:10px 24px 0;border-top:1px solid var(--qs-line)}
 #taskScope footer {padding-top:8px;justify-content:space-between;gap:8px}
-#taskScope .qs-tools {display:flex;flex-wrap:wrap;gap:0;min-width:0}
+#taskScope .qs-tools {display:flex;gap:6px;min-width:0}
+#taskScope .qs-tools button {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  border:1px solid var(--qs-line);background:var(--qs-control);
+  border-radius:12px;min-width:44px;
+}
+#taskScope .qs-tools button:hover {border-color:var(--qs-accent)}
+#taskScope .qs-tools i {color:var(--qs-accent)}
+@media(max-width:369px) {
+  #taskScope .qs-tools button {gap:0}
+  #taskScope .qs-tools button span {display:none}
+  #taskScope .qs-tools button i {font-size:16px}
+}
 #taskScope footer > .qs-action {margin-inline-start:auto;flex:none}
 #taskScope button:disabled{opacity:.6}
 qovark-tasks button .qs-tick{color:#24bf79;margin-left:8px;font-weight:bold}

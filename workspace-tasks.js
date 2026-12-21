@@ -37,8 +37,11 @@ function mountTaskProgress(api, navigate) {
     if (document.body.classList.contains('keyboard-open')) collapse();
   }).observe(document.body,{attributes:true,attributeFilter:['class']});
   const position = () => {
+    const feed=api.feed;
+    const pinned=feed.clientHeight>0 && feed.scrollHeight-feed.scrollTop-feed.clientHeight<8;
     app.style.setProperty('--task-workflow-top',header.offsetHeight + 'px');
     app.style.setProperty('--task-workflow-height',panel.offsetHeight + 'px');
+    if(pinned)feed.scrollTop=feed.scrollHeight;
   };
   const resize = new ResizeObserver(position);
   resize.observe(header);
@@ -188,6 +191,29 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       else if(name==='Final')api.reports?.open(task,'final');
     });
     this.leaveAnalysis=()=>api.analysis?.close();
+    this.restoreAnalysis=(id,uid)=>{
+      if(!api.analysis || uid!==owner || uid!==api.uid())return false;
+      const resume=()=>{
+        if(uid!==owner || uid!==api.uid())return;
+        const task=tasks.find(item=>item.id===id);
+        if(task?.scope_confirmed_at && task.scope_brief)api.analysis.open(task);
+      };
+      if(tasks.length)resume();
+      else refresh().then(()=>{
+        if(api.progressContext()?.stage==='Chat')resume();
+      });
+      return true;
+    };
+    this.returnToChat=()=>{
+      if(!activeTask || owner!==api.uid() || api.active()===activeTask.chat_id)return false;
+      api.open(activeTask,owner);
+      return true;
+    };
+    this.openActiveAnalysis=()=>{
+      if(!api.analysis || owner!==api.uid() || !activeTask?.scope_confirmed_at || !activeTask.scope_brief)return false;
+      api.analysis.open(activeTask);
+      return true;
+    };
     async function openSavedScope(task){
       const uid=owner;
       if(uid!==api.uid()||api.busy())return;
@@ -206,7 +232,9 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       const task=owner && owner===api.uid() && context &&
         tasks.find(t=>context.id?t.id===context.id:context.chatId&&t.chat_id===context.chatId);
       activeTask=task||null;
+      if (task && (context.stage==='Draft'||context.stage==='Final')) api.reports?.syncCategory?.(task);
       const chatTask=task&&context.chatId?task:null;
+      if(chatTask) api.feed.querySelectorAll('.qovark-deep-analysis-handoff').forEach(card=>card.remove());
       scope?.sync(chatTask,owner);
       progress.sync(task||null,context?.stage,owner,force);
       const name=task?.name||'';
@@ -418,7 +446,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       refresh();
     });
     const viewChanges=new MutationObserver(()=>syncTitle());
-    for(const id of ['deepWorkPage','pagesView','reportReaderModal','filesView','alertsView','servicesView','taskScope']){
+    for(const id of ['deepWorkPage','taskAnalysisPage','pagesView','reportReaderModal','filesView','alertsView','servicesView','taskScope']){
       const view=document.getElementById(id);
       if(view)viewChanges.observe(view,{attributes:true,attributeFilter:['class','open','data-report-task']});
     }

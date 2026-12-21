@@ -173,14 +173,14 @@ qovark-tasks form .qt-add{background:var(--mint)!important;color:var(--paper)}
   --workflow-complete:#208564;
   position:absolute;
   box-sizing:border-box;
-  inset:var(--task-workflow-top,72px) 0 auto;
+  inset:var(--task-workflow-top,72px) 0 auto var(--qovark-desktop-rail,0px);
   z-index:5100;
   padding:4px clamp(14px,4vw,44px);
   background:var(--surface);
   color:var(--text);
   border-bottom:1px solid var(--border);
 }
-#appContent.has-task-workflow :is(#chatArea,#pagesView,#deepWorkPage,#reportReaderModal) {
+#appContent.has-task-workflow :is(#chatArea,#pagesView,#taskAnalysisPage,#reportReaderModal) {
   top:calc(var(--task-workflow-top,72px) + var(--task-workflow-height,0px))!important;
 }
 .task-progress ol {
@@ -272,7 +272,7 @@ qovark-tasks form .qt-add{background:var(--mint)!important;color:var(--paper)}
     font-size:11px;
   }
   body.keyboard-open .task-progress-summary::after {visibility:hidden}
-  body.keyboard-open #appContent.has-task-workflow :is(#pagesView,#deepWorkPage,#reportReaderModal) {
+  body.keyboard-open #appContent.has-task-workflow :is(#pagesView,#taskAnalysisPage,#reportReaderModal) {
     height:auto!important;
     max-height:none!important;
   }

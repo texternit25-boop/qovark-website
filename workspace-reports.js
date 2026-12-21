@@ -9,23 +9,57 @@
     const actionHome=document.createComment('Original report controls');
     actions.before(actionHome);
     const exportButton=get('#openReportExportModalBtn');
-    const exportCaption=exportButton.querySelector('.export-picker-copy span');
-    const exportCaptionOriginal=exportCaption.textContent;
-    actions.insertAdjacentHTML('beforeend',`
-      <button type="button" class="page-action-btn" name="read"><i class="fa-solid fa-volume-high"></i> Read Aloud</button>
-      <button type="button" class="page-action-btn" data-revise>Revise</button>
-      <button type="button" class="page-action-btn accent" data-approve>Approve Final Report</button>`);
-    if(api.texter){
-      const button=document.createElement('button');
-      button.className='page-action-btn';
-      button.type='button';
-      button.dataset.texter='';
-      button.textContent='Check with TEXTER';
-      button.onclick=()=>{if(reading()&&state.report)api.texter.open(context());};
-      actions.append(button);
-    }
+    const copyButton=get('#copyReportBtn');
+    const format=get('#reportExportFormat');
+    const legacyControls=[...actions.childNodes];
+    const legacyPicker=[...exportButton.childNodes];
+    const pickerClass=exportButton.className;
     const context=()=>({task_id:state.id,version:state.version,kind:state.kind,title:state.list.task.name});
-    get('#copyReportBtn').after(get('[name=read]'));
+    function control(label,attribute,icon){
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='page-action-btn';
+      button.setAttribute(attribute,'');
+      if(icon) button.innerHTML='<i class="fa-solid fa-'+icon+'" aria-hidden="true"></i>';
+      button.append(label);
+      return button;
+    }
+    const reviseButton=control('Revise','data-revise');
+    const approveButton=control('Approve Final Report','data-approve');
+    approveButton.classList.add('accent');
+    const readButton=control('Read Aloud','data-read','volume-high');
+    const more=control('','data-more','ellipsis');
+    more.setAttribute('aria-label','More report actions');
+    more.title='More report actions';
+    const tools=document.createElement('div');
+    tools.id='taskReportTools';
+    tools.setAttribute('role','group');
+    tools.setAttribute('aria-label','Report tools');
+    more.setAttribute('aria-controls',tools.id);
+    function expandTools(open){
+      more.setAttribute('aria-expanded',String(open));
+      tools.hidden=!open;
+    }
+    more.onclick=()=>expandTools(tools.hidden);
+    tools.append(readButton);
+    if(api.texter){
+      const check=control('Check with TEXTER','data-texter','list-check');
+      check.onclick=()=>{if(reading()&&state.report)api.texter.open(context());};
+      tools.append(check);
+    }
+    tools.addEventListener('click',event=>{
+      if(event.target.closest('button')){
+        expandTools(false);
+        if(tools.contains(document.activeElement)) more.focus();
+      }
+    });
+    root.addEventListener('keydown',event=>{
+      if(event.key==='Escape' && reading() && !tools.hidden){
+        event.stopPropagation();
+        expandTools(false);
+        more.focus();
+      }
+    });
     actions.insertAdjacentHTML('afterend',`<div class="task-review"><form class="tr-revision" hidden>
     <label>Correction instructions<textarea name="correction" required maxlength="10000" rows="4"></textarea></label>
     <label>Additional supporting files<input name="files" type="file" multiple></label>
@@ -41,9 +75,25 @@
     const review=get('.task-review');
     const status=review.querySelector('[role=status]');
     function placeActions(taskReader){
-      exportCaption.textContent=taskReader?'Export':exportCaptionOriginal;
-      if(taskReader) article.before(actions,review);
-      else actionHome.after(actions,review);
+      // Swap the contents of the existing reader toolbar. Keep the original nodes
+      // and their listeners for standalone reports, including the Analyst workflow.
+      if(taskReader){
+        if(actions.classList.contains('task-report-actions'))return;
+        actions.classList.replace('report-reader-actions','task-report-actions');
+        exportButton.className='page-action-btn';
+        exportButton.innerHTML='<i class="fa-solid fa-download" aria-hidden="true"></i><span>Export</span>';
+        exportButton.setAttribute('aria-label','Export');
+        tools.prepend(copyButton);
+        actions.replaceChildren(reviseButton,exportButton,more,format,tools);
+        article.before(actions,review);
+      } else {
+        actions.classList.replace('task-report-actions','report-reader-actions');
+        exportButton.removeAttribute('aria-label');
+        exportButton.className=pickerClass;
+        exportButton.replaceChildren(...legacyPicker);
+        actions.replaceChildren(...legacyControls);
+        actionHome.after(actions,review);
+      }
     }
     const draftPanel=pages.querySelector('#pagesDeepAnalysisPanel');
     const finalPanel=pages.querySelector('#pagesServiceWorkPanel');
@@ -84,6 +134,7 @@
     const reading=()=>root.classList.contains('task-reader') && root.classList.contains('active');
     function note(text) { status.textContent=text; }
     function resetForms() {
+      expandTools(false);
       revision.reset();
       revision.hidden=true;
       exporting=false;
@@ -127,16 +178,24 @@
       }
     }
 
+    function approved(version){
+      return state.list.approvals.some(item=>String(item.version)===String(version));
+    }
+    function canApprove(){
+      return reading() && state.report && state.kind==='draft' && state.displayKind==='draft' &&
+        !state.item?.approved_at && !approved(state.version);
+    }
     function showActions() {
-      const ready=!!state.report, pending=state.list.versions.some(item=>item.credit_status==='reserved');
-      actions.hidden=!ready;
-      for(const el of actions.querySelectorAll('#copyReportBtn,#downloadReportBtn,[name=read]')) el.disabled=!ready;
-      exportButton.disabled=!ready||exporting;
-      if(api.texter)get('[data-texter]').hidden=!ready;
-      get('[data-revise]').hidden=!ready;
-      get('[data-revise]').disabled=pending;
-      get('[data-approve]').hidden=!ready||state.kind==='final'||state.list.approvals.some(item=>item.version===state.version);
-      get('[data-approve]').disabled=pending;
+      const pending=state.list.versions.some(item=>item.credit_status==='reserved');
+      actions.hidden=!state.report;
+      exportButton.disabled=!state.report||exporting;
+      reviseButton.disabled=approveButton.disabled=pending;
+      if(canApprove()){
+        if(!approveButton.isConnected) reviseButton.after(approveButton);
+      } else {
+        approveButton.remove();
+        approve.hidden=true;
+      }
     }
 
     function dates(item) {
@@ -156,7 +215,7 @@
       for(const item of items) {
         const interrupted=item.credit_status==='released', pending=item.credit_status==='reserved';
         const card=api.card({title:'Version '+item.version,description:dates(item),
-          durationText:final?'Approved':state.list.approvals.some(a=>a.version===item.version)?'Approved copy saved':'Saved draft',
+          durationText:final?'Approved':approved(item.version)?'Approved copy saved':'Saved draft',
           outputFormat:item.document?.output_format,etaText:interrupted?'Interrupted':'Processing',
           status:interrupted?'failed':pending?'processing':'ready'});
         const open=card.querySelector('.open-page-btn');
@@ -254,7 +313,7 @@
         state.id=task.id;
         state.owner=uid;
         state.kind=kind;
-        state.category=task.category||state.category;
+        state.category=task.category || (sameTask ? state.category : null);
         state.checkId=checkId;
         const epoch=state.epoch;
         try { sessionStorage.setItem(sessionKey(uid),task.id); } catch {}
@@ -297,20 +356,23 @@
       }
     }
 
-    get('[data-revise]').onclick=()=>{
+    reviseButton.onclick=()=>{
+      expandTools(false);
       approve.hidden=true;
       revision.hidden=!revision.hidden;
       if(!revision.hidden)revision.elements.correction.focus();
     };
-    get('[data-approve]').onclick=()=>{
+    approveButton.onclick=()=>{
+      if(!canApprove()||approveButton.disabled)return;
+      expandTools(false);
       revision.hidden=true;
       approve.hidden=false;
       get('.tr-approval p').textContent='Approve version '+state.version+' and save it in Final Reports?';
       get('[data-confirm-approve]').focus();
     };
-    get('[data-cancel-approve]').onclick=()=>{approve.hidden=true;get('[data-approve]').focus();};
+    get('[data-cancel-approve]').onclick=()=>{approve.hidden=true;approveButton.focus();};
     get('[data-confirm-approve]').onclick=async()=>{
-      if (!current(state.epoch)||!state.report||approvePending) return;
+      if (!current(state.epoch)||!canApprove()||approveButton.disabled||approvePending) return;
       const epoch=state.epoch, selection=state.selection, number=state.version;
       approvePending=get('[data-confirm-approve]').disabled=true;
       try {
@@ -361,7 +423,7 @@
     };
     revision.elements.correction.oninput=revision.elements.files.onchange=()=>{revisionRequest=null;};
 
-    get('[name=read]').onclick=()=>{if(state.report)api.speak(article.innerText);};
+    readButton.onclick=()=>{if(state.report)api.speak(article.innerText);};
     async function download(format){
       if(!state.report||!current(state.epoch)||exporting) return;
       const epoch=state.epoch, selection=state.selection;
@@ -381,7 +443,7 @@
     });
     function revise(ctx,text){
       if(!reading()||!state.report||ctx.task_id!==state.id||ctx.version!==state.version||
-        ctx.kind!==state.kind||get('[data-revise]').disabled||submitting||approvePending)return false;
+        ctx.kind!==state.kind||reviseButton.disabled||submitting||approvePending)return false;
       const combined=[revision.elements.correction.value,text].filter(Boolean).join('\n\n');
       if(combined.length>10000)return false;
       approve.hidden=true;
@@ -391,7 +453,12 @@
       revision.elements.credit.checked=false;
       return true;
     }
-    return {open,close,download,leaveReader,revise,restore(){
+    function syncCategory(task){
+      if(!current(state.epoch)||state.id!==task.id||!task.category||state.category===task.category)return;
+      state.category=task.category;
+      if(reading())get('#readerOverviewCategory').textContent=task.category;
+    }
+    return {open,close,download,leaveReader,revise,syncCategory,restore(){
       const uid=api.uid();
       let id;
       try { if(uid) id=sessionStorage.getItem(sessionKey(uid)); } catch {}

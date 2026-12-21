@@ -2,15 +2,14 @@
 #pagesView:not([data-report-task]) #pagesDeepAnalysisPanel > .service-work-panel-heading,
 #pagesView[data-report-task] :is(#goToDeepWorkBtn,#pagesServiceWorkProofList,#qovarkDeepAnalysisProgress),
 #pagesView[data-report-task] .service-work-panel-heading p:empty,
-#reportReaderModal:not(.task-reader) :is(.task-review,[name=read],[data-revise],[data-approve]),
-#reportReaderModal.task-reader [hidden],
+#reportReaderModal:not(.task-reader) .task-review,
+.task-review [hidden],
 #reportExportModalOptions [hidden] { display:none !important; }
 
 #pagesView[data-report-task] #pagesServiceWorkList { flex-direction:column; }
 #pagesView[data-report-task] .page-card-actions { grid-template-columns:1fr !important; }
 #pagesView[data-report-task] .page-card-description { white-space:normal; overflow-wrap:anywhere; }
 #pagesView[data-report-task] #pagesDeepAnalysisPanel > .service-work-panel-heading { margin-bottom:14px !important; }
-#reportReaderModal.task-reader [data-approve] { white-space:normal; height:auto; }
 .task-review { padding-bottom:max(12px,env(safe-area-inset-bottom)); }
 .task-review textarea {
   color:var(--text); background:var(--surface); border:1px solid var(--border);
@@ -28,45 +27,29 @@
 
 /* Keep reading controls together in the existing full-page viewer. */
 #pagesView[aria-busy=true] :is(#pagesEmptyState,#pagesServiceWorkEmpty) {display:none!important}
-#reportReaderModal.task-reader .report-reader-actions {
-  display:flex!important;
-  flex-wrap:wrap!important;
-  align-items:center!important;
-  justify-content:flex-start!important;
-  gap:6px!important;
-  padding:6px 0 10px!important;
-  margin:0 0 8px!important;
+.task-report-actions:not([hidden]) {
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+  margin:0 0 12px;
 }
-#reportReaderModal.task-reader .report-reader-actions > :is(button.page-action-btn,#openReportExportModalBtn) {
-  display:inline-flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  gap:6px!important;
-  width:auto!important;
-  min-width:0!important;
-  min-height:40px!important;
-  height:auto!important;
-  flex:0 1 auto!important;
-  margin:0!important;
-  padding:6px 10px!important;
-  font-size:12px!important;
-  white-space:normal!important;
+.task-report-actions .page-action-btn {
+  flex:none;min-height:40px;padding:8px 14px;white-space:nowrap;
 }
-#reportReaderModal.task-reader .report-reader-actions[hidden],
-#reportReaderModal.task-reader .report-reader-actions > :is([hidden],#downloadReportBtn,#shareReportBtn,#openReportExternalBtn,#sendReportToExpertBtn) {display:none!important}
-#reportReaderModal.task-reader #openReportExportModalBtn .export-picker-copy {
-  display:inline!important;
-  text-align:center!important;
-}
-#reportReaderModal.task-reader #openReportExportModalBtn .export-picker-copy > span {
-  color:inherit!important;
-  font:inherit!important;
-}
-#reportReaderModal.task-reader #reportExportSelectionLabel {display:none!important}
+.task-report-actions [data-more] {width:44px;font-size:16px}
+.task-report-actions [aria-expanded=true] {border-color:var(--accent);color:var(--accent)}
+.task-report-actions button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.task-report-actions button:disabled {opacity:.55;cursor:default}
+#taskReportTools:not([hidden]) {display:flex;gap:6px;flex:0 0 100%;flex-wrap:wrap}
 #reportReaderModal.task-reader .task-review {padding-bottom:0}
 #reportReaderModal.task-reader .task-review [role=status] {margin:0 0 8px;font-size:13px;color:var(--text-muted,var(--text))}
 @media(max-width:899px) {
-  #reportReaderModal.task-reader .report-reader-actions > :is(button.page-action-btn,#openReportExportModalBtn) {
-    min-height:44px!important;
+  .task-report-actions:not([hidden]) {gap:5px}
+  .task-report-actions .page-action-btn {
+    padding:6px 8px;
+    min-height:44px;
   }
+}
+@media(max-width:369px) {
+  .task-report-actions #openReportExportModalBtn {width:44px}
+  .task-report-actions #openReportExportModalBtn span {display:none}
+  .task-report-actions .page-action-btn {padding-inline:5px;font-size:11px}
 }

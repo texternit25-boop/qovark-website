@@ -4721,7 +4721,7 @@
 
   /* The open conversation feed must grow vertically and scroll, never compress messages. */
   #chatArea {
-    display: flex !important;
+    display: flex;
     flex-direction: column !important;
     justify-content: flex-start !important;
     align-items: stretch !important;
@@ -6967,6 +6967,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </div>
   </div>
 
+  <section class="app-view" id="taskAnalysisPage" aria-label="Task Deep Analysis"></section>
+
   <!-- DEEP WORK PAGE (CENTER TAB) -->
   <div class="deep-work-page" id="deepWorkPage">
     <div class="dw-top-bar">
@@ -8615,7 +8617,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       window.__qovarkComposerHold = true;
       const release = () => {
         window.__qovarkComposerHold = false;
-        const tabOpen = ["deepWorkPage", "pagesView", "filesView", "alertsView", "servicesView"].some(id => $(id)?.classList.contains("active"));
+        const tabOpen = ["deepWorkPage", "taskAnalysisPage", "reportReaderModal", "pagesView", "filesView", "alertsView", "servicesView"].some(id => $(id)?.classList.contains("active"));
         if (!tabOpen && input.style.display === "none") input.style.display = "flex";
       };
       window.__qovarkReleaseComposer = release;
@@ -9735,7 +9737,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       // Return cleanly to Main Fast Chat Page
       isDeepModeActive = false;
       updateNavLockState();
-      [deepWorkPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
+      [deepWorkPage, taskAnalysisPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
       chatContainer.style.display = 'flex';
       fastInputArea.style.display = 'flex';
       [navPages, navFiles, centerNavBtn, navAlerts, navServices, navChatDesktop].forEach(nav => nav?.classList.remove('active'));
@@ -10696,7 +10698,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   }
   function addFastChatDeepAnalysisHandoff(messageElement, file = null, originalPrompt = "", turns = chatHistory) {
     const uid = auth.currentUser?.uid, chat = activeFastChatId;
-    if (!uid || !messageElement || (!file && !originalPrompt.trim())) return;
+    if (!uid || !messageElement || document.querySelector('qovark-tasks')?.hasChat?.(chat,uid) || (!file && !originalPrompt.trim())) return;
     const context = turns.filter(m => m.sender === "user").slice(-3,-1)
       .map(m => String(m.text || "").slice(0,500)).join("\n");
     const brief = {...makeBrief(originalPrompt,context,file?.name || ""), chat, files:[]};
@@ -12873,6 +12875,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   document.getElementById("deepWorkPreviewCloseBtn")?.addEventListener("click",()=>deepWorkPage?.classList.add("deep-preview-collapsed"));
 
   const deepWorkPage = document.getElementById('deepWorkPage');
+  const taskAnalysisPage = document.getElementById('taskAnalysisPage');
   const pagesView = document.getElementById('pagesView');
   const filesView = document.getElementById('filesView');
   const alertsView = document.getElementById('alertsView');
@@ -13009,14 +13012,18 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       return;
     }
 
+    if (options.taskAnalysis && !taskAnalysis?.taskId()) return;
     if (activeReaderPage?.taskReport) taskReports.leaveReader();
     if (index === 2 && !options.taskAnalysis) document.querySelector('qovark-tasks')?.leaveAnalysis?.();
     currentTabIndex = index;
     try {
       localStorage.setItem("texter_last_workspace_tab", String(index));
+      const analysisKey='qovarkTaskAnalysis:'+auth.currentUser?.uid;
+      if(options.taskAnalysis)sessionStorage.setItem(analysisKey,taskAnalysis.taskId());
+      else sessionStorage.removeItem(analysisKey);
       localStorage.setItem("texter_resume_deep_work", index === 2 || index === 0 || index === 1 || index === 3 || index === 4 ? "true" : "false");
     } catch {}
-    [deepWorkPage, pagesView, filesView, alertsView, servicesView, document.getElementById("reportReaderModal")].forEach(v => v?.classList.remove('active'));
+    [deepWorkPage, taskAnalysisPage, pagesView, filesView, alertsView, servicesView, document.getElementById("reportReaderModal")].forEach(v => v?.classList.remove('active'));
     chatContainer.style.display = 'none';
     fastInputArea.style.display = 'none';
     scrollToBottomBtn?.classList.remove('visible');
@@ -13035,6 +13042,9 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         const source = myFilesData.find(f => f.id === options.projectFile);
         if (source) openFileViewer(source);
       }
+    } else if (index === 2 && options.taskAnalysis) {
+      centerNavBtn.classList.add('active');
+      taskAnalysisPage.classList.add('active');
     } else if (index === 2) {
       const w = workspaceFor(auth.currentUser?.uid);
       if (w && !options.brief && w.draft && !workEl("dwPromptInput").value && texterSecurityPin) {
@@ -13068,11 +13078,12 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       if(window.QOVARK_TEXTER_PREVIEW) document.dispatchEvent(new Event("texter-services"));
       document.getElementById('badgeServices').style.display = 'none';
     }
-    updateDeepFileSelectionUI();
+    if (!options.taskAnalysis) updateDeepFileSelectionUI();
     options.onOpened?.();
   }
 
   centerNavBtn?.addEventListener('click', () => {
+    if (taskAnalysisPage.classList.contains('active') || taskSidebar?.openActiveAnalysis?.()) return;
     if (!isDeepModeActive) {
       showHUD("Opening Deep Analysis...", true);
       isDeepModeActive = true;
@@ -13091,13 +13102,15 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   navFiles?.addEventListener('click', () => switchTab(1));
   navAlerts?.addEventListener('click', () => switchTab(3));
   navServices?.addEventListener('click', () => switchTab(4));
-  navChatDesktop?.addEventListener('click', () => document.getElementById('dwBackBtn')?.click());
+  navChatDesktop?.addEventListener('click', () => {
+    if (!taskSidebar?.returnToChat?.()) document.getElementById('dwBackBtn')?.click();
+  });
 
   document.getElementById('dwBackBtn')?.addEventListener('click', () => {
     try { localStorage.setItem("texter_resume_deep_work", "false"); localStorage.removeItem("texter_last_workspace_tab"); } catch {}
     isDeepModeActive = false;
     updateNavLockState();
-    [deepWorkPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
+    [deepWorkPage, taskAnalysisPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
     chatContainer.style.display = 'flex';
     fastInputArea.style.display = 'flex';
     [navPages, navFiles, centerNavBtn, navAlerts, navServices, navChatDesktop].forEach(nav => nav?.classList.remove('active'));
@@ -13517,7 +13530,9 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
   // PAGES
   document.getElementById('goToDeepWorkBtn')?.addEventListener('click', () => switchTab(2));
-  document.getElementById('pagesBackBtn')?.addEventListener('click', () => switchTab(2));
+  document.getElementById('pagesBackBtn')?.addEventListener('click', () => {
+    if (!taskSidebar?.openActiveAnalysis?.()) switchTab(2);
+  });
 
   let pagesLiveRefreshBusy = false;
   setInterval(async () => {
@@ -14281,7 +14296,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     const format = String(page.outputFormat || page.output_format || "pdf").toUpperCase();
     document.getElementById('readerFormatBadge').textContent = format;
     const previewLabel = document.getElementById("readerReportPreviewLabel");
-    if (previewLabel) previewLabel.textContent = "Report preview · " + format + " export";
+    if (previewLabel) previewLabel.textContent = page.taskReport ? "Report preview" : "Report preview · " + format + " export";
     document.getElementById('readerOverviewCategory').textContent = page.category || "Not specified";
     document.getElementById('readerOverviewStatus').textContent = (page.status === 'ready' || page.status === 'completed') ? 'Ready' : 'In Progress';
     document.getElementById('readerOverviewFormat').textContent = format;
@@ -14306,7 +14321,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     }
     const reportScroll = reader.querySelector('.report-reader-scroll');
     if (reportScroll) reportScroll.scrollTop = 0;
-    [deepWorkPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
+    [deepWorkPage, taskAnalysisPage, pagesView, filesView, alertsView, servicesView].forEach(v => v?.classList.remove('active'));
     reader.classList.add('active');
   }
 
@@ -18704,7 +18719,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       chatContainer.appendChild(d);
     });
     // Re-rendering history must not pull Fast Chat on top of an open tab (or one that is being restored).
-    const workspaceTabOpen = ["deepWorkPage", "pagesView", "filesView", "alertsView", "servicesView"].some(id => document.getElementById(id)?.classList.contains("active"));
+    const workspaceTabOpen = ["deepWorkPage", "taskAnalysisPage", "reportReaderModal", "pagesView", "filesView", "alertsView", "servicesView"].some(id => document.getElementById(id)?.classList.contains("active"));
     if (!workspaceTabOpen && !window.__qovarkComposerHold) {
       chatContainer.style.display = "flex";
       fastInputArea.style.display = "flex";
@@ -19794,6 +19809,14 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const savedTab = Number(localStorage.getItem("texter_last_workspace_tab"));
       const restoreWorkspaceView = (pinAlreadyVerified = false) => {
         if (resume && Number.isInteger(savedTab) && savedTab >= 0 && savedTab <= 4) {
+          // Auth initialization can finish after the task reader or analysis has already opened.
+          if (taskAnalysisPage.classList.contains('active') ||
+              document.querySelector('#reportReaderModal.active.task-reader')) return;
+          if (savedTab===2 && taskAnalysis) {
+            let taskId;
+            try { taskId=sessionStorage.getItem('qovarkTaskAnalysis:'+nextUid); } catch {}
+            if (taskId && taskSidebar?.restoreAnalysis?.(taskId,nextUid)) return;
+          }
           isDeepModeActive = true; updateNavLockState(); switchTab(savedTab, { pinAuthorized: pinAlreadyVerified });
         }
       };
@@ -20255,6 +20278,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   const taskAnalysis = window.QOVARK_TASK_ANALYSIS_PREVIEW && window.mountTaskAnalysis?.({
     request:pxxlRequest,
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,
+    back:()=>navChatDesktop.click(),
     open:onOpened=>{
       document.getElementById('closeChatHistoryBtn')?.click();
       switchTab(2,{taskAnalysis:true,onOpened:()=>{
@@ -20286,10 +20310,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if(pagesView.classList.contains('active')){
         return {id:pagesView.dataset.reportTask,stage:currentPagesPane==='service'?'Final':'Draft'};
       }
-      if(deepWorkPage.classList.contains('active')){
+      if(taskAnalysisPage.classList.contains('active')){
         return {id:taskAnalysis?.taskId(),stage:'Analysis'};
       }
-      const otherView=[filesView,alertsView,servicesView].some(view=>view.classList.contains('active'));
+      const otherView=[deepWorkPage,filesView,alertsView,servicesView].some(view=>view.classList.contains('active'));
       return !isDeepModeActive&&!otherView&&activeFastChatOwnerUid===auth.currentUser?.uid
         ? {chatId:activeFastChatId,stage:document.getElementById('taskScope')?.open?'Scope':'Chat'} : null;
     },

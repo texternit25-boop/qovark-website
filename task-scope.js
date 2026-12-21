@@ -31,7 +31,8 @@
       </div>
       <div role="status"></div>
       <footer><div class="qs-tools">
-        <button type="button">Copy</button><button type="button">Read Aloud</button>
+        <button type="button" aria-label="Copy" title="Copy"><i class="fa-solid fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+        <button type="button" aria-label="Read Aloud" title="Read Aloud"><i class="fa-solid fa-volume-high" aria-hidden="true"></i><span>Read Aloud</span></button>
         </div><button class="qs-action" type="submit">Continue →</button></footer>
     </form>`;
     document.body.append(dialog);
