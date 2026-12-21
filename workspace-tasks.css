@@ -13,6 +13,14 @@
   box-sizing:border-box;
 }
 #historySidebar .history-head {color:var(--task-text)}
+body.light-theme #historySidebar {
+  --task-black:var(--bg);
+  --task-charcoal:var(--surface);
+  --task-edge:var(--border);
+  --task-text:var(--text);
+  --task-muted:var(--text-muted);
+  --task-tick:var(--success);
+}
 #historySidebar .history-head button {
   background:var(--task-charcoal);
   border-color:var(--task-edge);
@@ -170,7 +178,7 @@ qovark-tasks form .qt-add{background:var(--mint)!important;color:var(--paper)}
 }
 #appContent .task-progress[hidden] {display:none!important}
 #appContent .task-progress {
-  --workflow-complete:#208564;
+  --workflow-complete:color-mix(in srgb,var(--success) 62%,#09312c);
   position:absolute;
   box-sizing:border-box;
   inset:var(--task-workflow-top,72px) 0 auto var(--qovark-desktop-rail,0px);

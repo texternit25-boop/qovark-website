@@ -1,0 +1,19 @@
+.workspace-upload-input {
+  position:absolute;
+  width:1px;
+  height:1px;
+  opacity:0;
+  pointer-events:none;
+}
+.workspace-upload {display:grid;gap:6px;min-width:0;color:var(--text)}
+.workspace-upload > button {justify-self:start;min-height:44px;padding-inline:12px}
+.workspace-upload ul {display:grid;gap:4px;list-style:none;padding:0;margin:0}
+.workspace-upload ul:empty,.workspace-upload [role=status]:empty {display:none}
+.workspace-upload li {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:4px 8px 4px 10px;border:1px solid var(--border);border-radius:10px;
+  background:var(--surface);overflow-wrap:anywhere;
+}
+.workspace-upload li button {flex:none;min-height:44px}
+.workspace-upload [role=status] {color:var(--text-muted)}
+.workspace-upload button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}

@@ -1,9 +1,6 @@
 #taskScope,.qs-prompt {
-  --qs-panel:#111416;--qs-control:#1b1f22;--qs-line:#30363b;--qs-fg:#f3f6f8;--qs-note:#aeb7c1;--qs-accent:#65f1bd;
+  --qs-panel:var(--surface);--qs-control:var(--surface-2);--qs-line:var(--border);--qs-fg:var(--text);--qs-note:var(--text-muted);--qs-accent:var(--accent);
   color:var(--qs-fg);font:500 14px/1.45 system-ui,sans-serif;
-}
-.light-theme :is(#taskScope,.qs-prompt){
-  --qs-panel:#fff;--qs-control:#f4f7f8;--qs-line:#d6dfe2;--qs-fg:#15242c;--qs-note:#485d66;--qs-accent:#00684d;
 }
 .qs-prompt {
   align-self:flex-start;
@@ -45,7 +42,7 @@
   border-radius:20px;
 }
 #taskScope[open]{animation:qt-in .18s ease-out}
-#taskScope::backdrop{background:#000a;backdrop-filter:blur(6px)}
+#taskScope::backdrop{background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(6px)}
 #taskScope form {max-height:inherit;display:flex;flex-direction:column;box-sizing:border-box}
 #taskScope [hidden],#taskScope [role=status]:empty {display:none!important}
 #taskScope header,#taskScope footer{display:flex;align-items:center;flex:none;gap:4px;padding:16px 24px}
@@ -77,8 +74,7 @@
 }
 #taskScope footer > .qs-action {margin-inline-start:auto;flex:none}
 #taskScope button:disabled{opacity:.6}
-qovark-tasks button .qs-tick{color:#24bf79;margin-left:8px;font-weight:bold}
-.light-theme qovark-tasks .qs-tick{color:#007843}
+qovark-tasks button .qs-tick{color:var(--success);margin-left:8px;font-weight:bold}
 @media(max-width:540px),(max-height:560px){
  #taskScope header,#taskScope footer{padding:8px 12px}
  #taskScope footer{padding-bottom:max(8px,env(safe-area-inset-bottom))}

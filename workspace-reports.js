@@ -62,18 +62,16 @@
     });
     actions.insertAdjacentHTML('afterend',`<div class="task-review"><form class="tr-revision" hidden>
     <label>Correction instructions<textarea name="correction" required maxlength="10000" rows="4"></textarea></label>
-    <label>Additional supporting files<input name="files" type="file" multiple></label>
+    <div><input name="files" type="file" multiple></div>
     <label class="tr-credit"><input name="credit" type="checkbox" required> Reserve 1 simulated credit for this revision</label>
     <button class="page-action-btn" type="submit">Confirm and start revision</button>
   </form>
-  <section class="tr-approval" hidden>
-    <p></p><button class="page-action-btn" type="button" data-cancel-approve>Cancel</button>
-    <button class="page-action-btn" type="button" data-confirm-approve>Confirm final approval</button>
-  </section>
   <p role="status" aria-live="polite"></p>
+  <progress aria-label="Report preparation" hidden></progress>
 </div>`);
     const review=get('.task-review');
     const status=review.querySelector('[role=status]');
+    const meter=review.querySelector('progress');
     function placeActions(taskReader){
       // Swap the contents of the existing reader toolbar. Keep the original nodes
       // and their listeners for standalone reports, including the Analyst workflow.
@@ -97,6 +95,11 @@
     }
     const draftPanel=pages.querySelector('#pagesDeepAnalysisPanel');
     const finalPanel=pages.querySelector('#pagesServiceWorkPanel');
+    const archive=document.createElement('details');
+    archive.className='report-archive';
+    archive.hidden=true;
+    archive.innerHTML='<summary>Earlier standalone reports</summary><div class="pages-list"></div>';
+    draftPanel.append(archive);
     const heading=pages.querySelector('.service-work-panel-heading');
     const draftHeading=heading.cloneNode(true);
     draftHeading.querySelector('i').className='fa-solid fa-file-lines';
@@ -115,13 +118,21 @@
     draftHeading.querySelector('p').remove();
     const panelNames=[draftPanel,finalPanel].map(p=>p.getAttribute('aria-label'));
     function mode(enabled) {
+      archive.hidden=true;
+      archive.lastElementChild.replaceChildren();
       for(const {el,label,original} of labels) el.textContent=enabled?label:original;
       draftPanel.setAttribute('aria-label',enabled?'Drafts':panelNames[0]);
       finalPanel.setAttribute('aria-label',enabled?'Final Reports':panelNames[1]);
-      if(enabled) pages.dataset.reportTask=state.id;
-      else delete pages.dataset.reportTask;
+      if(enabled) {
+        pages.dataset.reportCollection=state.id?'task':'all';
+        if(state.id)pages.dataset.reportTask=state.id;
+      } else {
+        delete pages.dataset.reportTask;
+        delete pages.dataset.reportCollection;
+      }
     }
-    const revision = get('.tr-revision'), approve = get('.tr-approval');
+    const revision = get('.tr-revision');
+    const uploadStatus = window.mountWorkspaceUpload(revision.elements.files,'Add supporting files');
     const time = value => value ? new Date(value).toLocaleString() : '—';
     const state = {id:null,owner:null,kind:'draft',version:null,item:null,report:null,list:null,epoch:0,selection:0};
     let submitting = false, approvePending = false, revisionRequest = null;
@@ -135,14 +146,13 @@
     function note(text) { status.textContent=text; }
     function resetForms() {
       expandTools(false);
+      meter.hidden=true;
       revision.reset();
       revision.hidden=true;
       exporting=false;
       revisionRequest=null;
-      approve.hidden=true;
       submitting=approvePending=false;
       for (const input of revision.elements) input.disabled=false;
-      get('[data-confirm-approve]').disabled=false;
     }
 
 
@@ -172,7 +182,7 @@
       state.epoch++;
       if(root.classList.contains('task-reader')) leaveReader();
       state.id=state.owner=state.list=null;
-      if(pages.dataset.reportTask) {
+      if(pages.dataset.reportCollection) {
         mode(false);
         api.render();
       }
@@ -194,7 +204,7 @@
         if(!approveButton.isConnected) reviseButton.after(approveButton);
       } else {
         approveButton.remove();
-        approve.hidden=true;
+
       }
     }
 
@@ -204,7 +214,7 @@
         (item.approved_at?' · Approved '+time(item.approved_at):'');
     }
 
-    function populate(kind,items) {
+    function populate(kind,items,{acrossTasks=false}={}) {
       const final=kind==='final';
       const list=pages.querySelector(final?'#pagesServiceWorkList':'#pagesList');
       const empty=pages.querySelector(final?'#pagesServiceWorkEmpty':'#pagesEmptyState');
@@ -214,17 +224,80 @@
       const epoch=state.epoch;
       for(const item of items) {
         const interrupted=item.credit_status==='released', pending=item.credit_status==='reserved';
-        const card=api.card({title:'Version '+item.version,description:dates(item),
-          durationText:final?'Approved':approved(item.version)?'Approved copy saved':'Saved draft',
+        const card=api.card({title:(acrossTasks?item.task.name+' · ':'')+'Version '+item.version,description:dates(item),
+          durationText:final?'Approved':(acrossTasks?item.approved:approved(item.version))?'Approved copy saved':'Saved draft',
           outputFormat:item.document?.output_format,etaText:interrupted?'Interrupted':'Processing',
           status:interrupted?'failed':pending?'processing':'ready'});
         const open=card.querySelector('.open-page-btn');
         card.querySelector('.page-card-actions').replaceChildren(open);
-        open.onclick=()=>select(kind,item,epoch);
+        open.onclick=()=>acrossTasks ? openFromAll(item.task,kind,item.version) : select(kind,item,epoch);
         list.append(card);
       }
     }
 
+    let allRequest = 0;
+    let backToAll = false;
+    function openFromAll(task,kind,version) {
+      open(task,kind,version,false,null,true);
+    }
+    async function openAll(kind='draft') {
+      const uid=api.uid(), ticket=++allRequest;
+      if (!uid) return;
+      return api.open(async()=>{
+        if (ticket!==allRequest || uid!==api.uid()) return;
+        close();
+        backToAll=false;
+        mode(true);
+        delete pages.dataset.reportTask;
+        pages.dataset.reportCollection='all';
+        const subtitle=pages.querySelector('.view-subtitle');
+        const currentList=()=>uid===api.uid() && ticket===allRequest && pages.dataset.reportCollection==='all';
+        subtitle.textContent='Loading reports…';
+        populate('draft',[]);
+        populate('final',[]);
+        pages.setAttribute('aria-busy','true');
+        api.pane(kind==='final'?'service':'deep',false);
+        try {
+          const {tasks}=await api.request('/api/workspace/tasks');
+          const candidates=tasks.filter(task=>task.draft_count || task.final_count || task.analysis_pending || ['draft','final','analysis'].includes(task.stage));
+          const drafts=[], finals=[];
+          let unavailable=false;
+          for (let start=0; start<candidates.length && currentList(); start+=6) {
+            const results=await Promise.allSettled(candidates.slice(start,start+6).map(async task=>({
+              listedTask:task, ...await api.request('/api/workspace/tasks/'+task.id+'/reports')
+            })));
+            for (const result of results) {
+              if(result.status==='rejected'){unavailable=true;continue;}
+              const {listedTask,versions,approvals}=result.value;
+              const task={...result.value.task,category:listedTask.category};
+              for (const item of versions) drafts.push({...item,task,approved:approvals.some(report=>report.version===item.version)});
+              for (const item of approvals) finals.push({...item,task});
+            }
+          }
+          if (!currentList()) return;
+          const timestamp=item=>Date.parse(item.approved_at || item.document?.updated_at || item.created_at || 0);
+          populate('draft',drafts.sort((a,b)=>timestamp(b)-timestamp(a)),{acrossTasks:true});
+          populate('final',finals.sort((a,b)=>timestamp(b)-timestamp(a)),{acrossTasks:true});
+          if(!unavailable) {
+            const taskDocuments=new Set(drafts.map(item=>item.document_id).filter(Boolean));
+            const earlier=api.standalone().filter(page=>page.id&&!taskDocuments.has(page.id));
+            for(const item of earlier){
+              const card=api.card(item);
+              const button=card.querySelector('.open-page-btn');
+              card.querySelector('.page-card-actions').replaceChildren(button);
+              button.onclick=()=>api.openStandalone(item);
+              archive.lastElementChild.append(card);
+            }
+            archive.hidden=!earlier.length;
+          }
+          subtitle.textContent=unavailable?'Some reports could not be loaded. Reopen Pages to retry.':'Reports across your tasks';
+        } catch {
+          if(currentList())subtitle.textContent='Reports unavailable. Reopen Pages to retry.';
+        } finally {
+          if(currentList())pages.removeAttribute('aria-busy');
+        }
+      });
+    }
     function select(kind,item,epoch) {
       api.unlock(()=>{
         if(!current(epoch)||!pages.classList.contains('active')) return;
@@ -282,7 +355,11 @@
       }
       present(null,sameReport);
       if (item.credit_status && item.credit_status!=='settled') {
-        note(item.credit_status==='released'?'Analysis stopped. Any saved partial draft is retained.':'Connecting to the saved analysis…');
+        note(item.credit_status==='released'?'Analysis stopped. Any saved partial draft is retained.':'Preparing your report…');
+        if(item.credit_status==='reserved'){
+          meter.removeAttribute('value');
+          meter.hidden=false;
+        }
         if(item.document_id)api.watch(item.document_id,state.list.task.name,item.version);
         return;
       }
@@ -302,7 +379,8 @@
       }
     }
 
-    async function open(task,kind='draft',selection=null,auto=false,checkId=null) {
+    async function open(task,kind='draft',selection=null,auto=false,checkId=null,fromAll=false) {
+      allRequest++;
       const uid=api.uid();
       if(!uid||!task?.id)return;
       const ticket=++openRequest;
@@ -310,6 +388,7 @@
         if(ticket!==openRequest||uid!==api.uid())return;
         const sameTask=state.id===task.id && state.owner===uid;
         if(!sameTask)close();
+        backToAll=fromAll;
         state.id=task.id;
         state.owner=uid;
         state.kind=kind;
@@ -346,6 +425,12 @@
           state.previewText=snapshot.draftSnapshot;
           article.innerHTML=api.markdown(snapshot.draftSnapshot);
         }
+        const total=Number(snapshot.totalUnits), complete=Number(snapshot.completedUnits);
+        if(total>0 && snapshot.completedUnits!=null){
+          meter.max=total;
+          meter.value=Math.min(total,Math.max(0,complete));
+        } else meter.removeAttribute('value');
+        meter.hidden=snapshot.status==='completed'||snapshot.status==='failed'||item.credit_status==='released';
         note(snapshot.message || String(snapshot.stage || '').replaceAll('_',' '));
       }
       if (item.credit_status==='reserved' && ['completed','failed'].includes(snapshot.status)) {
@@ -358,23 +443,19 @@
 
     reviseButton.onclick=()=>{
       expandTools(false);
-      approve.hidden=true;
       revision.hidden=!revision.hidden;
       if(!revision.hidden)revision.elements.correction.focus();
     };
-    approveButton.onclick=()=>{
-      if(!canApprove()||approveButton.disabled)return;
-      expandTools(false);
-      revision.hidden=true;
-      approve.hidden=false;
-      get('.tr-approval p').textContent='Approve version '+state.version+' and save it in Final Reports?';
-      get('[data-confirm-approve]').focus();
-    };
-    get('[data-cancel-approve]').onclick=()=>{approve.hidden=true;approveButton.focus();};
-    get('[data-confirm-approve]').onclick=async()=>{
+    approveButton.onclick=async()=>{
       if (!current(state.epoch)||!canApprove()||approveButton.disabled||approvePending) return;
       const epoch=state.epoch, selection=state.selection, number=state.version;
-      approvePending=get('[data-confirm-approve]').disabled=true;
+      expandTools(false);
+      revision.hidden=true;
+      const confirmed=await api.confirm('Save version '+number+' as an approved final report?',{
+        title:'Approve Final Report', confirmText:'Approve version '+number
+      });
+      if(!confirmed||!current(epoch)||selection!==state.selection||!canApprove()||approvePending)return;
+      approvePending=approveButton.disabled=true;
       try {
         await api.request(endpoint()+'/'+number+'/approve',{method:'POST',body:JSON.stringify({confirmApproval:true})});
         if (!current(epoch)) return;
@@ -386,7 +467,7 @@
       } catch (error) {
         if(current(epoch)&&selection===state.selection)note(error.message || 'Could not confirm approval.');
       } finally {
-        if (current(epoch)&&selection===state.selection)approvePending=get('[data-confirm-approve]').disabled=false;
+        if (current(epoch)&&selection===state.selection){approvePending=false;showActions();}
       }
     };
 
@@ -404,6 +485,7 @@
       for(const input of revision.elements)input.disabled=true;
 
       note('Submitting the revision…');
+      uploadStatus('Uploading selected files…');
       try {
         const result=await api.request(endpoint()+'/'+state.version+'/revise',{method:'POST',body});
         if(!current(epoch))return;
@@ -412,7 +494,10 @@
         changed();
         await load(result.revision.version);
       } catch(error) {
-        if(current(epoch)&&selection===state.selection)note(error.message || 'Could not confirm submission. Retry to recover it.');
+        if(current(epoch)&&selection===state.selection){
+          note(error.message || 'Could not confirm submission. Retry to recover it.');
+          uploadStatus('Upload could not be confirmed. Files are still selected.');
+        }
       } finally {
         if(current(epoch)&&selection===state.selection) {
           submitting=false;
@@ -446,7 +531,6 @@
         ctx.kind!==state.kind||reviseButton.disabled||submitting||approvePending)return false;
       const combined=[revision.elements.correction.value,text].filter(Boolean).join('\n\n');
       if(combined.length>10000)return false;
-      approve.hidden=true;
       revision.hidden=false;
       revisionRequest=null;
       revision.elements.correction.value=combined;
@@ -458,11 +542,16 @@
       state.category=task.category;
       if(reading())get('#readerOverviewCategory').textContent=task.category;
     }
-    return {open,close,download,leaveReader,revise,syncCategory,restore(){
+    return {open,openAll,close,download,leaveReader,revise,syncCategory,returnToPages(){
+      if(!backToAll)return false;
+      openAll(state.kind);
+      return true;
+    },restore(){
       const uid=api.uid();
       let id;
       try { if(uid) id=sessionStorage.getItem(sessionKey(uid)); } catch {}
       if(id) open({id},'draft',null,true);
+      else openAll();
     }};
   };
 })();

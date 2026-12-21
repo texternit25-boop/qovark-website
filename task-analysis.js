@@ -9,7 +9,7 @@
         <h2 id="qa-brief-heading">Confirmed scope</h2><dl></dl>
         <div class="qa-support"><h3>Verified supporting files</h3><ul></ul></div>
       </section>
-      <form><label class="qa-add">Additional supporting files<input type="file" name="files" multiple></label>
+      <form><div class="qa-add"><input type="file" name="files" multiple></div>
         <fieldset hidden><legend>Confirm simulated credits</legend>
           <label><input type="checkbox" name="credit"> Reserve 1 simulated credit for this analysis</label>
         </fieldset>
@@ -20,7 +20,8 @@
     page.append(panel);
     panel.querySelector('[data-back]').onclick = api.back;
     const form = panel.querySelector('form');
-    const submit = form.querySelector('button');
+    const submit = form.querySelector('[type=submit]');
+    const uploadStatus = window.mountWorkspaceUpload(form.elements.files,'Add supporting files');
     const confirmation = form.querySelector('fieldset');
     const status = form.querySelector('[role=status]');
     let current, owner, ticket = 0, pending = false, loaded = false, reviewOnly=false;
@@ -147,6 +148,7 @@
       body.set('requestId',crypto.randomUUID());
       pending = submit.disabled = form.elements.files.disabled = true;
       status.textContent = 'Submitting…';
+      uploadStatus('Uploading selected files…');
       try {
         const {analysis} = await api.request('/api/workspace/tasks/'+current.id+'/analysis',{method:'POST',body});
         if (!valid(epoch)) return;
@@ -158,7 +160,10 @@
         submit.textContent = 'Open draft in Pages';
         showPages(analysis);
       } catch (error) {
-        if (valid(epoch)) status.textContent = error.message || 'Could not confirm submission. Retry to check the saved job.';
+        if (valid(epoch)) {
+          status.textContent = error.message || 'Could not confirm submission. Retry to check the saved job.';
+          uploadStatus('Upload could not be confirmed. Files are still selected.');
+        }
       } finally {
         if (valid(epoch)) {
           pending = false;
