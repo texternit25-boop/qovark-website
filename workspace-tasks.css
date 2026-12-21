@@ -1,0 +1,43 @@
+qovark-tasks,.qt-title,.qt-welcome {
+  --paper:#08090a;--panel:#17191c;--ink:#f7f8fa;--muted:#a1a6ae;--mint:#66f0bd;
+  color:var(--ink);
+}
+.light-theme :is(qovark-tasks,.qt-title,.qt-welcome) {
+  --paper:#fff;--panel:#edf1f4;--ink:#142131;--muted:#566475;--mint:#00674b;
+}
+#historySidebar:has(qovark-tasks){overflow-y:auto!important;overscroll-behavior:contain;background:#08090a!important}
+.light-theme #historySidebar:has(qovark-tasks){background:#fff!important}
+qovark-tasks{display:block;flex:none;font:500 14px/1.4 system-ui}
+qovark-tasks .qt-list{max-height:36dvh;overflow:auto;margin-top:6px}
+qovark-tasks button,qovark-tasks input{
+  background:transparent;color:inherit;border:0;font:inherit;min-height:44px;min-width:44px;border-radius:12px;cursor:pointer
+}
+qovark-tasks button:enabled:hover,qovark-tasks .selected{background:var(--panel)}
+qovark-tasks section{border-radius:14px;margin-bottom:4px}
+qovark-tasks header{display:flex;align-items:center;justify-content:space-between}
+qovark-tasks header button:nth-child(2){flex:1;min-width:0;text-align:left;padding:6px}
+qovark-tasks strong,.qt-title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qt-title{min-width:0;max-width:min(32vw,380px);font-size:clamp(14px,2vw,19px)}
+.qt-title:empty{display:none}
+.qt-welcome{margin:auto;text-align:center;padding:24px;font:600 clamp(20px,3vw,30px)/1.3 system-ui}
+qovark-tasks small{display:block;color:var(--muted);margin-top:3px}
+qovark-tasks [aria-expanded]{font-size:24px;color:var(--mint);transition:transform .18s}
+qovark-tasks [aria-expanded=true]{transform:rotate(90deg)}
+qovark-tasks section div{padding:0 10px 8px 44px;animation:qt-in .2s ease-out}
+qovark-tasks section div button{display:block;color:var(--mint)}
+qovark-tasks button:disabled{cursor:default;color:var(--muted);opacity:.7}
+qovark-tasks .qt-add{background:var(--panel);color:var(--mint);width:100%;font-weight:700}
+qovark-tasks dialog{position:fixed;inset:0;margin:auto;padding:24px;width:min(420px,92vw);box-sizing:border-box;
+  overflow:auto;overscroll-behavior:contain;border:1px solid #8884;border-radius:24px;background:var(--paper);color:var(--ink)}
+qovark-tasks dialog[open]{animation:qt-in .2s ease-out}
+qovark-tasks dialog::backdrop{background:#000a;backdrop-filter:blur(5px)}
+qovark-tasks form header{font-size:22px;margin-bottom:18px}
+qovark-tasks form input:not([type=radio]){display:block;box-sizing:border-box;width:100%;padding:12px;background:var(--panel);margin:6px 0 20px;font-size:16px;cursor:text}
+qovark-tasks fieldset{border:0;padding:0;margin:0}
+qovark-tasks fieldset label{display:flex;align-items:center;min-height:44px;gap:12px;cursor:pointer}
+qovark-tasks input[type=radio]{min-width:18px;min-height:18px;accent-color:var(--mint)}
+qovark-tasks label:has(:checked){color:var(--mint)}
+qovark-tasks form .qt-add{background:var(--mint)!important;color:var(--paper)}
+@keyframes qt-in{from{opacity:0;transform:translateY(7px)}}
+@media(max-height:600px){#chatHistoryList{min-height:140px!important}qovark-tasks dialog{padding:14px}}
+@media(prefers-reduced-motion:reduce){qovark-tasks *{animation:none!important;transition:none!important}}
