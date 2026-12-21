@@ -51,7 +51,7 @@ function setup(cache = storage(), persistent = storage()) {
     showHUD(){}, hideHUD(){}, requireSignedIn:()=>true, loadPxxlWorkspace:async()=>{},
     loadPxxlAlerts:async()=>{}, mapPxxlPage:page=>({...page}), readStoredDeepAnalysisJobs:()=>[],
     posts:[], async pxxlRequest(path,opts){
-      if(path.endsWith("organizer")) return {entries:{},revision:0};
+      if(path.endsWith("organizer")) return opts ? {revision:1} : {entries:{},revision:0};
       assert.equal(path,"/api/intellix/submit");
       ctx.posts.push(opts.body);
       if(ctx.fail)throw Error("Rejected");
@@ -149,7 +149,7 @@ test("remote sync merges unrelated edits and ignores a late response after switc
   const c=setup();
   c.editWork(c.w,{"alias:chat":"New title"});
   let body;
-  c.pxxlRequest=async(url,opts)=>opts?(body=JSON.parse(opts.body)):{revision:4,entries:{"project:1":"Study"}};
+  c.pxxlRequest=async(url,opts)=>opts?(body=JSON.parse(opts.body),{revision:5}):{revision:4,entries:{"project:1":"Study"}};
   await c.syncWork(c.w);
   assert.equal(body.revision,4);
   assert.equal(body.entries["project:1"],"Study");
@@ -288,4 +288,97 @@ test("PIN-scoped briefs stay out of both storage areas, even after successful sy
   c.saveBrief();
   assert.equal(c.get("dwPromptInput").value,"");
   assert.match(c.readBrief(c.snapshot(c.w)[c.w.draft]).text,/Audit my draft/);
+});
+
+test("explicit report focus stays in its conversation and survives same-tab refresh",()=>{
+  const cache=storage(), c=setup(cache);
+  c.editWork(c.w,{"task:one":"chat","link:task:one":"project:study"});
+  const context=c.reportContext(c.w,{id:"one",source_files:[{source_doc_id:"source"}],content:"private"});
+  assert.equal(context.sources[0].documentId,"source");
+  assert.equal(JSON.stringify(context).includes("private"),false);
+  c.selectReport(c.w,context);
+  const next=setup(cache);
+  assert.equal(next.currentReport(next.w,"chat"),"one");
+  assert.equal(next.currentReport(next.w,"different"),null);
+  next.selectReport(next.w,null);
+  assert.equal(next.currentReport(next.w,"chat"),null);
+});
+
+test("only approved suggestions from this topic are carried into the editable brief",()=>{
+  const c=setup();
+  const turns=c.relevantTurns([{sender:"user",text:"Unrelated old project"},
+    {sender:"user",text:"New topic: review two articles"},{sender:"ai",text:"Compare methods"},
+    {sender:"user",text:"Yes, use the supplied evidence"}]);
+  assert.equal(turns.length,2);
+  assert.equal(turns[1].approved,"Compare methods");
+});
+
+test("a revision is a new confirmed report with inherited project and stable root, including after refresh",async()=>{
+  const cache=storage(), c=setup(cache);
+  const first={id:"one",title:"Original",prompt:"Check citations",status:"ready",category:"Research & Docs",
+    source_files:[{file_name:"book.pdf",source_doc_id:"book"}]};
+  c.myFilesData.push({id:"book",name:"book.pdf",type:"file"});
+  c.editWork(c.w,{"task:one":"chat","link:task:one":"project:thesis"});
+  c.prepareNextVersion(c.w,first,"Correct page 8");
+  assert.equal(c.posts.length,0);
+  const next=setup(cache);
+  next.myFilesData=c.myFilesData;
+  const key=cache.getItem(c.w.key+".active");
+  next.openBrief(next.w,key,next.readBrief(next.snapshot(next.w)[key]));
+  await clickRun(next);
+  assert.equal(next.posts.length,1);
+  assert.equal(next.posts[0].get("revisionOf"),"one");
+  assert.equal(next.posts[0].get("fileId"),"book");
+  assert.match(next.posts[0].get("instructions"),/Check citations[\s\S]*Correct page 8/);
+  assert.equal(first.prompt,"Check citations");
+  const context=next.reportContext(next.w,{id:"report"});
+  assert.equal(context.taskId,"one");
+  assert.equal(context.previousId,"one");
+  assert.equal(context.chatId,"chat");
+  assert.equal(context.projectId,"project:thesis");
+});
+
+test("failed jobs reuse their source and root; a missing document blocks confirmation",async()=>{
+  const c=setup();
+  const failed={id:"failed",status:"failed",category:"Research & Docs",prompt:"Audit",
+    source_files:[{source_doc_id:"missing",file_name:"gone.txt"}]};
+  c.prepareNextVersion(c.w,failed,"",true);
+  assert.equal(c.validateDeepAnalysisForm().isValid,false);
+  assert.equal(c.posts.length,0);
+  c.selectedFilesForDeepWork=[{type:"file",id:"replacement",name:"new.txt"}];
+  await clickRun(c);
+  assert.equal(c.posts[0].get("revisionOf"),null);
+  assert.equal(c.snapshot(c.w)["link:root:report"],"failed");
+  assert.equal(c.snapshot(c.w)["link:retry:failed"],"report");
+});
+
+test("sync failures retain edits and only acknowledged writes report success",async()=>{
+  const c=setup();
+  c.editWork(c.w,{"project:a":"A"});
+  c.pxxlRequest=async()=>{throw Error("offline");};
+  await c.syncWork(c.w);
+  assert.match(c.w.status,/unavailable/);
+  c.pxxlRequest=async(_,opts)=>opts?{}:{revision:4,entries:{}};
+  await c.syncWork(c.w);
+  assert.equal(c.w.changes["project:a"],"A");
+  assert.match(c.w.status,/unavailable/);
+  c.pxxlRequest=async(_,opts)=>opts?{revision:5}:{revision:4,entries:{}};
+  await c.syncWork(c.w);
+  assert.equal(c.w.status,"Projects synced");
+  assert.equal(c.w.base["project:a"],"A");
+  c.pxxlRequest=async()=>({revision:2,entries:{}});
+  await c.syncWork(c.w);
+  assert.equal(c.w.base["project:a"],"A");
+});
+
+test("a delayed response cannot change a detached or switched conversation",async()=>{
+  const c=setup();
+  c.editWork(c.w,{"task:r":"chat"});
+  c.selectReport(c.w,c.reportContext(c.w,{id:"r"}));
+  c.pxxlRequest=async()=>({page:{id:"r",status:"ready",prompt:"private"}});
+  const pending=c.resumeVersion(c.w,"r","Revise");
+  c.activeFastChatId="another";
+  await pending;
+  assert.equal(c.tab,undefined);
+  assert.equal(c.posts.length,0);
 });
