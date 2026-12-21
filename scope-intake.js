@@ -25,11 +25,12 @@
       if(turn.imageName) files.add(turn.imageName);
       if(count!==files.size || /📎|\[(?:file|image) attached/i.test(turn.text)||turn.imageName) complete=false;
       if(!text || /^(?:please (?:analyse the attached image|inspect the attached file(?: and explain its contents)?)|hi|hello|hey|thanks|thank you)[.!\s]*$/i.test(text)) continue;
-      const normalized=text.toLowerCase().normalize('NFKC').replace(/[’‘]/g,"'")
+      const normalize=value=>value.toLowerCase().normalize('NFKC').replace(/[’‘]/g,"'")
         .replace(/\b(thats|ive|im|weve|havent|hasnt|isnt|dont|didnt|cant|wont)\b/g,
           word=>({thats:"that's",ive:"i've",im:"i'm",weve:"we've",havent:"haven't",hasnt:"hasn't",
             isnt:"isn't",dont:"don't",didnt:"didn't",cant:"can't",wont:"won't"})[word])
         .replace(/\s+/g,' ').trim();
+      const normalized=normalize(text);
       const pending=/\b(?:not yet|not (?:quite |all |really |fully )?(?:ready|done|finished|complete)|haven't|have not|not all|not everything|not the last|isn't all|isn't everything|don't proceed|do not proceed|still (?:need|have|want)|one more|another file|more to (?:come|add|send|upload|share)|(?:one|a) (?:last|final) (?:file|document|attachment) to (?:add|send|upload|share)|(?:need|want) to (?:add|send|upload|share) (?:more|another|one more)|wait|hold on|bado|sijamaliza|todavía no|pas encore)\b/i;
       const finished=/\b(?:that(?:'s| is) (?:all|everything)|(?:i(?:'ve| have) )?finished (?:adding|providing|sending|sharing|uploading)|that(?:'s| is) it|nothing (?:more|else)(?: to (?:add|send|share))?|no (?:more|other|further) (?:files|documents|information|details|materials)|(?:shared|given|attached|provided|sent|uploaded|supplied) (?:you )?(?:everything|all\b)|(?:all|everything).{0,38}(?:provided|uploaded|sent|attached|supplied|shared)|you have everything|(?:i'm|i am|we're|we are) (?:all )?(?:done|finished|ready|set)|go ahead|ready to (?:proceed|create|move on|start)|(?:all done|all set|done) (?:with|adding) (?:the |my )?(?:supporting )?(?:files|documents|information|details|materials)|nimemaliza|hiyo ni yote|nimekupa kila kitu|hakuna kingine|ya terminé|eso es todo|c'est tout|j'ai terminé)\b/i;
       const answer=/^(?:(?:yes|yep|yeah|correct|absolutely|sure|ndiyo|ndio|sí|oui|ja)(?:[,.! ]+(?:please|thanks|thank you|that is correct))?|all good|good to go|looks good)[.! ]*$/i;
@@ -42,8 +43,13 @@
       }
       if(!/[?？][.! ]*$/.test(normalized) && (finished.test(normalized)||explicit.test(normalized)||(asked&&answer.test(normalized)))){
         waiting=false;complete=true;asked=false;
-        const prefix=text.split(/[.!;]\s+|,\s+(?=that|i've|go ahead|nothing)/i)[0];
-        if(actions.test(prefix)&&!finished.test(prefix)) notes.push(prefix);
+        // A single turn can contain the goal, several requirements and sign-off.
+        const parts=text.split(/(?<=[.!;])\s+|,\s+(?=that|i've|go ahead|nothing)/i);
+        for(const part of parts){
+          const clause=normalize(part);
+          if(!clause||finished.test(clause)||explicit.test(clause)||answer.test(clause))continue;
+          if(parts.length>1 || actions.test(part))notes.push(part);
+        }
         continue;
       }
       asked=false;complete=false;

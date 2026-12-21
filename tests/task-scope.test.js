@@ -2,6 +2,13 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {inspect,draft}=require('../task-scope');
 const turn=text=>({sender:'user',text});
+test('a sign-off in the same message preserves quantities and requirements',()=>{
+  const info=inspect([turn('Prepare an inventory report. Shelf A has 12 units. Shelf B has 8 units. Include their total. I have provided everything. No more files.')]);
+  assert.ok(info.complete && !info.waiting);
+  const brief=draft({category:'Work & Operations'},info);
+  assert.equal(brief.objective,'Prepare an inventory report.');
+  assert.equal(brief.requirements,'Shelf A has 12 units.\nShelf B has 8 units.\nInclude their total.');
+});
 test('scope readiness and attribution',()=>{
   assert.equal(inspect([turn('Hi'),turn('📎 data.csv'),{sender:'ai',text:'Write a report'}]).goal,'');
   assert.equal(inspect([turn('Write a report')]).goal,'');

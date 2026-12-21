@@ -200,7 +200,7 @@
       if(!valid(epoch)||!context||!job)return;
       const selected=[...results.querySelectorAll('input:checked')].map(el=>job.findings[Number(el.value)]);
       if(!selected.length){note.textContent='Select at least one finding.';note.scrollIntoView();return;}
-      const text=[q('textarea').value.trim(),...selected.map(f=>'Line '+f.claim.line+' “'+f.claim.excerpt+'” — '+f.explanation+' '+f.suggestion+
+      const text=[q('textarea').value.trim(),...selected.map(f=>'Line '+f.claim.line+' “'+f.claim.excerpt+'” — '+f.explanation+(f.suggestion?' '+f.suggestion:'')+
         f.evidence.map(r=>' ['+r.name+', line '+r.line+': '+r.excerpt+']').join(''))].filter(Boolean).join('\n\n');
       if(text.length>10000){note.textContent='Select fewer findings for this revision.';note.scrollIntoView();return;}
       if(api.revise(context,text)){close();api.focus();}

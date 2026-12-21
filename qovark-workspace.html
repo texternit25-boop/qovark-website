@@ -2310,8 +2310,9 @@
     background: var(--surface);
     border-top: 1px solid var(--border);
     border-radius: 24px 24px 0 0;
+    visibility: hidden;
     transform: translateY(105%);
-    transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), visibility 0s linear .3s;
     z-index: 30001;
     padding-bottom: 24px;
     pointer-events: none;
@@ -2319,6 +2320,8 @@
 
   .bottom-sheet.open {
     transform: translateY(0) !important;
+    visibility: visible;
+    transition-delay: 0s;
     pointer-events: auto;
   }
 
