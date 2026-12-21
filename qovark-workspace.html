@@ -17182,7 +17182,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const user = auth.currentUser;
     // securityPin is a client-only override used for the first verification request.
     // It is removed before fetch so it is never sent as an unknown RequestInit option.
-    const { securityPin, ...fetchOptions } = options;
+    const { securityPin, onSnapshot, ...fetchOptions } = options;
     const headers = new Headers(fetchOptions.headers || {});
     if (user) {
       const token = await user.getIdToken();
@@ -17198,6 +17198,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     }
     const response = await fetch(`${PXXL_BASE}${path}`, { ...fetchOptions, headers });
     const type = response.headers.get("content-type") || "";
+    if (response.ok && onSnapshot && type.includes("text/event-stream")) {
+      return readDeepAnalysisSse(response,(event,value)=>{
+        if(event==="snapshot")onSnapshot(value);
+      },fetchOptions.signal);
+    }
     const data = type.includes("application/json")
       ? await response.json()
       : { message: await response.text() };
@@ -20277,7 +20282,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   }
 
   const texter = window.QOVARK_TEXTER_PREVIEW && window.mountTexter?.({
-    uid:()=>organizerLocked()?null:auth.currentUser?.uid,request:pxxlRequest,alerts:()=>loadPxxlAlerts(),
+    uid:()=>organizerLocked()?null:auth.currentUser?.uid,request:pxxlRequest,alerts:()=>loadPxxlAlerts(),confirm:confirmInApp,
     unlock:onSuccess=>{
       const uid=auth.currentUser?.uid;
       if(!uid || organizerLocked())return;

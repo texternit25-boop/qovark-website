@@ -9,13 +9,13 @@
     const entry=document.createElement('section');
     entry.className='tx-entry';
     entry.innerHTML=`<section class="tx-intro">
-      <span class="service-intro-icon"><img src="./qovark-logo.png" alt=""></span>
-      <p>Check a document for unsupported claims, contradictions and numerical discrepancies. Add source files for comparison.</p>
+      <span class="tx-robot" aria-hidden="true"></span>
+      <p>Check claims, calculations and missing context. Add supporting files to compare the evidence.</p>
       <button class="page-action-btn accent" type="button">Check a document</button>
       </section><h3>Saved checks</h3><div class="tx-history"></div>`;
     const archive=document.createElement('details');
     archive.className='tx-archive';
-    archive.innerHTML='<summary>Earlier expert reviews and recovery files</summary>';
+    archive.innerHTML='<summary>Recovery files and earlier records</summary>';
     const receipts=pane.querySelector('.service-receipts-card');
     receipts.querySelector('.service-receipts-heading p').textContent='Access your earlier review cases and recovery files.';
     archive.append(receipts);
@@ -31,13 +31,19 @@
     root.setAttribute('aria-labelledby','tx-heading');
     root.innerHTML=`<header><strong id="tx-heading">TEXTER Smart AI Recheck</strong>
       <button class="reader-back-btn" aria-label="Close check" type="button">×</button></header>
-      <section><h3></h3><small>Preview · Mock AI and research. No live external verification.</small>
+      <section><div class="tx-identity"><span class="tx-robot" aria-hidden="true"></span>
+      <div><h3></h3><small>Simulated credits · No live external research. Source matches show agreement with supplied text only.</small></div></div>
       <div class="tx-history"></div>
       <form><div><input type="file" name="document"></div>
       <div><input type="file" name="sources" multiple></div>
       <label class="tx-confirm"><input type="checkbox" required name="credit"> Reserve 1 simulated credit</label>
       <button type="submit" class="page-action-btn accent">Confirm and start check</button></form>
-      <p role="status"></p><ol aria-label="Checking activity"></ol>
+      <p role="status"></p><progress hidden aria-label="Claims examined"></progress>
+      <ol aria-label="Checking activity"></ol>
+      <button type="button" class="page-action-btn" data-cancel hidden>Cancel check</button>
+      <div class="tx-cancel" hidden><p>Stop checking and release the simulated credit? Saved findings will remain available.</p>
+      <button type="button" class="page-action-btn" data-keep>Keep checking</button>
+      <button type="button" class="page-action-btn" data-stop>Stop and release credit</button></div>
       <div class="tx-findings"></div>
       <footer hidden><label>Correction instructions<textarea rows="3" maxlength="3000"></textarea></label>
       <button type="button" class="page-action-btn accent">Review selected corrections</button></footer></section>`;
@@ -48,8 +54,10 @@
     const submit=form.querySelector('[type=submit]');
     const names={reading:'Reading document',claims:'Identifying claims',comparing:'Comparing supporting information',
       research:'Researching evidence · mock only',preparing:'Preparing findings',limited:'Preview limited to the first 60 claims',
-      unreadable:'Some attached files could not be read and were excluded'};
-    let epoch=0,owner=null,context=null,job=null,poll=null,request=null,historyEpoch=0;
+      duplicate:'A copy of the document was excluded as evidence',unreadable:'Some attached files could not be read and were excluded'};
+    let epoch=0,owner=null,context=null,job=null,poll=null,request=null,historyEpoch=0,stream=null,historyTimer;
+    const cancel=q('[data-cancel]'),stop=q('[data-stop]'),confirmCancel=q('.tx-cancel'),meter=q('progress');
+    const pending=c=>c && ['queued','processing'].includes(c.status);
     const valid=n=>n===epoch && owner && owner===api.uid() && root.open;
     function add(parent,tag,text){
       const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
@@ -57,6 +65,11 @@
     function clear(){
       ++epoch;
       clearTimeout(poll);
+      stream?.abort();
+      stream=null;
+      meter.hidden=cancel.hidden=confirmCancel.hidden=true;
+      stop.disabled=false;
+      root.dataset.state='idle';
       form.reset();
       submit.disabled=false;
       q('textarea').value=note.textContent=q('h3').textContent='';
@@ -72,11 +85,19 @@
     root.oncancel=e=>{e.preventDefault();close();};
     const title=c=>c.title+(c.version?' · '+(c.kind==='final'?'Final report':'Draft')+' v'+c.version:'');
     function paint(c,n){
-      if(!valid(n)||c.task_id!==(context?.task_id||null)||c.kind!==(context?.kind||'upload')||c.version!==(context?.version||null))return;
+      if(!valid(n)||!c||c.task_id!==(context?.task_id||null)||c.kind!==(context?.kind||'upload')||c.version!==(context?.version||null)||
+        (job && (job.id!==c.id||!pending(job)||job.findings.length>c.findings.length)))return;
       const previous=job?.status;
       job=c;
       q('h3').textContent=title(c);
-      form.hidden=c.status!=='failed';
+      form.hidden=true;
+      const done=c.status==='completed',cancelled=c.status==='cancelled',failed=c.status==='failed';
+      const stage=c.events.at(-1);
+      root.dataset.state=done?'complete':failed||cancelled?'stopped':(stage||'queued');
+      cancel.hidden=!pending(c)||!confirmCancel.hidden;
+      if(!pending(c))confirmCancel.hidden=true;
+      meter.hidden=!c.plan?.planned;
+      if(!meter.hidden){meter.max=c.plan.planned;meter.value=c.findings.length;}
       q('ol').replaceChildren();
       for(const stage of new Set(c.events))add(q('ol'),'li',names[stage]||stage);
       for(const f of c.findings.slice(results.children.length)){
@@ -89,35 +110,59 @@
         }
         add(label,'strong',f.classification+' · '+f.type);
         add(card,'blockquote',f.claim.excerpt);
-        add(card,'small','Document · line '+f.claim.line);
+        add(card,'small','Document · line '+f.claim.line+(f.claim.sentence?' · sentence '+f.claim.sentence:''));
         add(card,'p',f.explanation);
         for(const ref of f.evidence){
           add(card,'small',(ref.source?'Source '+ref.source+' · ':'Document · ')+ref.name+' · line '+ref.line);
           add(card,'blockquote',ref.excerpt);
         }
-        if(f.suggestion)add(card,'p',f.suggestion);
+        if(f.suggestion)add(card,'p','Suggested correction: '+f.suggestion);
       }
-      const done=c.status==='completed',failed=c.status==='failed';
-      q('footer').hidden=!context||!c.findings.length||(!done&&!failed);
-      note.textContent=done?'Check saved · '+c.findings.length+' findings · 1 simulated credit settled':
-        failed?'Check interrupted. Credit released. Saved findings remain available.':
-        c.status==='queued'?'Queued · credit reserved':'Checking · '+c.findings.length+' findings so far';
-      if(done||failed){
+      const counts=c.findings.length+(c.plan?' of '+c.plan.total:'')+' claims examined';
+      q('footer').hidden=!context||!c.findings.length||pending(c);
+      note.textContent=done?'Check saved · '+counts+' · 1 simulated credit settled':
+        failed||cancelled?(cancelled?'Cancelled':'Check interrupted')+' · Credit released · '+counts:
+        c.status==='queued'?'Queued · credit reserved':'Checking · '+counts;
+      if(!pending(c)){
         if(previous!==c.status){
           window.dispatchEvent(new Event('qovark-task-saved'));
           if(done)api.alerts?.();
-          if(!context)servicesHistory();
+          if(services.classList.contains('active'))servicesHistory();
         }
-        return;
       }
-      // Only persisted snapshots advance the timeline. Polling also resumes a detached job.
-      poll=setTimeout(()=>refresh(c.id,n),650);
     }
     async function refresh(id,n){
       if(!valid(n))return;
-      try {paint((await api.request(path+'/'+id)).check,n);}
-      catch {if(valid(n)){note.textContent='Reconnecting to the saved check…';poll=setTimeout(()=>refresh(id,n),2500);}}
+      const controller=stream=new AbortController();
+      const signal=controller.signal;
+      const accept=c=>{if(!signal.aborted && c?.id===id)paint(c,n);};
+      try{
+        accept((await api.request(path+'/'+id,{signal})).check);
+        if(!valid(n)||!pending(job))return;
+        await api.request(path+'/'+id+'/stream',{signal,onSnapshot:accept});
+      }catch(error){
+        if(!valid(n)||signal.aborted)return;
+        if([401,403,423].includes(error.status)){close();return;}
+        if(!job && error.status===404){note.textContent='Saved check unavailable.';return;}
+        if(!job||pending(job))note.textContent='Reconnecting to the saved check…';
+      }
+      // A reconnect reads the current snapshot, never resubmits or reserves credit.
+      if(valid(n)&&!signal.aborted&&(!job||pending(job)))poll=setTimeout(()=>refresh(id,n),1500);
     }
+    cancel.onclick=()=>{cancel.hidden=true;confirmCancel.hidden=false;q('[data-keep]').focus();};
+    q('[data-keep]').onclick=()=>{confirmCancel.hidden=true;cancel.hidden=false;cancel.focus();};
+    stop.onclick=async()=>{
+      const n=epoch;
+      if(!valid(n)||!pending(job)||stop.disabled)return;
+      stop.disabled=true;
+      try{
+        const {check}=await api.request(path+'/'+job.id+'/cancel',{method:'POST',body:JSON.stringify({confirmCancellation:true})});
+        if(!valid(n))return;
+        paint(check,n);
+        if(!pending(job)){stream?.abort();clearTimeout(poll);}
+      }catch{if(valid(n)&&pending(job))note.textContent='Cancellation could not be confirmed. Check the saved status before retrying.';}
+      finally{if(valid(n))stop.disabled=false;}
+    };
     async function history(container,task,scope){
       const uid=api.uid(),ticket=container===entry.lastElementChild?++historyEpoch:0,n=epoch;
       container.replaceChildren();
@@ -137,8 +182,11 @@
             open(scope,c.id);
           };
         }
-        const pending=checks.find(c=>['queued','processing'].includes(c.status));
-        if(scope&&pending&&!job&&form.hidden===false)open(scope,pending.id);
+        const running=checks.find(pending);
+        if(scope&&running&&!job&&!submit.disabled&&form.hidden===false)open(scope,running.id);
+        if(ticket&&running&&services.classList.contains('active'))historyTimer=setTimeout(()=>{
+          if(current()&&services.classList.contains('active'))servicesHistory();
+        },5000);
       } catch (error) {
         if(!current())return;
         add(container,'small',error.status===404?'Saved checks are unavailable on this test backend.':'Could not load saved checks.');
@@ -148,7 +196,7 @@
         retry.onclick=()=>api.unlock(()=>history(container,task,scope));
       }
     }
-    function servicesHistory(){return history(entry.lastElementChild);}
+    function servicesHistory(){clearTimeout(historyTimer);return history(entry.lastElementChild);}
     function open(scope=null,id=null){
       clear();
       owner=api.uid();
@@ -161,7 +209,7 @@
       q('h3').textContent=scope?title(scope):'Independent document';
       if(!root.open)root.showModal();
       q('section').scrollTop=0;
-      if(id)refresh(id,epoch);
+      if(id){note.textContent='Opening saved check…';refresh(id,epoch);}
       else if(scope?.version)history(q('.tx-history'),scope.task_id,scope);
     }
     entry.querySelector('button').onclick=()=>api.unlock(()=>open());
@@ -206,7 +254,7 @@
       if(api.revise(context,text)){close();api.focus();}
       else note.textContent='Reopen this report version when its current revision finishes.';
     };
-    return {open,close,servicesHistory,openArchive(){archive.open=true;},reset(){close();historyEpoch++;entry.lastElementChild.replaceChildren();},
+    return {open,close,servicesHistory,openArchive(){archive.open=true;},reset(){close();historyEpoch++;clearTimeout(historyTimer);entry.lastElementChild.replaceChildren();},
       history(task){
         api.unlock(()=>{
           open({task_id:task.id,title:task.name});
