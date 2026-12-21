@@ -1,32 +1,157 @@
+#historySidebar {
+  --task-black:#090a0b;
+  --task-charcoal:#17191c;
+  --task-edge:#303337;
+  --task-text:#f4f5f7;
+  --task-muted:#a5acb6;
+  --task-neon:var(--accent,#52e4ff);
+  --task-tick:#66f0bd;
+  background:var(--task-black)!important;
+  color:var(--task-text);
+  gap:12px;
+  overflow:hidden!important;
+  box-sizing:border-box;
+}
+#historySidebar .history-head {color:var(--task-text)}
+body.light-theme #historySidebar {
+  --task-black:var(--bg);
+  --task-charcoal:var(--surface);
+  --task-edge:var(--border);
+  --task-text:var(--text);
+  --task-muted:var(--text-muted);
+  --task-tick:var(--success);
+}
+#historySidebar .history-head button {
+  background:var(--task-charcoal);
+  border-color:var(--task-edge);
+  color:inherit;
+  font-size:24px;
+  line-height:1;
+}
+.task-sidebar-scroll {
+  flex:1 1 auto;
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:var(--task-edge) transparent;
+}
+#historySidebar :is(#chatHistoryList,#projectList) {
+  flex:none!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+#historySidebar [hidden] {display:none!important}
+.task-search {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  padding-inline:12px;
+  margin:0 0 10px;
+  border:1px solid var(--task-edge);
+  border-radius:12px;
+  background:var(--task-charcoal);
+}
+.task-search input {
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  border:0;
+  background:transparent;
+  color:var(--task-text);
+  font:inherit;
+  font-size:16px;
+}
+.task-search input::placeholder {color:var(--task-muted)}
+.task-search input:focus {outline:0}
+.task-search:focus-within {border-color:var(--task-neon)}
+.task-search-icon {
+  position:relative;
+  flex:0 0 12px;
+  height:12px;
+  border:1.5px solid var(--task-muted);
+  border-radius:50%;
+}
+.task-search-icon::after {
+  content:"";
+  position:absolute;
+  width:5px;
+  height:1.5px;
+  background:var(--task-muted);
+  bottom:-2px;
+  right:-4px;
+  transform:rotate(45deg);
+}
+#historySidebar button:focus-visible,#taskArchive summary:focus-visible {
+  outline:2px solid var(--task-neon);
+  outline-offset:-2px;
+}
 qovark-tasks,.qt-title,.qt-welcome {
-  --paper:#08090a;--panel:#17191c;--ink:#f7f8fa;--muted:#a1a6ae;--mint:#66f0bd;
+  --paper:#090a0b;--panel:#17191c;--ink:#f7f8fa;--muted:#a5acb6;--mint:#66f0bd;
   color:var(--ink);
 }
-.light-theme :is(qovark-tasks,.qt-title,.qt-welcome) {
-  --paper:#fff;--panel:#edf1f4;--ink:#142131;--muted:#566475;--mint:#00674b;
+.light-theme :is(.qt-title,.qt-welcome) {--ink:#142131}
+qovark-tasks {display:block;font:500 14px/1.4 system-ui}
+qovark-tasks :is(button,input) {
+  background:transparent;color:inherit;border:0;font:inherit;min-height:44px;min-width:44px;border-radius:10px;
 }
-#historySidebar:has(qovark-tasks){overflow-y:auto!important;overscroll-behavior:contain;background:#08090a!important}
-.light-theme #historySidebar:has(qovark-tasks){background:#fff!important}
-qovark-tasks{display:block;flex:none;font:500 14px/1.4 system-ui}
-qovark-tasks .qt-list{max-height:36dvh;overflow:auto;margin-top:6px}
-qovark-tasks button,qovark-tasks input{
-  background:transparent;color:inherit;border:0;font:inherit;min-height:44px;min-width:44px;border-radius:12px;cursor:pointer
+qovark-tasks button {cursor:pointer}
+qovark-tasks button:enabled:hover {background:#ffffff0d}
+qovark-tasks button:disabled {cursor:default;color:var(--muted);opacity:.7}
+qovark-tasks .qt-add {background:var(--panel);border:1px solid var(--task-edge);color:var(--task-neon);width:100%;font-weight:750}
+qovark-tasks .qt-add span {font-size:18px;line-height:1;margin-right:5px}
+.qt-list {display:grid;gap:7px;margin:10px 0}
+.qt-task {
+  min-width:0;
+  overflow:hidden;
+  border:1px solid var(--task-edge);
+  border-radius:12px;
+  background:var(--task-charcoal);
 }
-qovark-tasks button:enabled:hover,qovark-tasks .selected{background:var(--panel)}
-qovark-tasks section{border-radius:14px;margin-bottom:4px}
-qovark-tasks header{display:flex;align-items:center;justify-content:space-between}
-qovark-tasks header button:nth-child(2){flex:1;min-width:0;text-align:left;padding:6px}
-qovark-tasks strong,.qt-title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qt-task.selected {border-color:var(--task-neon)}
+.qt-row {display:flex;align-items:center}
+.qt-row .qt-disclosure {display:flex;align-items:center;gap:11px;min-width:0;flex:1;text-align:left;padding:7px 10px}
+.qt-chevron {width:7px;height:7px;flex:none;border-right:1.5px solid var(--task-neon);border-bottom:1.5px solid var(--task-neon);transform:rotate(-45deg);transition:transform .16s}
+.qt-disclosure[aria-expanded=true] .qt-chevron {transform:rotate(45deg)}
+.qt-task-label {min-width:0}
+.qt-task-label :is(strong,small),.qt-title {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qt-task-label small {font-size:11px;color:var(--task-muted)}
+.qt-row .qt-more {font-size:22px;line-height:1;color:var(--task-neon)}
+.qt-entries,.qt-actions {padding:5px 8px;border-top:1px solid var(--task-edge)}
+.qt-entries button,.qt-actions button {display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:0 9px}
+.qt-actions button,.qt-entries .qt-analysis {color:var(--task-neon)}
+.qt-count {margin-left:auto;color:var(--task-muted);font-size:12px;font-variant-numeric:tabular-nums}
+.qt-count:empty {display:none}
+.qt-entries .qs-tick {color:var(--task-tick);margin-left:auto}
+.qt-count + .qs-tick {margin-left:0}
+.qt-status,.qt-no-results {display:block;color:var(--task-muted);font-size:12px;margin:8px 0}
+.qt-status:empty {display:none}
+#taskArchive {border-top:1px solid var(--task-edge);color:inherit;margin-top:12px;padding-top:6px}
+#taskArchive summary {cursor:pointer;min-height:44px;align-content:center;font-size:13px;color:var(--task-muted);padding-inline:4px}
+#taskArchive summary::marker {color:var(--task-neon)}
+#taskArchive h2 {font-size:13px;margin:15px 0 8px;color:var(--task-text)}
+#taskArchive .task-archive-actions {display:flex;flex-wrap:wrap;gap:4px}
+#taskArchive .task-archive-actions button {
+  background:transparent!important;
+  color:var(--task-neon)!important;
+  border:1px solid var(--task-edge)!important;
+  border-radius:8px;
+  padding:8px;
+  min-height:44px;
+  height:auto!important;
+  font-size:12px;
+}
+#taskArchive :is(.history-chat-entry,.history-chat-item,.history-chat-action,.work-editor,.history-empty),
+#taskArchive #projectList :is(button,select) {
+  background:var(--task-charcoal)!important;color:var(--task-text)!important;border-color:var(--task-edge)!important;
+}
+#taskArchive :is(.history-empty,.history-chat-copy) :is(small,span) {color:var(--task-muted)!important}
+#historySidebar .history-foot {color:var(--task-muted);font-size:11px;margin:8px 0}
 .qt-title{min-width:0;max-width:min(32vw,380px);font-size:clamp(14px,2vw,19px)}
 .qt-title:empty{display:none}
 .qt-welcome{margin:auto;text-align:center;padding:24px;font:600 clamp(20px,3vw,30px)/1.3 system-ui}
-qovark-tasks small{display:block;color:var(--muted);margin-top:3px}
-qovark-tasks [aria-expanded]{font-size:24px;color:var(--mint);transition:transform .18s}
-qovark-tasks [aria-expanded=true]{transform:rotate(90deg)}
-qovark-tasks section div{padding:0 10px 8px 44px;animation:qt-in .2s ease-out}
-qovark-tasks section div button{display:block;color:var(--mint)}
-qovark-tasks button:disabled{cursor:default;color:var(--muted);opacity:.7}
-qovark-tasks .qt-add{background:var(--panel);color:var(--mint);width:100%;font-weight:700}
+qovark-tasks form header{display:flex;align-items:center;justify-content:space-between}
 qovark-tasks dialog{position:fixed;inset:0;margin:auto;padding:24px;width:min(420px,92vw);box-sizing:border-box;
   overflow:auto;overscroll-behavior:contain;border:1px solid #8884;border-radius:24px;background:var(--paper);color:var(--ink)}
 qovark-tasks dialog[open]{animation:qt-in .2s ease-out}
@@ -39,5 +164,124 @@ qovark-tasks input[type=radio]{min-width:18px;min-height:18px;accent-color:var(-
 qovark-tasks label:has(:checked){color:var(--mint)}
 qovark-tasks form .qt-add{background:var(--mint)!important;color:var(--paper)}
 @keyframes qt-in{from{opacity:0;transform:translateY(7px)}}
-@media(max-height:600px){#chatHistoryList{min-height:140px!important}qovark-tasks dialog{padding:14px}}
+@media(max-height:600px){qovark-tasks dialog{padding:14px}}
 @media(prefers-reduced-motion:reduce){qovark-tasks *{animation:none!important;transition:none!important}}
+
+/* The workflow uses the existing viewport and top bar as its layout anchors. */
+#appContent .top-bar .brand.has-task-name {min-width:0;gap:9px!important}
+#appContent .top-bar .brand.has-task-name .brand-copy {display:none!important}
+#appContent .top-bar .brand.has-task-name .brand-symbol {display:block!important;flex-shrink:0}
+#appContent .top-bar .brand.has-task-name .qt-title {
+  max-width:none;
+  font-weight:700;
+  color:var(--text);
+}
+#appContent .task-progress[hidden] {display:none!important}
+#appContent .task-progress {
+  --workflow-complete:color-mix(in srgb,var(--success) 62%,#09312c);
+  position:absolute;
+  box-sizing:border-box;
+  inset:var(--task-workflow-top,72px) 0 auto var(--qovark-desktop-rail,0px);
+  z-index:5100;
+  padding:4px clamp(14px,4vw,44px);
+  background:var(--surface);
+  color:var(--text);
+  border-bottom:1px solid var(--border);
+}
+#appContent.has-task-workflow :is(#chatArea,#pagesView,#taskAnalysisPage,#reportReaderModal) {
+  top:calc(var(--task-workflow-top,72px) + var(--task-workflow-height,0px))!important;
+}
+.task-progress ol {
+  list-style:none;
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  max-width:970px;
+  padding:0;
+  margin:0 auto;
+}
+.task-progress li {display:flex;align-items:center;gap:6px;min-width:0}
+.task-progress li:not(:last-child)::after {
+  content:"";
+  flex:1;
+  height:1px;
+  background:var(--border);
+}
+.task-progress button {font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.task-progress button:disabled {cursor:default}
+.task-progress button:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+.task-progress li button {
+  display:flex;
+  min-width:0;
+  align-items:center;
+  gap:8px;
+  min-height:44px;
+  border-radius:10px;
+  padding:4px 8px;
+  font-size:13px;
+  font-weight:660;
+}
+.task-progress li button:enabled:hover {background:var(--primary-soft)}
+.task-progress-mark {
+  display:grid;
+  place-items:center;
+  width:26px;
+  height:26px;
+  flex:0 0 26px;
+  box-sizing:border-box;
+  border:1px solid currentColor;
+  border-radius:50%;
+  font-size:12px;
+}
+.task-progress [data-state=pending] {color:var(--text-muted,var(--text))}
+.task-progress [data-state=active] {color:var(--accent)}
+.task-progress [data-state=failed] {color:var(--danger,#e67564)}
+.task-progress [data-state=completed] .task-progress-mark {
+  color:white;
+  background:var(--workflow-complete);
+  border-color:var(--workflow-complete);
+}
+.task-progress [aria-current=step] {box-shadow:inset 0 -2px var(--accent)}
+.task-progress-summary {display:none}
+
+@media (max-width:899px) {
+  #appContent .task-progress {padding:0 10px}
+  .task-progress-summary {
+    display:flex;
+    gap:8px;
+    width:100%;
+    justify-content:space-between;
+    align-items:center;
+    min-height:44px;
+    padding:3px 8px;
+    text-align:left;
+    font-size:13px!important;
+    font-weight:660!important;
+  }
+  .task-progress-summary::after {
+    content:"";
+    width:7px;
+    height:7px;
+    margin-right:3px;
+    border-right:2px solid var(--accent);
+    border-bottom:2px solid var(--accent);
+    transform:rotate(45deg);
+  }
+  .task-progress-summary[aria-expanded=true]::after {transform:rotate(225deg)}
+  .task-progress-summary[aria-expanded=false]+ol,
+  body.keyboard-open .task-progress ol {display:none}
+  .task-progress li {position:relative;justify-content:center}
+  .task-progress li:not(:last-child)::after {position:absolute;right:-8px;top:16px;width:16px}
+  .task-progress li button {
+    flex-direction:column;
+    gap:4px;
+    min-height:49px;
+    width:100%;
+    padding:4px 0 6px;
+    font-size:11px;
+  }
+  body.keyboard-open .task-progress-summary::after {visibility:hidden}
+  body.keyboard-open #appContent.has-task-workflow :is(#pagesView,#taskAnalysisPage,#reportReaderModal) {
+    height:auto!important;
+    max-height:none!important;
+  }
+}

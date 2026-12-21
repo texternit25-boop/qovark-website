@@ -31,9 +31,10 @@ function setup(cache = storage(), persistent = storage()) {
     return nodes.get(id);
   }
   get("historySidebar").querySelector = () => get("toolbar");
+  get("taskArchive").open = true;
   const ctx = vm.createContext({
     auth:{currentUser:{uid:"A"}}, activeFastChatId:"chat", crypto, File, FormData,
-    document:{getElementById:get,createElement:node,querySelectorAll:()=>[],
+    document:{getElementById:get,createElement:node,querySelector:()=>null,querySelectorAll:()=>[],
       addEventListener(name,fn){ctx.capture = fn;}},
     window:{addEventListener(){},prompt:()=>"Thesis"},Option:function(){},
     sessionStorage:cache, localStorage:persistent,
@@ -42,7 +43,9 @@ function setup(cache = storage(), persistent = storage()) {
       {id:"2",sender:"user",text:"Audit my draft"},{sender:"ai",text:"Mock response"}],
     selectedTaskCategory:null,taskCategoriesList:[{id:"Research & Docs",label:"Research"}],
     qovarkDeepAnalysisSubmitting:false,selectedFilesForDeepWork:[],myFilesData:[],myPagesData:[],
-    isDeepModeActive:false,setHistoryOpen(){},updateNavLockState(){},renderDeepWorkFileZone(){},
+    isDeepModeActive:false,taskAnalysisPage:get("taskAnalysisPage"),taskSidebar:null,
+    setHistoryOpen(){},updateNavLockState(){},renderDeepWorkFileZone(){},renderFastChatHistory(){},
+    activeReaderPage:null,
     switchTab(tab,opts){ctx.tab=tab;if(opts?.brief)ctx.showBrief(opts.briefOwner,opts.briefKey,opts.brief);},
     deepAnalysisSubmissionGeneration:0,deepValidationAttempted:false,currentFolderId:null,
     loadQovarkExportCapabilities:async()=>({}),analyzeQovarkOutputIntent:()=>({}),

@@ -1,0 +1,87 @@
+#taskScope,.qs-prompt {
+  --qs-panel:var(--surface);--qs-control:var(--surface-2);--qs-line:var(--border);--qs-fg:var(--text);--qs-note:var(--text-muted);--qs-accent:var(--accent);
+  color:var(--qs-fg);font:500 14px/1.45 system-ui,sans-serif;
+}
+.qs-prompt {
+  align-self:flex-start;
+  flex:none;
+  max-width:min(100%,640px);
+  padding:0;
+  margin:0 0 10px;
+}
+.qs-prompt p {margin:0 0 8px;color:var(--qs-note)}
+.qs-prompt p[hidden] + .qs-action {
+  background:var(--qs-panel);
+  border:1px solid var(--qs-accent);
+  color:var(--qs-accent);
+}
+.qs-prompt .qs-action:hover {filter:brightness(1.15)}
+.qs-prompt [hidden]{display:none!important}
+.qs-prompt button,#taskScope button{
+  appearance:none;background:transparent;cursor:pointer;border:0;color:inherit;min-height:44px;
+  padding:0 12px;border-radius:14px;font:600 14px/1.2 system-ui;white-space:nowrap
+}
+.qs-prompt button.qs-action,#taskScope button.qs-action{
+  color:var(--qs-panel);background:var(--qs-accent);padding:0 18px
+}
+#taskScope {
+  --qs-top:calc(var(--scope-viewport-top,0px) + max(12px,env(safe-area-inset-top)));
+  --qs-bottom:calc(var(--scope-viewport-bottom,0px) + max(12px,env(safe-area-inset-bottom)));
+  position:fixed;
+  inset:var(--qs-top) 0 var(--qs-bottom);
+  margin:auto;
+  width:min(660px,calc(100vw - 24px));
+  height:fit-content;
+  max-height:calc(var(--scope-viewport-height,100dvh) - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));
+  max-width:none;
+  padding:0;
+  box-sizing:border-box;
+  overflow:hidden;
+  border:1px solid var(--qs-line);
+  background:var(--qs-panel);
+  border-radius:20px;
+}
+#taskScope[open]{animation:qt-in .18s ease-out}
+#taskScope::backdrop{background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(6px)}
+#taskScope form {max-height:inherit;display:flex;flex-direction:column;box-sizing:border-box}
+#taskScope [hidden],#taskScope [role=status]:empty {display:none!important}
+#taskScope header,#taskScope footer{display:flex;align-items:center;flex:none;gap:4px;padding:16px 24px}
+#taskScope header {justify-content:space-between;border-bottom:1px solid var(--qs-line)}
+#taskScope header div{min-width:0}
+#taskScope small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--qs-accent)}
+#taskScope h2{margin:2px 0 0;font-size:24px;letter-spacing:-.7px;color:inherit}
+#taskScope header button{font-size:25px;min-width:44px;background:var(--qs-control)}
+#taskScope .qs-body{overflow-y:auto;flex:1;min-height:0;overscroll-behavior:contain;padding:18px 24px 0}
+#taskScope label{display:block;margin-bottom:16px;font-weight:600}
+#taskScope :is(textarea,select){display:block;box-sizing:border-box;width:100%;margin-top:7px;
+  padding:11px 13px;min-height:46px;font:400 16px/1.45 system-ui;background:var(--qs-control);
+  border:1px solid var(--qs-line);border-radius:12px;color:inherit;resize:vertical}
+#taskScope :focus-visible,.qs-prompt :focus-visible{outline:2px solid var(--qs-accent);outline-offset:2px}
+#taskScope [role=status]{font-size:13px;color:var(--qs-note);padding:10px 24px 0;border-top:1px solid var(--qs-line)}
+#taskScope footer {padding-top:8px;justify-content:space-between;gap:8px}
+#taskScope .qs-tools {display:flex;gap:6px;min-width:0}
+#taskScope .qs-tools button {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  border:1px solid var(--qs-line);background:var(--qs-control);
+  border-radius:12px;min-width:44px;
+}
+#taskScope .qs-tools button:hover {border-color:var(--qs-accent)}
+#taskScope .qs-tools i {color:var(--qs-accent)}
+@media(max-width:369px) {
+  #taskScope .qs-tools button {gap:0}
+  #taskScope .qs-tools button span {display:none}
+  #taskScope .qs-tools button i {font-size:16px}
+}
+#taskScope footer > .qs-action {margin-inline-start:auto;flex:none}
+#taskScope button:disabled{opacity:.6}
+qovark-tasks button .qs-tick{color:var(--success);margin-left:8px;font-weight:bold}
+@media(max-width:540px),(max-height:560px){
+ #taskScope header,#taskScope footer{padding:8px 12px}
+ #taskScope footer{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+ #taskScope .qs-body{padding:14px 14px 0}
+ #taskScope [role=status]{padding:7px 14px 0}
+ #taskScope footer button,#taskScope button.qs-action{padding:0 8px;font-size:13px}
+ #taskScope h2{font-size:20px}
+}
+@media(max-height:365px){#taskScope header small{display:none}#taskScope header{padding-block:2px}}
+@media(prefers-reduced-motion:reduce){#taskScope[open]{animation:none}}
