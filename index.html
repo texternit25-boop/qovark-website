@@ -38,6 +38,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/site-v4.css?v=20261222.launch">
+  <link rel="stylesheet" href="/landing-showcase.css?v=20261222.showcase">
   <link rel="stylesheet" href="/site-account.css?v=20261130.2">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Organization","name":"QOVARK","url":"https://qovark.com/","logo":"https://qovark.com/qovark-logo.png"}
@@ -86,130 +87,38 @@
         <div class="qv-hero-copy" data-reveal>
           <div class="qv-eyebrow qv-hero-eyebrow"><span class="qv-eyebrow-dot"></span> A connected AI workspace</div>
           <h1 id="hero-title">From a question<br>to <span>considered work.</span></h1>
-          <p class="qv-hero-lead">Start with a conversation. Bring in the context when a task needs more depth. Review claims and calculations with TEXTER when it becomes available. Keep the work connected in one place.</p>
+          <p class="qv-hero-lead">Start with a conversation. Turn it into a clear scope, explore your evidence and approve your final report. Keep projects, tasks and conversations connected in one place.</p>
           <div class="qv-hero-actions">
             <a class="qv-button" href="/qovark-workspace.html?build=20261207.19&amp;auth=signin">
               Enter your workspace
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </a>
-            <a class="qv-button-quiet" href="#modes">
-              Explore the workspace
+            <a class="qv-button-quiet" href="#experience">
+              See the real pilot
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
             </a>
           </div>
           <div class="qv-hero-proof">
             <span>FAST CHAT</span><i></i><span>DEEP ANALYSIS</span><i></i><span>TEXTER RECHECK</span>
           </div>
-          <div class="qv-hero-note">One workspace. Different levels of support.</div>
+          <div class="qv-hero-note">One workspace. A clear path from idea to result.</div>
         </div>
 
-        <div class="qv-product-window" data-reveal data-delay="1" aria-label="Interactive illustrative preview of the QOVARK workspace">
-          <div class="qv-window-top">
-            <div class="qv-window-brand">
-              <span class="qv-window-controls" aria-hidden="true"><i></i><i></i><i></i></span>
-              <img src="/qovark-logo.png" width="512" height="512" alt="">
-              QOVARK WORKSPACE
-            </div>
-            <span class="qv-window-state">PRODUCT PREVIEW</span>
+        <figure class="qv-demo" id="product-demo" data-reveal data-delay="1">
+          <div class="qv-demo-top">
+            <span class="qv-demo-label"><span class="qv-demo-dot" aria-hidden="true"></span> ACTUAL PRODUCT PILOT</span>
+            <span class="qv-demo-runtime">28 SEC · SAMPLE DATA</span>
           </div>
-          <div class="qv-window-body">
-            <aside class="qv-sidebar" aria-label="Workspace preview navigation">
-              <span class="qv-side-label">WORKSPACE</span>
-              <div role="tablist" aria-label="Preview workspace areas" aria-orientation="vertical">
-                <button class="qv-side-tab" type="button" role="tab" id="preview-tab-chat" aria-controls="preview-screen-chat" aria-selected="true" data-preview-tab="chat">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-5.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8m-8-3h5"/></svg>
-                  Fast Chat
-                </button>
-                <button class="qv-side-tab" type="button" role="tab" id="preview-tab-analysis" aria-controls="preview-screen-analysis" aria-selected="false" tabindex="-1" data-preview-tab="analysis">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 6-7"/><path d="M16 6h4v4"/></svg>
-                  Deep Analysis
-                </button>
-                <button class="qv-side-tab" type="button" role="tab" id="preview-tab-services" aria-controls="preview-screen-services" aria-selected="false" tabindex="-1" data-preview-tab="services">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
-                  Services
-                </button>
-                <button class="qv-side-tab" type="button" role="tab" id="preview-tab-work" aria-controls="preview-screen-work" aria-selected="false" tabindex="-1" data-preview-tab="work">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H10l2 2h5.5A2.5 2.5 0 0 1 20 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-10Z"/></svg>
-                  Your work
-                </button>
-              </div>
-              <div class="qv-sidebar-bottom">A connected workspace for the work around your task.</div>
-            </aside>
-
-            <div class="qv-preview-main">
-              <div class="qv-preview-heading">
-                <div>
-                  <h3 data-preview-current>Fast Chat</h3>
-                  <p>Explore an idea and shape the next step.</p>
-                </div>
-                <span class="qv-preview-chip">Illustrative preview</span>
-              </div>
-
-              <section class="qv-preview-screen" id="preview-screen-chat" role="tabpanel" tabindex="0" aria-labelledby="preview-tab-chat" data-preview-screen="chat">
-                <div class="qv-chat-date">TODAY · SAMPLE CONVERSATION</div>
-                <div class="qv-chat-row user">
-                  <div class="qv-chat-bubble">I have a project idea. Help me turn it into a clear plan.</div>
-                </div>
-                <div class="qv-chat-row">
-                  <div class="qv-chat-avatar">Q</div>
-                  <div class="qv-chat-bubble">Let's shape it step by step. We can clarify the outcome, identify the key decisions and organise the next actions.</div>
-                </div>
-                <div class="qv-chat-row user">
-                  <div class="qv-chat-bubble">I also have a document with background information.</div>
-                </div>
-                <div class="qv-chat-row">
-                  <div class="qv-chat-avatar">Q</div>
-                  <div class="qv-chat-bubble">You can bring supported source material into Deep Analysis when the task needs more context.</div>
-                </div>
-                <div class="qv-chat-tools"><span>Conversation</span><span>Next steps</span><span>Continue in Deep Analysis</span></div>
-                <div class="qv-chat-composer"><span>Continue the conversation…</span><span class="qv-composer-icons"><span>＋</span><span>◉</span><b class="qv-send-demo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 14-7-5 14-2-6-7-1Z"/></svg></b></span></div>
-              </section>
-
-              <section class="qv-preview-screen" id="preview-screen-analysis" role="tabpanel" tabindex="0" aria-labelledby="preview-tab-analysis" data-preview-screen="analysis" hidden>
-                <div class="qv-analysis-summary">
-                  <div class="qv-summary-box"><span>TASK TYPE</span><strong>Structured analysis</strong></div>
-                  <div class="qv-summary-box"><span>SOURCE MATERIAL</span><strong>Q3_Financials.pdf</strong></div>
-                </div>
-                <div class="qv-analysis-flow">
-                  <div class="qv-analysis-step"><b>✓</b> Category selected</div>
-                  <div class="qv-analysis-step"><b>✓</b> Source added</div>
-                  <div class="qv-analysis-step"><b>✓</b> Instructions added</div>
-                  <div class="qv-analysis-step"><b>↗</b> Generate a report</div>
-                </div>
-                <div class="qv-report-preview">
-                  <div class="qv-report-top"><span>GENERATED PAGE · SAMPLE</span><span>REPORT PREVIEW</span></div>
-                  <h4>Q3 Financial Overview</h4>
-                  <p>A structured summary with key observations, supporting context and next questions.</p>
-                  <div class="qv-report-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                </div>
-              </section>
-
-              <section class="qv-preview-screen" id="preview-screen-services" role="tabpanel" tabindex="0" aria-labelledby="preview-tab-services" data-preview-screen="services" hidden>
-                <div class="qv-service-status"><i></i> TEXTER Smart AI Recheck · illustrative preview</div>
-                <div class="qv-service-card">
-                  <div class="qv-service-card-head"><strong>Evidence check</strong><span>SAMPLE FINDINGS</span></div>
-                  <p>Review a report against its supporting files. Confirm findings before accepting corrections.</p>
-                  <div class="qv-service-steps"><span>01 · Read</span><span>02 · Compare</span><span>03 · Findings</span></div>
-                </div>
-                <div class="qv-chat-tools"><span>Source matches</span><span>Discrepancies</span><span>Unconfirmed</span></div>
-              </section>
-
-              <section class="qv-preview-screen" id="preview-screen-work" role="tabpanel" tabindex="0" aria-labelledby="preview-tab-work" data-preview-screen="work" hidden>
-                <div class="qv-work-list">
-                  <div class="qv-work-item"><span class="qv-work-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5M8 13h8m-8 4h8"/></svg></span><span><strong>Q3_Financials.pdf</strong><small>Files · Finance</small></span><em>Saved</em></div>
-                  <div class="qv-work-item"><span class="qv-work-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/></svg></span><span><strong>Q3 Financial Overview</strong><small>Pages · Deep Analysis</small></span><em>Ready</em></div>
-                  <div class="qv-work-item"><span class="qv-work-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg></span><span><strong>Workspace activity</strong><small>Alerts · Updates</small></span><em>Recent</em></div>
-                </div>
-                <div class="qv-chat-tools"><span>Files</span><span>Pages</span><span>Alerts</span></div>
-              </section>
-              <div class="qv-preview-legal">Sample content for demonstration. Not a live account or live processing session.</div>
-            </div>
-          </div>
-          <div class="qv-window-foot">
-            <span>Explore the product experience</span>
-            <a href="/qovark-workspace.html?build=20261207.19&amp;auth=signin">Open QOVARK ↗</a>
-          </div>
-        </div>
+          <video class="qv-demo-video" controls playsinline preload="none" poster="/assets/showcase/poster.webp" aria-label="QOVARK pilot walkthrough, silent video of actual product pilot screenshots" aria-describedby="pilot-note">
+            <source src="/assets/showcase/pilot-walkthrough.mp4" type="video/mp4">
+            <a href="/assets/showcase/pilot-walkthrough.mp4">Download the pilot walkthrough video</a>
+          </video>
+          <figcaption id="pilot-note">
+            <strong>See how a task moves forward.</strong>
+            <span>Edited screenshots from controlled QOVARK pilots using a sample inventory CSV. Not a live recording or live AI processing session. Availability of new AI runs and TEXTER checks may be limited.</span>
+          </figcaption>
+          <details class="qv-demo-transcript"><summary>Read the walkthrough</summary><ol><li>Fast Chat: a corrected intake run responds to a sample inventory file.</li><li>Scope Brief: objective, requirements, output and supporting file are confirmed.</li><li>Deep Analysis: the completed draft lists 12 notebooks and 8 pens, total 20.</li><li>Final Report: all five steps are complete; version 1 is approved and saved.</li><li>A separate TEXTER pilot checks three claims against the CSV using source-based verification, without external AI requests.</li></ol></details>
+        </figure>
       </div>
     </section>
 
@@ -234,12 +143,56 @@
       </div>
     </section>
 
+    <section class="qv-section qv-experience" id="experience" aria-labelledby="experience-title">
+      <div class="qv-shell">
+        <div class="qv-section-head" data-reveal>
+          <span class="qv-kicker">SEE THE EXPERIENCE</span>
+          <h2 id="experience-title">A real task.<br><span class="qv-gradient">A result you can inspect.</span></h2>
+          <p>Explore actual QOVARK pilot screens, from a conversation to a saved final report. Each capture uses a small test inventory, not customer data.</p>
+        </div>
+        <div class="qv-gallery" data-gallery aria-roledescription="carousel" aria-label="QOVARK product pilot screenshots">
+          <div class="qv-gallery-viewport">
+            <article class="qv-gallery-slide" data-gallery-slide role="group" aria-roledescription="slide" aria-label="1 of 5: Fast Chat">
+              <div class="qv-gallery-image"><img src="/assets/showcase/chat.webp" alt="Fast Chat response to a sample inventory CSV showing a total of 20 and item counts." decoding="async"></div>
+              <div class="qv-gallery-copy"><span class="qv-kicker">01 / FAST CHAT</span><h3>Start with the question.</h3><p>Attach supporting material and explain what you need. This capture is from the corrected intake pilot.</p><a class="qv-keep-cta" href="/fast-chat.html">Explore Fast Chat <span aria-hidden="true">↗</span></a><span class="qv-gallery-evidence">ACTUAL PILOT CAPTURE · SAMPLE DATA</span></div>
+            </article>
+            <article class="qv-gallery-slide" data-gallery-slide role="group" aria-roledescription="slide" aria-label="2 of 5: Scope Brief" hidden>
+              <div class="qv-gallery-image"><img src="/assets/showcase/scope.webp" alt="Confirmed scope with the sample CSV and submit button for Deep Analysis." loading="lazy" decoding="async"></div>
+              <div class="qv-gallery-copy"><span class="qv-kicker">02 / SCOPE BRIEF</span><h3>Give the task a clear direction.</h3><p>Confirm the objective, requirements, expected output and supporting files before analysis.</p><a class="qv-keep-cta" href="/deep-analysis.html">Explore Scope Brief <span aria-hidden="true">↗</span></a><span class="qv-gallery-evidence">ACTUAL PILOT CAPTURE · SAMPLE DATA</span></div>
+            </article>
+            <article class="qv-gallery-slide" data-gallery-slide role="group" aria-roledescription="slide" aria-label="3 of 5: Deep Analysis" hidden>
+              <div class="qv-gallery-image"><img src="/assets/showcase/draft.webp" alt="Actual draft preview listing 12 notebooks, 8 pens and 20 total units." loading="lazy" decoding="async"></div>
+              <div class="qv-gallery-copy"><span class="qv-kicker">03 / DEEP ANALYSIS</span><h3>Review the draft before approval.</h3><p>A pilot draft records 12 notebooks and 8 pens, a total of 20 units. You decide when it is ready.</p><a class="qv-keep-cta" href="/deep-analysis.html">Explore Deep Analysis <span aria-hidden="true">↗</span></a><span class="qv-gallery-evidence">ACTUAL PILOT CAPTURE · SAMPLE DATA</span></div>
+            </article>
+            <article class="qv-gallery-slide" data-gallery-slide role="group" aria-roledescription="slide" aria-label="4 of 5: Final Report" hidden>
+              <div class="qv-gallery-image"><img src="/assets/showcase/final.webp" alt="Final report with five green stage completion indicators, saved version and export button." loading="lazy" decoding="async"></div>
+              <div class="qv-gallery-copy"><span class="qv-kicker">04 / FINAL REPORT</span><h3>Keep the result connected.</h3><p>All five workflow stages are complete, and version 1 of the final report is approved and saved.</p><a class="qv-keep-cta" href="/files-and-pages.html">Explore Final Report <span aria-hidden="true">↗</span></a><span class="qv-gallery-evidence">ACTUAL PILOT CAPTURE · SAMPLE DATA</span></div>
+            </article>
+            <article class="qv-gallery-slide" data-gallery-slide role="group" aria-roledescription="slide" aria-label="5 of 5: TEXTER Smart AI Recheck" hidden>
+              <div class="qv-gallery-image"><img src="/assets/showcase/recheck.webp" alt="Saved TEXTER source match check showing three claims examined and one pilot credit settled." loading="lazy" decoding="async"></div>
+              <div class="qv-gallery-copy"><span class="qv-kicker">05 / TEXTER SMART AI RECHECK</span><h3>Check claims against evidence.</h3><p>A separate controlled Recheck pilot examined three claims against the CSV. New checks remain availability-dependent.</p><a class="qv-keep-cta" href="/texter-recheck.html">Explore TEXTER Smart AI Recheck <span aria-hidden="true">↗</span></a><span class="qv-gallery-evidence">ACTUAL PILOT CAPTURE · SAMPLE DATA</span></div>
+            </article>
+          </div>
+          <div class="qv-gallery-controls" hidden>
+            <div class="qv-gallery-buttons">
+              <button type="button" data-gallery-prev aria-label="Previous screenshot">←</button>
+              <button type="button" data-gallery-next aria-label="Next screenshot">→</button>
+              <button type="button" data-gallery-play aria-label="Play slideshow" aria-pressed="false">▶ <span>Play</span></button>
+            </div>
+            <div class="qv-gallery-dots" aria-label="Choose a screenshot"><button type="button" data-gallery-index="0" aria-label="Show Fast Chat" aria-current="true">01</button><button type="button" data-gallery-index="1" aria-label="Show Scope Brief" aria-current="false">02</button><button type="button" data-gallery-index="2" aria-label="Show Deep Analysis" aria-current="false">03</button><button type="button" data-gallery-index="3" aria-label="Show Final Report" aria-current="false">04</button><button type="button" data-gallery-index="4" aria-label="Show TEXTER Smart AI Recheck" aria-current="false">05</button></div>
+            <span class="qv-gallery-count" data-gallery-count aria-live="polite">01 / 05</span>
+          </div>
+        </div>
+        <p class="qv-gallery-note">Captured during controlled pilot testing. The product design has since been refined; the original captures are preserved to show the actual results. No fabricated responses or customer records.</p>
+      </div>
+    </section>
+
     <section class="qv-section qv-modes" id="modes">
       <div class="qv-shell">
         <div class="qv-section-head" data-reveal>
           <span class="qv-kicker">THE QOVARK WORKSPACE</span>
           <h2>Different kinds of work.<br><span class="qv-gradient">One connected place.</span></h2>
-          <p>Use the level of support that fits the task. Move from a quick conversation to structured analysis or a TEXTER Smart AI Recheck without losing sight of the work around it.</p>
+          <p>Use the level of support that fits the task. Start with Fast Chat, confirm a scope, review a draft, and approve a final report. TEXTER Smart AI Recheck is an optional evidence check when available.</p>
         </div>
         <div class="qv-mode-grid" data-reveal data-delay="1">
           <article class="qv-mode">
@@ -272,26 +225,12 @@
           <p>Not every task needs every stage. QOVARK gives you a clear place to begin, a deeper path when context matters and a way to return to your work.</p>
         </div>
         <div class="qv-flow-list" data-reveal data-delay="1">
-          <article class="qv-flow-step">
-            <span class="qv-flow-index">01</span>
-            <div><h3>Explore the question</h3><p>Use Fast Chat to understand the problem, develop an idea or work through the next decision.</p></div>
-            <a href="/fast-chat.html">Fast Chat ↗</a>
-          </article>
-          <article class="qv-flow-step">
-            <span class="qv-flow-index">02</span>
-            <div><h3>Bring in the context</h3><p>When the task needs more depth, add supported files, choose a task category and explain the result you need.</p></div>
-            <a href="/deep-analysis.html">Deep Analysis ↗</a>
-          </article>
-          <article class="qv-flow-step">
-            <span class="qv-flow-index">03</span>
-            <div><h3>Review with TEXTER</h3><p>Check claims against evidence and review suggested corrections before approving your work, when the feature is available.</p></div>
-            <a href="/texter-recheck.html">TEXTER Recheck ↗</a>
-          </article>
-          <article class="qv-flow-step">
-            <span class="qv-flow-index">04</span>
-            <div><h3>Return to your work</h3><p>Keep resources, generated Pages and workspace updates organized so you can revisit them later.</p></div>
-            <a href="/files-and-pages.html">Files &amp; Pages ↗</a>
-          </article>
+          <article class="qv-flow-step"><span class="qv-flow-index">01</span><div><h3>Explore the question</h3><p>Use Fast Chat to understand the problem, develop an idea and attach supporting material.</p></div><a href="/fast-chat.html">Chat ↗</a></article>
+          <article class="qv-flow-step"><span class="qv-flow-index">02</span><div><h3>Confirm the brief</h3><p>Review the objective, requirements, sources and expected output before submitting.</p></div><a href="/deep-analysis.html">Scope ↗</a></article>
+          <article class="qv-flow-step"><span class="qv-flow-index">03</span><div><h3>Analyze the evidence</h3><p>Submit the confirmed scope when processing is available.</p></div><a href="/deep-analysis.html">Analysis ↗</a></article>
+          <article class="qv-flow-step"><span class="qv-flow-index">04</span><div><h3>Review the draft</h3><p>Inspect the generated draft in Pages before approving it.</p></div><a href="/files-and-pages.html">Draft ↗</a></article>
+          <article class="qv-flow-step"><span class="qv-flow-index">05</span><div><h3>Approve and save</h3><p>Approve the final report when you are satisfied, and revisit or export it from Pages.</p></div><a href="/files-and-pages.html">Final ↗</a></article>
+          <article class="qv-flow-step qv-flow-optional"><span class="qv-flow-index">+</span><div><h3>Optional evidence recheck</h3><p>TEXTER compares claims with supporting material when checks are available.</p></div><a href="/texter-recheck.html">TEXTER ↗</a></article>
         </div>
       </div>
     </section>
@@ -301,29 +240,13 @@
         <div class="qv-keep-copy" data-reveal>
           <span class="qv-kicker">THE WORK AROUND THE TASK</span>
           <h2>Good work should be easy to <span class="qv-gradient">return to.</span></h2>
-          <p>Files, Pages and Alerts help connect the work around your task: keep resources organised, revisit generated reports and follow workspace activity.</p>
+          <p>Organise related tasks in Projects. Use standalone Tasks and Conversations separately, and return to your sources, saved reports and workspace alerts in Files, Pages and Alerts.</p>
           <a class="qv-keep-cta" href="/files-and-pages.html">Explore Files, Pages &amp; Alerts <span aria-hidden="true">↗</span></a>
         </div>
-        <div class="qv-record-window" data-reveal data-delay="1" aria-label="Illustrative preview of workspace files, pages and alerts">
-          <div class="qv-record-top"><strong>Your workspace activity</strong><span>ILLUSTRATIVE PREVIEW</span></div>
-          <div class="qv-record-grid">
-            <article class="qv-record-card">
-              <span class="qv-record-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h10l6 6v10H4zM14 4v6h6M8 14h8m-8 3h6"/></svg></span>
-              <span><strong>Files</strong><p>Organise source material and folders.</p></span>
-              <span class="qv-record-status">Organised</span>
-            </article>
-            <article class="qv-record-card">
-              <span class="qv-record-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5"/></svg></span>
-              <span><strong>Pages</strong><p>Return to reports and completed work.</p></span>
-              <span class="qv-record-status">Available</span>
-            </article>
-            <article class="qv-record-card">
-              <span class="qv-record-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg></span>
-              <span><strong>Alerts</strong><p>Follow completion and processing updates.</p></span>
-              <span class="qv-record-status">Tracked</span>
-            </article>
-          </div>
-        </div>
+        <figure class="qv-saved-report" data-reveal data-delay="1">
+          <img src="/assets/showcase/final.webp" alt="Actual saved QOVARK final report showing all five steps complete" loading="lazy" decoding="async">
+          <figcaption><strong>Final report v1 · approved and saved</strong><span>Actual pilot capture using sample data.</span></figcaption>
+        </figure>
       </div>
     </section>
 
@@ -411,6 +334,7 @@
   </footer>
 
   <script src="/site-v4.js?v=20261222.texter" defer></script>
+  <script src="/landing-showcase.js?v=20261222.showcase" defer></script>
   <script type="module" src="/site-account.js?v=20261130.2"></script>
 </body>
 </html>
