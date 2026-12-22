@@ -157,7 +157,7 @@
 
 
     function leaveReader() {
-      api.texter?.close();
+      api.texter?.close?.();
       state.selection++;
       state.version=state.report=state.item=null;
       resetForms();
@@ -372,7 +372,7 @@
         state.report=report;
         present(report,true);
         if(state.checkId){
-          api.texter?.open(context(),state.checkId);
+          api.texter?.open?.(context(),state.checkId);
           state.checkId=null;
         }
         note('');
