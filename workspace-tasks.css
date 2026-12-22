@@ -282,3 +282,61 @@ qovark-tasks form .qt-add{background:var(--task-tick)!important;color:var(--task
     max-height:none!important;
   }
 }
+
+/* Workspace hierarchy: one calm surface, distinct readable action accents. */
+#historySidebar {
+ --project-ink:#89bfff;--project-line:#284b70;--project-tint:#122235;
+ --tasks-ink:#54dfd3;--tasks-line:#255954;--tasks-tint:#102827;
+ --chat-ink:#c6b1ff;--chat-line:#4e3d70;--chat-tint:#201b30;
+ --remove-ink:#ff9a9e;
+}
+body.light-theme #historySidebar {
+ --project-ink:#1956a1;--project-line:#b8d0ee;--project-tint:#eef5ff;
+ --tasks-ink:#00675e;--tasks-line:#aadad4;--tasks-tint:#eaf8f5;
+ --chat-ink:#623eaa;--chat-line:#d5c6ed;--chat-tint:#f6f1ff;
+ --remove-ink:#a32035;
+}
+#historySidebar .qt-section {margin:0 0 16px;min-width:0}
+#historySidebar .qt-project-section {--section-ink:var(--project-ink);--section-line:var(--project-line);--section-tint:var(--project-tint)}
+#historySidebar .qt-task-section {--section-ink:var(--tasks-ink);--section-line:var(--tasks-line);--section-tint:var(--tasks-tint)}
+#historySidebar .qt-section-head,#historySidebar #taskArchive>summary {
+ display:flex;align-items:center;gap:10px;color:var(--task-text);margin:0;min-height:44px;padding:0 2px;font-size:15px;font-weight:740
+}
+#historySidebar .qt-section-head h2 {font-size:15px;margin:0;font-weight:740;flex:0 0 auto}
+#historySidebar .qt-section-icon {display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border-radius:10px;background:var(--section-tint);color:var(--section-ink);border:1px solid var(--section-line)}
+#historySidebar .qt-section-count {color:var(--task-muted);font-size:11px;font-variant-numeric:tabular-nums;margin-right:auto}
+#historySidebar .qt-section-head button {font-weight:700;color:var(--section-ink);background:var(--section-tint);border:1px solid var(--section-line);width:44px;flex:0 0 44px;border-radius:10px;font-size:22px;margin-left:auto}
+#historySidebar .qt-section-hint,#historySidebar .qt-empty-projects {font-size:12px;color:var(--task-muted);margin:4px 2px 10px;line-height:1.4}
+#historySidebar .qt-projects {display:grid;gap:7px}
+#historySidebar .qt-project {border:1px solid var(--project-line);border-radius:13px;overflow:hidden;background:var(--task-charcoal)}
+#historySidebar .qt-project>summary {display:flex;align-items:center;gap:9px;min-height:46px;padding:9px 11px;color:var(--task-text);cursor:pointer;list-style:none;box-sizing:border-box}
+#historySidebar .qt-project>summary::-webkit-details-marker {display:none}
+#historySidebar .qt-project>summary::after {content:"";width:7px;height:7px;border-right:1.5px solid var(--project-ink);border-bottom:1.5px solid var(--project-ink);transform:rotate(-45deg);flex:none}
+#historySidebar .qt-project[open]>summary::after {transform:rotate(45deg)}
+#historySidebar .qt-project>summary strong {overflow-wrap:anywhere;flex:1;min-width:0}
+#historySidebar .qt-project>summary small {font-size:11px;color:var(--task-muted);white-space:nowrap}
+#historySidebar .qt-folder-mark {color:var(--project-ink);flex:none}
+#historySidebar .qt-project-body {border-top:1px solid var(--project-line);padding:7px 9px;background:var(--task-black)}
+#historySidebar .qt-project-task-list {display:grid;gap:6px;margin-left:4px;border-left:1px solid var(--project-line);padding-left:8px}
+#historySidebar .qt-project-task-add {display:block;width:100%;font-size:12px;color:var(--project-ink);border:1px dashed var(--project-line);background:var(--project-tint);margin-bottom:8px;min-height:38px}
+#historySidebar .qt-task {border-color:var(--tasks-line);background:var(--task-charcoal)}
+#historySidebar .qt-task.selected {border-color:var(--tasks-ink);box-shadow:inset 3px 0 var(--tasks-ink)}
+#historySidebar .qt-chevron,#historySidebar .qt-row .qt-more {color:var(--tasks-ink);border-color:var(--tasks-ink)}
+#historySidebar .qt-actions .qt-delete {color:var(--remove-ink)}
+#historySidebar .qt-actions .qt-delete:enabled:hover {background:color-mix(in srgb,var(--remove-ink) 10%,transparent)}
+#historySidebar .qt-trash,#historySidebar #legacyProjectArchive {margin-top:9px;border:1px solid var(--task-edge);border-radius:10px;padding:0 9px}
+#historySidebar .qt-trash summary,#historySidebar #legacyProjectArchive summary {font-size:12px;color:var(--task-muted);min-height:40px;align-content:center;cursor:pointer}
+#historySidebar .qt-trash p {font-size:11px;color:var(--task-muted);margin:0 0 6px}
+#historySidebar .qt-trash-row {display:flex;gap:6px;align-items:center;border-top:1px solid var(--task-edge)}
+#historySidebar .qt-trash-row strong {flex:1;min-width:0;overflow-wrap:anywhere;font-size:12px;font-weight:600}
+#historySidebar .qt-trash-row button {color:var(--tasks-ink);padding:7px}
+#historySidebar #taskArchive {--section-ink:var(--chat-ink);--section-line:var(--chat-line);--section-tint:var(--chat-tint);border-top:1px solid var(--task-edge);margin-top:0;padding-top:10px}
+#historySidebar #taskArchive>summary {list-style:none;cursor:pointer}
+#historySidebar #taskArchive>summary::-webkit-details-marker {display:none}
+#historySidebar #taskArchive>summary::after {content:"";width:7px;height:7px;margin-left:auto;border-right:1.5px solid var(--chat-ink);border-bottom:1.5px solid var(--chat-ink);transform:rotate(-45deg)}
+#historySidebar #taskArchive[open]>summary::after {transform:rotate(45deg)}
+#historySidebar #taskArchive .task-archive-actions button {color:var(--chat-ink)!important;background:var(--chat-tint)!important;border-color:var(--chat-line)!important;font-weight:620}
+#historySidebar #taskArchive .history-chat-entry {border-color:var(--chat-line)!important}
+#historySidebar .qt-organization-dialog select,#historySidebar .qt-task-project-label select {display:block;width:100%;min-height:44px;padding:10px;border:1px solid var(--task-edge);background:var(--task-charcoal);color:var(--task-text);border-radius:10px;margin:6px 0 18px;font:inherit}
+#historySidebar button:focus-visible,#historySidebar summary:focus-visible,#historySidebar select:focus-visible {outline:2px solid var(--section-ink,var(--task-neon));outline-offset:-2px}
+#historySidebar .qt-section-head button {width:auto;flex:0 0 auto;min-width:64px;padding:0 10px;font-size:12px;white-space:nowrap}
