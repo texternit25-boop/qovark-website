@@ -28,9 +28,9 @@ function setup(processing,response){
    open:()=>app.open({id:'task',category:'Other',scope_brief:{objective:'Check',files:''}}),
    click:()=>form.onsubmit({preventDefault(){}})};
 }
-test('public production task never shows submit or posts without owner-specific authorization',async()=>{
+test('public production task shows locked disabled action and never posts without owner authorization',async()=>{
  const c=setup(false,{processingAllowed:false,creditMode:null,creditUnits:1});
- await c.open();assert.equal(c.submit.hidden,true);await c.click();assert.equal(c.posts.length,0);
+ await c.open();assert.equal(c.submit.hidden,false);assert.equal(c.submit.disabled,true);assert.match(c.status.textContent,/unavailable/);await c.click();assert.equal(c.posts.length,0);
 });
 test('owner-only pilot uses the real credit label, requires confirmation and keeps retries idempotent',async()=>{
  const c=setup(false,{processingAllowed:true,creditMode:'pilot',creditUnits:1});

@@ -67,6 +67,34 @@
       research:'Researching evidence · mock only',preparing:'Preparing findings',limited:'Preview limited to the first 60 claims',
       duplicate:'A copy of the document was excluded as evidence',unreadable:'Some attached files could not be read and were excluded'};
     let epoch=0,owner=null,context=null,job=null,poll=null,request=null,historyEpoch=0,stream=null,historyTimer;
+    let betaOwner=null,beta=false,availabilityEpoch=0;
+    const canProcess=()=>api.processing||beta;
+    function showBetaEntry(allowed){
+      if(api.processing)return;
+      const actions=entry.querySelector('.tx-intro-actions');
+      actions.replaceChildren();
+      if(allowed){
+        const button=document.createElement('button');button.type='button';button.className='page-action-btn accent';
+        button.textContent='Start owner Recheck test';button.onclick=()=>api.unlock(()=>open());
+        actions.append(button);
+      }else{
+        const notice=document.createElement('p');notice.className='tx-availability';
+        notice.textContent=api.available===false?'New checks are not yet available on this website.':'New checks are currently unavailable.';
+        actions.append(notice);
+      }
+    }
+    async function refreshBeta(){
+      if(api.processing||api.available===false)return;
+      const uid=api.uid(),n=++availabilityEpoch;
+      betaOwner=null;showBetaEntry(false);
+      if(!uid)return;
+      try{
+        const c=await api.request(path+'/pilot');
+        if(n!==availabilityEpoch||uid!==api.uid())return;
+        if(c?.processingAllowed&&c.creditMode==='owner-beta'){betaOwner=uid;showBetaEntry(true);}
+      }catch{}
+    }
+
     const cancel=q('[data-cancel]'),stop=q('[data-stop]'),confirmCancel=q('.tx-cancel'),meter=q('progress');
     const pending=c=>c && ['queued','processing'].includes(c.status);
     const valid=n=>n===epoch && owner && owner===api.uid() && root.open;
@@ -86,7 +114,7 @@
       q('textarea').value=note.textContent=q('h3').textContent='';
       q('footer').hidden=true;
       for(const node of [results,q('ol'),q('.tx-history')])node.replaceChildren();
-      owner=context=job=request=null;
+      owner=context=job=request=null;beta=false;
     }
     function close(){
       root.close();
@@ -105,7 +133,7 @@
       const done=c.status==='completed',cancelled=c.status==='cancelled',failed=c.status==='failed';
       const stage=c.events.at(-1);
       root.dataset.state=done?'complete':failed||cancelled?'stopped':(stage||'queued');
-      cancel.hidden=!api.processing||!pending(c)||!confirmCancel.hidden;
+      cancel.hidden=!canProcess()||!pending(c)||!confirmCancel.hidden;
       if(!pending(c))confirmCancel.hidden=true;
       meter.hidden=!c.plan?.planned;
       if(!meter.hidden){meter.max=c.plan.planned;meter.value=c.findings.length;}
@@ -131,7 +159,7 @@
       }
       const counts=c.findings.length+(c.plan?' of '+c.plan.total:'')+' claims examined';
       q('footer').hidden=!api.processing||!context||!c.findings.length||pending(c);
-      note.textContent=done?'Check saved · '+counts+(api.processing?' · 1 simulated credit settled':''):
+      note.textContent=done?'Check saved · '+counts+(beta?' · 1 internal test credit settled':api.processing?' · 1 simulated credit settled':''):
         failed||cancelled?(cancelled?'Cancelled':'Check interrupted')+' · '+counts:
         c.status==='queued'?'Queued · credit reserved':'Checking · '+counts;
       if(!pending(c)){
@@ -208,13 +236,18 @@
         retry.onclick=()=>api.unlock(()=>history(container,task,scope));
       }
     }
-    function servicesHistory(){clearTimeout(historyTimer);return history(entry.lastElementChild);}
+    function servicesHistory(){clearTimeout(historyTimer);refreshBeta();return history(entry.lastElementChild);}
     function open(scope=null,id=null){
       clear();
       owner=api.uid();
       if(!owner)return;
       context=scope;
-      form.hidden=!!id||!api.processing;
+      beta=!!(!scope&&betaOwner===owner);
+      form.hidden=!!id||!canProcess();
+      q('.tx-identity small').textContent=beta?'Owner-only source verification · one internal test credit; no paid AI or external research.':api.processing?'Simulated credits · No live external research. Source matches show agreement with supplied text only.':'Source matches show agreement with supplied text only.';
+      q('.tx-confirm').lastChild.textContent=beta?' Reserve 1 internal test credit':' Reserve 1 simulated credit';
+      q('.tx-cancel p').textContent=beta?'Stop checking and release the internal test credit? Saved findings will remain available.':'Stop checking and release the simulated credit? Saved findings will remain available.';
+      form.elements.document.accept=beta?'.txt':'';form.elements.sources.accept=beta?'.csv':'';form.elements.sources.multiple=!beta;
       form.elements.document.parentElement.hidden=!!scope;
       form.elements.document.disabled=!!scope;
       form.elements.document.required=!scope;
@@ -229,7 +262,7 @@
     form.onsubmit=async e=>{
       e.preventDefault();
       const n=epoch;
-      if(!api.processing||!valid(n)||!form.elements.credit.checked||submit.disabled)return;
+      if(!canProcess()||!valid(n)||!form.elements.credit.checked||submit.disabled)return;
       const data=new FormData();
       data.set('requestId',request ||= crypto.randomUUID());
       data.set('creditConfirmed','true');
@@ -266,7 +299,7 @@
       if(api.revise(context,text)){close();api.focus();}
       else note.textContent='Reopen this report version when its current revision finishes.';
     };
-    return {open,close,servicesHistory,openArchive(){archive.open=true;},reset(){close();historyEpoch++;clearTimeout(historyTimer);entry.lastElementChild.replaceChildren();},
+    return {open,close,servicesHistory,openArchive(){archive.open=true;},reset(){close();historyEpoch++;availabilityEpoch++;betaOwner=null;showBetaEntry(false);clearTimeout(historyTimer);entry.lastElementChild.replaceChildren();},
       history(task){
         api.unlock(()=>{
           open({task_id:task.id,title:task.name});

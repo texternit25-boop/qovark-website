@@ -8654,12 +8654,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <script src="./scope-intake.js"></script>
 <script src="./task-scope.js"></script>
 <link rel="stylesheet" href="./task-analysis.css">
-<script src="./task-analysis.js"></script>
+<script src="./task-analysis.js?v=20261222.ownerbeta"></script>
 <link rel="stylesheet" href="./workspace-reports.css">
 <link rel="stylesheet" href="./texter.css">
-<script src="./texter.js"></script>
+<script src="./texter.js?v=20261222.ownerbeta"></script>
 <script src="./workspace-reports.js"></script>
-<script src="./workspace-tasks.js"></script>
+<script src="./workspace-tasks.js?v=20261222.ownerbeta"></script>
 <link rel="stylesheet" href="./workspace-tasks.css">
 <script type="module">
 
@@ -20373,6 +20373,14 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if(historyOverlayEl.classList.contains("open")) renderFastChatHistory();
     },
     uid:()=> organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid,
+    canUnlockTask:()=>Boolean(auth.currentUser && !organizerLocked() && texterSecurityScopes.deepWork && !texterSecurityPin),
+    unlockTask:onSuccess=>{
+      const uid=auth.currentUser?.uid;
+      if(!uid||organizerLocked())return;
+      const next=()=>{if(auth.currentUser?.uid===uid&&!organizerLocked()&&(!texterSecurityScopes.deepWork||texterSecurityPin))onSuccess();};
+      if(texterSecurityScopes.deepWork&&!texterSecurityPin)return requestPinAccess({reason:"create a task",onSuccess:next});
+      next();
+    },
     observeIdentity:callback=>onAuthStateChanged(auth,callback),
     request:pxxlRequest,
     active:()=> !isDeepModeActive && activeFastChatOwnerUid===auth.currentUser?.uid ? activeFastChatId : null,
