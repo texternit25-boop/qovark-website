@@ -23,7 +23,7 @@ function setup({ signedIn = true, response, reject, folderId = null } = {}) {
     renderFiles: () => { log.renders++; },
     showToast: m => log.toasts.push(m), showHUD: () => log.hud++, hideHUD: () => log.hud--
   });
-  vm.runInContext(part("  // Signed-in Files uploads must be stored", "  // Human Services now uses"), ctx);
+  vm.runInContext(part("  // Signed-in Files uploads must be stored", "  // TEXTER uses the dedicated workspace verification API."), ctx);
   const send = async names => {
     const input = new FakeInput(names.map(n => new File(["x"], n)));
     const event = { target: input, preventDefault() {}, stopImmediatePropagation() { log.stopped++; } };

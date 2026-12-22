@@ -16,26 +16,13 @@
       <div class="tx-intro-actions"><button class="page-action-btn accent" type="button">Check a document</button></div>
       </section><div class="tx-check-types"><span>Claims</span><span>Calculations</span><span>Source evidence</span></div>
       <h3>Saved checks</h3><div class="tx-history"></div>`;
-    const archive=document.createElement('details');
     if (!api.processing) {
       const notice=document.createElement('p');
       notice.className='tx-availability';
       notice.textContent=api.available===false?'New checks are not yet available on this website.':'You can reopen saved checks. New checks are currently unavailable.';
       entry.querySelector('button').replaceWith(notice);
     }
-    archive.className='tx-archive';
-    archive.innerHTML='<summary>Earlier human reviews &amp; recovery files</summary>';
-    const receipts=pane.querySelector('.service-receipts-card');
-    receipts.querySelector('.service-receipts-heading h3').textContent='Previous human review requests';
-    receipts.querySelector('.service-receipts-heading p').textContent='Access your earlier review cases and recovery files.';
-    archive.append(receipts);
-    archive.insertAdjacentHTML('beforeend','<h3>Completed reviews</h3><div class="service-work-list" id="archivedReviewsList"></div><p id="archivedReviewsEmpty">No completed reviews yet.</p>');
-    const proof=document.getElementById('pagesServiceWorkProofList');
-    if(proof)archive.append(proof);
-    const legacy=document.createElement('div');
-    legacy.hidden=true;
-    legacy.append(...pane.children);
-    pane.append(entry,archive,legacy);
+    pane.replaceChildren(entry);
     const root=document.createElement('dialog');
     root.className='tx-panel';
     root.setAttribute('aria-labelledby','tx-heading');
@@ -299,7 +286,7 @@
       if(api.revise(context,text)){close();api.focus();}
       else note.textContent='Reopen this report version when its current revision finishes.';
     };
-    return {open,close,servicesHistory,openArchive(){archive.open=true;},reset(){close();historyEpoch++;availabilityEpoch++;betaOwner=null;showBetaEntry(false);clearTimeout(historyTimer);entry.lastElementChild.replaceChildren();},
+    return {open,close,servicesHistory,reset(){close();historyEpoch++;availabilityEpoch++;betaOwner=null;showBetaEntry(false);clearTimeout(historyTimer);entry.lastElementChild.replaceChildren();},
       history(task){
         api.unlock(()=>{
           open({task_id:task.id,title:task.name});
