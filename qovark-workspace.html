@@ -7066,17 +7066,17 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </div>
   </div>
 
-  <!-- PAGES VIEW: swipe between Deep Analysis and completed service work -->
+  <!-- PAGES VIEW: swipe between drafts and final reports -->
   <div class="app-view" id="pagesView">
     <div class="view-topbar">
       <div class="view-header">
         <h1 class="view-title">My Pages</h1>
-        <p class="view-subtitle">Your analysis and completed work</p>
+        <p class="view-subtitle">Your drafts and approved reports</p>
       </div>
     </div>
     <div class="pages-pane-tabs" role="tablist" aria-label="Pages sections">
-      <button type="button" id="pagesDeepTab" class="pages-pane-tab active" role="tab" aria-selected="true"><i class="fa-solid fa-brain"></i><span>Deep Analysis</span></button>
-      <button type="button" id="pagesServiceTab" class="pages-pane-tab" role="tab" aria-selected="false"><i class="fa-solid fa-user-check"></i><span>Service Work</span></button>
+      <button type="button" id="pagesDeepTab" class="pages-pane-tab active" role="tab" aria-selected="true"><i class="fa-solid fa-brain"></i><span>Drafts</span></button>
+      <button type="button" id="pagesServiceTab" class="pages-pane-tab" role="tab" aria-selected="false"><i class="fa-solid fa-user-check"></i><span>Final Reports</span></button>
     </div>
     <div class="pages-swipe-viewport" id="pagesSwipeViewport" aria-label="Swipe between your work">
       <section class="pages-swipe-panel" id="pagesDeepAnalysisPanel" aria-label="Deep Analysis work">
@@ -7088,14 +7088,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         </div>
         <div class="pages-list" id="pagesList" style="display: none;"></div>
       </section>
-      <section class="pages-swipe-panel" id="pagesServiceWorkPanel" aria-label="Completed service work">
+      <section class="pages-swipe-panel" id="pagesServiceWorkPanel" aria-label="Final reports">
         <div id="pagesServiceWorkContent">
-          <div class="service-work-panel-heading"><div><span class="service-work-eyebrow">COMPLETED REVIEWS</span><h2>Service Work</h2><p>Completed expert reports and verified receipts are collected here. Active requests remain in Services.</p></div><span class="service-work-icon"><i class="fa-solid fa-briefcase"></i></span></div>
+          <div class="service-work-panel-heading"><div><span class="service-work-eyebrow">APPROVED</span><h2>Final Reports</h2><p>Approved versions will appear here.</p></div><span class="service-work-icon"><i class="fa-solid fa-briefcase"></i></span></div>
           <div id="pagesServiceWorkList" class="service-work-list"></div>
-          <div id="pagesServiceWorkProofList" class="service-work-proof-list"></div>
-          <div id="pagesServiceWorkEmpty" class="service-work-empty"><i class="fa-solid fa-folder-open"></i><strong>No completed service work yet</strong><span>Your completed expert reports will appear here when they are returned.</span></div>
+          <div id="pagesServiceWorkEmpty" class="service-work-empty"><i class="fa-solid fa-folder-open"></i><strong>No final reports yet</strong><span>Approved versions will appear here.</span></div>
         </div>
-        <aside id="pagesExpertRequestPane" class="pages-expert-request-pane" aria-label="Prepare an expert review request"></aside>
       </section>
     </div>
   </div>
@@ -7147,7 +7145,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </div>
   </div>
 
-  <!-- SERVICES VIEW: CATEGORY-FIRST BLIND REVIEW -->
+  <!-- TEXTER Smart AI Recheck -->
   <div class="app-view" id="servicesView">
     <div class="view-topbar">
       <div class="view-header">
@@ -7156,87 +7154,11 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       </div>
     </div>
     <div class="services-desktop-layout" id="servicesDesktopLayout">
-      <div class="services-category-pane" id="servicesCategoryPane">
-    <section class="service-intro-card">
-      <div class="service-intro-icon"><i class="fa-solid fa-shield-halved"></i></div>
-      <div>
-        <strong>Confidential Expert Review</strong>
-        <p>Choose a category to begin.</p>
-        <div id="blindRelayStatus" class="service-relay-status" role="status" aria-live="polite">Checking secure submission…</div>
+      <div class="services-category-pane" id="servicesCategoryPane"><p class="tx-availability">Connect to your account to view TEXTER checks.</p>
       </div>
-    </section>
-    <div class="service-category-heading">
-      <div><h2>Choose a category</h2><p>Select one to continue.</p></div>
-      <span class="service-category-count">5 categories</span>
-    </div>
-    <div class="service-category-grid" id="serviceCategoryGrid" aria-label="Available expert review categories">
-      <div class="service-category-group-title"><span>Core Verification</span></div>
-      <button type="button" class="service-category-card" data-category="Engineering &amp; Technology">
-        <span class="service-category-icon"><i class="fa-solid fa-gears"></i></span>
-        <span class="service-category-copy"><strong>Engineering &amp; Technology</strong><small>Technical systems, product design and engineering documents</small></span>
-        <i class="fa-solid fa-chevron-right service-category-arrow" aria-hidden="true"></i>
-      </button>
-      <button type="button" class="service-category-card" data-category="Research &amp; Academia">
-        <span class="service-category-icon"><i class="fa-solid fa-flask"></i></span>
-        <span class="service-category-copy"><strong>Research &amp; Academia</strong><small>Research methods, academic material and evidence checks</small></span>
-        <i class="fa-solid fa-chevron-right service-category-arrow" aria-hidden="true"></i>
-      </button>
-      <button type="button" class="service-category-card" data-category="Data &amp; Analytics">
-        <span class="service-category-icon"><i class="fa-solid fa-chart-pie"></i></span>
-        <span class="service-category-copy"><strong>Data &amp; Analytics</strong><small>Datasets, statistics and analytical reports</small></span>
-        <i class="fa-solid fa-chevron-right service-category-arrow" aria-hidden="true"></i>
-      </button>
-      <button type="button" class="service-category-card" data-category="Business &amp; Strategy">
-        <span class="service-category-icon"><i class="fa-solid fa-briefcase"></i></span>
-        <span class="service-category-copy"><strong>Business &amp; Strategy</strong><small>Business planning, workflows and operational reviews</small></span>
-        <i class="fa-solid fa-chevron-right service-category-arrow" aria-hidden="true"></i>
-      </button>
-      <div class="service-category-group-title"><span>General Support</span></div>
-      <button type="button" class="service-category-card" data-category="Other">
-        <span class="service-category-icon"><i class="fa-solid fa-ellipsis"></i></span>
-        <span class="service-category-copy"><strong>Other</strong><small>Writing, editing and requests outside the four core categories</small></span>
-        <i class="fa-solid fa-chevron-right service-category-arrow" aria-hidden="true"></i>
-      </button>
-    </div>
-    <details class="service-security-details">
-      <summary>How confidential review works</summary>
-      <div class="service-security-copy">
-        <p><strong>Encrypted before upload:</strong> your file and instructions are encrypted on this device. The relay stores encrypted content and a random case reference.</p>
-        <p><strong>Private reviewer assignment:</strong> QOVARK assigns an eligible active reviewer whose approved categories match your selection. No reviewer directory or identity is exposed to you.</p>
-        <p><strong>Controlled access:</strong> the reviewer must authenticate with Firebase, receive a one-time coordinator code and unlock their locally-held private key.</p>
-        <p><strong>Important limits:</strong> a reviewer can read and copy a document after decrypting it. Remove secrets you do not want the reviewer to see. Hosting providers may process technical metadata such as IP address and request time.</p>
-      </div>
-    </details>
-    <section class="service-receipts-card">
-      <div class="service-receipts-heading"><div><h3>Active review requests</h3><p>Track requests in progress. Completed reports appear in Pages → Service Work.</p></div><div class="service-receipts-actions"><button type="button" id="importBlindRecoveryBundleBtn" class="page-action-btn" title="Select a saved QOVARK Recovery File"><i class="fa-solid fa-file-import"></i> Import Recovery File</button><button type="button" id="refreshBlindReceiptsBtn" class="page-action-btn"><i class="fa-solid fa-rotate"></i> Refresh</button></div></div>
-      <p style="font-size:11.5px;color:var(--text-muted);line-height:1.5;margin:8px 0 10px;">To restore a case on this device, select its QOVARK Recovery File. You do not need to open it. Older .json recovery files are still supported.</p>
-      <input type="file" id="blindRecoveryImportInput" accept=".qovark,application/vnd.qovark.recovery+json,.json,application/json" style="display:none;">
-      <div id="blindReceiptsList" style="display:grid;gap:9px;"><div class="service-receipts-empty">Your encrypted human-review receipts will appear here.</div></div>
-      
-    </section>
-      </div>
-      <aside id="servicesBookingPane" class="services-booking-pane" aria-label="Prepare an expert review request">
-        <div class="services-booking-empty">
-          <span><i class="fa-solid fa-user-check"></i></span>
-          <h2>Prepare an expert review</h2>
-          <p>Choose one of the review categories to open the secure request form here.</p>
-        </div>
-      </aside>
     </div>
   </div>
   <!-- FOLDER OVERLAY -->
-
-  <div class="custom-modal-overlay" id="blindReportUnlockModal" style="z-index:76010;">
-    <div class="custom-modal" style="max-width:390px;">
-      <h3 style="color:var(--text);font-size:18px;margin-bottom:7px;">Unlock your verified report</h3>
-      <p id="blindReportUnlockHint" style="font-size:12px;color:var(--text-muted);line-height:1.5;margin-bottom:12px;">Enter the private delivery passphrase you used when submitting this case. After the first successful unlock, QOVARK keeps the non-extractable key in this page session only.</p>
-      <input type="password" id="blindReceiptPassphrase" class="dw-textarea" style="min-height:44px;height:44px;margin-bottom:12px;" placeholder="Private delivery passphrase" autocomplete="current-password">
-      <div style="display:flex;gap:9px;">
-        <button type="button" id="cancelBlindReportUnlockBtn" class="page-action-btn" style="flex:1;">Cancel</button>
-        <button type="button" id="unlockBlindReportBtn" class="dw-btn primary-submit" style="flex:1;">Decrypt & Open</button>
-      </div>
-    </div>
-  </div>
 
     <div class="folder-overlay" id="folderOverlayView">
     <div class="folder-top-bar">
@@ -7264,7 +7186,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     <div class="sheet-item" id="ctxOpenFileBtn" style="color:var(--text);"><i class="fa-solid fa-up-right-from-square" style="color:var(--accent);"></i><span>Open / Review File</span></div>
     <div class="sheet-item" id="ctxShareFileBtn" style="color:var(--text);"><i class="fa-solid fa-share-nodes" style="color:var(--accent);"></i><span>Share File</span></div>
     <div class="sheet-item" id="ctxAnalyzeBtn" style="color:var(--accent);"><i class="fa-solid fa-brain"></i><span>Send to Deep Analysis</span></div>
-    <div class="sheet-item" id="ctxSendToExpertBtn" style="color:#00E676;"><i class="fa-solid fa-user-check"></i><span>Consult an Analyst</span></div>
     <div class="sheet-item" id="ctxDeleteBtn" style="color:var(--danger);"><i class="fa-solid fa-trash"></i><span>Delete Item</span></div>
   </div>
 
@@ -7414,10 +7335,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div class="scope-choice-list">
         <label class="scope-choice"><input type="checkbox" data-security-scope="deepWork"><span><strong>Deep Analysis</strong><small>Protect access to the analysis workspace.</small></span></label>
         <label class="scope-choice"><input type="checkbox" data-security-scope="pages"><span><strong>Pages</strong><small>Protect the Pages workspace.</small></span></label>
-        <label class="scope-choice"><input type="checkbox" data-security-scope="reports"><span><strong>Reports</strong><small>Require your QOVARK Security PIN when opening Pages reports or verified Expert Review reports.</small></span></label>
+        <label class="scope-choice"><input type="checkbox" data-security-scope="reports"><span><strong>Reports</strong><small>Require your QOVARK Security PIN when opening Pages reports.</small></span></label>
         <label class="scope-choice"><input type="checkbox" data-security-scope="files"><span><strong>Files</strong><small>Protect your files and folders workspace.</small></span></label>
         <label class="scope-choice"><input type="checkbox" data-security-scope="alerts"><span><strong>Alerts</strong><small>Protect task and processing notifications.</small></span></label>
-        <label class="scope-choice"><input type="checkbox" data-security-scope="services"><span><strong>Analyst Services</strong><small>Protect analyst-service information.</small></span></label>
+        <label class="scope-choice"><input type="checkbox" data-security-scope="services"><span><strong>TEXTER Recheck</strong><small>Protect your saved checks.</small></span></label>
       </div>
       <div style="display:flex;gap:9px;">
         <button type="button" id="cancelSecurityScopesBtn" class="page-action-btn" style="padding:12px;">Cancel</button>
@@ -7529,93 +7450,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         </select>
         <button type="button" id="downloadReportBtn" class="page-action-btn accent"><i class="fa-solid fa-download"></i> Download PDF</button>
         <button type="button" id="openReportExternalBtn" class="page-action-btn"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open With</button>
-        <button type="button" id="sendReportToExpertBtn" class="page-action-btn"><i class="fa-solid fa-user-tie"></i> Analyst</button>
       </div>
-    </div>
-  </div>
-
-  <!-- CONSULT ANALYST MODAL (Attachment appears ABOVE instructions & submits cleanly) -->
-  <div class="custom-modal-overlay" id="bookingModalOverlay" aria-label="Confidential review request">
-    <div class="custom-modal booking-request-modal" role="dialog" aria-modal="true" aria-labelledby="bookingExpertName">
-      <h3 id="bookingExpertName" style="color: var(--text); font-size: 18px; margin-bottom: 4px;">Request Human Review</h3>
-      <p id="bookingExpertMeta" style="color: var(--accent); font-size: 12px; margin-bottom: 6px;"></p>
-
-      <label class="dw-label" style="display:block;margin-bottom:6px;">Selected service category</label>
-      <div id="selectedReviewCategoryLabel" class="dw-textarea" aria-live="polite" style="min-height:44px;height:auto;margin-bottom:13px;display:flex;align-items:center;font-weight:700;"></div>
-      <select id="blindRequestCategory" class="dw-textarea" aria-hidden="true" tabindex="-1" style="display:none;"></select>
-      <label class="dw-label" for="serviceBlindFileInput" style="display:block; margin-bottom:6px;">2. Select the file for review <span style="color:var(--danger);">*</span></label>
-      <input type="file" id="serviceBlindFileInput" class="qovark-service-file-input">
-      <button type="button" id="qovarkServiceChooseFile" class="qovark-service-file-picker" aria-controls="serviceBlindFileInput">
-        <span class="qovark-service-file-icon"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i></span>
-        <span class="qovark-service-file-copy"><strong id="qovarkServiceFileTitle">Choose a file to review</strong><small id="qovarkServiceFileSubtitle">Select a document from this device · Maximum 25 MB</small></span>
-        <span class="qovark-service-file-action">Browse</span>
-      </button>
-      <div id="serviceBlindFileSize" class="qovark-service-file-meta" aria-live="polite"><i class="fa-solid fa-lock" aria-hidden="true"></i><span>File is encrypted locally before upload.</span></div>
-      <label class="dw-label" for="blindRequestedTurnaround" style="display:block;margin:10px 0 6px;">3. Preferred review time limit <span style="color:var(--danger);">*</span></label>
-      <select id="blindRequestedTurnaround" class="qovark-service-turnaround-state" aria-hidden="true" tabindex="-1">
-        <option value="24">Within 24 hours</option><option value="72" selected>Within 3 days</option><option value="168">Within 7 days</option>
-      </select>
-      <div class="qovark-service-turnaround" role="group" aria-label="Preferred review turnaround">
-        <button type="button" class="qovark-service-turnaround-option" data-qovark-turnaround="24" aria-pressed="false"><strong>24 hours</strong><span>Fastest request</span></button>
-        <button type="button" class="qovark-service-turnaround-option" data-qovark-turnaround="72" aria-pressed="true"><strong>3 days</strong><span>Recommended</span></button>
-        <button type="button" class="qovark-service-turnaround-option" data-qovark-turnaround="168" aria-pressed="false"><strong>7 days</strong><span>More flexibility</span></button>
-      </div>
-      <p style="font-size:10.5px;color:var(--text-muted);line-height:1.4;margin:0 0 12px;">This is your requested turnaround. The countdown starts only after the assigned expert confirms the case and begins work. The confirmed deadline will appear in your case status.</p>
-      <p id="serviceBlindFileHint" style="font-size:10.5px;color:var(--text-muted);line-height:1.4;margin:0 0 13px;">Choose a file stored on this device. It is encrypted in your browser before the upload reaches QOVARK. Maximum 25 MB, with a small allowance for encryption overhead. For a workspace report, download it first and select the downloaded copy.</p>
-
-      <label class="dw-label" for="bookingNotesInput" style="display:block; margin-bottom:6px;">4. Instructions for the assigned expert — what should be reviewed? <span style="color:var(--danger);">*</span></label>
-      <textarea id="bookingNotesInput" class="dw-textarea" required aria-required="true" style="min-height:100px;margin-bottom:12px;" placeholder="Explain exactly what the expert should examine and what questions you need answered. Example: Review the attached contract for payment obligations, termination clauses, unusual risks and missing protections..."></textarea>
-      <p style="font-size:10.5px;line-height:1.5;color:var(--text-muted);margin:-5px 0 12px;">This review brief is encrypted on your device with the attachment. The assigned expert can read it only after their case access is authorized and the submission is decrypted in their session.</p>
-
-      <label class="dw-label" for="blindDeliveryPassphrase" style="display:block;margin-bottom:6px;">5. Private delivery passphrase <span style="color:var(--danger);">*</span></label>
-      <input id="blindDeliveryPassphrase" type="password" autocomplete="new-password" minlength="16" class="dw-textarea" style="min-height:44px;height:44px;margin-bottom:6px;" placeholder="Create a passphrase (16+ characters)">
-      <p style="font-size:10.5px;color:var(--text-muted);line-height:1.45;margin:0 0 12px;">This protects the private key used to open your returned report. QOVARK does not receive this passphrase. You must remember it and keep your QOVARK Recovery File private.</p>
-      <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text-muted);margin-bottom:13px;"><input type="checkbox" id="showBlindPassphrase"> Show passphrase</label>
-      <p style="font-size:10.5px;color:var(--text-muted);line-height:1.4;margin:0 0 12px;">Do not upload passwords, PINs, or unrelated login secrets. A reviewer can read the document after you assign access, so redact details you do not want that reviewer to see.</p>
-
-      <div class="booking-modal-actions" style="display: flex; gap: 10px;">
-        <button type="button" id="cancelBookingBtn" style="flex: 1; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: transparent; color: var(--text); font-weight: 600; cursor: pointer;">Cancel</button>
-        <button type="button" id="confirmBookingBtn" class="dw-btn primary-submit btn-disabled" style="flex: 1.3; padding: 12px; border-radius: 12px;" disabled>Send Encrypted Request</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- EXPERT CATEGORY PICKER: used before opening a review request from Pages. -->
-  <div class="custom-modal-overlay" id="expertCategoryPickerModal" aria-hidden="true">
-    <div class="custom-modal expert-category-picker" role="dialog" aria-modal="true" aria-labelledby="expertCategoryPickerTitle">
-      <div class="expert-category-picker-heading">
-        <span class="expert-category-picker-icon"><i class="fa-solid fa-user-check"></i></span>
-        <div><h3 id="expertCategoryPickerTitle">Choose a review category</h3><p>Select the area that best matches the report you want an expert to review.</p></div>
-      </div>
-      <div id="expertCategoryPickerGrid" class="expert-category-picker-grid">
-        <button type="button" class="expert-category-option" data-expert-category="Engineering &amp; Technology"><i class="fa-solid fa-gears"></i><span><strong>Engineering &amp; Technology</strong><small>Technical systems and engineering</small></span><i class="fa-solid fa-circle-check"></i></button>
-        <button type="button" class="expert-category-option" data-expert-category="Research &amp; Academia"><i class="fa-solid fa-flask"></i><span><strong>Research &amp; Academia</strong><small>Research methods and evidence</small></span><i class="fa-solid fa-circle-check"></i></button>
-        <button type="button" class="expert-category-option" data-expert-category="Data &amp; Analytics"><i class="fa-solid fa-chart-pie"></i><span><strong>Data &amp; Analytics</strong><small>Datasets and analytical reports</small></span><i class="fa-solid fa-circle-check"></i></button>
-        <button type="button" class="expert-category-option" data-expert-category="Business &amp; Strategy"><i class="fa-solid fa-briefcase"></i><span><strong>Business &amp; Strategy</strong><small>Planning and operational reviews</small></span><i class="fa-solid fa-circle-check"></i></button>
-        <button type="button" class="expert-category-option" data-expert-category="Other"><i class="fa-solid fa-ellipsis"></i><span><strong>Other</strong><small>Requests outside the core categories</small></span><i class="fa-solid fa-circle-check"></i></button>
-      </div>
-      <div class="expert-category-picker-actions">
-        <button type="button" id="cancelExpertCategoryPickerBtn" class="page-action-btn">Cancel</button>
-        <button type="button" id="confirmExpertCategoryPickerBtn" class="dw-btn primary-submit" disabled>Confirm category</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- BLIND CASE SUBMISSION CONFIRMATION -->
-  <div class="custom-modal-overlay" id="serviceRequestSentModal" style="z-index:76000;">
-    <div class="custom-modal" style="max-width:390px; text-align:center;">
-      <div style="width:58px;height:58px;border-radius:50%;margin:2px auto 14px;display:flex;align-items:center;justify-content:center;background:rgba(16,185,129,.13);color:#10b981;font-size:25px;">
-        <i class="fa-solid fa-paper-plane"></i>
-      </div>
-      <h3 style="color:var(--text);font-size:19px;margin-bottom:7px;">Encrypted case received</h3>
-      <p id="serviceRequestSentSummary" style="color:var(--text-muted);font-size:12.5px;line-height:1.5;margin-bottom:14px;">Your encrypted request has been accepted by the case relay.</p>
-      <div style="text-align:left;padding:11px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);margin-bottom:12px;">
-        <div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:4px;">PRIVATE CASE RECEIPT</div>
-        <div style="font-size:11.5px;color:var(--text-muted);line-height:1.45;">Your encrypted file and instructions are stored under a random case reference. The coordinator can route the case and issue an access code, but cannot decrypt its contents. The assigned expert must sign the returned report; your device verifies that signature before download.</div>
-      </div>
-      <button type="button" id="downloadBlindRecoveryBundleBtn" class="dw-btn primary-submit" style="width:100%;padding:12px;margin-bottom:7px;"><i class="fa-solid fa-download"></i> Save QOVARK Recovery File</button>
-      <p style="font-size:10.5px;color:var(--text-muted);line-height:1.45;margin:0 0 10px;text-align:left;">This QOVARK Recovery File contains a case access token and an encrypted private-key backup. The access token is not encrypted, so keep the file private and do not share it. To restore the case on another device, open Services and choose Import Recovery File. Keep your 16+ character delivery passphrase separately; QOVARK cannot reset it.</p>
-      <button type="button" id="closeServiceRequestSentBtn" class="page-action-btn" style="width:100%;padding:12px;">Done</button>
     </div>
   </div>
 
@@ -7947,7 +7782,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <p style="color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.12em;">THINK. CREATE. EXPLORE.</p>
     </div>
     <div style="padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text-muted);font-size:13px;line-height:1.65;">
-      QOVARK is an AI workspace for conversation, research, document understanding, structured analysis and expert-assisted review. It brings everyday assistance and Deep Analysis into one workspace.
+      QOVARK is an AI workspace for conversation, research, document understanding, structured analysis and source-based checks. It brings everyday assistance and Deep Analysis into one workspace.
       <p style="margin-top:14px;color:var(--text);font-weight:700;">Product information</p>
       <p>Version: <span id="aboutAppVersion">1.0</span></p>
       <p>Publisher: QOVARK</p>
@@ -7993,7 +7828,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
             <option value="fast_chat">Fast Chat</option>
             <option value="deep_analysis">Deep Analysis</option>
             <option value="files_pages">Files, Pages &amp; Alerts</option>
-            <option value="human_review">Earlier human review</option>
             <option value="website">Website</option>
             <option value="other">Something else</option>
           </select>
@@ -8557,18 +8391,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     else if (hit("#navFiles")) doHandle(() => setView(1));
     else if (hit("#navAlerts")) doHandle(() => setView(3));
     else if (hit("#navServices")) doHandle(() => setView(4));
-    else if (hit("#serviceCategoryGrid [data-category]")) doHandle(() => {
-      const card = hit("#serviceCategoryGrid [data-category]");
-      const category = card?.getAttribute("data-category") || "";
-      const select = $("blindRequestCategory");
-      if (select) { select.innerHTML = ""; const option = document.createElement("option"); option.value = category; option.textContent = category; select.appendChild(option); select.value = category; }
-      const label = $("selectedReviewCategoryLabel"); if (label) label.textContent = category;
-      const modal = $("bookingModalOverlay"); modal?.classList.add("active");
-      toast("Category selected. Secure submission becomes available when the app services are connected.");
-    });
-    else if (hit("#cancelBookingBtn")) doHandle(() => $("bookingModalOverlay")?.classList.remove("active"));
-    else if (hit("#confirmBookingBtn")) doHandle(() => toast("Secure submission is not ready in offline fallback mode. Reconnect and reload QOVARK, then try again."));
-    else if (hit("#bookingModalOverlay") && event.target === $("bookingModalOverlay")) doHandle(() => $("bookingModalOverlay")?.classList.remove("active"));
     else if (hit("#dwBackBtn")) doHandle(() => setView(null));
     else if (hit("#pagesBackBtn") || hit("#filesBackBtn") || hit("#alertsBackBtn") || hit("#servicesBackBtn")) doHandle(() => setView(2));
     else if (hit("#openTaskCategoryModalBtn")) doHandle(() => $("taskCategoryModal")?.classList.add("active"));
@@ -8657,7 +8479,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <script src="./task-analysis.js?v=20261222.ownerbeta"></script>
 <link rel="stylesheet" href="./workspace-reports.css">
 <link rel="stylesheet" href="./texter.css">
-<script src="./texter.js?v=20261222.ownerbeta"></script>
+<script src="./texter.js?v=20261222.retired-review"></script>
 <script src="./workspace-reports.js"></script>
 <script src="./workspace-tasks.js?v=20261222.ownerbeta"></script>
 <link rel="stylesheet" href="./workspace-tasks.css">
@@ -12903,12 +12725,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   let selectedReportOutputFormat = null;
   let pendingDeepAnalysisSubmit = false;
   let activeReaderPage = null;
-  let activeBookingAnalyst = null;
-  let currentExpertLocation = 'local';
-  let currentExpertCategory = 'All';
-  let pendingExpertRequest = null;
-  let selectedExpertCategoryForPicker = '';
-  let activeBookingDestination = null;
   const isDesktopWorkspace = () => Boolean(window.matchMedia && window.matchMedia('(min-width: 900px)').matches);
   let fileToAnalyze = null;
   let contextTargetFile = null;
@@ -12952,14 +12768,11 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
 2. Key Recommendations:
 - Implement pagination for large text outputs.
-- Route complex synthesis tasks to human-verified analysts for final quality checks.`
+- Review important claims against the supporting evidence.`
     }
   ];
 
   let myAlertsData = [];
-  // Every completed expert-review result is shown in Pages > Service Work.
-  // Services is reserved for active requests and recovery import/refresh controls.
-  let completedServiceWorkItems = [];
   let currentPagesPane = 'deep';
 
   function formatRelativeTime(timestamp) {
@@ -12982,8 +12795,6 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     }
   }, 15000);
 
-  // Live reviewers are loaded from the blind-review backend. No sample or fake experts are shown.
-  const analystsData = { local: [], global: [] };
 
   function updateNavLockState() {
     const shouldLock = !isDeepModeActive && !isDesktopWorkspace();
@@ -13017,7 +12828,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     const mustCreatePinForDeepWork = index === 2 && auth.currentUser && !hasConfiguredSecurityPin();
     if (!options.pinAuthorized && (requiresPin || mustCreatePinForDeepWork)) {
       requestPinAccess({
-        reason: `open ${scope === "deepWork" ? "Deep Analysis" : scope === "pages" ? "Pages" : scope === "files" ? "Files" : scope === "alerts" ? "Alerts" : "Analyst Services"}`,
+        reason: `open ${scope === "deepWork" ? "Deep Analysis" : scope === "pages" ? "Pages" : scope === "files" ? "Files" : scope === "alerts" ? "Alerts" : "TEXTER Recheck"}`,
         alwaysVerify: requiresPin,
         onSuccess: () => switchTab(index, { ...options, pinAuthorized: true })
       });
@@ -13075,7 +12886,6 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       alertsView.classList.add('active'); navAlerts.classList.add('active');
       // Viewing the Alerts tab clears its red dot; users do not have to open each alert.
       myAlertsData.forEach(alert => { alert.unread = false; });
-      saveLocalBlindStatusAlerts(getLocalBlindStatusAlerts().map(alert => ({ ...alert, unread: false })));
       document.getElementById("navAlerts")?.classList.remove("has-unread");
       document.getElementById('badgeAlerts').style.display = 'none';
       renderAlerts();
@@ -13086,7 +12896,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         Promise.allSettled(markReadRequests).then(() => loadPxxlAlerts());
       }
     } else if (index === 4) {
-      servicesView.classList.add('active'); navServices.classList.add('active'); refreshBlindRelayStatus(); renderExperts(); refreshBlindReceipts();
+      servicesView.classList.add('active'); navServices.classList.add('active');
       document.dispatchEvent(new Event("texter-services"));
       document.getElementById('badgeServices').style.display = 'none';
     }
@@ -13608,7 +13418,6 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         <div class="page-card-actions">
           <button type="button" class="page-action-btn open-page-btn"><i class="fa-solid fa-book-open"></i> Open</button>
           <button type="button" class="page-action-btn reload-page-btn"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
-          <button type="button" class="page-action-btn accent expert-page-btn"><i class="fa-solid fa-user-check"></i> Expert</button>
           <button type="button" class="page-action-btn danger delete-page-btn"><i class="fa-solid fa-trash"></i> Delete</button>
         </div>`;
       return card;
@@ -13622,7 +13431,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     if (!myPagesData.length) {
       pagesEmptyState.style.display = 'flex';
       pagesList.style.display = 'none';
-      renderServiceWorkPages();
+
       return;
     }
     pagesEmptyState.style.display = 'none';
@@ -13655,97 +13464,9 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
           showToast('Report deleted.');
         } catch { showToast('Something went wrong. Please try again.'); }
       });
-      card.querySelector('.expert-page-btn').addEventListener('click', () => {
-        selectFirstBlindReviewerForExistingFile(page.title, { destination: 'pages' });
-      });
       pagesList.appendChild(card);
     });
-    renderServiceWorkPages();
-  }
 
-  function renderServiceWorkPages() {
-    const archive = document.getElementById('archivedReviewsList');
-    if (!archive && pagesView.dataset.reportCollection) return;
-    const list = archive || document.getElementById('pagesServiceWorkList');
-    const empty = document.getElementById(archive?'archivedReviewsEmpty':'pagesServiceWorkEmpty');
-    const proofList = document.getElementById('pagesServiceWorkProofList');
-    if (!list || !empty) return;
-    list.innerHTML = '';
-    const items = Array.isArray(completedServiceWorkItems) ? completedServiceWorkItems : [];
-    empty.style.display = items.length ? 'none' : 'flex';
-    items.slice().reverse().forEach(item => {
-      const receipt = item.receipt || {};
-      const data = item.data || {};
-      const proof = getLocalBlindVerificationProofs().find(row => String(row.caseRef || '') === String(receipt.caseRef || ''));
-      const card = document.createElement('article');
-      card.className = 'service-work-card';
-      const title = `${receipt.category || 'Expert review'} review`;
-      const statusText = proof ? 'Verified' : 'Completed';
-      card.innerHTML = `<div class="service-work-card-top"><strong class="service-work-card-title">${escapeHTML(title)}</strong><span class="service-work-ready"><i class="fa-solid fa-circle-check"></i> ${statusText}</span></div><div class="service-work-card-meta">${escapeHTML(receipt.caseRef || 'Service item')} · ${escapeHTML(receipt.desk || 'Confidential review')}<br>${receipt.createdAt ? escapeHTML(new Date(receipt.createdAt).toLocaleString()) : 'Completed review'}</div>`;
-      const actions = document.createElement('div');
-      actions.className = 'service-work-actions';
-      const recovery = document.createElement('button');
-      recovery.type = 'button'; recovery.className = 'page-action-btn';
-      recovery.innerHTML = '<i class="fa-solid fa-box-archive"></i> Save Recovery File';
-      recovery.addEventListener('click', () => downloadBlindRecoveryBundle(receipt));
-      actions.appendChild(recovery);
-      if (proof) {
-        const proofButton = document.createElement('button');
-        proofButton.type = 'button'; proofButton.className = 'page-action-btn';
-        proofButton.innerHTML = '<i class="fa-solid fa-shield-check"></i> Verification receipt';
-        proofButton.addEventListener('click', () => downloadBlindVerificationReceipt(proof));
-        actions.appendChild(proofButton);
-      }
-      if (data.report) {
-        const receive = document.createElement('button');
-        receive.type = 'button'; receive.className = 'page-action-btn accent';
-        receive.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Receive verified report';
-        receive.addEventListener('click', () => openBlindReportUnlock(receipt, data.report));
-        actions.appendChild(receive);
-      } else {
-        const note = document.createElement('span');
-        note.className = 'service-work-card-meta';
-        note.textContent = 'Report access will appear here when the secure relay returns it.';
-        card.appendChild(note);
-      }
-      const remove = document.createElement('button');
-      remove.type = 'button'; remove.className = 'page-action-btn danger';
-      remove.innerHTML = '<i class="fa-solid fa-trash"></i> Remove from this device';
-      remove.addEventListener('click', async () => {
-        const ok = await confirmInApp('Remove this completed service item from this device? This does not delete the case from the secure relay. Keep the QOVARK Recovery File if you may need this case later.', { title: 'Remove completed work', confirmText: 'Remove', danger: true });
-        if (!ok) return;
-        const ref = String(receipt.caseRef || '');
-        saveLocalBlindReceipts(getLocalBlindReceipts().filter(row => String(row.caseRef || '') !== ref));
-        inMemoryBlindReceipts = inMemoryBlindReceipts.filter(row => String(row.caseRef || '') !== ref);
-        const keys = getLocalBlindCaseKeys(); delete keys[ref];
-        delete inMemoryBlindCaseKeys[ref];
-        try { localStorage.setItem(blindScopedStorageKey(BLIND_USER_CASE_KEYS_KEY), JSON.stringify(keys)); } catch {}
-        const proofs = getLocalBlindVerificationProofs().filter(row => String(row.caseRef || '') !== ref);
-        inMemoryBlindVerificationProofs = proofs;
-        try { localStorage.setItem(blindScopedStorageKey(BLIND_VERIFICATION_PROOFS_KEY), JSON.stringify(proofs)); } catch {}
-        const localReadyId = `blind-ready-${ref.replace(/[^A-Za-z0-9_-]/g, '')}`;
-        saveLocalBlindStatusAlerts(getLocalBlindStatusAlerts().filter(row => row.id !== localReadyId));
-        myAlertsData = myAlertsData.filter(row => row.id !== localReadyId);
-        if (alertsView?.classList.contains('active')) renderAlerts();
-        completedServiceWorkItems = completedServiceWorkItems.filter(row => String(row.receipt?.caseRef || '') !== ref);
-        renderServiceWorkPages();
-        showToast('Removed from this device.');
-      });
-      actions.appendChild(remove);
-      card.appendChild(actions);
-      list.appendChild(card);
-    });
-    if (proofList) {
-      const proofs = getLocalBlindVerificationProofs().filter(proof => /^TXR/i.test(String(proof.caseRef || ''))).slice().reverse();
-      proofList.innerHTML = proofs.length ? '<div class="service-work-eyebrow">VERIFICATION RECORDS</div>' : '';
-      proofs.forEach(proof => {
-        const button = document.createElement('button');
-        button.type = 'button'; button.className = 'page-action-btn';
-        button.innerHTML = `<i class="fa-solid fa-shield-check"></i> ${escapeHTML(proof.caseRef)} · Download verification receipt`;
-        button.addEventListener('click', () => downloadBlindVerificationReceipt(proof));
-        proofList.appendChild(button);
-      });
-    }
   }
 
   function mimeForOutputFormat(format) {
@@ -14853,11 +14574,6 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     }
     await createReportLink();
   });
-  document.getElementById('sendReportToExpertBtn')?.addEventListener('click', () => {
-    // Keep the report visible behind the category picker; confirmation switches to the request form.
-    if (activeReaderPage) selectFirstBlindReviewerForExistingFile(activeReaderPage.title, { destination: 'pages' });
-  });
-
   // FILES
   document.getElementById('filesBackBtn')?.addEventListener('click', () => {
     if (isSelectingFilesForDeepWork) { finishDeepFileSelection(); return; }
@@ -15366,12 +15082,6 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       switchTab(2);
     }
   });
-  document.getElementById('ctxSendToExpertBtn')?.addEventListener('click', () => {
-    closeFileContext();
-    if (contextTargetFile) {
-      selectFirstBlindReviewerForExistingFile(contextTargetFile.name, { destination: 'services' });
-    }
-  });
   document.getElementById('ctxDeleteBtn')?.addEventListener('click', () => {
     closeFileContext();
     if (contextTargetFile) {
@@ -15469,6 +15179,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   // ALERTS
   document.getElementById('alertsBackBtn')?.addEventListener('click', () => switchTab(2));
   function renderAlerts() {
+    // Retired local case notifications remain saved but are no longer displayed.
+    myAlertsData = myAlertsData.filter(alert => !alert.localBlindReady);
     const list = document.getElementById('alertsListContainer');
     const empty = document.getElementById('alertsEmptyState');
     list.innerHTML = '';
@@ -15503,7 +15215,6 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         event.preventDefault(); event.stopPropagation();
         try {
           if (auth.currentUser && alert.serverBacked) await pxxlRequest(`/api/alerts/${encodeURIComponent(alert.id)}`, { method: 'DELETE' });
-          if (alert.localBlindReady) saveLocalBlindStatusAlerts(getLocalBlindStatusAlerts().filter(item => item.id !== alert.id));
           myAlertsData = myAlertsData.filter(item => item !== alert);
           renderAlerts();
           showToast('Alert deleted.');
@@ -15511,14 +15222,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       });
       card.addEventListener('click', () => {
         alert.unread = false;
-        if (alert.localBlindReady) saveLocalBlindStatusAlerts(getLocalBlindStatusAlerts().map(item => item.id === alert.id ? { ...item, unread: false } : item));
         renderAlerts();
-        if (alert.localBlindReady) {
-          if (texter) switchTab(4,{onOpened:()=>texter.openArchive()});
-          else if (alert.target === 'pages') { switchTab(0); selectPagesPane('service'); }
-          else switchTab(4);
-          return;
-        }
         if(alert.checkId && texter){
           if(alert.reportTaskId)taskReports?.open({id:alert.reportTaskId},alert.checkKind,alert.reportVersion,false,alert.checkId);
           else switchTab(4,{onOpened:()=>texter.open(null,alert.checkId)});
@@ -15536,1046 +15240,6 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       list.appendChild(card);
     });
   }
-
-  // SERVICES & TOP ATTACHMENT PICKER MODAL
-  document.getElementById('servicesBackBtn')?.addEventListener('click', () => switchTab(2));
-  document.getElementById('serviceCategoryGrid')?.addEventListener('click', event => {
-    const card = event.target.closest('[data-category]');
-    if (!card) return;
-    const category = card.getAttribute('data-category') || '';
-    if (!category) return;
-    currentExpertCategory = category;
-    openBookingModal(null, '', { destination: 'services' });
-  });
-
-  async function refreshBlindRelayStatus() {
-    const node = document.getElementById('blindRelayStatus');
-    if (!node) return;
-    node.textContent = 'Checking secure relay…';
-    node.style.color = 'var(--text-muted)';
-    try {
-      const response = await fetch(`${PXXL_BASE}/api/blind-services/status`, { cache: 'no-store', credentials: 'omit' });
-      const contentType = response.headers.get('content-type') || '';
-      if (!contentType.includes('application/json')) throw new Error('Secure relay returned an unexpected response. Check the deployed backend route.');
-      const data = await response.json();
-      if (!response.ok || !data.ready) throw new Error(data.reason || 'Secure relay is not ready.');
-      node.innerHTML = '<i class="fa-solid fa-circle-check"></i> Secure relay ready';
-      node.style.color = 'var(--success)';
-    } catch (error) {
-      node.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Secure relay not configured';
-      node.style.color = 'var(--danger)';
-      node.title = error.message || 'Run the blind-review Supabase migration and deploy the updated backend.';
-    }
-  }
-
-  // Category-first customer flow: no public reviewer directory and no customer desk selector.
-  function renderExperts() {
-    const grid = document.getElementById('serviceCategoryGrid');
-    if (grid) grid.querySelectorAll('[data-category]').forEach(card => {
-      card.setAttribute('aria-label', `Request confidential ${card.getAttribute('data-category')} review`);
-    });
-  }
-
-  function openExpertCategoryPicker(fileName, destination = 'pages') {
-    pendingExpertRequest = { fileName: String(fileName || ''), destination: destination === 'pages' ? 'pages' : 'services' };
-    selectedExpertCategoryForPicker = '';
-    document.querySelectorAll('#expertCategoryPickerGrid .expert-category-option').forEach(button => button.classList.remove('selected'));
-    const confirm = document.getElementById('confirmExpertCategoryPickerBtn');
-    if (confirm) confirm.disabled = true;
-    const modal = document.getElementById('expertCategoryPickerModal');
-    modal?.classList.add('active');
-    modal?.setAttribute('aria-hidden', 'false');
-  }
-
-  function closeExpertCategoryPicker() {
-    const modal = document.getElementById('expertCategoryPickerModal');
-    modal?.classList.remove('active');
-    modal?.setAttribute('aria-hidden', 'true');
-    pendingExpertRequest = null;
-    selectedExpertCategoryForPicker = '';
-    document.querySelectorAll('#expertCategoryPickerGrid .expert-category-option').forEach(button => button.classList.remove('selected'));
-    const confirm = document.getElementById('confirmExpertCategoryPickerBtn');
-    if (confirm) confirm.disabled = true;
-  }
-
-  document.getElementById('expertCategoryPickerGrid')?.addEventListener('click', event => {
-    const button = event.target.closest('[data-expert-category]');
-    if (!button) return;
-    selectedExpertCategoryForPicker = button.getAttribute('data-expert-category') || '';
-    document.querySelectorAll('#expertCategoryPickerGrid .expert-category-option').forEach(option => {
-      option.classList.toggle('selected', option === button);
-    });
-    const confirm = document.getElementById('confirmExpertCategoryPickerBtn');
-    if (confirm) confirm.disabled = !selectedExpertCategoryForPicker;
-  });
-  document.getElementById('cancelExpertCategoryPickerBtn')?.addEventListener('click', closeExpertCategoryPicker);
-  document.getElementById('expertCategoryPickerModal')?.addEventListener('click', event => {
-    if (event.target.id === 'expertCategoryPickerModal') closeExpertCategoryPicker();
-  });
-  document.getElementById('confirmExpertCategoryPickerBtn')?.addEventListener('click', () => {
-    if (!pendingExpertRequest || !selectedExpertCategoryForPicker) return;
-    const request = pendingExpertRequest;
-    currentExpertCategory = selectedExpertCategoryForPicker;
-    closeExpertCategoryPicker();
-    if (request.destination === 'pages') {
-      if (!pagesView?.classList.contains('active')) switchTab(0, { pinAuthorized: true });
-    } else {
-      switchTab(4);
-    }
-    openBookingModal(null, request.fileName, { destination: request.destination });
-  });
-
-  function selectFirstBlindReviewerForExistingFile(fileName, options = {}) {
-    const destination = options.destination === 'pages' ? 'pages' : 'services';
-    if (isDesktopWorkspace()) {
-      openExpertCategoryPicker(fileName, destination);
-      return;
-    }
-    switchTab(4);
-    openBookingModal(null, fileName);
-  }
-
-  const bookingNotesInput = document.getElementById('bookingNotesInput');
-  const confirmBookingBtn = document.getElementById('confirmBookingBtn');
-
-  const blindServiceFileInput = document.getElementById('serviceBlindFileInput');
-  const blindDeliveryPassphrase = document.getElementById('blindDeliveryPassphrase');
-  const BLIND_USER_KEY_BACKUP_KEY = 'texter_blind_user_key_backup_v1'; // legacy single-key import compatibility
-  const BLIND_USER_CASE_KEYS_KEY = 'texter_blind_user_case_keys_v1';
-  const BLIND_RECEIPTS_KEY = 'texter_blind_case_receipts_v1';
-  const BLIND_VERIFICATION_PROOFS_KEY = 'texter_blind_verification_proofs_v1';
-  const BLIND_STATUS_ALERTS_KEY = 'texter_blind_status_alerts_v1';
-  function blindScopedStorageKey(baseKey) {
-    const uid = auth.currentUser?.uid || 'guest';
-    const scoped = `${baseKey}__${uid}`;
-    try {
-      if (uid !== 'guest' && !localStorage.getItem(`${baseKey}__legacy_migrated`)) {
-        const legacy = localStorage.getItem(baseKey);
-        if (legacy !== null && localStorage.getItem(scoped) === null) localStorage.setItem(scoped, legacy);
-        localStorage.setItem(`${baseKey}__legacy_migrated`, 'true');
-      }
-    } catch {}
-    return scoped;
-  }
-  let latestBlindReceiptBundle = null;
-  let latestBlindRecoveryBackup = null;
-  let activeBlindReceiptToUnlock = null;
-  const unlockedBlindReportKeys = new Map();
-  let lastBlindReportAuthUid = auth.currentUser?.uid || null;
-  let blindRecoveryBundleDownloadStarted = false;
-  // Keep a session copy if WebView/browser storage is disabled or full. The
-  // downloadable recovery bundle remains the portable source of recovery.
-  const inMemoryBlindCaseKeys = Object.create(null);
-  let inMemoryBlindReceipts = [];
-  let inMemoryBlindVerificationProofs = [];
-  const inMemoryBlindExpertFingerprints = Object.create(null);
-  function getPinnedBlindExpertFingerprint(expertRef) {
-    const key = 'texter_blind_expert_fingerprint_' + expertRef;
-    try { const stored = localStorage.getItem(key); if (stored) { inMemoryBlindExpertFingerprints[expertRef] = stored; return stored; } } catch {}
-    return inMemoryBlindExpertFingerprints[expertRef] || null;
-  }
-  function pinBlindExpertFingerprint(expertRef, fingerprint) {
-    inMemoryBlindExpertFingerprints[expertRef] = fingerprint;
-    try { localStorage.setItem('texter_blind_expert_fingerprint_' + expertRef, fingerprint); return true; } catch { return false; }
-  }
-
-  function validateServiceBookingForm() {
-    const hasNotes = Boolean(bookingNotesInput && bookingNotesInput.value.trim().length >= 8);
-    const hasFile = Boolean(blindServiceFileInput?.files?.[0]);
-    const hasCategory = Boolean(document.getElementById('blindRequestCategory')?.value);
-    const passphrase = String(blindDeliveryPassphrase?.value || '');
-    const hasPassphrase = passphrase.length >= 16;
-    const isReady = hasNotes && hasFile && hasCategory && hasPassphrase;
-    if (confirmBookingBtn) {
-      confirmBookingBtn.disabled = !isReady;
-      confirmBookingBtn.classList.toggle('btn-disabled', !isReady);
-    }
-  }
-
-  bookingNotesInput?.addEventListener('input', validateServiceBookingForm);
-  document.getElementById('qovarkServiceChooseFile')?.addEventListener('click', () => blindServiceFileInput?.click());
-  blindServiceFileInput?.addEventListener('change', () => {
-    const file = blindServiceFileInput.files?.[0];
-    const title = document.getElementById('qovarkServiceFileTitle');
-    const subtitle = document.getElementById('qovarkServiceFileSubtitle');
-    if (title) title.textContent = file ? file.name : 'Choose a file to review';
-    if (subtitle) subtitle.textContent = file
-      ? ((file.size / 1024 / 1024).toFixed(2) + ' MB · Ready for local encryption')
-      : 'Select a document from this device · Maximum 25 MB';
-  });
-  document.querySelectorAll('[data-qovark-turnaround]').forEach(option => {
-    option.addEventListener('click', () => {
-      const select = document.getElementById('blindRequestedTurnaround');
-      if (!select) return;
-      select.value = option.dataset.qovarkTurnaround;
-      document.querySelectorAll('[data-qovark-turnaround]').forEach(item => item.setAttribute('aria-pressed', String(item === option)));
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-  });
-  const qovarkServiceFileTitle = document.getElementById('qovarkServiceFileTitle');
-  const qovarkServiceFileSubtitle = document.getElementById('qovarkServiceFileSubtitle');
-  
-  blindServiceFileInput?.addEventListener('change', () => {
-    const file = blindServiceFileInput.files?.[0];
-    const hint = document.getElementById('serviceBlindFileHint');
-    if (hint) hint.textContent = file ? `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} MB · Encrypted locally before upload.` : 'Choose a local file. It is encrypted in your browser before upload. Maximum 25 MB, with a small encryption-overhead allowance.';
-    validateServiceBookingForm();
-  });
-  blindDeliveryPassphrase?.addEventListener('input', validateServiceBookingForm);
-  document.getElementById('blindFingerprintVerified')?.addEventListener('change', validateServiceBookingForm);
-  document.getElementById('blindFingerprintConfirmation')?.addEventListener('input', validateServiceBookingForm);
-  document.getElementById('blindRequestCategory')?.addEventListener('change', validateServiceBookingForm);
-  document.getElementById('showBlindPassphrase')?.addEventListener('change', event => {
-    if (blindDeliveryPassphrase) blindDeliveryPassphrase.type = event.target.checked ? 'text' : 'password';
-  });
-
-  function blindBytesToBase64(bytes) {
-    const array = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-    let binary = '';
-    const chunkSize = 0x8000;
-    for (let i = 0; i < array.length; i += chunkSize) binary += String.fromCharCode(...array.subarray(i, i + chunkSize));
-    return btoa(binary);
-  }
-  function blindBase64ToBytes(value) {
-    const binary = atob(String(value || ''));
-    const out = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
-    return out;
-  }
-  function blindRandomBytes(length) {
-    const out = new Uint8Array(length); crypto.getRandomValues(out); return out;
-  }
-  async function deriveBlindBackupKey(passphrase, salt, iterations) {
-    const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
-    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, baseKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-  }
-  async function createEncryptedBlindPrivateBackup(privateJwk, publicKeyJwk, passphrase) {
-    const iterations = 600000;
-    const salt = blindRandomBytes(16);
-    const iv = blindRandomBytes(12);
-    const wrappingKey = await deriveBlindBackupKey(passphrase, salt, iterations);
-    const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, wrappingKey, new TextEncoder().encode(JSON.stringify(privateJwk)));
-    return { version: 1, algorithm: 'PBKDF2-SHA256/AES-256-GCM', iterations, salt: blindBytesToBase64(salt), iv: blindBytesToBase64(iv), ciphertext: blindBytesToBase64(ciphertext), publicKeyJwk };
-  }
-  async function unlockBlindPrivateBackup(backup, passphrase) {
-    if (!backup || backup.version !== 1 || !backup.ciphertext) throw new Error('Private delivery key backup is missing.');
-    const key = await deriveBlindBackupKey(passphrase, blindBase64ToBytes(backup.salt), Number(backup.iterations || 310000));
-    let privateJwk;
-    try {
-      const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: blindBase64ToBytes(backup.iv) }, key, blindBase64ToBytes(backup.ciphertext));
-      privateJwk = JSON.parse(new TextDecoder().decode(plaintext));
-    } catch { throw new Error('Incorrect private delivery passphrase or damaged recovery backup.'); }
-    const privateKey = await crypto.subtle.importKey('jwk', privateJwk, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
-    return { privateKey, publicKeyJwk: backup.publicKeyJwk };
-  }
-  function getLocalBlindCaseKeys() {
-    try {
-      const value = JSON.parse(localStorage.getItem(blindScopedStorageKey(BLIND_USER_CASE_KEYS_KEY)) || '{}');
-      return { ...inMemoryBlindCaseKeys, ...(value && typeof value === 'object' ? value : {}) };
-    } catch { return { ...inMemoryBlindCaseKeys }; }
-  }
-  function saveLocalBlindCaseKey(caseRef, backup) {
-    inMemoryBlindCaseKeys[caseRef] = backup;
-    const keys = getLocalBlindCaseKeys(); keys[caseRef] = backup;
-    const entries = Object.entries(keys).slice(-50);
-    try { localStorage.setItem(blindScopedStorageKey(BLIND_USER_CASE_KEYS_KEY), JSON.stringify(Object.fromEntries(entries))); return true; }
-    catch { return false; }
-  }
-  function getLocalBlindCaseKey(caseRef) {
-    const keys = getLocalBlindCaseKeys();
-    if (keys[caseRef]) return keys[caseRef];
-    // Backward compatibility for old preview receipts created with the former
-    // shared per-browser delivery key. New submissions always use a fresh key.
-    try { const legacy = localStorage.getItem(BLIND_USER_KEY_BACKUP_KEY); return legacy ? JSON.parse(legacy) : null; }
-    catch { return null; }
-  }
-  async function createBlindUserIdentity(passphrase) {
-    // Generate a different RSA recipient key for every case. This prevents the
-    // same customer public key from linking several otherwise pseudonymous cases.
-    const pair = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']);
-    const publicKeyJwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
-    const privateJwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
-    const backup = await createEncryptedBlindPrivateBackup(privateJwk, publicKeyJwk, passphrase);
-    return { publicKeyJwk, backup };
-  }
-  function getLocalBlindReceipts() {
-    try {
-      const rows = JSON.parse(localStorage.getItem(blindScopedStorageKey(BLIND_RECEIPTS_KEY)) || '[]');
-      const persisted = Array.isArray(rows) ? rows : [];
-      const merged = new Map([...inMemoryBlindReceipts, ...persisted].map(item => [item.caseRef, item]));
-      return [...merged.values()].slice(-50);
-    } catch { return inMemoryBlindReceipts.slice(-50); }
-  }
-  function saveLocalBlindReceipts(rows) {
-    inMemoryBlindReceipts = rows.slice(-50);
-    try { localStorage.setItem(blindScopedStorageKey(BLIND_RECEIPTS_KEY), JSON.stringify(inMemoryBlindReceipts)); return true; }
-    catch { return false; }
-  }
-  function getLocalBlindStatusAlerts() {
-    try {
-      const rows = JSON.parse(localStorage.getItem(blindScopedStorageKey(BLIND_STATUS_ALERTS_KEY)) || '[]');
-      return Array.isArray(rows) ? rows.slice(-50) : [];
-    } catch { return []; }
-  }
-  function saveLocalBlindStatusAlerts(rows) {
-    const safeRows = (Array.isArray(rows) ? rows : []).slice(-50);
-    try { localStorage.setItem(blindScopedStorageKey(BLIND_STATUS_ALERTS_KEY), JSON.stringify(safeRows)); } catch {}
-    return safeRows;
-  }
-  function addLocalBlindStatusAlert(caseRef) {
-    const alertId = `blind-ready-${String(caseRef || '').replace(/[^A-Za-z0-9_-]/g, '')}`;
-    const rows = getLocalBlindStatusAlerts();
-    if (rows.some(item => item.id === alertId)) return;
-      const notice = {
-        id: alertId, serverBacked: false, localBlindReady: true,
-        caseRef: String(caseRef || ''), target: 'pages',
-        title: 'Expert review ready',
-        desc: 'Your completed report is in Pages → Service Work. Open it there to receive and verify the report.',
-        duration: '', unread: true, createdAt: Date.now()
-      };
-    saveLocalBlindStatusAlerts([...rows, notice]);
-    myAlertsData = [...myAlertsData.filter(item => item.id !== alertId), notice];
-    if (alertsView?.classList.contains('active')) renderAlerts();
-  }
-
-  function getLocalBlindVerificationProofs() {
-    try {
-      const rows = JSON.parse(localStorage.getItem(blindScopedStorageKey(BLIND_VERIFICATION_PROOFS_KEY)) || '[]');
-      const persisted = Array.isArray(rows) ? rows : [];
-      const merged = new Map([...inMemoryBlindVerificationProofs, ...persisted].map(item => [item.caseRef, item]));
-      return [...merged.values()].slice(-50);
-    } catch { return inMemoryBlindVerificationProofs.slice(-50); }
-  }
-  function saveLocalBlindVerificationProof(proof) {
-    const proofs = getLocalBlindVerificationProofs().filter(item => item.caseRef !== proof.caseRef);
-    proofs.push(proof); inMemoryBlindVerificationProofs = proofs.slice(-50);
-    try { localStorage.setItem(blindScopedStorageKey(BLIND_VERIFICATION_PROOFS_KEY), JSON.stringify(inMemoryBlindVerificationProofs)); return true; }
-    catch { return false; }
-  }
-  async function deliverBlindFile(fileName, blob, mimeType) {
-    const fileBlob = blob instanceof Blob ? blob : new Blob([blob], { type: mimeType || 'application/octet-stream' });
-    const safeMime = mimeType || fileBlob.type || 'application/octet-stream';
-    // Use the already-supported TEXTER Android Open With bridge when available.
-    // Otherwise use the browser's native download mechanism.
-    const bridge = window.TexterAndroid || window.Android || window.TEXTER;
-    if (bridge && typeof bridge.openFileWithChooser === 'function' && fileBlob.size <= 16 * 1024 * 1024) {
-      const bytes = new Uint8Array(await fileBlob.arrayBuffer());
-      let binary = '';
-      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-      bridge.openFileWithChooser(fileName, safeMime, btoa(binary));
-      return 'android';
-    }
-    if (navigator.msSaveOrOpenBlob) { navigator.msSaveOrOpenBlob(fileBlob, fileName); return 'browser'; }
-    const url = URL.createObjectURL(fileBlob);
-    const a = document.createElement('a'); a.href = url; a.download = fileName; a.rel = 'noopener';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-    return 'browser';
-  }
-  async function downloadBlindVerificationReceipt(proof) {
-    if (!proof) return false;
-    const blob = new Blob([JSON.stringify(proof, null, 2)], { type: 'application/json' });
-    try { await deliverBlindFile(`${proof.caseRef}-human-review-verification-receipt.json`, blob, 'application/json'); return true; }
-    catch (error) { showToast(error.message || 'Could not save the verification receipt.'); return false; }
-  }
-  async function downloadBlindRecoveryBundle(receipt, backupOverride = null) {
-    if (!receipt) return false;
-    const backup = backupOverride || receipt.encryptedPrivateKeyBackup || getLocalBlindCaseKey(receipt.caseRef);
-    if (!backup) { showToast('This case private-key backup is unavailable on this device. Import its QOVARK Recovery File first.'); return false; }
-    const bundle = {
-      type: 'TEXTER_BLIND_REVIEW_RECOVERY', version: 1,
-      caseRef: receipt.caseRef, receiptToken: receipt.receiptToken,
-      desk: receipt.desk, category: receipt.category, createdAt: receipt.createdAt,
-      encryptedPrivateKeyBackup: backup,
-      note: 'Keep this file private. It contains a case access token that is not encrypted and an encrypted private-key backup. A passphrase is still required to decrypt reports.'
-    };
-    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
-    try { await deliverBlindFile(`${receipt.caseRef}-qovark-recovery.qovark`, blob, 'application/json'); return true; }
-    catch (error) { showToast(error.message || 'Could not save the QOVARK Recovery File.'); return false; }
-  }
-  async function encryptBlindSubmission(file, instructions, analyst, userPublicKeyJwk) {
-    const contentKey = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
-    const fileIv = blindRandomBytes(12);
-    const detailsIv = blindRandomBytes(12);
-    const fileCipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: fileIv }, contentKey, await file.arrayBuffer());
-    const details = { fileName: file.name, mimeType: file.type || 'application/octet-stream', size: file.size, instructions, submittedAt: new Date().toISOString() };
-    const detailsCipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: detailsIv }, contentKey, new TextEncoder().encode(JSON.stringify(details)));
-    const rawContentKey = await crypto.subtle.exportKey('raw', contentKey);
-    const reviewerPublicKey = await crypto.subtle.importKey('jwk', analyst.publicKeyJwk, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
-    const wrappedKey = await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, reviewerPublicKey, rawContentKey);
-    return {
-      fileCipher, fileIv: blindBytesToBase64(fileIv),
-      detailsCiphertext: blindBytesToBase64(detailsCipher), detailsIv: blindBytesToBase64(detailsIv),
-      wrappedContentKey: blindBytesToBase64(wrappedKey), userPublicKeyJwk
-    };
-  }
-  function openBlindReportUnlock(receipt, report) {
-    const open = () => {
-      activeBlindReceiptToUnlock = { receipt, report };
-      const alreadyUnlocked = unlockedBlindReportKeys.has(receipt.caseRef);
-      const passphraseInput = document.getElementById('blindReceiptPassphrase');
-      const hint = document.getElementById('blindReportUnlockHint');
-      const button = document.getElementById('unlockBlindReportBtn');
-      if (passphraseInput) {
-        passphraseInput.value = '';
-        passphraseInput.style.display = alreadyUnlocked ? 'none' : '';
-      }
-      if (hint) hint.textContent = alreadyUnlocked
-        ? 'This report is already unlocked in your current QOVARK session. Open it again without entering the delivery passphrase.'
-        : 'Enter the private delivery passphrase you used when submitting this case. After the first successful unlock, QOVARK keeps the non-extractable key in this page session only.';
-      if (button) button.textContent = alreadyUnlocked ? 'Open report' : 'Decrypt & Open';
-      document.getElementById('blindReportUnlockModal')?.classList.add('active');
-    };
-    if (texterSecurityScopes.reports) {
-      if (!auth.currentUser) {
-        showToast('Sign in to use the report Security PIN setting. The report remains protected by its private delivery passphrase.');
-        return;
-      }
-      requestPinAccess({ reason: `open verified expert report ${receipt.caseRef}`, alwaysVerify: true, onSuccess: open });
-    } else open();
-  }
-  let blindReceiptsRefreshBusy = false;
-  // Render each countdown from a server-issued deadline; refreshing the page cannot reset it.
-  setInterval(() => {
-    document.querySelectorAll('.qovark-review-countdown[data-deadline]').forEach(node => {
-      const deadline = Date.parse(node.getAttribute('data-deadline') || '');
-      if (!Number.isFinite(deadline)) return;
-      const seconds = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
-      const hours = Math.floor(seconds / 3600), minutes = Math.floor((seconds % 3600) / 60), secs = seconds % 60;
-      node.textContent = seconds > 0 ? 'Time remaining: ' + hours + 'h ' + minutes + 'm ' + secs + 's' : 'Requested deadline reached';
-    });
-  }, 1000);
-
-    // Account-linked blind Services recovery. The public blind_cases rows remain pseudonymous;
-  // only the account owner endpoint can retrieve the receipt token and encrypted key backup.
-  function getBlindOwnerSyncRefs(uid) {
-    try {
-      const value = JSON.parse(localStorage.getItem('qovark_blind_owner_synced_v1__' + uid) || '[]');
-      return Array.isArray(value) ? value.filter(x => typeof x === 'string').slice(-100) : [];
-    } catch { return []; }
-  }
-  function saveBlindOwnerSyncRefs(uid, refs) {
-    const safe = [...new Set((Array.isArray(refs) ? refs : []).filter(x => /^TXR-[A-F0-9]{20}$/.test(String(x))))].slice(-100);
-    try { localStorage.setItem('qovark_blind_owner_synced_v1__' + uid, JSON.stringify(safe)); } catch {}
-  }
-  let blindCaseRegistrySyncWarning = '';
-  async function syncBlindCaseRegistry() {
-    const user = auth.currentUser;
-    if (!user?.uid) { blindCaseRegistrySyncWarning = ''; return getLocalBlindReceipts(); }
-    const uid = user.uid;
-    const idToken = await user.getIdToken();
-    const localReceipts = getLocalBlindReceipts();
-
-    const pullOwnedCases = async () => {
-      const response = await fetch(PXXL_BASE + '/api/blind-services/my-cases', {
-        headers: { 'Authorization': 'Bearer ' + idToken },
-        cache: 'no-store'
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Could not load secure review cases from this account.');
-      return Array.isArray(data.cases) ? data.cases : [];
-    };
-
-    // Pull first so a new device can restore cases even with an empty local cache.
-    // Also ignore stale per-device "synced" flags when the backend has no owner link.
-    let ownedCases = await pullOwnedCases();
-    let ownedRefs = new Set(ownedCases.map(item => String(item?.caseRef || '')).filter(Boolean));
-    const pending = localReceipts.filter(item =>
-      /^TXR-[A-F0-9]{20}$/.test(String(item?.caseRef || '')) &&
-      /^[A-Za-z0-9_-]{40,100}$/.test(String(item?.receiptToken || '')) &&
-      !ownedRefs.has(item.caseRef)
-    ).slice(-50);
-
-    let rejected = [];
-    if (pending.length) {
-      const syncResponse = await fetch(PXXL_BASE + '/api/blind-services/my-cases/sync', {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + idToken, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ receipts: pending.map(item => ({
-          caseRef: item.caseRef,
-          receiptToken: item.receiptToken,
-          encryptedPrivateKeyBackup: getLocalBlindCaseKey(item.caseRef) || null
-        })) }),
-        cache: 'no-store'
-      });
-      const syncData = await syncResponse.json().catch(() => ({}));
-      if (!syncResponse.ok) throw new Error(syncData.error || 'Could not link secure review cases to this account.');
-      rejected = Array.isArray(syncData.rejected) ? syncData.rejected : [];
-      // Only successful links are marked. Rejected receipts are retried on the next refresh.
-      const synced = Array.isArray(syncData.syncedCaseRefs) ? syncData.syncedCaseRefs : [];
-      saveBlindOwnerSyncRefs(uid, [...getBlindOwnerSyncRefs(uid), ...synced]);
-      ownedCases = await pullOwnedCases();
-      ownedRefs = new Set(ownedCases.map(item => String(item?.caseRef || '')).filter(Boolean));
-    }
-
-    if (auth.currentUser?.uid !== uid) return getLocalBlindReceipts();
-    const merged = new Map(localReceipts.map(item => [item.caseRef, item]));
-    for (const item of ownedCases) {
-      if (!item || !/^TXR-[A-F0-9]{20}$/.test(String(item.caseRef || '')) ||
-          !/^[A-Za-z0-9_-]{40,100}$/.test(String(item.receiptToken || ''))) continue;
-      if (item.encryptedPrivateKeyBackup) saveLocalBlindCaseKey(item.caseRef, item.encryptedPrivateKeyBackup);
-      merged.set(item.caseRef, {
-        ...(merged.get(item.caseRef) || {}),
-        caseRef: item.caseRef,
-        receiptToken: item.receiptToken,
-        desk: item.desk || merged.get(item.caseRef)?.desk || 'Confidential review',
-        category: item.category || merged.get(item.caseRef)?.category || 'Human review',
-        createdAt: item.createdAt || merged.get(item.caseRef)?.createdAt || new Date().toISOString(),
-        lastKnownStatus: item.status || merged.get(item.caseRef)?.lastKnownStatus || 'submitted',
-        status: item.status || merged.get(item.caseRef)?.status || 'submitted'
-      });
-    }
-    saveLocalBlindReceipts([...merged.values()]
-      .sort((a, b) => (Date.parse(a.createdAt || '') || 0) - (Date.parse(b.createdAt || '') || 0))
-      .slice(-50));
-    const linkedRefs = new Set(ownedRefs);
-    saveBlindOwnerSyncRefs(uid, [...getBlindOwnerSyncRefs(uid), ...linkedRefs]);
-
-    const stillMissing = pending.filter(item => !ownedRefs.has(item.caseRef));
-    if (stillMissing.length) {
-      const reason = rejected.find(item => stillMissing.some(row => row.caseRef === item.caseRef))?.reason;
-      blindCaseRegistrySyncWarning = reason === 'case_already_linked'
-        ? 'A secure case is already linked to another account and was not reassigned. Contact QOVARK support with its case reference.'
-        : 'Some cases are not yet linked to this account. Keep their QOVARK Recovery Files and refresh Services to retry.';
-    } else {
-      blindCaseRegistrySyncWarning = '';
-    }
-    return getLocalBlindReceipts();
-  }
-
-  async function refreshBlindReceipts(options = {}) {
-    const uidAtStart = auth.currentUser?.uid || null;
-    const quiet = Boolean(options && options.quiet === true);
-    const list = document.getElementById('blindReceiptsList');
-    if (!list || blindReceiptsRefreshBusy) return;
-    blindReceiptsRefreshBusy = true;
-    let receipts = getLocalBlindReceipts();
-    let registryWarning = '';
-    if (auth.currentUser) {
-      try {
-        receipts = await syncBlindCaseRegistry();
-        registryWarning = blindCaseRegistrySyncWarning;
-      } catch (syncError) {
-        console.warn('QOVARK secure Services account sync:', syncError?.message || syncError);
-        registryWarning = 'Account-linked recovery is temporarily unavailable. Existing cases remain on this device; keep the QOVARK Recovery File and retry from Services.';
-      }
-    }
-    if (!receipts.length) {
-      list.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:10px 0;">No secure review cases are linked to this account yet.</div>';
-      if (registryWarning) {
-        const note = document.createElement('div');
-        note.style.cssText = 'font-size:11px;line-height:1.45;color:var(--danger);padding:9px 10px;border:1px solid var(--border);border-radius:10px;';
-        note.textContent = registryWarning;
-        list.appendChild(note);
-      }
-      completedServiceWorkItems = [];
-      renderServiceWorkPages();
-      blindReceiptsRefreshBusy = false;
-      return;
-    }
-    if (!quiet && !list.children.length) list.innerHTML = '<div style="font-size:12px;color:var(--text-muted);">Checking secure review status…</div>';
-    try {
-    const results = await Promise.all(receipts.map(async receipt => {
-      try {
-        const response = await fetch(`${PXXL_BASE}/api/blind-services/receipt/${encodeURIComponent(receipt.caseRef)}`, { headers: { 'x-case-receipt': receipt.receiptToken }, cache: 'no-store' });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Receipt unavailable');
-        return { receipt, data };
-      } catch (error) { return { receipt, error }; }
-    }));
-    if ((auth.currentUser?.uid || null) !== uidAtStart) {
-      setTimeout(() => { if ((auth.currentUser?.uid || null) !== uidAtStart) refreshBlindReceipts({ quiet: true }); }, 0);
-      return;
-    }
-    let receiptStatusesChanged = false;
-    let newlyCompletedSecureReviews = 0;
-    results.forEach(({ receipt, data }) => {
-      if (!data) return;
-      const previousStatus = String(receipt.lastKnownStatus || receipt.status || 'submitted').toLowerCase();
-      const nextStatus = String(data.status || previousStatus).toLowerCase();
-      if (nextStatus === 'completed' && previousStatus !== 'completed') {
-        addLocalBlindStatusAlert(receipt.caseRef);
-        newlyCompletedSecureReviews++;
-      }
-      if(data?.requestedTurnaroundHours && Number(data.requestedTurnaroundHours)!==Number(receipt.requestedTurnaroundHours||0)){receipt.requestedTurnaroundHours=Number(data.requestedTurnaroundHours);receiptStatusesChanged=true;}
-      if(data?.originalFileBytes && Number(data.originalFileBytes)!==Number(receipt.originalFileBytes||0)){receipt.originalFileBytes=Number(data.originalFileBytes);receiptStatusesChanged=true;}
-      if(data?.workStartedAt && receipt.workStartedAt!==data.workStartedAt){receipt.workStartedAt=data.workStartedAt;receiptStatusesChanged=true;}
-      if(data?.deadlineAt && receipt.deadlineAt!==data.deadlineAt){receipt.deadlineAt=data.deadlineAt;receiptStatusesChanged=true;}
-      if (nextStatus !== previousStatus) {
-        receipt.status = nextStatus;
-        receipt.lastKnownStatus = nextStatus;
-        receiptStatusesChanged = true;
-      }
-    });
-    if (receiptStatusesChanged) saveLocalBlindReceipts(receipts);
-    if (newlyCompletedSecureReviews) showToast(newlyCompletedSecureReviews === 1 ? 'An expert report is ready in Pages.' : 'New expert reports are ready in Pages.');
-    const getResultStatus = ({ receipt, data, error }) => String(data?.status || receipt.lastKnownStatus || receipt.status || (error ? 'unavailable' : 'submitted')).toLowerCase();
-    completedServiceWorkItems = results.filter(result => getResultStatus(result) === 'completed').map(({ receipt, data }) => ({ receipt, data: data || {} }));
-    renderServiceWorkPages();
-    const serviceResults = results.filter(result => getResultStatus(result) !== 'completed');
-    list.innerHTML = '';
-    if (registryWarning) {
-      const note = document.createElement('div');
-      note.style.cssText = 'font-size:11px;line-height:1.45;color:var(--danger);padding:9px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:5px;';
-      note.textContent = registryWarning;
-      list.appendChild(note);
-    }
-    if (!serviceResults.length) {
-      const empty = document.createElement('div');
-      empty.style.cssText = 'font-size:11px;color:var(--text-muted);padding:10px 0;';
-      empty.textContent = 'No active secure requests. Completed reports are available in Pages → Service Work.';
-      list.appendChild(empty);
-    }
-    serviceResults.reverse().forEach(({ receipt, data, error }) => {
-      const card = document.createElement('div');
-      card.style.cssText = 'padding:12px;border:1px solid var(--border);border-radius:13px;background:var(--surface-2);display:grid;gap:7px;';
-      const status = String(data?.status || receipt.lastKnownStatus || receipt.status || (error ? 'unavailable' : 'submitted')).toLowerCase();
-      const color = status === 'completed' ? '#10b981' : status === 'in_review' ? '#60a5fa' : status === 'unavailable' ? 'var(--danger)' : 'var(--accent)';
-      const verifiedReviewer = '';
-      const credentialLabel = '';
-      const savedProof = getLocalBlindVerificationProofs().find(item => item.caseRef === receipt.caseRef);
-      const requestedHours=Number(data?.requestedTurnaroundHours||receipt.requestedTurnaroundHours||0);
-      const remainingSeconds=data?.deadlineAt?Math.max(0,Math.floor((Date.parse(data.deadlineAt)-Date.now())/1000)):null;
-      const timerLabel=status==='completed'?'Review completed':data?.deadlineAt?(remainingSeconds>0?'Time remaining: '+Math.floor(remainingSeconds/3600)+'h '+Math.floor((remainingSeconds%3600)/60)+'m':'Requested deadline reached'):(status==='in_review'?'Review started · deadline syncing':requestedHours?'Requested turnaround: '+(requestedHours===24?'24 hours':requestedHours===72?'3 days':'7 days')+' · Waiting for expert start':'');
-      card.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><strong style="font-size:12px;color:var(--text);">${escapeHTML(receipt.caseRef)}</strong><span style="font-size:10px;font-weight:700;color:${color};text-transform:uppercase;">${escapeHTML(status.replace(/_/g,' '))}</span></div><div style="font-size:11px;color:var(--text-muted);">${escapeHTML(receipt.desk || 'Confidential review')} · ${escapeHTML(receipt.category || 'General')} · ${receipt.createdAt ? new Date(receipt.createdAt).toLocaleString() : ''}${verifiedReviewer}${credentialLabel}</div>${timerLabel?'<div class="qovark-review-countdown" data-deadline="'+escapeHTML(data?.deadlineAt||'')+'" style="font-size:11px;font-weight:700;color:var(--accent);">'+escapeHTML(timerLabel)+'</div>':''}${status === 'completed' ? '<div style="font-size:10.5px;color:var(--success);">Encrypted report returned. Signature, report hash, metadata hash and reviewer attestation will be checked on this device.</div>' : ''}${savedProof ? '<div style="font-size:10.5px;color:var(--success);">Local verification record: signature valid · file integrity valid · personal-review attestation signed.</div>' : ''}${error ? '<div style="font-size:10.5px;color:var(--text-muted);">Status is temporarily unavailable. Your saved receipt remains on this device.</div>' : ''}`;
-      const actions = document.createElement('div'); actions.style.cssText = 'display:flex;gap:7px;flex-wrap:wrap;';
-      const recovery = document.createElement('button'); recovery.type = 'button'; recovery.className = 'page-action-btn'; recovery.textContent = 'Save Recovery File'; recovery.addEventListener('click', () => downloadBlindRecoveryBundle(receipt)); actions.appendChild(recovery);
-      if (savedProof) { const proofButton = document.createElement('button'); proofButton.type = 'button'; proofButton.className = 'page-action-btn'; proofButton.textContent = 'Download verification receipt'; proofButton.addEventListener('click', () => downloadBlindVerificationReceipt(savedProof)); actions.appendChild(proofButton); }
-      if (status === 'completed' && data?.report) {
-        const decrypt = document.createElement('button'); decrypt.type = 'button'; decrypt.className = 'page-action-btn accent'; decrypt.textContent = 'Receive verified report'; decrypt.addEventListener('click', () => openBlindReportUnlock(receipt, data.report)); actions.appendChild(decrypt);
-      }
-      card.appendChild(actions); list.appendChild(card);
-    });
-    const proofList = document.getElementById('blindVerificationProofList');
-    if (proofList) {
-      proofList.innerHTML = '';
-    }
-    } finally { blindReceiptsRefreshBusy = false; }
-  }
-
-  // Keep secure review status live while the app is visible. Completed TXR reviews
-  // move into Pages > Service Work; Services lists active requests only.
-  setInterval(() => {
-    if (document.hidden || blindReceiptsRefreshBusy) return;
-    const hasLocalReceipts = getLocalBlindReceipts().length > 0;
-    const servicesVisible = Boolean(document.getElementById('servicesView')?.classList.contains('active'));
-    if (!hasLocalReceipts && !(auth.currentUser && servicesVisible)) return;
-    refreshBlindReceipts({ quiet: true });
-  }, 15000);
-
-  function blindBytesToHex(bytes) {
-    return Array.from(new Uint8Array(bytes)).map(x => x.toString(16).padStart(2, '0')).join('');
-  }
-  function showVerifiedExpertReport({ caseRef, description = '', attachment = null }) {
-    let modal = document.getElementById('texterVerifiedExpertReportModal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'texterVerifiedExpertReportModal';
-      modal.className = 'verified-expert-overlay';
-      modal.innerHTML = `
-        <section class="verified-expert-dialog" role="dialog" aria-modal="true" aria-labelledby="texterVerifiedReportHeading">
-          <header class="verified-expert-head">
-            <div>
-              <div class="verified-expert-kicker"><i class="fa-solid fa-shield-halved"></i> QOVARK HUMAN REVIEW</div>
-              <h2 id="texterVerifiedReportHeading">Expert feedback</h2>
-              <div id="texterVerifiedReportCase" class="verified-expert-case"></div>
-            </div>
-            <button id="texterCloseVerifiedReport" class="verified-expert-close" type="button" aria-label="Close report"><i class="fa-solid fa-xmark"></i></button>
-          </header>
-          <div class="verified-expert-content">
-            <div class="verified-expert-identity" role="status" aria-label="Verified human-review report">
-              <span class="verified-expert-identity-mark"><i class="fa-solid fa-user-check" aria-hidden="true"></i></span>
-              <span class="verified-expert-identity-copy"><strong>SIGNED HUMAN-REVIEW REPORT</strong><small>Report signature and file integrity checks passed on this device</small></span>
-              <span class="verified-expert-status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verified</span>
-            </div>
-            <section class="verified-expert-section">
-              <div class="verified-expert-section-title">Written feedback</div>
-              <div id="texterVerifiedReportBody" class="verified-expert-feedback"></div>
-            </section>
-            <section id="texterVerifiedReportAttachment" class="verified-expert-section" style="display:none;">
-              <div class="verified-expert-section-title">Attached report</div>
-              <div class="verified-expert-attachment">
-                <span class="verified-expert-file-icon"><i class="fa-solid fa-file-arrow-down"></i></span>
-                <strong id="texterVerifiedReportAttachmentName" class="verified-expert-file-name"></strong>
-                <button id="texterDownloadVerifiedAttachment" class="primary" type="button"><i class="fa-solid fa-download"></i> Download</button>
-              </div>
-            </section>
-          </div>
-          <div class="verified-expert-actions">
-            <button id="texterCopyVerifiedFeedback" class="primary" type="button"><i class="fa-solid fa-copy"></i> Copy</button>
-            <button id="texterShareVerifiedFeedback" type="button"><i class="fa-solid fa-share-nodes"></i> Share</button>
-            <button id="texterSaveVerifiedFeedback" type="button"><i class="fa-solid fa-file-arrow-down"></i> Save .md</button>
-          </div>
-          <div id="verifiedHumanReportRating"></div>
-          <p class="verified-expert-note">QOVARK checked the report signature and file integrity on this device. Reviewer credential details reflect coordinator records. These checks do not guarantee that the report's conclusions are error-free.</p>
-        </section>`;
-      document.body.appendChild(modal);
-      modal.querySelector('#texterCloseVerifiedReport').onclick = () => modal.remove();
-      modal.addEventListener('click', event => { if (event.target === modal) modal.remove(); });
-      modal.querySelector('#texterCopyVerifiedFeedback').onclick = async () => {
-        const value = String(modal.dataset.reportText || modal.dataset.feedback || '');
-        if (!value) return;
-        try { await navigator.clipboard.writeText(value); showToast('Feedback copied.'); }
-        catch { showToast('Copy is unavailable on this device.'); }
-      };
-      modal.querySelector('#texterShareVerifiedFeedback').onclick = async () => {
-        const value = String(modal.dataset.reportText || modal.dataset.feedback || '');
-        if (!value) return;
-        try {
-          if (navigator.share) await navigator.share({ title: 'Verified expert feedback', text: value });
-          else { await navigator.clipboard.writeText(value); showToast('Feedback copied. You can paste it into a message.'); }
-        } catch (error) { if (error?.name !== 'AbortError') showToast('Sharing is unavailable on this device.'); }
-      };
-    }
-    const feedbackText = typeof description === 'string' ? description.trim() : '';
-    modal.dataset.feedback = feedbackText;
-    modal.dataset.reportText = [
-      "QOVARK HUMAN REVIEW · VERIFIED",
-      `Case ${String(caseRef || "")}`,
-      feedbackText,
-      "QOVARK checked the report signature and file integrity on this device. Reviewer credential details reflect coordinator records. These checks do not guarantee that the report's conclusions are error-free."
-    ].filter(Boolean).join("\n\n");
-    const humanRatingMount = modal.querySelector('#verifiedHumanReportRating');
-    if (humanRatingMount) {
-      humanRatingMount.replaceChildren();
-      humanRatingMount.appendChild(createQovarkReportRating("human_review", String(caseRef || "")));
-    }
-    modal.querySelector('#texterVerifiedReportCase').textContent = `Case ${caseRef}`;
-    const body = modal.querySelector('#texterVerifiedReportBody');
-    body.textContent = feedbackText || (attachment
-      ? 'The expert returned an attached report but did not include separate written feedback. Download the attachment below to read the full review.'
-      : 'No written feedback was included in this completed report. Please contact the service channel if you expected a description.');
-    body.classList.toggle('verified-expert-empty', !feedbackText);
-    ['texterCopyVerifiedFeedback','texterShareVerifiedFeedback','texterSaveVerifiedFeedback'].forEach(id => {
-      const button = modal.querySelector('#' + id);
-      if (button) button.disabled = !feedbackText;
-    });
-    modal.querySelector('#texterSaveVerifiedFeedback').onclick = () => deliverBlindFile(`${caseRef}-expert-feedback.md`, new Blob([modal.dataset.reportText || feedbackText], { type: 'text/markdown;charset=utf-8' }), 'text/markdown');
-    const attachmentBox = modal.querySelector('#texterVerifiedReportAttachment');
-    if (attachment && attachment.blob) {
-      attachmentBox.style.display = 'block';
-      modal.querySelector('#texterVerifiedReportAttachmentName').textContent = attachment.fileName || 'Expert attachment';
-      modal.querySelector('#texterDownloadVerifiedAttachment').onclick = () => deliverBlindFile(attachment.fileName || `${caseRef}-expert-attachment`, attachment.blob, attachment.mimeType || 'application/octet-stream');
-    } else {
-      attachmentBox.style.display = 'none';
-      modal.querySelector('#texterVerifiedReportAttachmentName').textContent = '';
-    }
-    modal.style.display = 'flex';
-  }
-
-  async function unlockAndDownloadBlindReport() {
-    if (!activeBlindReceiptToUnlock) return;
-    const { receipt, report } = activeBlindReceiptToUnlock;
-    const passphrase = document.getElementById('blindReceiptPassphrase')?.value || '';
-    const backup = getLocalBlindCaseKey(receipt.caseRef);
-    const btn = document.getElementById('unlockBlindReportBtn');
-    if (btn) { btn.disabled = true; btn.textContent = 'Decrypting & verifying…'; }
-    try {
-      let privateKey = unlockedBlindReportKeys.get(receipt.caseRef) || null;
-      if (!privateKey) {
-        if (passphrase.length < 16) throw new Error('Enter the private delivery passphrase (16+ characters).');
-        if (!backup) throw new Error('Private key backup not found for this case. Import its QOVARK Recovery File first.');
-        const unlocked = await unlockBlindPrivateBackup(backup, passphrase);
-        privateKey = unlocked.privateKey;
-        unlockedBlindReportKeys.set(receipt.caseRef, privateKey);
-        const passphraseInput = document.getElementById('blindReceiptPassphrase');
-        if (passphraseInput) passphraseInput.value = '';
-      }
-      const rawReportKey = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, privateKey, blindBase64ToBytes(report.wrapped_report_key));
-      const reportKey = await crypto.subtle.importKey('raw', rawReportKey, { name: 'AES-GCM' }, false, ['decrypt']);
-      const encryptedResponse = await fetch(`${PXXL_BASE}${report.report_url}`, { headers: { 'x-case-receipt': receipt.receiptToken }, cache: 'no-store' });
-      if (!encryptedResponse.ok) throw new Error('The encrypted report link expired. Refresh the receipt and try again.');
-      const encryptedReport = new Uint8Array(await encryptedResponse.arrayBuffer());
-      const plaintext = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: blindBase64ToBytes(report.report_iv) }, reportKey, encryptedReport));
-      const actualHash = blindBytesToHex(await crypto.subtle.digest('SHA-256', plaintext));
-      if (actualHash !== String(report.report_sha256 || '').toLowerCase()) throw new Error('Report integrity check failed. The decrypted file does not match the expert-signed digest. Do not use this report.');
-      if (!report.signing_public_key_jwk || !report.report_signature) throw new Error('The expert digital signature is missing. The report cannot be verified.');
-      if (report.report_attestation !== 'HUMAN_REVIEW_COMPLETE_V1') throw new Error('The report does not contain the required signed personal-review attestation. Do not treat it as a completed human review.');
-      if (report.credential_status !== 'verified_at_submission' || !report.credential_label || !report.credential_verified_at) throw new Error("The reviewer credential verification record is unavailable. Contact QOVARK support before relying on this report.");
-      const encryptedMetadataBytes = blindBase64ToBytes(report.report_metadata_ciphertext);
-      const actualMetadataHash = blindBytesToHex(await crypto.subtle.digest('SHA-256', encryptedMetadataBytes));
-      if (actualMetadataHash !== String(report.report_metadata_sha256 || '').toLowerCase()) throw new Error('Report metadata integrity check failed. The expert signature cannot be trusted.');
-      const signingPublicKey = await crypto.subtle.importKey('jwk', report.signing_public_key_jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
-      const signedManifest = new TextEncoder().encode(`${receipt.caseRef}:${actualHash}:${actualMetadataHash}:${report.report_attestation}`);
-      const signatureValid = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, signingPublicKey, blindBase64ToBytes(report.report_signature), signedManifest);
-      if (!signatureValid) throw new Error('Expert signature verification failed. Do not accept this report. Contact QOVARK support with the case reference.');
-      const metadataPlain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: blindBase64ToBytes(report.report_metadata_iv) }, reportKey, encryptedMetadataBytes);
-      const metadata = JSON.parse(new TextDecoder().decode(metadataPlain));
-      const expectedAttestation = 'I confirm that I personally reviewed the assigned source, prepared this report as my own review, and disclosed relevant conflicts or limitations in the report.';
-      if (metadata.caseRef !== receipt.caseRef || metadata.reportAttestation !== report.report_attestation || metadata.humanReviewAttestation !== expectedAttestation) throw new Error('The decrypted review attestation does not match the signed report record.');
-      if (metadata.reviewerAlias !== report.reviewer_alias || metadata.reviewerKeyFingerprint !== report.reviewer_key_fingerprint || metadata.reviewerCredentialLabel !== report.credential_label || metadata.reviewerCredentialVerificationMethod !== report.credential_verification_method || metadata.reviewerCredentialVerifiedAt !== report.credential_verified_at) throw new Error('The signed reviewer credential and identity metadata does not match the platform case record. Do not use this report.');
-      const mime = String(metadata.mimeType || 'application/octet-stream').split(';')[0].trim().toLowerCase();
-      const fileName = metadata.fileName || `${receipt.caseRef}-verified-report.bin`;
-      const decodedText = new TextDecoder('utf-8', { fatal: false }).decode(plaintext).replace(/^\uFEFF/, '');
-      let reportDescription = '';
-      let attachment = null;
-      let packageData = null;
-      try { packageData = JSON.parse(decodedText); } catch { packageData = null; }
-      // Recognize the combined report by its signed payload marker as well as by MIME.
-      const isCombinedExpertReport = packageData?.format === 'TEXTER_EXPERT_REPORT_V1'
-        || mime === 'application/vnd.texter.expert-report+json';
-      if (isCombinedExpertReport) {
-        if (!packageData || packageData.format !== 'TEXTER_EXPERT_REPORT_V1') {
-          throw new Error('The verified report could not be opened because its contents are invalid or incomplete. Contact QOVARK support with the case reference.');
-        }
-        reportDescription = typeof packageData.reportText === 'string' ? packageData.reportText
-          : (typeof packageData.feedback === 'string' ? packageData.feedback
-          : (typeof packageData.description === 'string' ? packageData.description : ''));
-        if (packageData.attachment?.base64 && packageData.attachment?.fileName) {
-          const binary = atob(packageData.attachment.base64);
-          const bytes = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-          attachment = {
-            fileName: String(packageData.attachment.fileName).replace(/[\\/\0]/g, '_'),
-            mimeType: String(packageData.attachment.mimeType || 'application/octet-stream'),
-            blob: new Blob([bytes], { type: String(packageData.attachment.mimeType || 'application/octet-stream') })
-          };
-        }
-        showVerifiedExpertReport({ caseRef: receipt.caseRef, description: reportDescription, attachment });
-      } else {
-        const blob = new Blob([plaintext], { type: mime });
-        await deliverBlindFile(fileName, blob, mime);
-        // Older plain-text / Markdown reports are also shown in the in-app viewer.
-        const looksTextual = mime.startsWith('text/') || /\.(md|txt)$/i.test(fileName);
-        if (looksTextual) {
-          showVerifiedExpertReport({ caseRef: receipt.caseRef, description: decodedText, attachment: null });
-        }
-      }
-      const verificationProof = {
-        receiptType: 'TEXTER_BLIND_HUMAN_REVIEW_VERIFICATION_RECEIPT', version: 1,
-        caseRef: receipt.caseRef, desk: receipt.desk, category: receipt.category,
-        reviewerAlias: report.reviewer_alias,
-        reviewerKeyFingerprint: report.reviewer_key_fingerprint,
-        credentialStatusAtSubmission: report.credential_status,
-        credentialLabel: report.credential_label,
-        credentialVerificationMethod: report.credential_verification_method,
-        credentialVerifiedAt: report.credential_verified_at,
-        reportFileName: fileName, reportMimeType: mime,
-        reportSha256: actualHash, encryptedMetadataSha256: actualMetadataHash,
-        reportAttestation: report.report_attestation,
-        reportSignature: report.report_signature,
-        signingPublicKeyJwk: report.signing_public_key_jwk,
-        signedManifest: `${receipt.caseRef}:${actualHash}:${actualMetadataHash}:${report.report_attestation}`,
-        signatureAlgorithm: 'ECDSA P-256 / SHA-256',
-        humanReviewAttestation: metadata.humanReviewAttestation,
-        signedReviewerCredentialMetadata: { reviewerAlias: metadata.reviewerAlias, reviewerKeyFingerprint: metadata.reviewerKeyFingerprint, credentialLabel: metadata.reviewerCredentialLabel, credentialVerificationMethod: metadata.reviewerCredentialVerificationMethod, credentialVerifiedAt: metadata.reviewerCredentialVerifiedAt },
-        signatureVerification: 'VALID', fileIntegrityVerification: 'VALID',
-        verifiedOnThisDeviceAt: new Date().toISOString(),
-        note: 'This receipt records cryptographic signature and file-integrity checks performed by this device. The professional credential label is a coordinator-recorded verification claim. The signed human-review statement is an expert attestation, not an automatic proof of work quality.'
-      };
-      saveLocalBlindVerificationProof(verificationProof);
-      document.getElementById('blindReportUnlockModal')?.classList.remove('active');
-      await refreshBlindReceipts();
-      showToast('Report decrypted and verified. Your signed verification receipt is now available in My secure review receipts.');
-    } catch (error) {
-      if (error?.message) showToast(error.message);
-      else showToast('Something went wrong while opening the verified report. Please try again.');
-    }
-    finally {
-      if (btn) { btn.disabled = false; btn.textContent = unlockedBlindReportKeys.has(receipt.caseRef) ? 'Open report' : 'Decrypt & Open'; }
-      const passphraseInput = document.getElementById('blindReceiptPassphrase');
-      if (passphraseInput && unlockedBlindReportKeys.has(receipt.caseRef)) passphraseInput.style.display = 'none';
-    }
-  }
-  document.getElementById('refreshBlindReceiptsBtn')?.addEventListener('click', refreshBlindReceipts);
-  document.getElementById('importBlindRecoveryBundleBtn')?.addEventListener('click', () => document.getElementById('blindRecoveryImportInput')?.click());
-  document.getElementById('blindRecoveryImportInput')?.addEventListener('change', async event => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    try {
-      if (file.size > 1024 * 1024) throw new Error('This QOVARK Recovery File is too large to be valid.');
-      const bundle = JSON.parse(await file.text());
-      if (bundle.type !== 'TEXTER_BLIND_REVIEW_RECOVERY' || bundle.version !== 1 || !/^TXR-[A-F0-9]{20}$/.test(bundle.caseRef || '') || String(bundle.receiptToken || '').length < 40 || !bundle.encryptedPrivateKeyBackup) {
-        throw new Error('This is not a valid QOVARK Recovery File. Select a .qovark file or an older .json recovery file.');
-      }
-      const existingCaseKey = getLocalBlindCaseKey(bundle.caseRef);
-      if (existingCaseKey && JSON.stringify(existingCaseKey.publicKeyJwk) !== JSON.stringify(bundle.encryptedPrivateKeyBackup.publicKeyJwk)) {
-        if (!(await confirmInApp('This bundle contains a different private key for the same case reference. Replace the local key for this case?', { title: 'Replace local recovery key', confirmText: 'Replace', danger: true }))) return;
-      }
-      saveLocalBlindCaseKey(bundle.caseRef, bundle.encryptedPrivateKeyBackup);
-      const receipts = getLocalBlindReceipts();
-      if (!receipts.some(item => item.caseRef === bundle.caseRef)) receipts.push({
-        caseRef: bundle.caseRef, receiptToken: bundle.receiptToken,
-        desk: bundle.desk || 'Unknown desk', category: bundle.category || 'Human review',
-        createdAt: bundle.createdAt || new Date().toISOString()
-      });
-      saveLocalBlindReceipts(receipts);
-      await refreshBlindReceipts({ forceSync: true });
-      showToast('QOVARK Recovery File imported. Your case is restored on this device.');
-    } catch (error) { showToast(error.message || 'Could not import the QOVARK Recovery File.'); }
-    finally { event.target.value = ''; }
-  });
-
-  document.getElementById('cancelBlindReportUnlockBtn')?.addEventListener('click', () => {
-    document.getElementById('blindReportUnlockModal')?.classList.remove('active');
-    const input = document.getElementById('blindReceiptPassphrase');
-    if (input) { input.value = ''; input.style.display = ''; }
-  });
-  document.getElementById('unlockBlindReportBtn')?.addEventListener('click', unlockAndDownloadBlindReport);
-
-
-  const bookingModalOverlay = document.getElementById('bookingModalOverlay');
-  const bookingRequestModal = bookingModalOverlay?.querySelector('.booking-request-modal');
-  const servicesBookingPane = document.getElementById('servicesBookingPane');
-  const pagesExpertRequestPane = document.getElementById('pagesExpertRequestPane');
-  const pagesServiceWorkContent = document.getElementById('pagesServiceWorkContent');
-
-  function restoreBookingRequestForm() {
-    if (bookingRequestModal && bookingRequestModal.parentElement !== bookingModalOverlay) bookingModalOverlay?.appendChild(bookingRequestModal);
-    bookingModalOverlay?.classList.remove('active');
-    servicesBookingPane?.classList.remove('has-form');
-    pagesExpertRequestPane?.classList.remove('has-form');
-    if (pagesServiceWorkContent) pagesServiceWorkContent.hidden = false;
-    activeBookingDestination = null;
-    const cancel = document.getElementById('cancelBookingBtn');
-    if (cancel) cancel.textContent = 'Cancel';
-  }
-
-  window.addEventListener('resize', () => {
-    if (!activeBookingDestination || !bookingRequestModal) return;
-    if (!isDesktopWorkspace() || workspaceCapabilities.texter) {
-      if (bookingRequestModal.parentElement !== bookingModalOverlay) bookingModalOverlay?.appendChild(bookingRequestModal);
-      servicesBookingPane?.classList.remove('has-form');
-      pagesExpertRequestPane?.classList.remove('has-form');
-      if (pagesServiceWorkContent) pagesServiceWorkContent.hidden = false;
-      bookingModalOverlay?.classList.add('active');
-      return;
-    }
-    bookingModalOverlay?.classList.remove('active');
-    if (activeBookingDestination === 'pages') {
-      if (pagesServiceWorkContent) pagesServiceWorkContent.hidden = true;
-      pagesExpertRequestPane?.classList.add('has-form');
-      if (bookingRequestModal.parentElement !== pagesExpertRequestPane) pagesExpertRequestPane?.appendChild(bookingRequestModal);
-    } else {
-      servicesBookingPane?.classList.add('has-form');
-      if (bookingRequestModal.parentElement !== servicesBookingPane) servicesBookingPane?.appendChild(bookingRequestModal);
-    }
-  });
-
-  function presentBookingRequestForm(destination = 'services') {
-    activeBookingDestination = destination === 'pages' ? 'pages' : 'services';
-    if (!isDesktopWorkspace() || workspaceCapabilities.texter) {
-      if (bookingRequestModal && bookingRequestModal.parentElement !== bookingModalOverlay) bookingModalOverlay?.appendChild(bookingRequestModal);
-      bookingModalOverlay?.classList.add('active');
-      return;
-    }
-    bookingModalOverlay?.classList.remove('active');
-    if (activeBookingDestination === 'pages') {
-      if (!pagesView?.classList.contains('active')) switchTab(0, { pinAuthorized: true });
-      if (pagesServiceWorkContent) pagesServiceWorkContent.hidden = true;
-      pagesExpertRequestPane?.classList.add('has-form');
-      if (bookingRequestModal && pagesExpertRequestPane) pagesExpertRequestPane.appendChild(bookingRequestModal);
-    } else {
-      if (!servicesView?.classList.contains('active')) switchTab(4);
-      pagesExpertRequestPane?.classList.remove('has-form');
-      if (pagesServiceWorkContent) pagesServiceWorkContent.hidden = false;
-      servicesBookingPane?.classList.add('has-form');
-      if (bookingRequestModal && servicesBookingPane) servicesBookingPane.appendChild(bookingRequestModal);
-    }
-    const cancel = document.getElementById('cancelBookingBtn');
-    if (cancel) cancel.textContent = activeBookingDestination === 'pages' ? 'Back to Service Work' : 'Back to categories';
-  }
-
-  async function openBookingModal(_unused = null, preselected = '', options = {}) {
-    activeBookingAnalyst = null;
-    latestBlindRecoveryBackup = null;
-    latestBlindReceiptBundle = null;
-    blindRecoveryBundleDownloadStarted = false;
-    document.getElementById('bookingExpertName').innerText = 'Request confidential human review';
-    document.getElementById('bookingExpertMeta').innerText = 'Category-based routing · Reviewer identity hidden · End-to-end encrypted';
-    ['blindCredentialMeta','blindFullFingerprint'].forEach(id => { const n=document.getElementById(id); if(n) n.textContent=''; });
-    const fp=document.getElementById('blindFingerprintVerified'); if(fp) fp.checked=true;
-    const fpc=document.getElementById('blindFingerprintConfirmation'); if(fpc) fpc.value='ROUTED';
-    const categorySelect=document.getElementById('blindRequestCategory');
-    if(categorySelect){ categorySelect.innerHTML=''; document.querySelectorAll('#serviceCategoryGrid [data-category]').forEach(card=>{const value=card.getAttribute('data-category')||'';if(!value)return;const o=document.createElement('option');o.value=value;o.textContent=value;categorySelect.appendChild(o)}); if(currentExpertCategory) categorySelect.value=currentExpertCategory; }
-    const selectedCategoryLabel=document.getElementById('selectedReviewCategoryLabel');
-    if(selectedCategoryLabel) selectedCategoryLabel.textContent=currentExpertCategory || 'Choose a category';
-    if(bookingNotesInput) bookingNotesInput.value='';
-    if(blindServiceFileInput) blindServiceFileInput.value='';
-    const fileSizeNode=document.getElementById('serviceBlindFileSize');if(fileSizeNode)fileSizeNode.textContent='File size will appear here when you select a document.';
-    const turnaroundSelect=document.getElementById('blindRequestedTurnaround');if(turnaroundSelect)turnaroundSelect.value='72';
-    if(blindDeliveryPassphrase) blindDeliveryPassphrase.value='';
-    const hint=document.getElementById('serviceBlindFileHint');
-    if(hint) hint.textContent=preselected?`You selected “${preselected}” from the workspace. Download it to this device first, then attach it here so it can be encrypted locally.`:'Choose a file stored on this device. It is encrypted locally before upload. Maximum 25 MB.';
-    validateServiceBookingForm();
-    presentBookingRequestForm(options.destination || 'services');
-  }
-
-  blindServiceFileInput?.addEventListener('change', () => {
-    const file=blindServiceFileInput.files?.[0], node=document.getElementById('serviceBlindFileSize');
-    if(!node)return;
-    if(!file){node.textContent='File size will appear here when you select a document.';return;}
-    const bytes=Number(file.size)||0;
-    const readable=bytes>=1048576?(bytes/1048576).toFixed(2)+' MB':bytes>=1024?(bytes/1024).toFixed(1)+' KB':bytes+' bytes';
-    node.textContent='Selected file: '+readable+' · '+file.name;
-  });
-  document.getElementById('cancelBookingBtn')?.addEventListener('click', restoreBookingRequestForm);
-  document.getElementById('confirmBookingBtn')?.addEventListener('click', async () => {
-    const submittedNotes=bookingNotesInput?.value.trim()||'';
-    const file=blindServiceFileInput?.files?.[0];
-    const passphrase=String(blindDeliveryPassphrase?.value||'');
-    const selectedReviewCategory=document.getElementById('blindRequestCategory')?.value||'';
-    const requestedTurnaroundHours=Number(document.getElementById('blindRequestedTurnaround')?.value||72);
-    if(![24,72,168].includes(requestedTurnaroundHours)){showToast('Choose an available review time limit.');return;}
-    if(!selectedReviewCategory){showToast('Choose a service category.');return;}
-    if(!submittedNotes||submittedNotes.length<8){showToast('Describe what you need reviewed (at least 8 characters).');bookingNotesInput?.focus();return;}
-    if(!file){showToast('Choose the file you want reviewed.');blindServiceFileInput?.click();return;}
-    if(file.size>(25*1024*1024)-64){showToast('The selected file must be slightly below 25 MB to allow encryption overhead.');return;}
-    if(passphrase.length<16){showToast('Use a private delivery passphrase of at least 16 characters.');blindDeliveryPassphrase?.focus();return;}
-    if(!window.crypto?.subtle){showToast('This device does not support secure browser encryption.');return;}
-    const btn=document.getElementById('confirmBookingBtn');btn.disabled=true;btn.textContent='Securing request…';
-    try{
-      const q=new URLSearchParams({category:selectedReviewCategory});
-      const routeResponse=await fetch(`${PXXL_BASE}/api/blind-services/routing-key?${q}`,{cache:'no-store',credentials:'omit'});
-      const routeData=await routeResponse.json();
-      if(!routeResponse.ok||!routeData.publicKeyJwk)throw new Error(routeData.error||'No approved reviewer is available for this category.');
-      const routingTarget={publicKeyJwk:routeData.publicKeyJwk};
-      btn.textContent='Encrypting on this device…';
-      const identity=await createBlindUserIdentity(passphrase);
-      const envelope=await encryptBlindSubmission(file,submittedNotes,routingTarget,identity.publicKeyJwk);
-      const form=new FormData();
-      form.append('encrypted_file',new Blob([envelope.fileCipher],{type:'application/octet-stream'}),'encrypted-case.bin');
-      form.append('category',selectedReviewCategory);form.append('routingTicket',routeData.routingTicket);
-      form.append('requestedTurnaroundHours',String(requestedTurnaroundHours));
-      form.append('fileIv',envelope.fileIv);form.append('detailsCiphertext',envelope.detailsCiphertext);form.append('detailsIv',envelope.detailsIv);
-      form.append('wrappedContentKey',envelope.wrappedContentKey);form.append('userPublicKeyJwk',JSON.stringify(envelope.userPublicKeyJwk));
-      btn.textContent='Submitting encrypted request…';
-      const response=await fetch(`${PXXL_BASE}/api/blind-services/submit`,{method:'POST',body:form,cache:'no-store'});
-      const result=await response.json();if(!response.ok)throw new Error(result.error||'The encrypted case could not be submitted.');
-      latestBlindRecoveryBackup=identity.backup;
-      const caseKeyPersisted=saveLocalBlindCaseKey(result.caseRef,identity.backup);
-      const receipt={caseRef:result.caseRef,receiptToken:result.receiptToken,category:selectedReviewCategory,requestedTurnaroundHours,originalFileBytes:file.size,createdAt:new Date().toISOString()};
-      const receipts=getLocalBlindReceipts();receipts.push(receipt);const receiptsPersisted=saveLocalBlindReceipts(receipts);
-      latestBlindReceiptBundle=receipt;blindRecoveryBundleDownloadStarted=false;
-      restoreBookingRequestForm();
-      const summary=document.getElementById('serviceRequestSentSummary');
-      if(summary)summary.textContent=`${receipt.caseRef} · ${selectedReviewCategory}. Your encrypted request has entered the private category queue. QOVARK assigns an eligible, approved reviewer privately; reviewer identity is never shown.`+((!caseKeyPersisted||!receiptsPersisted)?' Browser storage is unavailable; save the QOVARK Recovery File now.':'');
-      const recoveryButton=document.getElementById('downloadBlindRecoveryBundleBtn');if(recoveryButton)recoveryButton.innerHTML='<i class="fa-solid fa-download"></i> Save QOVARK Recovery File';
-      document.getElementById('serviceRequestSentModal')?.classList.add('active');
-      bookingNotesInput.value='';blindServiceFileInput.value='';blindDeliveryPassphrase.value='';
-      validateServiceBookingForm();await refreshBlindReceipts({ forceSync: true });
-    }catch(error){showToast('Something went wrong while submitting your request. Please try again.');}
-    finally{btn.disabled=false;btn.textContent='Send Encrypted Request';}
-  });
-  document.getElementById('downloadBlindRecoveryBundleBtn')?.addEventListener('click', async () => {
-    const saved = await downloadBlindRecoveryBundle(latestBlindReceiptBundle, latestBlindRecoveryBackup);
-    if (!saved) return;
-    blindRecoveryBundleDownloadStarted = true;
-    const button = document.getElementById('downloadBlindRecoveryBundleBtn');
-    if (button) button.innerHTML = '<i class="fa-solid fa-check"></i> Save started';
-    showToast('Keep the QOVARK Recovery File private and store your 16+ character passphrase separately. QOVARK cannot reset a lost passphrase.');
-  });
-
-  document.getElementById('closeServiceRequestSentBtn')?.addEventListener('click', async () => {
-    if (!blindRecoveryBundleDownloadStarted && !(await confirmInApp('You have not started saving the QOVARK Recovery File. If browser data is cleared, the report may become unrecoverable. Close anyway?', { title: 'Recovery File not saved', confirmText: 'Close anyway', danger: true }))) return;
-    document.getElementById('serviceRequestSentModal')?.classList.remove('active');
-  });
-  document.getElementById('serviceRequestSentModal')?.addEventListener('click', async event => {
-    if (event.target.id === 'serviceRequestSentModal') {
-      if (!blindRecoveryBundleDownloadStarted && !(await confirmInApp('You have not started saving the QOVARK Recovery File. If browser data is cleared, the report may become unrecoverable. Close anyway?', { title: 'Recovery File not saved', confirmText: 'Close anyway', danger: true }))) return;
-      event.currentTarget.classList.remove('active');
-    }
-  });
 
   // ==================== SUPABASE-CANONICAL CHAT HISTORY ====================
   // Firebase authenticates the account. Supabase is the only permanent chat store.
@@ -17169,10 +15833,6 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   let texterSecurityScopes = { ...defaultSecurityScopes };
   onAuthStateChanged(auth, user => {
     const nextUid = user?.uid || null;
-    if (nextUid !== lastBlindReportAuthUid) {
-      unlockedBlindReportKeys.clear();
-      lastBlindReportAuthUid = nextUid;
-    }
     if (!user) texterSecurityPin = null;
   });
 
@@ -18238,7 +16898,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if (Array.isArray(snapshot.files)) myFilesData = snapshot.files;
       if (Array.isArray(snapshot.alerts)) myAlertsData = snapshot.alerts;
       texterWorkspaceLoaded = true;
-      renderPages(); renderFiles(); renderAlerts(); renderDeepWorkFileZone(); renderServiceWorkPages();
+      renderPages(); renderFiles(); renderAlerts(); renderDeepWorkFileZone();
       return true;
     } catch { return false; }
   }
@@ -18320,7 +16980,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   async function loadPxxlAlerts() {
     const uidAtStart = auth.currentUser?.uid || null;
     if (!auth.currentUser) {
-      myAlertsData = getLocalBlindStatusAlerts();
+      myAlertsData = [];
       renderAlerts();
       return;
     }
@@ -18342,8 +17002,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
           createdAt: a.created_at ? new Date(a.created_at).getTime() : Date.now(), documentId: a.document_id
         };
       });
-      const localAlerts = getLocalBlindStatusAlerts();
-      myAlertsData = [...remoteAlerts, ...localAlerts].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      myAlertsData = remoteAlerts.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       texterAlertsLoaded = true;
       saveOfflineWorkspaceSnapshot(uidAtStart);
       renderAlerts();
@@ -19669,7 +18328,6 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     fileToAnalyze = null;
     contextTargetFile = null;
     activeReaderPage = null;
-    activeBookingAnalyst = null;
     latestWebResearchSnippet = "";
     pendingFastChatFile = null;
 
@@ -19722,9 +18380,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     pendingAttachment = null;
     userInput.value = '';
     attachmentPreviewDiv.style.display = 'none'; attachmentPreviewDiv.replaceChildren();
-    myPagesData = []; myFilesData = []; myAlertsData = []; completedServiceWorkItems = [];
-    inMemoryBlindReceipts = []; inMemoryBlindVerificationProofs = [];
-    Object.keys(inMemoryBlindCaseKeys).forEach(key => delete inMemoryBlindCaseKeys[key]);
+    myPagesData = []; myFilesData = []; myAlertsData = [];
     currentFolderId = null;
     clearOrganizerStorage(sessionStorage, auth.currentUser?.uid && !identityChanged ? organizerPrefix + auth.currentUser.uid : "");
     if (organizer) clearTimeout(organizer.timer);
@@ -19761,9 +18417,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const profilePreview = document.getElementById('profilePreview'); if (profilePreview) profilePreview.src = defaultAvatar;
     document.getElementById('folderOverlayView')?.classList.remove('active');
     document.getElementById('reportReaderModal')?.classList.remove('active');
-    document.getElementById('blindReceiptsList')?.replaceChildren();
     document.getElementById('pagesServiceWorkProofList')?.replaceChildren();
-    renderPages(); renderFiles(); renderAlerts(); renderServiceWorkPages();
+    renderPages(); renderFiles(); renderAlerts();
   }
   onAuthStateChanged(auth, async user => {
     const nextUid = user?.uid || null;
@@ -19796,7 +18451,6 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       document.getElementById("historyAccountStatus").textContent = "Sign in to sync chats across devices.";
       await loadPxxlAlerts();
       if ((auth.currentUser?.uid || null) !== nextUid) return;
-      await refreshBlindReceipts({ quiet: true });
       return;
     }
     if (accountBtn) accountBtn.innerHTML = user.photoURL ? `<img src="${escapeHTML(user.photoURL)}" class="avatar-img" alt="Profile">` : '<i class="fa-regular fa-user"></i>';
@@ -19841,7 +18495,6 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if (auth.currentUser?.uid !== nextUid) return;
       // Firestore chat documents are the active cross-device source of truth.
       // Do not import the backend's legacy unscoped history into a different chat.
-      await refreshBlindReceipts({ quiet: true });
       if (auth.currentUser?.uid !== nextUid) return;
       window.__qovarkNotificationOpened?.();
       const backgroundLock = localStorage.getItem("texter_app_lock_enabled") === "true" && (
@@ -20120,8 +18773,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     return qovarkSaveFilesToAccount(pickedFiles);
   }, true);
 
-  // Human Services now uses the isolated blind-review endpoints above.
-  // It intentionally does not call /api/analyst/consult or the legacy verifier document routes.
+  // TEXTER uses the dedicated workspace verification API.
 
   // Delete a synced document through Pxxl; guest/local files keep their original behavior.
   document.addEventListener("click", async e => {
@@ -20183,8 +18835,6 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   }
 
   // The legacy identity-linked verifier endpoints are disabled on the server.
-  // Reviewer operations are handled by the separate blind-review expert portal.
-  window.texterVerifier = { disabled: true, portalPath: "/expert-portal" };
 
   // Guest/local Fast Chat continues to work; signed-in chat carries Firebase identity
   // and the backend persists its messages to Supabase according to the supplied API contract.
@@ -20240,8 +18890,6 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   updateNavLockState();
   renderAlerts();
   renderPages();
-  refreshBlindRelayStatus();
-  renderExperts();
   renderFiles();
   renderDeepWorkFileZone();
   updateScrollBottomButton();
