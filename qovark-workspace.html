@@ -7953,12 +7953,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 (() => {
   "use strict";
   window.__TEXTER_MODULE_READY = false;
-  workspaceCopilot=window.mountWorkspaceCopilot?.({
-    trigger:speakToggle,request:pxxlRequest,
-    uid:()=>organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid || null,
-    observeIdentity:callback=>onAuthStateChanged(auth,callback),
-    speak:speakText,stop:stopSpeechPlayback
-  });
   window.__TEXTER_MODULE_ERROR = null;
   const $ = id => document.getElementById(id);
   // Some embedded WebViews expose localStorage but throw when it is read or written.

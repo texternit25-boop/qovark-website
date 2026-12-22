@@ -17,3 +17,11 @@ test('copilot module uses only explicit POST to the gated route, never task muta
  assert.match(js,/owner!==api.uid\(\)/);
  assert.doesNotMatch(js,/\/api\/workspace\/tasks\/|\/api\/chat\/|localStorage/);
 });
+test('resilient boot runs before imports without referencing module-only bindings',()=>{
+ const html=read('qovark-workspace.html');
+ const boot=html.match(/<script id="texter-resilient-boot">([\s\S]*?)<\/script>/)?.[1];
+ assert.ok(boot);
+ assert.doesNotMatch(boot,/workspaceCopilot\s*=|mountWorkspaceCopilot\?\./);
+ assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
+ assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=1"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
+});
