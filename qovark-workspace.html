@@ -20283,7 +20283,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     await qovarkSaveReportFile(new File([blob],"QOVARK - "+title+" - v"+report.version+extensionForOutputFormat(format),{type:blob.type}));
   }
 
-  const texter = workspaceCapabilities.texter && window.mountTexter?.({
+  const texter = (workspaceCapabilities.texter && window.mountTexter?.({
     processing:workspaceCapabilities.processing.texter,
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,request:pxxlRequest,alerts:()=>loadPxxlAlerts(),confirm:confirmInApp,
     unlock:onSuccess=>{
@@ -20297,8 +20297,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     openReport:c=>taskReports.open({id:c.task_id,name:c.title},c.kind,c.version,false,c.id),
     revise:(ctx,text)=>taskReports.revise(ctx,text),
     focus:()=>document.querySelector('.tr-revision textarea')?.focus()
-  });
-  const taskReports = workspaceCapabilities.reports && window.mountWorkspaceReports?.({
+  })) || null;
+  const taskReports = (workspaceCapabilities.reports && window.mountWorkspaceReports?.({
     processing:workspaceCapabilities.processing.reports,
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,
     request:pxxlRequest,markdown:formatAIText,speak:speakText,stop:stopSpeechPlayback,
@@ -20322,8 +20322,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
       switchTab(0,{onOpened,taskReports:true});
     }
-  });
-  const taskAnalysis = workspaceCapabilities.analysis && window.mountTaskAnalysis?.({
+  })) || null;
+  const taskAnalysis = (workspaceCapabilities.analysis && window.mountTaskAnalysis?.({
     processing:workspaceCapabilities.processing.analysis,
     request:pxxlRequest,
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,
@@ -20345,7 +20345,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       switchTab(0);
       connectDeepAnalysisProgress(user.uid,user,record).catch(()=>{});
     }
-  });
+  })) || null;
   document.getElementById('dwBackBtn')?.addEventListener('click',()=>{
     taskAnalysis?.close();
     taskReports?.close();

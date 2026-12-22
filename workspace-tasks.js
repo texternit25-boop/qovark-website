@@ -190,7 +190,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       else if(name==='Draft')api.analysis?.open(task);
       else if(name==='Final')api.reports?.open(task,'final');
     });
-    this.leaveAnalysis=()=>api.analysis?.close();
+    this.leaveAnalysis=()=>api.analysis?.close?.();
     this.restoreAnalysis=(id,uid)=>{
       if(!api.analysis || uid!==owner || uid!==api.uid())return false;
       const resume=()=>{
@@ -423,9 +423,9 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         scope?.reset();
         expanded.clear();
         editing=null;
-        api.analysis?.close();
-        api.reports?.close(false);
-        api.texter?.reset();
+        api.analysis?.close?.();
+        api.reports?.close?.(false);
+        api.texter?.reset?.();
         form.reset();
         get('p').textContent='';
         modal.close();

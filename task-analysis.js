@@ -11,7 +11,7 @@
       </section>
       <form><div class="qa-add"><input type="file" name="files" multiple></div>
         <fieldset hidden><legend>Confirm simulated credits</legend>
-          <label><input type="checkbox" name="credit"> Reserve 1 simulated credit for this analysis</label>
+          <label><input type="checkbox" name="credit"> <span data-credit-label>Reserve 1 simulated credit for this analysis</span></label>
         </fieldset>
         <div class="qa-submit-row"><p role="status" aria-live="polite"></p>
           <button class="dw-btn primary-submit" type="submit">Submit for Deep Analysis</button>
@@ -24,7 +24,7 @@
     const uploadStatus = window.mountWorkspaceUpload(form.elements.files,'Add supporting files');
     const confirmation = form.querySelector('fieldset');
     const status = form.querySelector('[role=status]');
-    let current, owner, ticket = 0, pending = false, loaded = false, reviewOnly=false;
+    let current, owner, ticket = 0, pending = false, loaded = false, reviewOnly=false, canProcess=false, pilot=false, submissionId=null;
 
     function valid(epoch) {
       return epoch === ticket && owner && api.uid() === owner && current;
@@ -33,7 +33,8 @@
     function close() {
       ticket++;
       owner = current = null;
-      pending = loaded = false;
+      pending = loaded = canProcess = pilot = false;
+      submissionId=null;
       page.classList.remove('active');
       form.reset();
       form.elements.credit.required = false;
@@ -111,11 +112,17 @@
           form.elements.files.parentElement.hidden = true;
         } else {
           loaded = true;
-          form.elements.files.parentElement.hidden = review || !api.processing;
-          form.elements.files.disabled = review || !api.processing;
-          submit.hidden = review || !api.processing;
-          if (!api.processing) status.textContent = 'New analysis is unavailable. You can still review the confirmed scope.';
+          // Only the authenticated task endpoint can authorize a wallet pilot.
+          pilot=result.creditMode==='pilot' && result.processingAllowed===true && result.creditUnits===1;
+          canProcess=pilot || (api.processing && result.processingAllowed!==false && result.creditMode!=='pilot');
+          confirmation.querySelector('legend').textContent=pilot?'Confirm pilot credit':'Confirm simulated credits';
+          confirmation.querySelector('[data-credit-label]').textContent=pilot?'Reserve 1 QOVARK credit for this one-report pilot':'Reserve 1 simulated credit for this analysis';
+          form.elements.files.parentElement.hidden = review || !canProcess || pilot;
+          form.elements.files.disabled = review || !canProcess || pilot;
+          submit.hidden = review || !canProcess;
+          if (!canProcess) status.textContent = 'New analysis is unavailable. You can still review the confirmed scope.';
           else if (review) status.textContent = 'No saved analysis is available.';
+          else if(pilot) status.textContent='Pilot: use one confirmed TXT or CSV file up to 4 KB. One internal credit is reserved before analysis.';
           submit.disabled = false;
         }
       } catch(error) {
@@ -132,7 +139,7 @@
       if (!valid(ticket) || pending) return;
       if (!loaded) return open(current,{review:reviewOnly});
       if (loaded !== true) return showPages(loaded);
-      if (reviewOnly || !api.processing) return;
+      if (reviewOnly || !canProcess) return;
       if (confirmation.hidden) {
         confirmation.hidden = false;
         submit.textContent = 'Confirm and submit';
@@ -146,7 +153,8 @@
       body.delete('credit');
       if (!form.elements.files.files.length) body.delete('files');
       body.set('creditConfirmed','true');
-      body.set('requestId',crypto.randomUUID());
+      submissionId ||= crypto.randomUUID();
+      body.set('requestId',submissionId);
       pending = submit.disabled = form.elements.files.disabled = true;
       status.textContent = 'Submitting…';
       uploadStatus('Uploading selected files…');
@@ -169,10 +177,11 @@
         if (valid(epoch)) {
           pending = false;
           submit.disabled = loaded !== true && !loaded.document_id;
-          form.elements.files.disabled = loaded !== true;
+          form.elements.files.disabled = pilot || loaded !== true;
         }
       }
     };
     return {open,close,taskId:()=>current?.id};
   };
 })();
+
