@@ -6,10 +6,12 @@
     services.dataset.texter='';
     services.querySelector('.view-title').textContent='TEXTER Smart AI Recheck';
     services.querySelector('.view-subtitle')?.remove();
+    // Decorative layers share one original sprite pose; no processing behavior is attached.
+    const robotMarkup='<span class="tx-robot tx-robot--live" aria-hidden="true"><span class="tx-robot-stage"><span class="tx-robot-layer tx-robot-torso"></span><span class="tx-robot-layer tx-robot-arm-left"></span><span class="tx-robot-layer tx-robot-arm-right"></span><span class="tx-robot-layer tx-robot-head"><span class="tx-robot-blink"></span></span></span></span>';
     const entry=document.createElement('section');
     entry.className='tx-entry';
     entry.innerHTML=`<section class="tx-intro">
-      <span class="tx-robot" aria-hidden="true"></span>
+      ${robotMarkup}
       <div class="tx-intro-copy"><span class="tx-eyebrow">TEXTER · SMART RECHECK</span>
       <h2>Review before you rely on it.</h2>
       <p>Check claims and calculations against supporting evidence. Review findings before changing a report.</p></div>
@@ -28,7 +30,7 @@
     root.setAttribute('aria-labelledby','tx-heading');
     root.innerHTML=`<header><strong id="tx-heading">TEXTER Smart AI Recheck</strong>
       <button class="reader-back-btn" aria-label="Close check" type="button">×</button></header>
-      <section><div class="tx-identity"><span class="tx-robot" aria-hidden="true"></span>
+      <section><div class="tx-identity">${robotMarkup}
       <div><h3></h3><small>Simulated credits · No live external research. Source matches show agreement with supplied text only.</small></div></div>
       <div class="tx-history"></div>
       <form><div><input type="file" name="document"></div>

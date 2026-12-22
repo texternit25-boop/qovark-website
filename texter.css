@@ -165,3 +165,119 @@
   #servicesView[data-texter] .tx-intro {padding:13px;column-gap:8px}
   #servicesView[data-texter] .tx-intro-copy > p {font-size:13px}
 }
+
+/* Live mascot: one original pose, articulated into overlapping head, torso and
+   forearm layers. Continuous transforms replace static sprite-frame changes.
+   Purely decorative; state is read from the existing checks, never simulated.
+   The outer element keeps all existing desktop/mobile grid dimensions. */
+.tx-robot--live {position:relative;isolation:isolate;overflow:visible}
+.tx-robot-stage {display:none}
+@supports (clip-path:polygon(0 0,100% 0,100% 100%)) {
+  #servicesView[data-texter] .tx-robot--live,.tx-panel .tx-robot--live {
+    background:none!important;
+  }
+  .tx-robot-stage {
+    position:absolute;inset:0;display:block;pointer-events:none;
+    transform-origin:50% 72%;
+    animation:tx-mascot-float 4.2s ease-in-out infinite;
+    animation-play-state:paused;
+  }
+  .tx-robot-layer {
+    position:absolute;inset:0;display:block;
+    background:url('./texter.webp') no-repeat 0 0/200% 200%;
+    pointer-events:none;
+  }
+  /* Neck and elbow overlaps keep the original surface continuous while moving. */
+  .tx-robot-torso {
+    clip-path:polygon(0 54.5%,100% 54.5%,100% 67.5%,69.5% 67.5%,68.5% 74%,66% 80%,63% 86%,62% 100%,36% 100%,35% 85%,34% 78%,33.5% 72%,34% 67.5%,0 67.5%);
+  }
+  .tx-robot-arm-left {
+    clip-path:polygon(33% 62%,40% 65%,39% 70%,35% 77%,37% 88%,30% 95%,18% 95%,15% 74%,25% 68%);
+    transform-origin:34.5% 66.4%;
+    animation:tx-mascot-arm-left 4.2s ease-in-out infinite;
+    animation-play-state:paused;
+  }
+  .tx-robot-arm-right {
+    clip-path:polygon(66% 62%,75% 64%,87% 73%,91% 95%,68% 95%,67% 82%,69% 74%,65% 67%);
+    transform-origin:69.3% 66.4%;
+    animation:tx-mascot-arm-right 4.2s ease-in-out infinite;
+    animation-play-state:paused;
+  }
+  .tx-robot-head {
+    clip-path:polygon(0 0,100% 0,100% 54.2%,64% 54.2%,61% 56.6%,44% 56.6%,39% 54.2%,0 54.2%);
+    transform-origin:53% 54%;
+    animation:tx-mascot-head 6.3s ease-in-out infinite;
+    animation-play-state:paused;
+  }
+  .tx-robot-blink {position:absolute;inset:0;pointer-events:none}
+  .tx-robot-blink::before,.tx-robot-blink::after {
+    content:"";position:absolute;display:block;
+    width:14.8%;height:14.5%;top:31.5%;left:42.5%;
+    border-radius:46%;
+    background:radial-gradient(ellipse at center,#0b1722 0 55%,#0c1721e8 65%,#0b152100 85%);
+    opacity:0;
+    animation:tx-mascot-blink 6.8s linear infinite;
+    animation-play-state:paused;
+  }
+  .tx-robot-blink::after {left:59.2%;width:13.7%;top:30.1%}
+  /* Only run motion in a visible service card or open dialog. */
+  #servicesView[data-texter].active .tx-robot--live :is(.tx-robot-stage,.tx-robot-head,.tx-robot-arm-left,.tx-robot-arm-right),
+  .tx-panel[open] .tx-robot--live :is(.tx-robot-stage,.tx-robot-head,.tx-robot-arm-left,.tx-robot-arm-right),
+  #servicesView[data-texter].active .tx-robot-blink::before,#servicesView[data-texter].active .tx-robot-blink::after,
+  .tx-panel[open] .tx-robot-blink::before,.tx-panel[open] .tx-robot-blink::after {animation-play-state:running}
+  /* Real active states use an attentive forward tilt, not artificial progress. */
+  .tx-panel:is([data-state=queued],[data-state=reading],[data-state=claims],[data-state=comparing],[data-state=research],[data-state=preparing],[data-state=limited],[data-state=duplicate],[data-state=unreadable]) .tx-robot-head {
+    animation-name:tx-mascot-focus;animation-duration:3.5s
+  }
+  .tx-panel[data-state=complete] .tx-robot-stage {animation:tx-mascot-complete .8s ease-out 1 both}
+  .tx-panel[data-state=complete] .tx-robot-head {animation:tx-mascot-nod .9s ease-in-out 1 both}
+  .tx-panel[data-state=complete] .tx-robot-arm-right {animation:tx-mascot-acknowledge .8s ease-in-out 1 both}
+  .tx-panel[open][data-state=stopped] .tx-robot--live :is(.tx-robot-stage,.tx-robot-head,.tx-robot-arm-left,.tx-robot-arm-right),
+  .tx-panel[open][data-state=stopped] .tx-robot-blink::before,
+  .tx-panel[open][data-state=stopped] .tx-robot-blink::after {animation-play-state:paused}
+  @keyframes tx-mascot-float {
+    0%,100% {transform:translateY(0) scale(1)}
+    50% {transform:translateY(-3.4%) scale(1.018)}
+  }
+  @keyframes tx-mascot-head {
+    0%,100% {transform:rotate(-2deg)}
+    35% {transform:rotate(2.8deg) translateY(-.4%)}
+    70% {transform:rotate(-1.1deg)}
+  }
+  @keyframes tx-mascot-focus {
+    0%,100% {transform:rotate(1deg) translateY(0)}
+    50% {transform:rotate(4deg) translateY(.8%)}
+  }
+  @keyframes tx-mascot-arm-left {
+    0%,100% {transform:rotate(0deg)}
+    50% {transform:rotate(4deg)}
+  }
+  @keyframes tx-mascot-arm-right {
+    0%,100% {transform:rotate(0deg)}
+    50% {transform:rotate(-5deg)}
+  }
+  @keyframes tx-mascot-blink {
+    0%,44%,49%,100% {opacity:0;transform:scaleY(.18)}
+    46%,47% {opacity:1;transform:scaleY(1)}
+  }
+  @keyframes tx-mascot-complete {
+    0%,100% {transform:translateY(0)}
+    45% {transform:translateY(-5%) scale(1.025)}
+  }
+  @keyframes tx-mascot-nod {
+    0%,100% {transform:rotate(0deg)}
+    35% {transform:rotate(6deg) translateY(1.4%)}
+    70% {transform:rotate(-2deg)}
+  }
+  @keyframes tx-mascot-acknowledge {
+    0%,100% {transform:rotate(0deg)}
+    48% {transform:rotate(-17deg)}
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  /* Restore the untouched original still for motion-sensitive users. */
+  #servicesView[data-texter] .tx-robot--live,.tx-panel .tx-robot--live {
+    background:url('./texter.webp') no-repeat 0 0/200% 200%!important;
+  }
+  .tx-robot--live .tx-robot-stage {display:none!important;animation:none!important}
+}
