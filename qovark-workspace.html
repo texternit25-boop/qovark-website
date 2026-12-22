@@ -6964,7 +6964,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div id="attachmentPreview" class="attachment-preview"></div>
       <textarea id="userInput" rows="1" placeholder="Ask QOVARK..."></textarea>
       <div class="input-tools">
-        <button type="button" class="tool-btn" id="speakToggle" title="Turn automatic read-aloud on or off; hold for voice settings" aria-label="Automatic read-aloud" aria-pressed="false">
+        <button type="button" class="tool-btn" id="speakToggle" title="Open TEXTER workspace copilot" aria-label="Open TEXTER workspace copilot" aria-haspopup="dialog">
           <div class="voice-wave"><span></span><span></span><span></span><span></span></div>
         </button>
         <button type="button" class="tool-btn" id="actionBtn"><i class="fa-solid fa-microphone"></i></button>
@@ -7874,8 +7874,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </div>
     <div class="help-detail-content">
       <div class="help-step-card"><span class="help-step-number"><i class="fa-solid fa-microphone"></i></span><div><strong>Use voice input</strong><p>When the message field is empty, tap the microphone control. Speak clearly; the recognised words appear in the message field and are submitted when recognition finishes.</p></div></div>
-      <div class="help-step-card"><span class="help-step-number"><i class="fa-solid fa-volume-high"></i></span><div><strong>Automatic read-aloud</strong><p>Tap the speaker control once to turn automatic read-aloud on. New AI replies will be spoken as they arrive. Tap again to turn it off; hold the control to open voice settings.</p></div></div>
-      <div class="help-step-card"><span class="help-step-number"><i class="fa-solid fa-sliders"></i></span><div><strong>Adjust the voice</strong><p>Press and hold the speaker control for about four seconds to open Voice Settings. Choose an installed voice and adjust speed or pitch.</p></div></div>
+      <div class="help-step-card"><span class="help-step-number"><i class="fa-solid fa-volume-high"></i></span><div><strong>Automatic read-aloud</strong><p>Enable automatic read-aloud in Voice Settings. New AI replies will be spoken as they arrive. Tap again to turn it off; hold the control to open voice settings.</p></div></div>
+      <div class="help-step-card"><span class="help-step-number"><i class="fa-solid fa-sliders"></i></span><div><strong>Adjust the voice</strong><p>Open Voice Settings from Settings. Choose an installed voice and adjust speed or pitch.</p></div></div>
       <div class="help-tip-card"><i class="fa-solid fa-circle-info"></i><p>Voice playback requires a Text-to-Speech voice installed on this device. Voice input requires microphone permission and a supported speech-recognition service.</p></div>
     </div>
   </div>
@@ -7953,6 +7953,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 (() => {
   "use strict";
   window.__TEXTER_MODULE_READY = false;
+  workspaceCopilot=window.mountWorkspaceCopilot?.({
+    trigger:speakToggle,request:pxxlRequest,
+    uid:()=>organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid || null,
+    observeIdentity:callback=>onAuthStateChanged(auth,callback),
+    speak:speakText,stop:stopSpeechPlayback
+  });
   window.__TEXTER_MODULE_ERROR = null;
   const $ = id => document.getElementById(id);
   // Some embedded WebViews expose localStorage but throw when it is read or written.
@@ -8320,9 +8326,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       earlyOpenVoiceSettingsModal();
     });
     else if (hit("#speakToggle")) doHandle(() => {
-      earlySetSettingsReturnPending(false);
-      earlySetSettingsPanelOpen(false);
-      earlyOpenVoiceSettingsModal();
+       toast("TEXTER is loading. Please try again shortly.");
     });
     else if (hit("#closeVoiceModal")) doHandle(earlyCloseVoiceSettingsModal);
     else if (hit("#accountSettingsBtn")) doHandle(() => {
@@ -8482,6 +8486,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./workspace-reports.css">
 <link rel="stylesheet" href="./texter.css?v=20261222.phone-polish.live">
 <script src="./texter.js?v=20261222.retired-review.live"></script>
+<link rel="stylesheet" href="./workspace-copilot.css?v=1">
+<script src="./workspace-copilot.js?v=1"></script>
 <script src="./workspace-reports.js"></script>
 <script src="./workspace-tasks.js?v=20261222.hierarchy"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261222.phone-polish">
@@ -11656,10 +11662,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   try { autoSpeakEnabled = localStorage.getItem("qovark_auto_speak_v1") === "true"; } catch {}
   function syncAutoSpeakButton() {
     if (!speakToggle) return;
-    speakToggle.classList.toggle("auto-speech-enabled", autoSpeakEnabled);
-    speakToggle.classList.toggle("active", autoSpeakEnabled || isSpeaking);
-    speakToggle.setAttribute("aria-pressed", String(autoSpeakEnabled));
-    speakToggle.title = autoSpeakEnabled ? "Automatic read-aloud is on; hold for voice settings" : "Turn automatic read-aloud on; hold for voice settings";
+    speakToggle.classList.remove("auto-speech-enabled");
+    speakToggle.title = "Open TEXTER workspace copilot";
   }
   syncAutoSpeakButton();
 
@@ -11669,8 +11673,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const active = state === 'preparing' || state === 'start';
     isSpeaking = active;
     if (orb) orb.classList.toggle('speaking', active);
-    speakToggle?.classList.toggle('speaking', active);
-    speakToggle?.classList.toggle('active', active || autoSpeakEnabled);
+
     if (status) {
       status.textContent = state === 'preparing' ? 'Preparing audio…'
         : state === 'start' ? 'Speaking'
@@ -11801,11 +11804,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     window.speechSynthesis.speak(utterance);
   }
 
-  // One tap reads the latest AI reply or stops current speech. Holding for 4 seconds
-  // opens voice settings; it does not trigger the short-tap action on release.
-  let voiceHoldTimer = null;
-  let voiceHoldTriggered = false;
-  const VOICE_SETTINGS_HOLD_MS = 4000;
   function openVoiceSettingsModal() {
     if (!voiceModalOverlay) return;
     voiceModalOverlay.style.display = 'flex';
@@ -11826,51 +11824,23 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       setSettingsPanelOpen(false);
     }
   }
-  const openVoiceSettingsFromHold = () => {
-    setQovarkSettingsReturnPending(false);
-    setSettingsPanelOpen(false);
-    openVoiceSettingsModal();
-  };
-  const clearVoiceHold = () => {
-    if (voiceHoldTimer) { clearTimeout(voiceHoldTimer); voiceHoldTimer = null; }
-    speakToggle?.classList.remove('voice-holding');
-  };
-  speakToggle?.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
-    clearVoiceHold();
-    voiceHoldTriggered = false;
-    speakToggle.classList.add('voice-holding');
-    voiceHoldTimer = setTimeout(() => {
-      voiceHoldTimer = null;
-      voiceHoldTriggered = true;
-      speakToggle.classList.remove('voice-holding');
-      openVoiceSettingsFromHold();
-    }, VOICE_SETTINGS_HOLD_MS);
-  });
-  speakToggle?.addEventListener('pointerup', clearVoiceHold);
-  // Also observe release outside the small icon so a cancelled/dragged hold cannot
-  // leave a stale long-press flag that swallows the user's next normal tap.
-  document.addEventListener('pointerup', () => {
-    clearVoiceHold();
-    if (voiceHoldTriggered) setTimeout(() => { voiceHoldTriggered = false; }, 0);
-  }, true);
-  speakToggle?.addEventListener('pointerleave', clearVoiceHold);
-  speakToggle?.addEventListener('pointercancel', () => { clearVoiceHold(); voiceHoldTriggered = false; });
-  speakToggle?.addEventListener('contextmenu', event => event.preventDefault());
+  let workspaceCopilot;
   speakToggle?.addEventListener("click", () => {
-    if (voiceHoldTriggered) { voiceHoldTriggered = false; return; }
-    clearVoiceHold();
-    autoSpeakEnabled = !autoSpeakEnabled;
-    try { localStorage.setItem("qovark_auto_speak_v1", String(autoSpeakEnabled)); } catch {}
-    syncAutoSpeakButton();
-    if (autoSpeakEnabled) {
-      showToast("Read-aloud is on. New AI replies will be spoken automatically.");
-      if (latestAIText && latestAIText.trim()) speakText(latestAIText);
-    } else {
-      stopSpeechPlayback();
-      showToast("Automatic read-aloud is off.");
-    }
+    if (!workspaceCopilot) { showToast("TEXTER is loading. Try again shortly."); return; }
+    workspaceCopilot.open();
   });
+  // Keep automatic read-aloud in Voice Settings, not on the copilot entry.
+  const autoSpeakOption=document.createElement('label');
+  autoSpeakOption.className='slider-group';
+  autoSpeakOption.innerHTML='<input type="checkbox"> Automatically read Fast Chat replies aloud';
+  const autoSpeakCheckbox=autoSpeakOption.querySelector('input');
+  autoSpeakCheckbox.checked=autoSpeakEnabled;
+  autoSpeakCheckbox.onchange=()=>{
+    autoSpeakEnabled=autoSpeakCheckbox.checked;
+    try{localStorage.setItem("qovark_auto_speak_v1", String(autoSpeakEnabled));}catch{}
+    if(!autoSpeakEnabled)stopSpeechPlayback();
+  };
+  voiceSelect.closest('.slider-group')?.after(autoSpeakOption);
 
   document.getElementById("closeVoiceModal")?.addEventListener("click", closeVoiceSettingsModal);
   voiceModalOverlay?.addEventListener("click", e => { if (e.target === voiceModalOverlay) closeVoiceSettingsModal(); });
@@ -19096,6 +19066,12 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     onAuthStateChanged(auth,user=>{if(user?.uid!==initialUid)taskReports.close(false);});
     if (localStorage.getItem("texter_last_workspace_tab")==="0") taskReports.restore();
   }
+  workspaceCopilot=window.mountWorkspaceCopilot?.({
+    trigger:speakToggle,request:pxxlRequest,
+    uid:()=>organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid || null,
+    observeIdentity:callback=>onAuthStateChanged(auth,callback),
+    speak:speakText,stop:stopSpeechPlayback
+  });
   window.__TEXTER_MODULE_ERROR = null;
   
 </script>
@@ -19444,7 +19420,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Start with a clear instruction. Include the goal, relevant context and the output you need.":"Anza kwa maelekezo yaliyo wazi. Jumuisha lengo, muktadha unaohusika na matokeo unayohitaji.",
     "Speak to QOVARK or listen to an answer.":"Zungumza na QOVARK au sikiliza jibu.", "Use voice input":"Tumia sauti kuingiza maombi",
     "Automatic read-aloud":"Usomaji wa Sauti wa Kiotomatiki", "Adjust the voice":"Badilisha sauti",
-    "Press and hold the speaker control for about four seconds to open Voice Settings. Choose an installed voice and adjust speed or pitch.":"Bonyeza na ushikilie kidhibiti cha spika kwa takribani sekunde nne ili kufungua Mipangilio ya Sauti. Chagua sauti iliyosakinishwa na urekebishe kasi au toni.",
+    "Open Voice Settings from Settings. Choose an installed voice and adjust speed or pitch.":"Bonyeza na ushikilie kidhibiti cha spika kwa takribani sekunde nne ili kufungua Mipangilio ya Sauti. Chagua sauti iliyosakinishwa na urekebishe kasi au toni.",
     "Voice playback requires a Text-to-Speech voice installed on this device. Voice input requires microphone permission and a supported speech-recognition service.":"Usomaji wa sauti unahitaji sauti ya Text-to-Speech iliyosakinishwa kwenye simu yako. Kuingiza sauti kunahitaji ruhusa ya maikrofoni na huduma inayotambua matamshi.",
     "Write useful prompts and work with responses.":"Andika maombi yenye manufaa na tumia majibu.", "Write a clear prompt":"Andika ombi lililo wazi",
     "Enter your question or instructions in the message field. Use Enter to add a new line; select Send when your message is ready.":"Weka swali au maelekezo yako kwenye sehemu ya ujumbe. Kwenye simu, tumia kitufe cha Enter kuongeza mstari mpya; gusa kitufe cha kutuma ukiwa tayari.",
