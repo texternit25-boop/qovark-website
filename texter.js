@@ -5,23 +5,28 @@
     const pane=services.querySelector('#servicesCategoryPane');
     services.dataset.texter='';
     services.querySelector('.view-title').textContent='TEXTER Smart AI Recheck';
-    services.querySelector('.view-subtitle').remove();
+    services.querySelector('.view-subtitle')?.remove();
     const entry=document.createElement('section');
     entry.className='tx-entry';
     entry.innerHTML=`<section class="tx-intro">
       <span class="tx-robot" aria-hidden="true"></span>
-      <p>Check claims, calculations and missing context. Add supporting files to compare the evidence.</p>
-      <button class="page-action-btn accent" type="button">Check a document</button>
-      </section><h3>Saved checks</h3><div class="tx-history"></div>`;
+      <div class="tx-intro-copy"><span class="tx-eyebrow">TEXTER · SMART RECHECK</span>
+      <h2>Review before you rely on it.</h2>
+      <p>Check claims and calculations against supporting evidence. Review findings before changing a report.</p></div>
+      <div class="tx-intro-actions"><button class="page-action-btn accent" type="button">Check a document</button></div>
+      </section><div class="tx-check-types"><span>Claims</span><span>Calculations</span><span>Source evidence</span></div>
+      <h3>Saved checks</h3><div class="tx-history"></div>`;
     const archive=document.createElement('details');
     if (!api.processing) {
       const notice=document.createElement('p');
-      notice.textContent='You can reopen saved checks. New checks are currently unavailable.';
+      notice.className='tx-availability';
+      notice.textContent=api.available===false?'New checks are not yet available on this website.':'You can reopen saved checks. New checks are currently unavailable.';
       entry.querySelector('button').replaceWith(notice);
     }
     archive.className='tx-archive';
-    archive.innerHTML='<summary>Recovery files and earlier records</summary>';
+    archive.innerHTML='<summary>Earlier human reviews &amp; recovery files</summary>';
     const receipts=pane.querySelector('.service-receipts-card');
+    receipts.querySelector('.service-receipts-heading h3').textContent='Previous human review requests';
     receipts.querySelector('.service-receipts-heading p').textContent='Access your earlier review cases and recovery files.';
     archive.append(receipts);
     archive.insertAdjacentHTML('beforeend','<h3>Completed reviews</h3><div class="service-work-list" id="archivedReviewsList"></div><p id="archivedReviewsEmpty">No completed reviews yet.</p>');
@@ -172,6 +177,7 @@
     async function history(container,task,scope){
       const uid=api.uid(),ticket=container===entry.lastElementChild?++historyEpoch:0,n=epoch;
       container.replaceChildren();
+      if(api.available===false){add(container,'small','Saved TEXTER checks will appear here when available.');return;}
       if(!uid){add(container,'small','Sign in and unlock the workspace to view your checks.');return;}
       const query=task?'?task='+task+(scope?'&version='+scope.version+'&kind='+scope.kind:''):'?scope=all';
       const current=()=>uid===api.uid()&&(ticket?ticket===historyEpoch:valid(n));
