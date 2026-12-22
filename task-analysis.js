@@ -119,11 +119,12 @@
           confirmation.querySelector('[data-credit-label]').textContent=pilot?'Reserve 1 QOVARK credit for this one-report pilot':'Reserve 1 simulated credit for this analysis';
           form.elements.files.parentElement.hidden = review || !canProcess || pilot;
           form.elements.files.disabled = review || !canProcess || pilot;
-          submit.hidden = review || !canProcess;
+          submit.hidden = review;
+          if(!canProcess)submit.textContent='Deep Analysis locked';
           if (!canProcess) status.textContent = 'New analysis is unavailable. You can still review the confirmed scope.';
           else if (review) status.textContent = 'No saved analysis is available.';
           else if(pilot) status.textContent='Pilot: use one confirmed TXT or CSV file up to 4 KB. One internal credit is reserved before analysis.';
-          submit.disabled = false;
+          submit.disabled = !canProcess || review;
         }
       } catch(error) {
         if (!valid(epoch)) return;

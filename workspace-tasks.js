@@ -59,7 +59,7 @@ function mountTaskProgress(api, navigate) {
     const current = running ? 'Analysis' : failed ? 'Analysis' : stage;
     summary.textContent = stages.filter((_,index)=>complete[index]).length + ' of 5 complete · ' +
       (failed ? 'Analysis interrupted' : running ? 'Analysis in progress' : current);
-    const enabled = [true,scopeSaved,draftSaved||failed||running,draftSaved,finalSaved];
+    const enabled = [true,scopeSaved,Boolean(api.analysis&&(scopeSaved||draftSaved||failed||running)),draftSaved,finalSaved];
     for (const {item,button,index,name} of items) {
       const state = name==='Analysis'&&failed ? 'failed' : name==='Analysis'&&running ? 'active' :
         complete[index] ? 'completed' : name===current ? 'active' : 'pending';
@@ -379,7 +379,16 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       }catch{if(ticket===generation) status.textContent='Tasks unavailable · Reopen to retry'}
     }
     function edit(task){
-      if(!owner || owner!==api.uid() || busy)return;
+      if(busy)return;
+      if(!owner || owner!==api.uid()){
+        // A protected task workspace must prompt for its existing PIN; do
+        // not make New task silently inert or bypass the server PIN check.
+        if(api.canUnlockTask?.())api.unlockTask?.(()=>{
+          check();
+          if(owner&&owner===api.uid())edit(task);
+        });
+        return;
+      }
       editing=task;
       requestId=crypto.randomUUID();
       form.reset();
@@ -410,7 +419,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         render();
         modal.close();
         if(!editing) await api.open(task,uid);
-      }catch{get('p').textContent='Could not save. Check your connection or reopen the latest task.'}
+      }catch(error){get('p').textContent=error?.status===423?'Unlock your protected workspace before retrying.':error?.status===401?'Sign in again before retrying.':'Could not save. Check your connection or reopen the latest task.'}
       finally{busy=submit.disabled=get('form header button').disabled=false;refresh()}
     };
     function check(){
@@ -434,6 +443,8 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         render();
         refresh();
       }
+      get('.qt-add').disabled=!owner&&!api.canUnlockTask?.();
+      if(!owner)status.textContent=api.canUnlockTask?.()?'Unlock your workspace to create a task':'Sign in and unlock to use tasks';
       syncTitle();
     }
     check();
