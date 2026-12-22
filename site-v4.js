@@ -145,10 +145,10 @@
       label: 'Explore Deep Analysis'
     },
     review: {
-      title: 'Learn about Expert Review',
-      copy: 'See how eligible work can be sent through the separate specialist-review workflow and what its safeguards do—and do not—cover.',
+      title: 'Learn about TEXTER Smart AI Recheck',
+      copy: 'See how TEXTER is designed to compare claims and calculations with evidence. New checks are being validated before public access.',
       href: '/expert-review.html',
-      label: 'Explore Expert Review'
+      label: 'Explore TEXTER'
     },
     organize: {
       title: 'Return to your workspace',

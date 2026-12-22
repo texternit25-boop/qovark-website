@@ -6921,7 +6921,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         <button type="button" data-qovark-desktop-target="pages"><i class="fa-solid fa-layer-group"></i><span><strong>Pages</strong><small>Read analysis and completed work</small></span></button>
         <button type="button" data-qovark-desktop-target="files"><i class="fa-solid fa-folder-open"></i><span><strong>Files</strong><small>Browse and preview your files</small></span></button>
         <button type="button" data-qovark-desktop-target="alerts"><i class="fa-solid fa-bolt"></i><span><strong>Alerts</strong><small>Track workspace updates</small></span></button>
-        <button type="button" data-qovark-desktop-target="services"><i class="fa-solid fa-user-check"></i><span><strong>Expert Review</strong><small>Open your review services</small></span></button>
+        <button type="button" data-qovark-desktop-target="services"><i class="fa-solid fa-user-check"></i><span><strong>TEXTER Smart AI Recheck</strong><small>Check claims and supporting evidence</small></span></button>
       </div>
     </div>
   </div>
@@ -7151,8 +7151,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   <div class="app-view" id="servicesView">
     <div class="view-topbar">
       <div class="view-header">
-        <h1 class="view-title">Expert Review</h1>
-        <p class="view-subtitle">Choose a category to continue.</p>
+        <h1 class="view-title">TEXTER Smart AI Recheck</h1>
+        <p class="view-subtitle">Review evidence and check calculations.</p>
       </div>
     </div>
     <div class="services-desktop-layout" id="servicesDesktopLayout">
@@ -7993,7 +7993,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
             <option value="fast_chat">Fast Chat</option>
             <option value="deep_analysis">Deep Analysis</option>
             <option value="files_pages">Files, Pages &amp; Alerts</option>
-            <option value="human_review">Expert Review</option>
+            <option value="human_review">Earlier human review</option>
             <option value="website">Website</option>
             <option value="other">Something else</option>
           </select>
@@ -8028,7 +8028,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div class="help-step-card"><span class="help-step-number">01</span><div><strong>Fast Chat</strong><p>Ask everyday questions, draft text and get quick explanations in the chat area.</p></div></div>
       <div class="help-step-card"><span class="help-step-number">02</span><div><strong>Deep Analysis</strong><p>Use the centre workspace for more involved tasks, detailed reasoning and supported document analysis.</p></div></div>
       <div class="help-step-card"><span class="help-step-number">03</span><div><strong>Pages and Files</strong><p>Open Pages to revisit reports and completed work. Open Files to find and organise saved documents.</p></div></div>
-      <div class="help-step-card"><span class="help-step-number">04</span><div><strong>Services</strong><p>Use Expert Review when you need an eligible submitted item checked by a human reviewer. Read the privacy and service limits before sending.</p></div></div>
+      <div class="help-step-card"><span class="help-step-number">04</span><div><strong>Services</strong><p>Use TEXTER Smart AI Recheck to compare claims and calculations against supporting files. Review findings before changing a report.</p></div></div>
       <div class="help-tip-card"><i class="fa-solid fa-lightbulb"></i><p>Start with a clear instruction. Include the goal, relevant context and the output you need.</p></div>
     </div>
   </div>
@@ -13087,7 +13087,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       }
     } else if (index === 4) {
       servicesView.classList.add('active'); navServices.classList.add('active'); refreshBlindRelayStatus(); renderExperts(); refreshBlindReceipts();
-      if(workspaceCapabilities.texter) document.dispatchEvent(new Event("texter-services"));
+      document.dispatchEvent(new Event("texter-services"));
       document.getElementById('badgeServices').style.display = 'none';
     }
     if (!options.taskAnalysis) updateDeepFileSelectionUI();
@@ -20283,7 +20283,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     await qovarkSaveReportFile(new File([blob],"QOVARK - "+title+" - v"+report.version+extensionForOutputFormat(format),{type:blob.type}));
   }
 
-  const texter = (workspaceCapabilities.texter && window.mountTexter?.({
+  const texterShell = (window.mountTexter?.({
+    available:workspaceCapabilities.texter,
     processing:workspaceCapabilities.processing.texter,
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,request:pxxlRequest,alerts:()=>loadPxxlAlerts(),confirm:confirmInApp,
     unlock:onSuccess=>{
@@ -20298,6 +20299,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     revise:(ctx,text)=>taskReports.revise(ctx,text),
     focus:()=>document.querySelector('.tr-revision textarea')?.focus()
   })) || null;
+  const texter = workspaceCapabilities.texter ? texterShell : null;
   const taskReports = (workspaceCapabilities.reports && window.mountWorkspaceReports?.({
     processing:workspaceCapabilities.processing.reports,
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,
@@ -20393,9 +20395,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
     }
   });
-  if(texter){
-    document.addEventListener('texter-services',()=>texter.servicesHistory());
-    if(servicesView.classList.contains('active'))texter.servicesHistory();
+  if(texterShell){
+    document.addEventListener('texter-services',()=>texterShell.servicesHistory());
+    if(servicesView.classList.contains('active'))texterShell.servicesHistory();
   }
   if (taskReports) {
     const initialUid=auth.currentUser?.uid;
