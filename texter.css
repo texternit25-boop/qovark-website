@@ -72,3 +72,96 @@
 .tx-check-types span {padding:6px 10px;border-radius:999px;border:1px solid var(--border);font-size:12px;color:var(--text-muted)}
 .tx-archive {border-top:1px solid var(--border);margin-top:8px}
 @media(max-width:420px){.tx-entry .tx-intro {padding:14px;gap:10px}.tx-intro .tx-robot{width:76px}.tx-intro h2{font-size:17px}.tx-intro-actions{grid-column:1/-1}.tx-intro .tx-robot{grid-row:1}}
+
+/* Phone Services: let the heading and robot share the top row, while explanatory
+   copy and the primary action use the full card width. Do not stretch the sprite
+   or let desktop split-column spacing reduce the readable mobile content. */
+@media (max-width:899px) {
+  #servicesView[data-texter].app-view.active {
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior-y:contain;
+    scrollbar-gutter:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  #servicesView[data-texter] .tx-entry {
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    box-sizing:border-box;
+    gap:14px;
+  }
+  #servicesView[data-texter] .tx-intro {
+    width:100%;
+    min-width:0;
+    box-sizing:border-box;
+    grid-template-columns:minmax(0,1fr) clamp(72px,24vw,104px);
+    grid-template-areas:"eyebrow robot" "headline robot" "description description" "actions actions";
+    column-gap:12px;
+    row-gap:9px;
+    align-items:center;
+    padding:16px;
+    border-radius:18px;
+    border-color:color-mix(in srgb,var(--accent) 17%,var(--border));
+  }
+  #servicesView[data-texter] .tx-intro-copy {display:contents}
+  #servicesView[data-texter] .tx-intro .tx-robot {
+    grid-area:robot;
+    width:100%;
+    max-width:104px;
+    aspect-ratio:1;
+    align-self:center;
+    justify-self:center;
+  }
+  #servicesView[data-texter] .tx-intro .tx-eyebrow {
+    grid-area:eyebrow;
+    margin:0;
+    align-self:end;
+    font-size:10px;
+    letter-spacing:.075em;
+    line-height:1.4;
+    overflow-wrap:anywhere;
+  }
+  #servicesView[data-texter] .tx-intro h2 {
+    grid-area:headline;
+    margin:0;
+    align-self:start;
+    font-size:clamp(17px,4.8vw,21px);
+    line-height:1.25;
+    overflow-wrap:anywhere;
+  }
+  #servicesView[data-texter] .tx-intro-copy > p {
+    grid-area:description;
+    margin:2px 0 0;
+    font-size:14px;
+    line-height:1.55;
+    color:var(--text-muted);
+  }
+  #servicesView[data-texter] .tx-intro-actions {grid-area:actions;width:100%;min-width:0}
+  #servicesView[data-texter] .tx-intro-actions button {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    min-height:44px;
+    height:auto;
+    white-space:normal;
+    margin:0;
+  }
+  #servicesView[data-texter] .tx-intro-actions .tx-availability {
+    margin:0;
+    padding:10px 12px;
+    font-size:12px;
+    line-height:1.5;
+    text-align:left;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:10px;
+  }
+  #servicesView[data-texter] .tx-check-types {gap:6px}
+  #servicesView[data-texter] .tx-check-types span {line-height:1.3}
+}
+@media (max-width:360px) {
+  #servicesView[data-texter] .tx-intro {padding:13px;column-gap:8px}
+  #servicesView[data-texter] .tx-intro-copy > p {font-size:13px}
+}
