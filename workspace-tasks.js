@@ -110,17 +110,50 @@ function mountTaskProgress(api, navigate) {
 customElements.define('qovark-tasks',class extends HTMLElement {
   mount(api) {
     const endpoint='/api/workspace/tasks';
-    this.innerHTML=`<button type="button" class="qt-add"><span aria-hidden="true">+</span> New task</button>
+    this.innerHTML=`<section class="qt-section qt-project-section" aria-label="Projects">
+      <header class="qt-section-head"><span class="qt-section-icon"><i class="fa-solid fa-folder-open" aria-hidden="true"></i></span><h2>Projects</h2><span class="qt-section-count" data-project-count></span><button type="button" class="qt-new-project" aria-label="New project" title="New project">+ New</button></header>
+      <p class="qt-section-hint">Group related tasks in one place. <span data-project-status></span></p><div class="qt-projects"></div><div class="qt-legacy-slot"></div></section>
+      <section class="qt-section qt-task-section" aria-label="Tasks">
+      <header class="qt-section-head"><span class="qt-section-icon"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span><h2>Tasks</h2><span class="qt-section-count" data-task-count></span><button type="button" class="qt-add" aria-label="New task" title="New task">+ New</button></header>
+      <p class="qt-section-hint">Tasks not assigned to a project.</p>
       <small class="qt-status" role="status"></small><div class="qt-list"></div><p class="qt-no-results" hidden>No matching tasks.</p>
+      <details class="qt-trash" hidden><summary>Trash <span data-trash-count></span></summary><p>Restore tasks without losing saved work.</p><div class="qt-trash-list"></div></details></section>
       <dialog aria-label="Task details"><form>
         <header><strong>New task</strong><button type="button" aria-label="Cancel">×</button></header>
         <label>Task name<input required maxlength="100" autocomplete="off" autofocus></label>
+        <label class="qt-task-project-label">Project<select name="project" aria-label="Project"></select></label>
         <fieldset><legend>Category</legend></fieldset>
         <p role="alert"></p><button class="qt-add">Continue →</button>
+      </form></dialog>
+      <dialog class="qt-organization-dialog" aria-label="Organize workspace"><form>
+        <header><strong></strong><button type="button" aria-label="Cancel">×</button></header>
+        <label class="qt-organization-name">Project name<input maxlength="100" autocomplete="off"></label>
+        <label class="qt-organization-project">Project<select name="destination"></select></label>
+        <p role="alert"></p><button class="qt-add">Save</button>
       </form></dialog>`;
     const get=s=>this.querySelector(s);
     const modal=get('dialog'), form=get('form'), input=get('input'), list=get('.qt-list');
     const status=get('.qt-status'), submit=get('form .qt-add');
+    const projectList=get('.qt-projects'), projectDialog=get('.qt-organization-dialog'), projectForm=projectDialog.querySelector('form');
+    const taskProject=form.elements.project, destination=projectForm.elements.destination;
+    const oldWorkspace=document.getElementById('legacyProjectArchive');
+    if(oldWorkspace)get('.qt-legacy-slot').append(oldWorkspace);
+    let projects=[], projectLinks={}, trashed=[], trashReady=false, expandedProjects=new Set(), projectLoaded=false, orgEdit=null, orgBusy=false;
+    const projectFor=task=>projects.find(p=>p.id===projectLinks[task.id]);
+    function projectOptions(select,value=''){
+      const option=(name,value)=>{const el=document.createElement('option');el.textContent=name;el.value=value;return el;};
+      select.replaceChildren(option('No project',''),...projects.map(p=>option(p.name,p.id)));
+      select.value=projects.some(p=>p.id===value)?value:'';
+    }
+    this.setProjects=(uid,items,links,syncStatus)=>{
+      if(uid!==owner||uid!==api.uid())return;
+      get("[data-project-status]").textContent=syncStatus?.includes("offline")?" · Offline":"";
+      if(projectLoaded&&JSON.stringify([projects,projectLinks])===JSON.stringify([items,links]))return;
+      const before=new Set(projects.map(p=>p.id));
+      projects=items;projectLinks=links;projectLoaded=true;
+      for(const p of projects)if(!before.has(p.id))expandedProjects.add(p.id);
+      if(!modal.open&&!projectDialog.open)render();
+    };
     const brand=document.querySelector('.top-bar .brand-copy');
     const title=document.createElement('strong');
     title.className='qt-title';
@@ -138,11 +171,13 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     let query='';
     let conversations=new Map();
     let openActions=null;
-    this.hasChat=(id,uid)=>owner===uid && owner===api.uid() && tasks.some(task=>task.chat_id===id);
+    this.ownerUid=()=>owner===api.uid()?owner:null;
+    this.ownsTask=(id,uid)=>owner===uid&&uid===api.uid()&&tasks.some(t=>t.id===id);
+    this.hasChat=(id,uid)=>owner===uid && owner===api.uid() && [...tasks,...trashed].some(task=>task.chat_id===id);
     this.setConversations=(uid,items)=>{
       if(uid!==owner || uid!==api.uid())return;
       conversations=new Map(items.map(item=>[item.chatId,item]));
-      for(const row of list.children){
+      for(const row of this.querySelectorAll('.qt-task')){
         const entry=row.querySelector('[data-chat-count]');
         const count=conversations.get(row.dataset.chat)?.messageCount;
         entry.textContent=Number.isFinite(count)?count:'';
@@ -150,14 +185,22 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       filter();
     };
     this.search=value=>{query=value.trim().toLowerCase();filter();};
+    const taskRows=()=>Array.from(this.querySelectorAll('.qt-task'));
     function filter(){
-      for(const row of list.children){
+      for(const row of taskRows()){
         const conversation=conversations.get(row.dataset.chat);
-        const searchable=[row.dataset.search,conversation?.title,conversation?.preview].filter(Boolean).join(' ').toLowerCase();
+        const searchable=[row.dataset.search,row.closest('.qt-project')?.dataset.projectName,conversation?.title,conversation?.preview].filter(Boolean).join(' ').toLowerCase();
         row.hidden=!!query&&!searchable.includes(query);
       }
+      for(const group of projectList.children){
+        if(!group.classList.contains('qt-project'))continue;
+        const matches=group.dataset.projectName.toLowerCase().includes(query)||Array.from(group.querySelectorAll('.qt-task')).some(r=>!r.hidden);
+        group.hidden=!!query&&!matches;
+        if(query&&matches)group.open=true;
+        else group.open=expandedProjects.has(group.dataset.projectId);
+      }
       const empty=get('.qt-no-results');
-      empty.hidden=!query||Array.from(list.children).some(row=>!row.hidden);
+      empty.hidden=!query||taskRows().some(row=>!row.hidden)||Array.from(projectList.children).some(group=>group.classList.contains('qt-project')&&!group.hidden);
     }
     function closeActions(){
       if(!openActions)return false;
@@ -248,7 +291,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         if(welcome.textContent!==greeting) welcome.textContent=greeting;
         if(!welcome.isConnected) api.feed.prepend(welcome);
       } else welcome.remove();
-      for(const row of list.children) row.classList.toggle('selected',row.dataset.chat===task?.chat_id);
+      for(const row of taskRows()) row.classList.toggle('selected',row.dataset.chat===task?.chat_id);
     }
     this.openActiveReport=()=>{
       const task=owner===api.uid() && tasks.find(item=>item.chat_id===api.active());
@@ -258,7 +301,31 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     };
     function render(){
       closeActions();
-      list.replaceChildren();
+      list.replaceChildren();projectList.replaceChildren();
+      get('[data-project-count]').textContent=String(projects.length);
+      get('[data-task-count]').textContent=String(tasks.filter(t=>!projectFor(t)).length);
+      const containers=new Map();
+      for(const p of projects){
+        const group=document.createElement('details');group.className='qt-project';group.dataset.projectId=p.id;group.dataset.projectName=p.name;
+        group.open=expandedProjects.has(p.id);
+        group.innerHTML='<summary><span class="qt-folder-mark" aria-hidden="true"><i class="fa-solid fa-folder"></i></span><strong></strong><small></small></summary><div class="qt-project-body"><button type="button" class="qt-project-task-add">+ New task in project</button><div class="qt-project-task-list"></div></div>';
+        group.querySelector('strong').textContent=p.name;
+        const count=tasks.filter(t=>projectFor(t)?.id===p.id).length;
+        group.querySelector('small').textContent=count+' '+(count===1?'task':'tasks');
+        group.querySelector('summary').onclick=()=>{if(query)return; if(group.open)expandedProjects.delete(p.id);else expandedProjects.add(p.id);};
+        group.querySelector('button').onclick=()=>edit(null,p.id);
+        containers.set(p.id,group.querySelector('.qt-project-task-list'));projectList.append(group);
+      }
+      if(!projects.length && owner && projectLoaded){const empty=document.createElement('p');empty.className='qt-empty-projects';empty.textContent='No projects yet. Select + to create one.';projectList.append(empty);}
+      const trash=get('.qt-trash');trash.hidden=!trashReady||!trashed.length;
+      get('[data-trash-count]').textContent=String(trashed.length);
+      const trashList=get('.qt-trash-list');trashList.replaceChildren();
+      for(const task of trashed){
+        const row=document.createElement('div');row.className='qt-trash-row';
+        const label=document.createElement('strong');label.textContent=task.name;
+        const restore=document.createElement('button');restore.type='button';restore.textContent='Restore';restore.onclick=()=>changeTrash(task,true);
+        row.append(label,restore);trashList.append(row);
+      }
       for(const task of tasks){
         const row=document.createElement('section');
         row.dataset.chat=task.chat_id;
@@ -275,7 +342,9 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         </header>
         <div id="${actionsId}" class="qt-actions" hidden>
           <button type="button">Rename task</button>
+          <button type="button">Move to project</button>
           <button type="button">Share conversation</button>
+          <button type="button" class="qt-delete">Delete task</button>
         </div>
         <div id="${detailsId}" class="qt-entries" hidden>
           <button type="button"><span>Chat</span><span class="qt-count" data-chat-count></span></button>
@@ -287,7 +356,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         </div>`;
         row.querySelector('strong').textContent=task.name;
         row.querySelector('small').textContent=task.category;
-        const [toggle,more,rename,share,chat,brief,drafts,finals,checks,analysis]=row.querySelectorAll('button');
+        const [toggle,more,rename,move,share,remove,chat,brief,drafts,finals,checks,analysis]=row.querySelectorAll('button');
         more.setAttribute('aria-label','Actions for '+task.name);
         const menu=row.querySelector('.qt-actions');
         more.onclick=()=>{
@@ -299,6 +368,10 @@ customElements.define('qovark-tasks',class extends HTMLElement {
             menu.hidden=false;
           }
         };
+        move.disabled=!projectLoaded;
+        move.onclick=()=>{closeActions();organize(task);};
+        remove.disabled=!trashReady;
+        remove.onclick=()=>{closeActions();changeTrash(task,false);};
         share.disabled=!api.share;
         share.onclick=()=>{
           if(owner!==api.uid())return;
@@ -362,30 +435,83 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         toggle.onclick=()=>{if(expanded.has(task.id)) expanded.delete(task.id); else expanded.add(task.id);show()};
         chat.onclick=()=>{if(owner===api.uid())api.open(task,owner);};
         rename.onclick=()=>{closeActions();more.focus();edit(task);};
-        list.append(row);
+        (containers.get(projectFor(task)?.id)||list).append(row);
       }
       syncTitle();
       filter();
     }
+    async function changeTrash(task,restore){
+      const uid=owner;
+      if(!uid||uid!==api.uid()||busy||!trashReady)return;
+      if(!restore){
+        if(api.busy()){api.toast('Finish the current response first.');return;}
+        const ok=await api.confirmTrash?.(task);
+        if(!ok||uid!==owner||uid!==api.uid()||busy)return;
+      }
+      generation++;busy=true;
+      try{
+        const {task:saved}=await api.request(endpoint+(restore?'/restore':'/archive'),{method:'POST',body:JSON.stringify({id:task.id,revision:task.revision})});
+        if(uid!==owner||uid!==api.uid())return;
+        if(restore){
+          trashed=trashed.filter(t=>t.id!==saved.id);
+          tasks=[{...task,...saved},...tasks.filter(t=>t.id!==saved.id)];
+          const p=projectFor(saved);if(p)expandedProjects.add(p.id);
+        }else{
+          tasks=tasks.filter(t=>t.id!==saved.id);trashed=[{...task,...saved},...trashed.filter(t=>t.id!==saved.id)];
+          expanded.delete(saved.id);api.onTrash?.(task,uid);
+        }
+        render();api.historyChanged?.();api.toast(restore?'Task restored.':'Task moved to Trash.');
+      }catch{if(uid===owner&&uid===api.uid())api.toast('Task changed or could not be saved. Refresh and try again.');}
+      finally{busy=false;refresh();}
+    }
+    function organize(task){
+      if(!owner||owner!==api.uid()){if(api.canUnlockTask?.())api.unlockTask(()=>{check();organize(task)});return;}
+      if(orgBusy||!projectLoaded)return;
+      orgEdit=task||null;projectForm.reset();
+      projectForm.querySelector('header strong').textContent=task?'Move task':'New project';
+      const name=projectForm.querySelector('input');
+      const move=Boolean(task);
+      name.parentElement.hidden=move;name.required=!move;
+      destination.parentElement.hidden=!move;projectOptions(destination,task?projectLinks[task.id]:'');
+      projectForm.querySelector('[role=alert]').textContent='';
+      projectDialog.showModal();
+    }
+    get('.qt-new-project').onclick=()=>organize(null);
+    projectForm.querySelector('header button').onclick=()=>projectDialog.close();
+    projectDialog.oncancel=e=>{if(orgBusy)e.preventDefault();};
+    projectForm.onsubmit=async e=>{
+      e.preventDefault();const uid=owner,task=orgEdit,name=projectForm.querySelector('input').value.trim();
+      if(!uid||uid!==api.uid()||orgBusy)return;
+      orgBusy=true;const button=projectForm.querySelector('.qt-add');button.disabled=true;
+      try{
+        if(task)await api.moveProject(task.id,destination.value,uid);
+        else if(name)await api.createProject(name,uid);
+        else return;
+        if(uid!==owner||uid!==api.uid())return;
+        projectDialog.close();render();
+      }catch{if(uid===owner&&uid===api.uid())projectForm.querySelector('[role=alert]').textContent='Could not save. Reconnect and try again.';}
+      finally{orgBusy=button.disabled=false;}
+    };
     async function refresh(){
       if(!owner || busy || document.hidden)return;
       const ticket=++generation;
       try {
         const result=await api.request(endpoint);
         if(ticket!==generation || owner!==api.uid())return;
-        const next=result.tasks.sort((a,b)=>b.updated_at.localeCompare(a.updated_at));
-        if(JSON.stringify(next)!==JSON.stringify(tasks)){tasks=next;render();api.historyChanged?.();}
-        status.textContent=tasks.length?'':'Create your first task';
+        const next=result.tasks.sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')));
+        const deleted=(result.trashed||[]).sort((a,b)=>String(b.archived_at||'').localeCompare(String(a.archived_at||'')));
+        if(JSON.stringify([next,deleted,result.trashReady])!==JSON.stringify([tasks,trashed,trashReady])){tasks=next;trashed=deleted;trashReady=Boolean(result.trashReady);render();api.historyChanged?.();}
+        status.textContent=tasks.some(t=>!projectFor(t))?'':'No unassigned tasks';
       }catch{if(ticket===generation) status.textContent='Tasks unavailable · Reopen to retry'}
     }
-    function edit(task){
+    function edit(task,projectId=""){
       if(busy)return;
       if(!owner || owner!==api.uid()){
         // A protected task workspace must prompt for its existing PIN; do
         // not make New task silently inert or bypass the server PIN check.
         if(api.canUnlockTask?.())api.unlockTask?.(()=>{
           check();
-          if(owner&&owner===api.uid())edit(task);
+          if(owner&&owner===api.uid())edit(task,projectId);
         });
         return;
       }
@@ -393,10 +519,11 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       requestId=crypto.randomUUID();
       form.reset();
       input.value=task?.name || '';
+      taskProject.parentElement.hidden=!!task || !projectLoaded;projectOptions(taskProject,projectId);
       get('fieldset').hidden=get('fieldset').disabled=!!task;
       get('form header strong').textContent=task?'Rename task':'New task';
       submit.textContent=task?'Save changes':'Continue →';
-      get('p').textContent='';
+      form.querySelector('[role=alert]').textContent='';
       modal.showModal();
     }
     get('.qt-add').onclick=()=>edit(null);
@@ -415,18 +542,23 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         if(uid!==api.uid() || uid!==owner || !modal.open)return;
         tasks=[{...tasks.find(t=>t.id===task.id),...task},...tasks.filter(t=>t.id!==task.id)];
         expanded.add(task.id);
+        if(!editing && taskProject.value && projectLoaded){
+          try{await api.moveProject(task.id,taskProject.value,uid);}catch{api.toast('Task created. Move it to a project after reconnecting.');}
+          if(uid!==owner||uid!==api.uid())return;
+        }
         status.textContent='';
         render();
         modal.close();
         if(!editing) await api.open(task,uid);
-      }catch(error){get('p').textContent=error?.status===423?'Unlock your protected workspace before retrying.':error?.status===401?'Sign in again before retrying.':'Could not save. Check your connection or reopen the latest task.'}
+      }catch(error){form.querySelector('[role=alert]').textContent=error?.status===423?'Unlock your protected workspace before retrying.':error?.status===401?'Sign in again before retrying.':'Could not save. Check your connection or reopen the latest task.'}
       finally{busy=submit.disabled=get('form header button').disabled=false;refresh()}
     };
     function check(){
       if(owner!==api.uid()){
         owner=api.uid();
         generation++;
-        tasks=[];
+        tasks=[];trashed=[];projects=[];projectLinks={};projectLoaded=false;trashReady=false;expandedProjects.clear();
+        projectDialog.close();projectForm.reset();
         conversations.clear();
         query="";
         scope?.reset();
@@ -436,14 +568,16 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         api.reports?.close?.(false);
         api.texter?.reset?.();
         form.reset();
-        get('p').textContent='';
+        form.querySelector('[role=alert]').textContent='';
         modal.close();
         get('.qt-add').disabled=!owner;
         status.textContent=owner?'Loading tasks…':'Sign in and unlock to use tasks';
         render();
+        if(owner)api.refreshProjects?.(owner);
         refresh();
       }
       get('.qt-add').disabled=!owner&&!api.canUnlockTask?.();
+      get('.qt-new-project').disabled=(!owner&&!api.canUnlockTask?.())||(!!owner&&!projectLoaded);
       if(!owner)status.textContent=api.canUnlockTask?.()?'Unlock your workspace to create a task':'Sign in and unlock to use tasks';
       syncTitle();
     }
@@ -468,9 +602,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     }).observe(overlay,{attributes:true,attributeFilter:['class']});
     const resize=()=>{
       const viewport=window.visualViewport;
-      modal.style.maxHeight=Math.max(120,(viewport?.height || innerHeight)-32)+'px';
-      modal.style.top=(viewport?.offsetTop || 0)+'px';
-      modal.style.bottom=Math.max(0,innerHeight-(viewport?.height || innerHeight)-(viewport?.offsetTop || 0))+'px';
+      for(const dialog of [modal,projectDialog]){dialog.style.maxHeight=Math.max(120,(viewport?.height || innerHeight)-32)+'px';dialog.style.top=(viewport?.offsetTop || 0)+'px';dialog.style.bottom=Math.max(0,innerHeight-(viewport?.height || innerHeight)-(viewport?.offsetTop || 0))+'px';}
     };
     window.visualViewport?.addEventListener('scroll',resize);
     window.visualViewport?.addEventListener('resize',resize);

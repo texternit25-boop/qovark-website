@@ -7908,10 +7908,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   <!-- TASK SIDEBAR -->
   <div class="history-overlay" id="historyOverlay" aria-hidden="true">
-    <aside class="history-sidebar" id="historySidebar" role="dialog" aria-modal="true" aria-label="Tasks">
+    <aside class="history-sidebar" id="historySidebar" role="dialog" aria-modal="true" aria-label="Workspace organization">
       <div class="history-head">
-        <strong>Tasks</strong>
-        <button type="button" id="closeChatHistoryBtn" aria-label="Close tasks"><span aria-hidden="true">×</span></button>
+        <strong>Workspace</strong>
+        <button type="button" id="closeChatHistoryBtn" aria-label="Close workspace sidebar"><span aria-hidden="true">×</span></button>
       </div>
       <div class="task-sidebar-scroll">
         <label class="task-search">
@@ -7919,16 +7919,18 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
           <input type="search" id="workSearch" aria-label="Search tasks, conversations and projects" placeholder="Search workspace">
         </label>
         <qovark-tasks></qovark-tasks>
-        <details id="taskArchive">
-          <summary>Earlier conversations &amp; projects</summary>
-          <div class="task-archive-actions">
-            <button type="button" id="newChatBtn" class="new-chat-btn">Start standalone chat</button>
-            <button type="button" id="manageSharedLinksBtn" class="qovark-share-manage">Manage shared links</button>
-          </div>
-          <h2>Standalone conversations</h2>
-          <div id="chatHistoryList" class="chat-history-list"><div class="history-empty">Your conversations will appear here.</div></div>
-          <h2>Legacy projects</h2>
+        <details id="legacyProjectArchive">
+          <summary>Earlier project items</summary>
           <div id="projectList"></div>
+        </details>
+        <details id="taskArchive" open>
+          <summary><span class="qt-section-icon" aria-hidden="true"><i class="fa-regular fa-comments"></i></span><span>Conversations</span></summary>
+          <p class="qt-section-hint">Standalone Fast Chat conversations.</p>
+          <div class="task-archive-actions">
+            <button type="button" id="newChatBtn" class="new-chat-btn">+ New conversation</button>
+            <button type="button" id="manageSharedLinksBtn" class="qovark-share-manage">Shared links</button>
+          </div>
+          <div id="chatHistoryList" class="chat-history-list"><div class="history-empty">Your conversations will appear here.</div></div>
         </details>
         <div class="history-foot" id="historyAccountStatus"></div>
       </div>
@@ -8481,8 +8483,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./texter.css">
 <script src="./texter.js?v=20261222.retired-review"></script>
 <script src="./workspace-reports.js"></script>
-<script src="./workspace-tasks.js?v=20261222.ownerbeta"></script>
-<link rel="stylesheet" href="./workspace-tasks.css">
+<script src="./workspace-tasks.js?v=20261222.hierarchy"></script>
+<link rel="stylesheet" href="./workspace-tasks.css?v=20261222.hierarchy">
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -10587,7 +10589,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   }
   function refreshWork(w) {
     if (!currentWork(w)) return;
+    if(texterSecurityScopes.deepWork && !texterSecurityPin){workEl("projectList").replaceChildren();return;}
     const entries = snapshot(w);
+    const projectRows=Object.entries(entries).filter(([key,value])=>/^project:[a-f0-9-]{36}$/i.test(key)&&typeof value==='string'&&value.trim())
+      .map(([id,name])=>({id,name})).sort((a,b)=>a.name.localeCompare(b.name));
+    const projectLinks=Object.fromEntries(Object.entries(entries).filter(([key,value])=>key.startsWith('link:workspace-task:')&&projectRows.some(p=>p.id===value)).map(([key,value])=>[key.slice('link:workspace-task:'.length),value]));
+    taskSidebar?.setProjects?.(w.uid,projectRows,projectLinks,w.status);
     const search = workEl("workSearch").value.trim().toLowerCase();
     const list = workEl("chatHistoryList");
     for (const item of list.querySelectorAll("[data-chat-key]")) {
@@ -10600,7 +10607,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (editor?.classList.contains("work-editor")) editor.hidden = !visible;
     }
     const tasks = workEl("projectList");
-    if (!workEl("taskArchive").open) return;
+    if (!workEl("legacyProjectArchive").open && !workEl("taskArchive").open) return;
     tasks.replaceChildren();
     const create = workNode("button","+ New project");
     create.onclick = () => {
@@ -10610,7 +10617,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       workEl("workSearch").value = "";
       refreshWork(w);
     };
-    tasks.append(create, workNode("small",w.status));
+    if(!taskSidebar?.setProjects) tasks.append(create);
+    tasks.append(workNode("small",w.status));
     const groups = new Map();
     function group(id,title) {
       const section = workNode("section","");
@@ -10681,11 +10689,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
     for (const section of groups.values()) if (section.childElementCount === 1) {
       section.hidden = !!search && !section.firstChild.textContent.toLowerCase().includes(search);
-      section.append(workNode("small","Choose a project on a task or chat. Search to add saved files."));
+      section.append(workNode("small","Earlier linked files, chats or reports will appear here."));
     }
   }
   const taskSidebar = document.querySelector("qovark-tasks");
   const taskArchive = workEl("taskArchive");
+  const legacyProjectArchive=workEl("legacyProjectArchive");
+  legacyProjectArchive.addEventListener("toggle",()=>{if(legacyProjectArchive.open)refreshWork(organizer)});
   let archiveBeforeSearch;
   taskArchive.addEventListener("toggle", () => {
     if (!organizer) return;
@@ -18387,7 +18397,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     organizer = null;
     workEl("workSearch").value = "";
     workEl("projectList").replaceChildren();
-    taskArchive.open = false;
+    taskArchive.open = true;
+    legacyProjectArchive.open = false;
     archiveBeforeSearch = undefined;
     taskSidebar?.search?.("");
     workEl("briefFormat").value = "pdf";
@@ -19015,6 +19026,30 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const otherView=[deepWorkPage,filesView,alertsView,servicesView].some(view=>view.classList.contains('active'));
       return !isDeepModeActive&&!otherView&&activeFastChatOwnerUid===auth.currentUser?.uid
         ? {chatId:activeFastChatId,stage:document.getElementById('taskScope')?.open?'Scope':'Chat'} : null;
+    },
+    refreshProjects:uid=>{
+      const w=workspaceFor(uid);if(currentWork(w)){refreshWork(w);syncWork(w);}
+    },
+    createProject:async(name,uid)=>{
+      const w=workspaceFor(uid);
+      if(!currentWork(w)||taskSidebar?.ownerUid?.()!==uid||!name.trim()||name.length>100)throw Error('Workspace not available');
+      editWork(w,{['project:'+crypto.randomUUID()]:name.trim()});
+      refreshWork(w);await syncWork(w);
+    },
+    moveProject:async(id,project,uid)=>{
+      const w=workspaceFor(uid);
+      if(!currentWork(w)||taskSidebar?.ownerUid?.()!==uid||!taskSidebar?.ownsTask?.(id,uid)||
+        (project&&!Object.hasOwn(snapshot(w),project)))throw Error('Workspace not available');
+      editWork(w,{['link:workspace-task:'+id]:project||null});
+      refreshWork(w);await syncWork(w);
+    },
+    confirmTrash:task=>confirmInApp('Move “'+task.name+'” to Trash? Its conversation, reports, files and credit history stay saved. You can restore the task at any time. Running analysis will not be cancelled.',{title:'Delete task',confirmText:'Move to Trash',danger:true}),
+    onTrash:(task,uid)=>{
+      if(uid!==auth.currentUser?.uid)return;
+      if(activeFastChatId===task.chat_id||pagesView.dataset.reportTask===task.id||taskAnalysis?.taskId()===task.id){
+        taskAnalysis?.close();taskReports?.close(false);
+        if(activeFastChatId===task.chat_id)document.getElementById('newChatBtn')?.click();
+      }
     },
     share:(task,uid,button)=>shareQovarkHistoryConversation(uid,{chatId:task.chat_id,title:task.name},button),
     historyChanged:()=>{
