@@ -25,3 +25,13 @@ test('resilient boot runs before imports without referencing module-only binding
  assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
  assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=1"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
 });
+test('live states follow observed speech and request lifecycle, not a simulated timer',()=>{
+ const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');new vm.Script(js);
+ for(const s of ['listening','thinking','speaking','ready','unavailable'])assert.ok(js.includes("'"+s+"'"));
+ assert.match(js,/if\(phase==='start'\)status\('Speaking…','speaking'\)/);
+ assert.match(js,/else if\(phase==='idle'\)/);
+ assert.match(js,/r\.onstart=\(\)=>\{if\(valid\(uid,e\)\)\{status\('Listening…','listening'\)/);
+ assert.match(html,/dispatchEvent\(new CustomEvent\('qovark-copilot-speech-state',\{detail:\{state\}\}\)\)/);
+ assert.match(js,/result.source==='workspace'\?'Ready · saved workspace data'/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+});

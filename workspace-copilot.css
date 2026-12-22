@@ -33,3 +33,16 @@
   .tc-panel[open] .tx-robot--live :is(.tx-robot-stage,.tx-robot-head,.tx-robot-arm-left,.tx-robot-arm-right),.tc-panel[open] .tx-robot-blink::before,.tc-panel[open] .tx-robot-blink::after{animation-play-state:running}
 }
 @media(prefers-reduced-motion:reduce){.tc-panel .tx-robot--live{background:url('./texter.webp') no-repeat 0 0/200% 200%!important}}
+.tc-state{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+.tc-state::before{content:"";width:8px;height:8px;flex:none;background:var(--accent);border-radius:50%}
+.tc-panel[data-state=ready] .tc-state::before{background:var(--success,#23b681)}
+.tc-panel[data-state=unavailable] .tc-state::before{background:var(--danger,#e55959)}
+.tc-panel:is([data-state=thinking],[data-state=checking],[data-state=audio]) .tc-state::before{animation:tc-live-pulse 1.6s ease-in-out infinite}
+.tc-panel[data-state=listening] .tc-state::before{animation:tc-live-pulse .8s ease-in-out infinite}
+.tc-panel[data-state=speaking] .tc-state::before{animation:tc-live-pulse .55s ease-in-out infinite}
+.tc-panel:is([data-state=thinking],[data-state=listening],[data-state=audio]) .tx-robot-head{animation-name:tx-mascot-focus;animation-duration:3.5s}
+.tc-panel[data-state=speaking] .tx-robot-head{animation:tx-mascot-nod 1.8s ease-in-out infinite}
+.tc-panel[data-state=unavailable] .tx-robot--live :is(.tx-robot-stage,.tx-robot-head,.tx-robot-arm-left,.tx-robot-arm-right){animation-play-state:paused}
+.tc-next{padding-top:10px;margin-top:10px;border-top:1px solid var(--border)}
+@keyframes tc-live-pulse{0%,100%{opacity:.55;transform:scale(.8)}50%{opacity:1;transform:scale(1.18)}}
+@media(prefers-reduced-motion:reduce){.tc-state::before{animation:none!important}.tc-panel .tx-robot--live *{animation:none!important}}

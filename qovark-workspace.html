@@ -11676,6 +11676,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         : 'Idle';
     }
     if (state === 'error' && message) showToast(message);
+    window.dispatchEvent(new CustomEvent('qovark-copilot-speech-state',{detail:{state}}));
   }
 
   // Native Android TextToSpeech reports progress through this callback. The
@@ -19064,7 +19065,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     trigger:speakToggle,request:pxxlRequest,
     uid:()=>organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid || null,
     observeIdentity:callback=>onAuthStateChanged(auth,callback),
-    speak:speakText,stop:stopSpeechPlayback
+    speak:text=>{if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)throw Error("Speech playback unavailable");return speakText(text);},stop:stopSpeechPlayback
   });
   window.__TEXTER_MODULE_ERROR = null;
   
