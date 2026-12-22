@@ -9,7 +9,7 @@
   <link rel="icon" href="/favicon.ico">
   <link rel="icon" type="image/png" sizes="48x48" href="/qovark-favicon-48.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <meta name="theme-color" content="#020617">
+  <meta name="theme-color" content="#0b0c0d">
   <meta name="qovark-build" content="2026.12.04.workspace-stability-v2">
   <title>QOVARK — AI Workspace</title>
   <!-- QOVARK offline/profile/audio polish 2026-11-20 -->
@@ -8485,6 +8485,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <script src="./workspace-reports.js"></script>
 <script src="./workspace-tasks.js?v=20261222.hierarchy"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261222.phone-polish">
+<link rel="stylesheet" href="./workspace-final-polish.css?v=20261222.launch">
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -8531,7 +8532,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     document.body.classList.toggle('dark-theme', !isLight);
     document.documentElement.style.colorScheme = isLight ? 'light' : 'dark';
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f4f7fb' : '#020617');
+    if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f6f7f8' : '#0b0c0d');
     const themeLabel = document.getElementById('qovarkThemeCurrent');
     if (themeLabel) themeLabel.textContent = preference.charAt(0).toUpperCase() + preference.slice(1);
     const themeButton = document.getElementById('appearanceSettingsBtn');

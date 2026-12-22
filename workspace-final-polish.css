@@ -1,0 +1,199 @@
+/* QOVARK launch polish. Appearance only: no new layouts, behavioral overrides,
+   API bindings, or authentication/credit changes. Existing geometry, navigation,
+   keyboard and safe-area rules remain authoritative. */
+:root,
+body.dark-theme {
+  --bg:#0b0c0d;
+  --app-bg:#0e1012;
+  --surface:#181a1d;
+  --surface-2:#111315;
+  --surface-hover:#25282c;
+  --text:#f5f6f7;
+  --text-soft:#e5e8eb;
+  --text-muted:#b2b8c0;
+  --muted:#959da8;
+  --accent:#00d9ff;
+  --primary:#00d9ff;
+  --primary-soft:rgba(0,217,255,.10);
+  --success:#4fdaa7;
+  --danger:#ff858d;
+  --border:#31353a;
+  --border-soft:#25282c;
+  --glass:#181a1d;
+  --glass-2:#111315;
+  --user-bg:#14282e;
+  --user-border:#29454e;
+  --nav-bg:#111315;
+  --input-area-bg:#0e1012;
+  --qv-primary-ink:#071418;
+  --qv-danger-fill:#b82e43;
+  --qv-danger-ink:#fff;
+}
+@media (prefers-color-scheme:light) {
+  :root {
+    --bg:#f6f7f8;--app-bg:#f8f9fa;--surface:#fff;--surface-2:#f0f2f4;
+    --surface-hover:#e9edf0;--text:#172029;--text-soft:#303a44;
+    --text-muted:#4d5a67;--muted:#626e7b;--accent:#006f86;--primary:#006f86;
+    --primary-soft:#e4f2f5;--success:#127552;--danger:#a72439;
+    --border:#d5dbe1;--border-soft:#e4e7ea;--glass:#fff;--glass-2:#f6f7f8;
+    --user-bg:#e6f3f5;--user-border:#bcd7df;--nav-bg:#fff;--input-area-bg:#f8f9fa;
+    --qv-primary-ink:#fff;--qv-danger-fill:#b82e43;--qv-danger-ink:#fff;
+  }
+}
+body.light-theme {
+  --bg:#f6f7f8;--app-bg:#f8f9fa;--surface:#fff;--surface-2:#f0f2f4;
+  --surface-hover:#e9edf0;--text:#172029;--text-soft:#303a44;
+  --text-muted:#4d5a67;--muted:#626e7b;--accent:#006f86;--primary:#006f86;
+  --primary-soft:#e4f2f5;--success:#127552;--danger:#a72439;
+  --border:#d5dbe1;--border-soft:#e4e7ea;--glass:#fff;--glass-2:#f6f7f8;
+  --user-bg:#e6f3f5;--user-border:#bcd7df;--nav-bg:#fff;--input-area-bg:#f8f9fa;
+  --qv-primary-ink:#fff;--qv-danger-fill:#b82e43;--qv-danger-ink:#fff;
+}
+:root {--qv-control-radius:12px;--qv-panel-radius:16px}
+
+/* Keep the existing oval composer, circular mic and active navigation treatment. */
+#appContent .top-bar,#appContent .bottom-nav {background:var(--nav-bg)!important;border-color:var(--border-soft)!important;box-shadow:none!important}
+#inputArea .input-box,body.light-theme #inputArea .input-box {background:var(--surface)!important;border-color:var(--border)!important;box-shadow:none!important}
+#inputArea .input-box:focus-within,body.light-theme #inputArea .input-box:focus-within {border-color:var(--accent)!important}
+#inputArea .plus-btn,body.light-theme #inputArea .plus-btn,
+#appContent .top-bar .icon {background:var(--surface-2)!important;border-color:var(--border)!important;box-shadow:none!important}
+#appContent .bottom-nav .nav-item:not(.active) :is(i,span:not(.nav-badge)) {color:var(--text-muted)!important;text-shadow:none!important;filter:none!important}
+#appContent .bottom-nav .nav-item.active :is(i,span:not(.nav-badge)) {color:var(--accent)!important;text-shadow:none!important;filter:none!important}
+#appContent .bottom-nav .nav-item.active {background:var(--primary-soft)!important;border-color:color-mix(in srgb,var(--accent) 28%,var(--border))!important;border-radius:12px}
+#appContent #centerNavBtn {background:var(--surface-2)!important;color:var(--text-muted)!important;border-color:var(--border)!important;box-shadow:none!important}
+#appContent #centerNavBtn .desktop-nav-label {color:var(--text-muted)!important}
+#appContent #centerNavBtn.active {background:var(--primary-soft)!important;color:var(--accent)!important;border-color:var(--accent)!important;box-shadow:none!important}
+#appContent #centerNavBtn.active .desktop-nav-label {color:var(--accent)!important}
+#inputArea .send-mode {background:var(--primary)!important;color:var(--qv-primary-ink)!important}
+#inputArea .recording-mode {background:var(--qv-danger-fill)!important;color:var(--qv-danger-ink)!important}
+
+/* Secondary actions: low-emphasis, consistent controls. Outline plus text remain
+   visible in both themes. Do not alter button order, flex/grid placement or size of icon controls. */
+body :is(.page-action-btn,.dw-btn,.report-export-picker,.qovark-confirm-secondary,.security-action-btn,.qovark-share-action,.pin-secondary-action) {
+  box-sizing:border-box;
+  background:var(--surface-2)!important;
+  border:1px solid var(--border)!important;
+  border-radius:var(--qv-control-radius)!important;
+  color:var(--text)!important;
+  box-shadow:none!important;
+  font-weight:650!important;
+  line-height:1.3;
+  min-width:0;
+}
+body :is(.page-action-btn,.dw-btn,.security-action-btn,.qovark-share-action,.qovark-confirm-secondary,.qovark-confirm-primary) {
+  min-height:44px;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+
+/* Primary and destructive controls deliberately use different accessible colors. */
+body :is(.dw-btn.primary-submit,.page-action-btn.accent,.qovark-confirm-primary,.qovark-share-action.primary,.main-btn,.qovark-feedback-submit,
+  #createFolderConfirmBtn,#confirmRedirectBtn,#confirmPreviewBtn,#viewerAttachDeepBtn,#runWebSearchBtn,#insertResearchToPromptBtn,#editProfileBtn,
+  .file-selection-banner button,.folder-fab,.camera-btn,.cat-chip.active) {
+  background:var(--primary)!important;
+  color:var(--qv-primary-ink)!important;
+  border-color:var(--primary)!important;
+  box-shadow:none!important;
+  font-weight:700!important;
+}
+body :is(.main-btn,.qovark-feedback-submit,.qovark-confirm-primary,.qovark-share-action.primary) {
+  border-radius:var(--qv-control-radius)!important;
+  min-height:44px;
+}
+body :is(.page-action-btn.danger,.qovark-share-action.danger,.qt-actions .qt-delete) {
+  color:var(--danger)!important;
+  background:var(--surface-2)!important;
+  border-color:color-mix(in srgb,var(--danger) 36%,var(--border))!important;
+}
+body :is(.qovark-confirm-primary.danger,#logoutBtn2) {
+  background:var(--qv-danger-fill)!important;color:var(--qv-danger-ink)!important;
+  border-color:var(--qv-danger-fill)!important;box-shadow:none!important;
+}
+body :is(.dw-btn,.page-action-btn,.report-export-picker,.security-action-btn,.qovark-share-action,.qovark-confirm-primary,.qovark-confirm-secondary,.main-btn,.qovark-feedback-submit,.qs-action):is(:disabled,[aria-disabled="true"],.btn-disabled) {
+  background:var(--surface-2)!important;
+  color:var(--text-muted)!important;
+  border:1px solid var(--border-soft)!important;
+  opacity:.76!important;
+  box-shadow:none!important;
+  cursor:not-allowed;
+}
+body :is(button,[role="button"],select,input,textarea):focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+@media(hover:hover) {
+  body :is(.page-action-btn,.dw-btn,.report-export-picker,.qovark-confirm-secondary,.security-action-btn,.qovark-share-action,.pin-secondary-action):enabled:not([aria-disabled="true"],.btn-disabled):hover {
+    background:var(--surface-hover)!important;
+    border-color:var(--accent)!important;
+  }
+  body :is(.dw-btn.primary-submit,.page-action-btn.accent,.qovark-confirm-primary,.qovark-share-action.primary,.main-btn):enabled:not([aria-disabled="true"],.btn-disabled,.danger):hover {
+    background:color-mix(in srgb,var(--primary) 90%,var(--surface))!important;
+    border-color:var(--primary)!important;
+  }
+  body :is(.page-action-btn.danger,.qovark-share-action.danger):enabled:hover {
+    background:color-mix(in srgb,var(--danger) 10%,var(--surface))!important;
+    border-color:var(--danger)!important;
+  }
+}
+
+/* Existing scope, task, upload, report and confirmation surfaces. */
+#taskScope button.qs-action,.qs-prompt button.qs-action {background:var(--primary);color:var(--qv-primary-ink)}
+.qs-prompt p[hidden]+button.qs-action {background:var(--surface);border:1px solid var(--accent);color:var(--accent)}
+#taskScope .qs-tools button,.workspace-upload > button {min-height:44px;border-radius:var(--qv-control-radius);border:1px solid var(--border);background:var(--surface-2);color:var(--text)}
+#taskScope .qs-tools button i {color:var(--accent)}
+#taskScope button.qs-action:disabled,.qs-prompt button.qs-action:disabled {
+  color:var(--text-muted);background:var(--surface-2);border:1px solid var(--border);box-shadow:none;opacity:.76
+}
+#taskScope :is(textarea,select),.task-review textarea,.tx-panel textarea {
+  background:var(--surface-2);border-color:var(--border);border-radius:var(--qv-control-radius);color:var(--text)
+}
+.workspace-upload li {background:var(--surface-2);border-color:var(--border-soft);min-width:0}
+.workspace-upload li > :first-child {min-width:0;overflow-wrap:anywhere}
+#historySidebar .qt-section-count {font-size:12px}
+#historySidebar .history-empty {border-radius:var(--qv-control-radius);border-color:var(--task-edge)}
+#historySidebar .qt-section-hint,#historySidebar .qt-status {line-height:1.5}
+#historySidebar .qt-organization-dialog,#historySidebar qovark-tasks dialog {border-color:var(--task-edge)}
+#historySidebar qovark-tasks form .qt-add {background:var(--primary)!important;border-color:var(--primary)!important;color:var(--qv-primary-ink)!important}
+#historySidebar qovark-tasks form .qt-add:disabled {background:var(--surface-2)!important;border-color:var(--border)!important;color:var(--text-muted)!important;opacity:.76}
+#appContent .task-progress {background:var(--surface)!important;border-color:var(--border-soft)!important}
+#appContent .task-progress [data-state=completed] .task-progress-mark {color:#061b12;background:#5bdfa9;border-color:#5bdfa9}
+body.light-theme #appContent .task-progress [data-state=completed] .task-progress-mark {color:#fff;background:#187d58;border-color:#187d58}
+#reportReaderModal .report-reader-body,.qa-task-pane .qa-brief,.qa-task-pane fieldset,.task-review form,.tx-findings article {
+  border-color:var(--border);border-radius:var(--qv-panel-radius);background:var(--surface)
+}
+#servicesView[data-texter] .tx-intro {background:var(--surface);border-color:var(--border);box-shadow:none}
+#servicesView[data-texter] .tx-intro .tx-eyebrow {color:var(--accent)}
+#servicesView[data-texter] .tx-check-types span {background:var(--surface-2);border-color:var(--border-soft);color:var(--text-muted)}
+#servicesView[data-texter] .tx-robot,.tx-panel .tx-robot {animation:none!important;transition:none!important}
+#servicesView[data-texter] .tx-intro-actions {min-width:0}
+body .qovark-confirm-dialog {background:var(--surface)!important;border-color:var(--border)!important;box-shadow:0 18px 48px rgba(0,0,0,.26)!important}
+.qovark-confirm-actions button {min-width:0;overflow-wrap:anywhere}
+.qovark-confirm-icon {border-radius:var(--qv-control-radius)}
+/* Keep approved responsive geometry and input safe-area behavior; wrap only
+   action labels and controls that would otherwise exceed a narrow viewport. */
+@media(max-width:899px) {
+  #appContent :is(.report-reader-actions,.task-report-actions,.qa-submit-row,.tx-intro-actions,.qovark-confirm-actions) {min-width:0;max-width:100%}
+  #appContent :is(.report-reader-actions,.task-report-actions) button {min-width:0;white-space:normal;overflow-wrap:anywhere}
+  #appContent .report-export-picker {min-width:0;max-width:100%}
+  #appContent .workspace-upload li {max-width:100%}
+  #appContent .bottom-nav .nav-item {min-width:0}
+  #appContent .bottom-nav .nav-item span:not(.nav-badge) {white-space:nowrap}
+  #historySidebar .task-sidebar-scroll {min-inline-size:0;max-inline-size:100%}
+}
+@media(max-width:359px) {
+  #taskScope footer > .qs-action {min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  #taskScope .qs-tools {flex-shrink:1}
+  #appContent .bottom-nav .nav-item span:not(.nav-badge) {font-size:9px!important}
+  #appContent .bottom-nav {gap:2px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #appContent .top-bar .brand-name span {animation:none}
+  body :is(.page-action-btn,.dw-btn,.security-action-btn,.qovark-confirm-primary,.qovark-confirm-secondary) {transition:none!important}
+}
+
+/* Dynamic headings and empty states inherit the selected theme as well. */
+body {color:var(--text)}
+#servicesView[data-texter] .tx-entry,
+#servicesView[data-texter] .tx-intro h2,
+#servicesView[data-texter] .tx-entry h3 {color:var(--text)}
+#servicesView[data-texter] .tx-history small {color:var(--text-muted)}
