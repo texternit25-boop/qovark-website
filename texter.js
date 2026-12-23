@@ -106,7 +106,10 @@
       for(const node of [results,q('ol'),q('.tx-history')])node.replaceChildren();
       owner=context=job=request=null;beta=false;
     }
+    const phoneMode=matchMedia('(max-width:767px)');
     function setMinimized(minimized){
+      minimized=Boolean(minimized)&&!phoneMode.matches;
+      q('[data-minimize]').hidden=phoneMode.matches;
       root.dataset.minimized=String(minimized);
       app.dataset.smartRecheck=minimized?'minimized':'expanded';
       q('[data-minimize]').setAttribute('aria-expanded',String(!minimized));
@@ -121,7 +124,9 @@
       clear();api.resize?.();
     }
     q('[data-close]').onclick=close;
-    q('[data-minimize]').onclick=()=>{if(valid(epoch))setMinimized(root.dataset.minimized!=='true');};
+    q('[data-minimize]').onclick=()=>{if(valid(epoch)&&!phoneMode.matches)setMinimized(root.dataset.minimized!=='true');};
+    q('[data-minimize]').hidden=phoneMode.matches;
+    phoneMode.addEventListener('change',()=>{q('[data-minimize]').hidden=phoneMode.matches;if(root.open&&phoneMode.matches&&root.dataset.minimized==='true')setMinimized(false);});
     root.oncancel=e=>{e.preventDefault();close();};
     const protect=()=>{if(root.open&&(!owner||owner!==api.uid()||api.allowed?.()===false))close();};
     api.observeIdentity?.(protect);

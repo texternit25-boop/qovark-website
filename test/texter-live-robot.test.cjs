@@ -11,7 +11,7 @@ test('TEXTER renders independent articulated layers in both existing robot conta
  assert.match(css,/@supports \(clip-path:polygon/);
  assert.match(css,/background:url\('\.\/texter\.webp'\) no-repeat 0 0\/200% 200%/);
  assert.match(html,/texter\.css\?v=[^"\s]+/);
- assert.match(html,/texter\.js\?v=20261223\.scope-dock/);
+ assert.match(html,/texter\.js\?v=20261223\.phone-overlays/);
 });
 test('live motion is decorative, controlled by existing states, and respects visibility and reduced motion',()=>{
  const css=read('texter.css'),js=read('texter.js');
@@ -45,4 +45,11 @@ test('minimized Smart Recheck shares workflow row, hides close and retains resto
  assert.match(css,/\[data-minimized="true"\] \[data-close\]\{display:none!important\}/);
  assert.match(css,/\.has-task-workflow\[data-smart-recheck="minimized"\]:not\(\[data-qv-browsing\]\) \.task-progress\{right:var\(--sr-mini-width\)!important/);
  assert.match(css,/\.task-progress-summary\{width:calc\(100% - var\(--sr-mini-width\) \+ 6px\)/);
+});
+
+test('phone Smart Recheck cannot minimize and restores after viewport transition',()=>{
+ const js=read('texter.js'),css=read('workspace-final-polish.css');
+ assert.match(js,/minimized=Boolean\(minimized\)&&!phoneMode\.matches/);
+ assert.match(js,/phoneMode\.addEventListener\('change'.*?setMinimized\(false\)/);
+ assert.match(css,/#appContent .tx-panel \[data-minimize\]\{display:none!important\}/);
 });

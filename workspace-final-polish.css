@@ -655,3 +655,28 @@ body:has(#appContent[data-scope-dock]) :is(#navTexterDesktop,#speakToggle,.tc-do
 body #appContent[data-scope-dock] :is(#qvContextRail,#qvTaskMobileNav,.bottom-nav) #navTexterDesktop{display:none!important}
 
 #appContent .tx-panel:not([data-minimized="true"])>header{height:54px;min-height:54px;padding:8px 12px}
+
+/* Phone workspaces use full-width assistant/recheck surfaces, not floating
+   desktop-size panels. Only TEXTER can be minimized on a phone. */
+@media(max-width:767px){
+ #appContent .tx-panel [data-minimize]{display:none!important}
+ #appContent[data-scope-dock] .tx-panel[open]{visibility:hidden!important;pointer-events:none!important}
+ .tc-panel[open],.tc-panel[open][data-mode="voice"]{inset:var(--tc-vtop,0px) 0 var(--tc-vbottom,0px);width:100%;max-width:none;height:var(--tc-vh,100dvh);max-height:var(--tc-vh,100dvh);margin:0;border:0;border-radius:0}
+ .tc-panel[open] .tc-close{display:none!important}
+ .tc-panel[open][data-mode="voice"] .tc-voice-stage:not([hidden]){flex:1;min-height:0;justify-content:safe center;overflow:auto;padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}
+ .tc-dock{width:64px;height:64px}
+ body #appContent :is(#qvContextRail,#qvTaskMobileNav) #navTexterDesktop{display:none!important;visibility:hidden!important}
+ body:has(#historyOverlay.open,#qvContextRail:not([hidden]),#qvContextBlank:not([hidden])) :is(.tc-dock,.tc-dock-fade){visibility:hidden!important;pointer-events:none!important}
+}
+
+@media(max-width:767px){
+ body #appContent[data-qv-context]:not([data-qv-rail-collapsed]) .top-bar{gap:0!important;padding-inline:max(0px,env(safe-area-inset-left,0px)) max(0px,env(safe-area-inset-right,0px))!important}
+ body #appContent[data-qv-context]:not([data-qv-rail-collapsed]) .top-bar .qv-context-head{width:100%;max-width:none;flex:1 1 100%;gap:10px;padding:0 12px;border-right:0}
+ body #appContent[data-qv-context]:not([data-qv-rail-collapsed]) .top-bar .qv-context-head h2{font-size:18px;flex:1;text-align:left}
+ body #appContent[data-qv-context]:not([data-qv-rail-collapsed]) .top-bar :is(.brand,.top-icons){display:none!important}
+ body #appContent[data-qv-context] #qvContextRail{width:100%;max-width:100%}
+}
+
+@media(max-width:767px){
+ body:has(#historyOverlay.open,#qvContextRail:not([hidden])) #appContent :is(.tx-panel[open],#taskScope[open]){visibility:hidden!important;pointer-events:none!important}
+}

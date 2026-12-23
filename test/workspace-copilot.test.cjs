@@ -23,7 +23,7 @@ test('resilient boot runs before imports without referencing module-only binding
  assert.ok(boot);
  assert.doesNotMatch(boot,/workspaceCopilot\s*=|mountWorkspaceCopilot\?\./);
  assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
- assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261223\.scope-header"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
+ assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261223\.phone-overlays"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
 });
 test('live states follow observed speech and request lifecycle, not a simulated timer',()=>{
  const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');new vm.Script(js);
@@ -83,8 +83,8 @@ test('workspace waveform enters voice directly and desktop TEXTER rail enters ch
 test('minimized dock remains above ordinary views, fades chat and respects settings',()=>{
  const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');
  assert.match(js,/railEntry\?\.classList\.toggle\('tc-rail-docked',minimized\)/);
- assert.match(js,/innerHeight-ar\.bottom\+\(ar\.height-size\)\/2\+18/);
- assert.match(js,/innerHeight-ar\.top\+22/);
+ assert.match(js,/innerHeight-ar\.bottom\+\(ar\.height-size\)\/2\+\(phone\?10:18\)/);
+ assert.match(js,/innerHeight-ar\.top\+\(phone\?8:22\)/);
  assert.match(js,/fade\.hidden=false;fade\.style\.right/);
  assert.match(css,/\.tc-dock\{z-index:110500/);
  assert.match(css,/\.tc-dock-fade\{[^\n]+pointer-events:none/);
@@ -337,4 +337,20 @@ test('Scope Brief header matches Recheck and excludes assistant launchers',()=>{
  assert.match(css,/body:has\(#appContent\[data-scope-dock\]\) :is\(#navTexterDesktop,#speakToggle,\.tc-dock,\.tc-dock-fade\)\{display:none!important\}/);
  assert.match(scope,/api\.suppressAssistant\?\.\(\)/);
  assert.match(assistant,/matches\('\[data-smart-recheck\],\[data-scope-dock\]'\)\)return/);
+});
+
+test('phone assistant uses the full viewport and the minimized robot avoids drawers',()=>{
+ const css=read('workspace-final-polish.css'),js=read('workspace-copilot.js');
+ assert.match(css,/\.tc-panel\[open\],\.tc-panel\[open\]\[data-mode="voice"\]\{inset:var\(--tc-vtop/);
+ assert.match(css,/\.tc-panel\[open\] \.tc-close\{display:none!important\}/);
+ assert.match(css,/#historyOverlay\.open,#qvContextRail:not\(\[hidden\]\)/);
+ assert.match(css,/:is\(#qvContextRail,#qvTaskMobileNav\) #navTexterDesktop\{display:none!important/);
+ assert.match(js,/ar\.top\+\(phone\?8:22\)/);
+});
+
+test('phone context drawer gets the full workspace header and safely covers review docks',()=>{
+ const css=read('workspace-final-polish.css');
+ assert.match(css,/\[data-qv-context\]:not\(\[data-qv-rail-collapsed\]\) \.top-bar \.qv-context-head\{width:100%;max-width:none;flex:1 1 100%/);
+ assert.match(css,/\[data-qv-context\]:not\(\[data-qv-rail-collapsed\]\) \.top-bar :is\(\.brand,\.top-icons\)\{display:none!important\}/);
+ assert.match(css,/#appContent :is\(\.tx-panel\[open\],#taskScope\[open\]\)\{visibility:hidden!important;pointer-events:none!important\}/);
 });
