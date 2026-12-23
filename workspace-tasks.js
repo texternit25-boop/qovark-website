@@ -1,3 +1,20 @@
+// One conversation action launcher; existing share/delete confirmation callbacks remain authoritative.
+function mountConversationActions(wrapper, options) {
+  const actions=document.createElement('div');actions.className='history-chat-actions';
+  const trigger=document.createElement('button');trigger.type='button';trigger.className='history-chat-action';
+  trigger.textContent='⋯';trigger.setAttribute('aria-label','Conversation actions: '+options.title);trigger.setAttribute('aria-haspopup','dialog');
+  const dialog=document.createElement('dialog');dialog.className='qv-conversation-menu';dialog.setAttribute('aria-label','Conversation actions');
+  dialog.innerHTML='<header><strong></strong><button type="button" data-close aria-label="Close">×</button></header><div class="qv-conversation-options"><button type="button" data-organize>Rename or organize</button><button type="button" data-share>Share conversation</button><button type="button" data-delete class="danger">Delete conversation</button></div><div class="qv-conversation-editor" hidden></div>';
+  const editor=dialog.querySelector('.qv-conversation-editor');
+  const choices=dialog.querySelector('.qv-conversation-options');
+  const close=()=>dialog.close();
+  trigger.onclick=()=>{if(!options.valid())return;editor.replaceChildren();editor.hidden=true;choices.hidden=false;dialog.querySelector('strong').textContent=wrapper.querySelector('.history-chat-item strong')?.textContent||options.title;dialog.showModal();};
+  dialog.querySelector('[data-close]').onclick=close;
+  dialog.querySelector('[data-organize]').onclick=()=>{if(!options.valid()){close();return;}choices.hidden=true;editor.hidden=false;options.organize(editor,close);};
+  dialog.querySelector('[data-share]').onclick=()=>{close();if(options.valid())options.share(trigger);};
+  dialog.querySelector('[data-delete]').onclick=()=>{close();if(options.valid())options.remove(trigger);};
+  actions.append(trigger,dialog);wrapper.append(actions);
+}
 function mountTaskProgress(api, navigate) {
   const header = document.querySelector('.top-bar');
   const app = document.getElementById('appContent');
@@ -175,7 +192,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     this.before(rootNav);
     const rail=document.createElement('aside');
     rail.id='qvContextRail';rail.hidden=true;rail.setAttribute('aria-label','Work context');
-    rail.innerHTML='<header class="qv-context-head"><button type="button" data-context-back aria-label="Back to workspace history">‹</button><h2></h2><button type="button" data-context-more aria-label="More actions" aria-haspopup="dialog">⋯</button></header><div class="qv-context-search"><input type="search" placeholder="Search" aria-label="Search current work area"></div><div class="qv-context-scroll"></div><footer class="qv-context-footer"></footer><dialog class="qv-context-menu" aria-label="Create work"><header><strong></strong><button type="button" data-menu-close aria-label="Close">×</button></header><button type="button" data-create></button></dialog>';
+    rail.innerHTML='<header class="qv-context-head"><button type="button" data-context-back aria-label="Back to workspace history">‹</button><h2></h2><button type="button" data-context-toggle aria-label="Minimize sidebar" aria-controls="qvContextRail" aria-expanded="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9 5v14"/></svg></button></header><div class="qv-context-search"><input type="search" placeholder="Search" aria-label="Search current work area"></div><div class="qv-context-scroll"></div><footer class="qv-context-footer"><button type="button" data-context-create></button></footer>';
     const blank=document.createElement('section');blank.id='qvContextBlank';blank.hidden=true;
     blank.innerHTML='<div><h2></h2><p>Choose an item from this area to open its own work and workflow.</p><button type="button">Back to workspace history</button></div>';
     const mobile=document.createElement('div');mobile.id='qvTaskMobileNav';mobile.hidden=true;
@@ -184,27 +201,30 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     // Mount the context header in the real top bar rather than spending a second row in the rail.
     const contextHead=rail.querySelector('.qv-context-head');contextHead.hidden=true;
     app.querySelector('.top-bar').prepend(contextHead);
-    const railSearch=rail.querySelector('.qv-context-search input'), menu=rail.querySelector('.qv-context-menu'), create=menu.querySelector('[data-create]');
+    const railSearch=rail.querySelector('.qv-context-search input'), toggle=contextHead.querySelector('[data-context-toggle]'), create=rail.querySelector('[data-context-create]');
     const desktopRobot=document.getElementById('navTexterDesktop'), robotHome=desktopRobot?.parentElement;
     const wide=matchMedia('(min-width:768px)');
-    let railMode=null, browsing=false, mobileOpen=false, lastTaskId=null, checkStates=new Map(), checkRequest=0;
+    let railMode=null, browsing=false, mobileOpen=false, railCollapsed=false, lastTaskId=null, checkStates=new Map(), checkRequest=0;
     const analysisStates=new Map();let analysisRequest=0;
     const modeFor=task=>task?(projectFor(task)?'projects':'tasks'):null;
     const modeName=mode=>mode==='projects'?'Projects':'Tasks';
     const setHistory=open=>api.history?api.history(open):history?.classList.toggle('open',open);
-    const showHistory=()=>{mobileOpen=false;menu.close();paintRail();setHistory(true);};
+    const showHistory=()=>{mobileOpen=false;closeActions();paintRail();setHistory(true);};
     const moveRobot=target=>{if(desktopRobot&&target&&desktopRobot.parentElement!==target)target.append(desktopRobot);};
     function paintRail(){
       const mode=railMode;
       if(mode)app.dataset.qvContext=mode;else delete app.dataset.qvContext;
       app.toggleAttribute('data-qv-browsing',!!mode&&browsing);
-      rail.hidden=!mode||(!wide.matches&&!mobileOpen&&!browsing);
+      rail.hidden=!mode||(wide.matches?railCollapsed:!mobileOpen);
       blank.hidden=!mode||!browsing;
       mobile.hidden=!mode||wide.matches||mobileOpen||browsing;
+      app.toggleAttribute('data-qv-rail-collapsed',!!mode&&rail.hidden);
       rail.dataset.mode=mode||'';
       contextHead.hidden=!mode;
       contextHead.querySelector('h2').textContent=mode?modeName(mode):'Work area';
-      contextHead.querySelector('[data-context-more]').setAttribute('aria-label',mode?'New '+(mode==='projects'?'project':'task')+' actions':'More actions');
+      toggle.setAttribute('aria-expanded',String(!rail.hidden));
+      toggle.setAttribute('aria-label',rail.hidden?'Restore sidebar':'Minimize sidebar');toggle.title=toggle.getAttribute('aria-label');
+      create.textContent=mode==='projects'?'+ New project':'+ New task';
       get('.qt-project-section').hidden=mode!=='projects';
       get('.qt-task-section').hidden=mode!=='tasks';
       blank.querySelector('h2').textContent=mode?'Choose '+(mode==='projects'?'a project task':'a task'):'';
@@ -216,27 +236,27 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     }
     function enterMode(mode){
       if(mode!=='projects'&&mode!=='tasks')return;
-      closeActions();menu.close();railMode=mode;browsing=modeFor(activeTask)!==mode;mobileOpen=true;
+      closeActions();railMode=mode;browsing=modeFor(activeTask)!==mode;mobileOpen=true;railCollapsed=false;
       brand.parentElement.classList.toggle('has-task-name',Boolean(activeTask)&&!browsing);
       setHistory(false);paintRail();contextHead.querySelector('[data-context-back]').focus({preventScroll:true});
       refresh();
     }
-    const exitContext=()=>{railMode=null;browsing=false;mobileOpen=false;lastTaskId=null;menu.close();paintRail();};
+    const exitContext=()=>{railMode=null;browsing=false;mobileOpen=false;lastTaskId=null;railCollapsed=false;closeActions();paintRail();};
     this.exitContext=exitContext;
     this.isTaskIndexReady=uid=>Boolean(taskIndexReady&&uid===owner&&uid===api.uid());
     rootNav.querySelectorAll('button').forEach(button=>button.onclick=()=>enterMode(button.dataset.context));
     contextHead.querySelector('[data-context-back]').onclick=showHistory;blank.querySelector('button').onclick=showHistory;
     mobile.querySelector('[data-mobile-context]').onclick=()=>{mobileOpen=true;paintRail();contextHead.querySelector('[data-context-back]').focus({preventScroll:true});};
-    contextHead.querySelector('[data-context-more]').onclick=()=>{
-      if(!wide.matches&&rail.hidden){mobileOpen=true;paintRail();}
-      const noun=railMode==='projects'?'project':'task';
-      menu.querySelector('strong').textContent=modeName(railMode)+' actions';create.textContent='New '+noun;menu.showModal();
+    toggle.onclick=()=>{
+      if(!railMode)return;
+      closeActions();
+      if(wide.matches)railCollapsed=!railCollapsed;else mobileOpen=!mobileOpen;
+      paintRail();
     };
-    menu.querySelector('[data-menu-close]').onclick=()=>menu.close();
-    create.onclick=()=>{const mode=railMode;menu.close();if(mode==='projects')organize(null);else edit(null);};
+    create.onclick=()=>{if(railMode==='projects')organize(null);else if(railMode==='tasks')edit(null);};
     railSearch.addEventListener('input',e=>{if(!e.isComposing)this.search(railSearch.value);});
     railSearch.addEventListener('compositionend',()=>this.search(railSearch.value));
-    wide.addEventListener('change',()=>{if(wide.matches)mobileOpen=false;paintRail();});
+    wide.addEventListener('change',()=>{if(wide.matches)mobileOpen=false;else mobileOpen=!!browsing&&!railCollapsed;paintRail();});
     function taskState(task){
       if(task.analysis_pending||['queued','processing'].includes(checkStates.get(task.id)))return 'processing';
       if(checkStates.get(task.id)==='failed'||analysisStates.get(task.id)?.credit==='released'||task.stage==='failed')return 'failed';

@@ -245,7 +245,7 @@ test('workspace context rails separate root history and preserve the existing ta
  new vm.Script(tasks);
  assert.match(tasks,/rootNav\.className='qv-context-root'/);
  assert.match(tasks,/rail\.querySelector\('\.qv-context-scroll'\)\.append\(this\)/);
- assert.match(tasks,/rail\.querySelector\('\.qv-context-menu'\)/);
+ assert.match(tasks,/contextHead\.querySelector\('\[data-context-toggle\]'\)/);
  assert.match(tasks,/get\('\.qt-project-section'\)\.hidden=mode!=='projects'/);
  assert.match(tasks,/get\('\.qt-task-section'\)\.hidden=mode!=='tasks'/);
  assert.match(tasks,/moveRobot\(robotHome\)/);
@@ -282,4 +282,16 @@ test('context header is in the top bar; a current or successful item never gets 
  ctx.analysisStates.set('t',{credit:'released'});assert.equal(ctx.taskState({id:'t'}),'failed');
  assert.equal(ctx.taskState({id:'t',analysis_pending:true}),'processing');
  ctx.analysisStates.clear();ctx.checkStates.set('t','completed');assert.equal(ctx.taskState({id:'t'}),'ready');
+});
+
+test('context rail collapse keeps workspace selection and creation actions separate',()=>{
+ const js=read('workspace-tasks.js'),css=read('workspace-final-polish.css'),html=read('qovark-workspace.html');
+ assert.match(js,/rail\.hidden=!mode\|\|\(wide\.matches\?railCollapsed:!mobileOpen\)/);
+ assert.match(js,/if\(wide\.matches\)railCollapsed=!railCollapsed;else mobileOpen=!mobileOpen/);
+ assert.match(js,/create\.onclick=\(\)=>\{if\(railMode==='projects'\)organize\(null\);else if\(railMode==='tasks'\)edit\(null\)/);
+ assert.match(css,/\[data-qv-rail-collapsed\]\{--qv-context-width:0px/);
+ assert.match(html,/mountConversationActions\(wrapper,\{/);
+ assert.match(html,/remove:button=>deleteQovarkHistoryConversation\(uid,item,button\)/);
+ assert.match(html,/share:button=>shareQovarkHistoryConversation\(uid,item,button\)/);
+ assert.match(js,/dialog\.querySelector\('\[data-delete\]'\)\.onclick=\(\)=>\{close\(\);if\(options\.valid\(\)\)options\.remove\(trigger\)/);
 });

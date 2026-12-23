@@ -8472,9 +8472,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./workspace-copilot.css?v=9">
 <script src="./workspace-copilot.js?v=7"></script>
 <script src="./workspace-reports.js?v=20261223.context-rails"></script>
-<script src="./workspace-tasks.js?v=20261223.context-header"></script>
+<script src="./workspace-tasks.js?v=20261223.context-controls"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261223.context-rails">
-<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.context-header">
+<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.context-controls">
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -17246,46 +17246,26 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         } finally { openButton.disabled = false; }
       });
 
-      const actions = document.createElement("div");
-      actions.className = "history-chat-actions";
-      const shareButton = document.createElement("button");
-      shareButton.type = "button"; shareButton.className = "history-chat-action";
-      shareButton.title = "Share conversation"; shareButton.setAttribute("aria-label", "Share " + title);
-      shareButton.innerHTML = '<i class="fa-solid fa-share-nodes" aria-hidden="true"></i>';
-      shareButton.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); shareQovarkHistoryConversation(uid,item,shareButton); });
-      const deleteButton = document.createElement("button");
-      deleteButton.type = "button"; deleteButton.className = "history-chat-action danger";
-      deleteButton.title = "Delete conversation"; deleteButton.setAttribute("aria-label", "Delete " + title);
-      deleteButton.innerHTML = '<i class="fa-regular fa-trash-can" aria-hidden="true"></i>';
-      deleteButton.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); deleteQovarkHistoryConversation(uid,item,deleteButton); });
-      const organize = workNode("button","");
-      organize.className = "history-chat-action";
-      organize.setAttribute("aria-label","Rename or organise " + title);
-      organize.innerHTML = '<i class="fa-solid fa-ellipsis"></i>';
-      organize.onclick = () => {
-        if (!currentWork(w)) return;
-        const existing = wrapper.nextElementSibling;
-        if (existing?.classList.contains("work-editor")) { existing.remove(); return; }
-        const editor = workNode("div","");
-        editor.className = "work-tools work-editor";
-        const input = workNode("input","");
-        input.value = snapshot(w)["alias:" + chatId] || title;
-        input.maxLength = 100;
-        input.setAttribute("aria-label","Conversation title");
-        const save = workNode("button","Save");
-        save.onclick = () => {
-          if (!input.value.trim()) return;
-          editWork(w,{["alias:" + chatId]:input.value.trim()});
-          editor.remove();
-          refreshWork(w);
-        };
-        editor.append(input,save,projectPicker(w,"chat:" + chatId,snapshot(w),title));
-        wrapper.after(editor);
-        input.focus();
-      };
-      actions.prepend(organize);
-      actions.append(shareButton,deleteButton);
-      wrapper.append(openButton,actions);
+      wrapper.append(openButton);
+      mountConversationActions(wrapper,{
+        title,valid:()=>currentWork(w)&&auth.currentUser?.uid===uid,
+        share:button=>shareQovarkHistoryConversation(uid,item,button),
+        remove:button=>deleteQovarkHistoryConversation(uid,item,button),
+        organize:(editor,close)=>{
+          const input=workNode("input","");
+          input.value=snapshot(w)["alias:"+chatId]||title;
+          input.maxLength=100;input.setAttribute("aria-label","Conversation title");
+          const save=workNode("button","Save name");
+          save.onclick=()=>{
+            if(!currentWork(w)||!input.value.trim())return;
+            editWork(w,{["alias:"+chatId]:input.value.trim()});close();refreshWork(w);
+          };
+          const picker=projectPicker(w,"chat:"+chatId,snapshot(w),title);
+          const move=picker.onchange;
+          picker.onchange=()=>{if(!currentWork(w))return;close();move();};
+          editor.append(input,save,picker);input.focus();
+        }
+      });
       fragment.appendChild(wrapper);
     }
 
