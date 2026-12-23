@@ -653,3 +653,5 @@ body #appContent[data-qv-context] .top-bar .qv-context-head [data-context-back] 
 #appContent #taskScope header button{width:34px;height:34px;min-width:34px;min-height:34px;border-radius:9px;font-size:22px}
 body:has(#appContent[data-scope-dock]) :is(#navTexterDesktop,#speakToggle,.tc-dock,.tc-dock-fade){display:none!important}
 body #appContent[data-scope-dock] :is(#qvContextRail,#qvTaskMobileNav,.bottom-nav) #navTexterDesktop{display:none!important}
+
+#appContent .tx-panel:not([data-minimized="true"])>header{height:54px;min-height:54px;padding:8px 12px}
