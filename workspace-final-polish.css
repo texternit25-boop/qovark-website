@@ -669,14 +669,24 @@ body #appContent[data-scope-dock] :is(#qvContextRail,#qvTaskMobileNav,.bottom-na
  body:has(#historyOverlay.open,#qvContextRail:not([hidden]),#qvContextBlank:not([hidden])) :is(.tc-dock,.tc-dock-fade){visibility:hidden!important;pointer-events:none!important}
 }
 
-@media(max-width:767px){
- body #appContent[data-qv-context]:not([data-qv-rail-collapsed]) .top-bar{gap:0!important;padding-inline:max(0px,env(safe-area-inset-left,0px)) max(0px,env(safe-area-inset-right,0px))!important}
- body #appContent[data-qv-context]:not([data-qv-rail-collapsed]) .top-bar .qv-context-head{width:100%;max-width:none;flex:1 1 100%;gap:10px;padding:0 12px;border-right:0}
- body #appContent[data-qv-context]:not([data-qv-rail-collapsed]) .top-bar .qv-context-head h2{font-size:18px;flex:1;text-align:left}
- body #appContent[data-qv-context]:not([data-qv-rail-collapsed]) .top-bar :is(.brand,.top-icons){display:none!important}
- body #appContent[data-qv-context] #qvContextRail{width:100%;max-width:100%}
-}
 
 @media(max-width:767px){
  body:has(#historyOverlay.open,#qvContextRail:not([hidden])) #appContent :is(.tx-panel[open],#taskScope[open]){visibility:hidden!important;pointer-events:none!important}
 }
+
+/* Phone: a three-quarter drawer, with a separate non-interactive backdrop. */
+@media(max-width:767px){
+ body #historySidebar{width:75vw!important;max-width:75vw!important}
+ body #appContent[data-qv-context] #qvContextRail:not([hidden]){top:0;width:75%;max-width:75%;z-index:32002;border-right:1px solid var(--border);padding-top:env(safe-area-inset-top,0px)}
+ #qvContextShade:not([hidden]){position:absolute;inset:0;z-index:32001;border:0;border-radius:0;padding:0;background:rgba(0,0,0,.44);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer}
+ #qvContextRail>.qv-context-head{min-height:66px;padding:8px 10px;box-sizing:border-box;background:var(--nav-bg)}
+ #qvContextRail>.qv-context-head h2{font-size:clamp(14px,4.3vw,18px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #qvContextRail>.qv-context-head button{flex:0 0 38px;width:38px;height:38px;padding:0}
+ body #appContent:is([data-qv-context="tasks"],[data-qv-context="projects"]) :is(.bottom-nav,#qvTaskMobileNav){display:none!important}
+ body:not(.keyboard-open) #appContent:is([data-qv-context="tasks"],[data-qv-context="projects"])>#inputArea{bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}
+ body #appContent:is([data-qv-context="tasks"],[data-qv-context="projects"]) :is(#chatArea,.deep-work-page,.app-view:not(#reportReaderModal),#qovarkChatBottomFade){bottom:0!important}
+ body #appContent:is([data-qv-context="tasks"],[data-qv-context="projects"]) #chatArea{padding-bottom:max(calc(100px + env(safe-area-inset-bottom,0px)),var(--qv-chat-clearance,0px))!important;scroll-padding-bottom:max(calc(100px + env(safe-area-inset-bottom,0px)),var(--qv-chat-clearance,0px))!important}
+ body #appContent:is([data-qv-context="tasks"],[data-qv-context="projects"]) #scrollToBottomBtn{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+ body #appContent:is([data-qv-context="tasks"],[data-qv-context="projects"]) .tx-panel[open]:not([data-minimized="true"]){bottom:0!important}
+}
+#qvContextShade[hidden]{display:none!important}

@@ -225,10 +225,11 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     blank.innerHTML='<div><h2></h2><p>Choose an item from this area to open its own work and workflow.</p><button type="button">Back to workspace history</button></div>';
     const mobile=document.createElement('div');mobile.id='qvTaskMobileNav';mobile.hidden=true;
     mobile.innerHTML='<button type="button" data-mobile-context></button><span class="qv-mobile-context-title"></span><div class="qv-mobile-texter"></div>';
-    app.append(rail,blank,mobile);rail.querySelector('.qv-context-scroll').append(this);
+    const shade=document.createElement('button');shade.type='button';shade.id='qvContextShade';shade.hidden=true;shade.setAttribute('aria-label','Dismiss workspace sidebar');
+    app.append(rail,blank,mobile,shade);rail.querySelector('.qv-context-scroll').append(this);
     // Mount the context header in the real top bar rather than spending a second row in the rail.
     const contextHead=rail.querySelector('.qv-context-head');contextHead.hidden=true;
-    app.querySelector('.top-bar').prepend(contextHead);
+    const topBar=app.querySelector('.top-bar');topBar.prepend(contextHead);
     const railSearch=rail.querySelector('.qv-context-search input'), toggle=contextHead.querySelector('[data-context-toggle]'), create=rail.querySelector('[data-context-create]');
     const desktopRobot=document.getElementById('navTexterDesktop'), robotHome=desktopRobot?.parentElement;
     const wide=matchMedia('(min-width:768px)');
@@ -245,9 +246,14 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       app.toggleAttribute('data-qv-browsing',!!mode&&browsing);
       app.querySelector('.bottom-nav')?.toggleAttribute('inert',mode==='conversations'&&browsing);
       rail.hidden=!mode||(wide.matches?railCollapsed:!mobileOpen);
+      const phoneDrawer=!wide.matches&&!rail.hidden;
+      shade.hidden=!phoneDrawer;
+      const headParent=phoneDrawer?rail:topBar;
+      if(contextHead.parentElement!==headParent)headParent.prepend(contextHead);
+      if(phoneDrawer){rail.setAttribute('role','dialog');rail.setAttribute('aria-modal','true');}else{rail.removeAttribute('role');rail.removeAttribute('aria-modal');}
       if(mode!=='conversations'||rail.hidden)closeConversationActions();
       blank.hidden=!mode||!browsing;
-      mobile.hidden=!mode||mode==='conversations'||wide.matches||mobileOpen||browsing;
+      mobile.hidden=true; // Phone task workspaces use the top-bar sidebar control, not a bottom navigation strip.
       app.toggleAttribute('data-qv-rail-collapsed',!!mode&&rail.hidden);
       rail.dataset.mode=mode||'';
       contextHead.hidden=!mode;
@@ -302,6 +308,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       if(wide.matches)railCollapsed=!railCollapsed;else mobileOpen=!mobileOpen;
       paintRail();
     };
+    shade.onclick=()=>{if(browsing){showHistory();return;}toggle.click();toggle.focus({preventScroll:true});};
     create.onclick=()=>{if(railMode==='projects')organize(null);else if(railMode==='tasks')edit(null);};
     railSearch.addEventListener('input',e=>{if(!e.isComposing)this.search(railSearch.value);});
     railSearch.addEventListener('compositionend',()=>this.search(railSearch.value));

@@ -268,7 +268,7 @@ test('standalone Pages exclude existing and archived task report document IDs',(
 
 test('context header is in the top bar; a current or successful item never gets a red dot',()=>{
  const js=read('workspace-tasks.js'),css=read('workspace-final-polish.css');
- assert.match(js,/app\.querySelector\('\.top-bar'\)\.prepend\(contextHead\)/);
+ assert.match(js,/const topBar=app\.querySelector\('\.top-bar'\);topBar\.prepend\(contextHead\)/);
  assert.match(css,/#appContent\[data-qv-context\] \.top-bar :is\(\.history-trigger,\.brand-symbol,\.brand-copy,\.desktop-workspace-menu-btn\)\{display:none!important/);
  assert.match(css,/\.qv-context-dot\.failed\{background:#e44855!important/);
  const a=js.indexOf('    function taskState(task)'),b=js.indexOf('    function paintContextStatus()',a);
@@ -348,9 +348,16 @@ test('phone assistant uses the full viewport and the minimized robot avoids draw
  assert.match(js,/ar\.top\+\(phone\?8:22\)/);
 });
 
-test('phone context drawer gets the full workspace header and safely covers review docks',()=>{
- const css=read('workspace-final-polish.css');
- assert.match(css,/\[data-qv-context\]:not\(\[data-qv-rail-collapsed\]\) \.top-bar \.qv-context-head\{width:100%;max-width:none;flex:1 1 100%/);
- assert.match(css,/\[data-qv-context\]:not\(\[data-qv-rail-collapsed\]\) \.top-bar :is\(\.brand,\.top-icons\)\{display:none!important\}/);
+test('phone context drawers use a separate header, blurred remainder and full-height task composer',()=>{
+ const css=read('workspace-final-polish.css'),js=read('workspace-tasks.js');
+ assert.match(js,/const phoneDrawer=!wide\.matches&&!rail\.hidden/);
+ assert.match(js,/const headParent=phoneDrawer\?rail:topBar/);
+ assert.match(js,/shade\.hidden=!phoneDrawer/);
+ assert.match(js,/shade\.onclick=\(\)=>\{if\(browsing\)\{showHistory\(\);return;\}toggle\.click/);
+ assert.match(css,/#historySidebar\{width:75vw!important;max-width:75vw!important/);
+ assert.match(css,/#qvContextRail:not\(\[hidden\]\)\{top:0;width:75%;max-width:75%/);
+ assert.match(css,/#qvContextShade:not\(\[hidden\]\)\{[^}]*backdrop-filter:blur\(8px\)/);
+ assert.match(css,/\[data-qv-context="tasks"\],\[data-qv-context="projects"\]\) :is\(\.bottom-nav,#qvTaskMobileNav\)\{display:none!important/);
+ assert.match(css,/\[data-qv-context="tasks"\],\[data-qv-context="projects"\]\)>#inputArea\{bottom:calc\(8px \+ env\(safe-area-inset-bottom,0px\)\)!important/);
  assert.match(css,/#appContent :is\(\.tx-panel\[open\],#taskScope\[open\]\)\{visibility:hidden!important;pointer-events:none!important\}/);
 });
