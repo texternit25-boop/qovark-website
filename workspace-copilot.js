@@ -8,7 +8,7 @@
     wave:icon('<path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/>'),
     send:icon('<path d="M12 20V4m-6 6 6-6 6 6"/>'),
     keyboard:icon('<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 13h.1M10 13h.1M14 13h4M8 16h8"/>'),
-    min:icon('<path d="M6 17h12"/>'),close:icon('<path d="m6 6 12 12M18 6 6 18"/>'),
+    min:icon('<path d="M6 12h12"/>'),close:icon('<path d="m6 6 12 12M18 6 6 18"/>'),
     sound:icon('<path d="M4 9v6h4l5 4V5L8 9H4m12 0a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>')
   };
   root.mountWorkspaceCopilot=function(api){
@@ -20,10 +20,11 @@
       '<section class="tc-voice-stage" hidden><div class="tc-orb" aria-hidden="true"><span></span><span></span><span></span></div><span class="tc-voice-state" role="status">Ready</span><p class="tc-voice-hint">Tap the mic when you’re ready.</p><p class="tc-voice-answer" hidden></p><div class="tc-voice-review" hidden><strong>Your question</strong><p class="tc-voice-transcript"></p><button type="button" class="tc-voice-send">Send question '+icons.send+'</button></div><div class="tc-voice-controls"><button type="button" class="tc-keyboard" aria-label="Return to text chat" title="Return to text chat">'+icons.keyboard+'</button><button type="button" class="tc-voice-mic" aria-label="Start listening" aria-pressed="false" title="Tap to speak">'+icons.mic+'</button><button type="button" class="tc-voice-stop" aria-label="Stop speaking" title="Stop speaking">'+icons.sound+'</button></div></section>'+
       '<footer><div class="tc-shortcuts" hidden><strong>Ask TEXTER</strong><button type="button" data-question="Which task should I work on next?">Suggested next task</button><button type="button" data-question="Show my workspace progress.">Workspace progress</button><button type="button" data-question="Which tasks are unfinished?">Unfinished tasks</button><small>Read-only workspace shortcuts.</small></div><form><button type="button" class="tc-plus" aria-label="Workspace shortcuts" aria-expanded="false" title="Workspace shortcuts">'+icons.plus+'</button><textarea rows="1" maxlength="350" aria-label="Ask TEXTER" placeholder="Ask TEXTER…" required></textarea><div class="tc-composer-actions"><button type="button" class="tc-wave" aria-label="Open voice mode" title="Voice mode">'+icons.wave+'</button><button type="button" class="tc-mic" aria-label="Dictate question" aria-pressed="false" title="Dictate question">'+icons.mic+'</button><button type="submit" class="tc-send" aria-label="Send question" title="Send">'+icons.send+'</button></div></form><div class="tc-footer-meta"><label title="Read responses aloud"><input type="checkbox" class="tc-voice" checked> Speak replies</label><button type="button" class="tc-stop" hidden>Stop speaking</button><details class="tc-info"><summary>About</summary><p>Read-only · session-only. Saved progress checks use no AI allowance; other questions use Fast Chat. No task, report or file changes.</p></details></div></footer>';
     document.body.append(dialog);
+    const railRobot=api.chatTrigger?.querySelector('.tc-rail-robot');if(railRobot)railRobot.innerHTML=robot;
     const dock=document.createElement('button');dock.type='button';dock.className='tc-dock';dock.hidden=true;dock.setAttribute('aria-label','Restore TEXTER');dock.title='Restore TEXTER';dock.innerHTML=robot+'<span class="tc-dock-indicator" aria-hidden="true"></span>';document.body.append(dock);
     const get=s=>dialog.querySelector(s),state=get('.tc-state'),avatar=get('.tc-avatar'),feed=get('.tc-feed'),input=get('textarea'),send=get('.tc-send'),mic=get('.tc-mic'),voiceMic=get('.tc-voice-mic'),voiceStage=get('.tc-voice-stage'),voiceReview=get('.tc-voice-review'),voiceTranscript=get('.tc-voice-transcript'),plus=get('.tc-plus'),shortcuts=get('.tc-shortcuts');
     const Speech=root.SpeechRecognition||root.webkitSpeechRecognition;
-    let owner=null,epoch=0,enabled=false,busy=false,checking=false,controller=null,recognition=null,speechRequested=false,minimized=false,readyLabel='Ready',voiceMode=false;
+    let owner=null,epoch=0,enabled=false,busy=false,checking=false,controller=null,recognition=null,speechRequested=false,minimized=false,readyLabel='Ready',voiceMode=false,returnFocus=api.trigger;
     const valid=(uid,e)=>(dialog.open||minimized)&&uid===api.uid()&&owner===uid&&e===epoch;
     function status(text,phase='ready'){state.textContent=text;get('.tc-voice-state').textContent=text;dialog.dataset.state=phase;dock.dataset.state=phase;}
     function stopVoice(){const was=speechRequested;speechRequested=false;if(was)api.stop();get('.tc-stop').hidden=true;get('.tc-voice-stop').disabled=true;}
@@ -52,26 +53,40 @@
       ++epoch;controller?.abort();controller=null;haltRecognition();stopVoice();owner=null;enabled=busy=checking=minimized=false;dock.hidden=true;
       feed.replaceChildren();get('.tc-voice-answer').hidden=true;get('.tc-voice-answer').textContent='';setChatStarted(false);input.value='';setMode(false);controls();
     }
-    async function open(){
-      if(dialog.open)return;
-      if(minimized&&owner===api.uid()&&owner){
-        minimized=false;dock.hidden=true;dialog.showModal();resize();controls();if(!voiceMode&&!busy&&enabled)input.focus();if(!voiceMode)feed.lastElementChild?.scrollIntoView({block:'nearest'});return;
+    function enterVoice(greet=true){
+      haltRecognition();setMode(true);get('.tc-voice-hint').textContent=Speech?'Tap the mic when you’re ready.':'Microphone recognition unavailable. Use text chat.';
+      if(greet&&enabled&&dialog.open&&!busy)speak('Hello, I’m TEXTER. What would you like to know about your workspace?',owner,epoch);
+      controls();
+    }
+    async function open(mode='chat',trigger=api.trigger){
+      const requestedVoice=mode==='voice';
+      if(mode!==null&&trigger)returnFocus=trigger;
+      if(dialog.open){
+        if(mode!==null&&!busy&&!checking&&requestedVoice!==voiceMode){
+          if(requestedVoice)enterVoice();else{haltRecognition();stopVoice();setMode(false);if(enabled)status(readyLabel,'ready');controls();if(enabled)input.focus();}
+        }
+        return;
       }
-      clear();owner=api.uid();dialog.showModal();resize();const uid=owner,e=epoch;
+      if(minimized&&owner===api.uid()&&owner){
+        minimized=false;dock.hidden=true;dialog.showModal();resize();
+        if(mode!==null&&!busy&&!checking&&requestedVoice!==voiceMode){if(requestedVoice)enterVoice();else{haltRecognition();stopVoice();setMode(false);if(enabled)status(readyLabel,'ready');}}
+        controls();if(!voiceMode&&!busy&&enabled)input.focus();if(!voiceMode)feed.lastElementChild?.scrollIntoView({block:'nearest'});return;
+      }
+      clear();owner=api.uid();if(requestedVoice)enterVoice(false);dialog.showModal();resize();const uid=owner,e=epoch;
       if(!uid){status('Sign in and unlock your workspace first.','unavailable');return;}
       checking=true;status('Checking workspace…','checking');controller=new AbortController();
       try{
         const result=await api.request('/api/workspace/copilot',{signal:controller.signal});
         if(!valid(uid,e))return;
         enabled=result?.enabled===true;
-        if(enabled){readyLabel='Ready';status(readyLabel,'ready');if(dialog.open&&!voiceMode)input.focus();}
+        if(enabled){readyLabel='Ready';status(readyLabel,'ready');if(dialog.open){if(voiceMode)enterVoice();else input.focus();}}
         else status('AI voice is not enabled for this account yet.','unavailable');
       }catch{if(valid(uid,e))status('Copilot is unavailable. No AI request was made.','unavailable');}
       finally{if(valid(uid,e)){checking=false;controller=null;controls();}}
     }
-    function close(){minimized=false;dock.hidden=true;if(dialog.open)dialog.close();clear();api.trigger?.focus();}
+    function close(){const focus=returnFocus;minimized=false;dock.hidden=true;if(dialog.open)dialog.close();clear();focus?.focus();}
     function minimize(){if(!dialog.open||!owner||owner!==api.uid())return;hideShortcuts();haltRecognition();const hadVoice=speechRequested;stopVoice();if(hadVoice||dialog.dataset.state==='listening')status(busy?'Thinking…':readyLabel,busy?'thinking':'ready');minimized=true;dialog.close();dock.hidden=false;resizeDock();dock.focus();}
-    get('.tc-close').onclick=close;get('.tc-minimize').onclick=minimize;dock.onclick=open;
+    get('.tc-close').onclick=close;get('.tc-minimize').onclick=minimize;dock.onclick=()=>open(null);
     dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
     dialog.addEventListener('close',()=>{if(!dialog.open&&!minimized&&owner!==null)clear();});
     dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}else if(!e.target.closest('.tc-shortcuts,.tc-plus'))hideShortcuts();});
@@ -82,7 +97,7 @@
     plus.onclick=()=>{shortcuts.hidden=!shortcuts.hidden;plus.setAttribute('aria-expanded',String(!shortcuts.hidden));};
     shortcuts.querySelectorAll('[data-question]').forEach(btn=>btn.onclick=()=>{input.value=btn.dataset.question;hideShortcuts();controls();input.focus();});
     input.addEventListener('input',controls);
-    get('.tc-wave').onclick=()=>{if(!enabled||busy||!dialog.open)return;haltRecognition();setMode(true);get('.tc-voice-hint').textContent=Speech?'Tap the mic when you’re ready.':'Microphone recognition unavailable. Use text chat.';speak('Hello, I’m TEXTER. What would you like to know about your workspace?',owner,epoch);};
+    get('.tc-wave').onclick=()=>{if(!enabled||busy||!dialog.open)return;enterVoice();};
     get('.tc-keyboard').onclick=()=>{haltRecognition();stopVoice();setMode(false);if(!busy)status(readyLabel,'ready');controls();if(enabled&&!busy)input.focus();};
     function startRecognition(){
       if(!Speech||busy||!enabled||!dialog.open)return;
@@ -123,6 +138,6 @@
     root.visualViewport?.addEventListener('resize',resize);root.visualViewport?.addEventListener('scroll',resize);root.addEventListener('resize',resize);root.addEventListener('scroll',resizeDock,{passive:true});
     const observer=typeof ResizeObserver==='function'&&document.getElementById('inputArea')?new ResizeObserver(resizeDock):null;observer?.observe(document.getElementById('inputArea'));
     resize();controls();get('.tc-voice-stop').disabled=true;
-    return {open,close,destroy(){close();clearInterval(check);observer?.disconnect();root.removeEventListener('qovark-copilot-speech-state',playback);root.visualViewport?.removeEventListener('resize',resize);root.visualViewport?.removeEventListener('scroll',resize);root.removeEventListener('resize',resize);root.removeEventListener('scroll',resizeDock);dock.remove();dialog.remove();}};
+    return {open,openVoice:trigger=>open('voice',trigger),openChat:trigger=>open('chat',trigger),close,destroy(){close();clearInterval(check);observer?.disconnect();root.removeEventListener('qovark-copilot-speech-state',playback);root.visualViewport?.removeEventListener('resize',resize);root.visualViewport?.removeEventListener('scroll',resize);root.removeEventListener('resize',resize);root.removeEventListener('scroll',resizeDock);dock.remove();dialog.remove();}};
   };
 })(window);

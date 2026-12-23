@@ -13,7 +13,7 @@
 .tc-head-avatar-slot,.tc-intro-avatar-slot{display:inline-flex;flex:none;align-items:center}
 .tc-head-avatar-slot:empty,.tc-head-status-slot:empty{display:none}
 .tc-avatar{display:grid;place-items:center;border-radius:50%;width:66px;height:66px;padding:5px;background:var(--tc-layer);border:1px solid color-mix(in srgb,var(--tc-accent) 25%,var(--tc-border));overflow:hidden;flex:none}
-.tc-avatar .tx-robot{width:100%;transform:scaleX(-1)}
+.tc-avatar .tx-robot{width:100%;transform:none}
 .tc-head-avatar-slot .tc-avatar{width:43px;height:43px;padding:4px}
 .tc-head-status-slot .tc-state{font-size:11px;max-width:100%;white-space:normal}
 .tc-panel[data-chat-started=true] :is(.tc-header-caption,.tc-brand-dot,.tc-intro){display:none}
@@ -95,7 +95,7 @@
 .tc-panel :is(.tc-keyboard,.tc-voice-stop){width:44px;height:44px;border-radius:50%;padding:0;color:var(--tc-muted)}
 .tc-panel .tc-voice-mic{width:54px;height:54px;border-radius:50%;background:var(--tc-blue);border-color:#48adeb;color:#fff;padding:0}
 .tc-dock{z-index:1005;position:fixed;right:12px;bottom:96px;width:76px;height:76px;border-radius:50%;border:1px solid color-mix(in srgb,var(--tc-accent) 24%,var(--tc-border));background:var(--tc-layer);box-shadow:0 6px 24px #0005;display:grid;place-items:center;padding:7px;cursor:pointer;touch-action:manipulation}
-.tc-dock .tx-robot{width:100%;transform:scaleX(-1)}
+.tc-dock .tx-robot{width:100%;transform:none}
 .tc-dock-indicator{position:absolute;bottom:8px;right:8px;box-shadow:0 0 0 3px var(--tc-layer)}
 @keyframes tc-cloud{from{transform:translate(-7%,-7%) rotate(-16deg) scale(1)}to{transform:translate(8%,5%) rotate(110deg) scale(1.12)}}
 @keyframes tc-cloud-b{from{transform:translate(9%,6%) rotate(122deg)}to{transform:translate(-10%,-8%) rotate(260deg)}}
@@ -123,3 +123,24 @@
 }
 @media(max-width:350px){.tc-panel :is(.tc-plus,.tc-wave,.tc-mic,.tc-send){width:34px;height:38px;flex-basis:34px}.tc-panel form{gap:3px}.tc-composer-actions{gap:3px}.tc-panel textarea{padding-inline:2px}.tc-panel textarea::placeholder{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.tc-state::before,.tc-voice-state::before,.tc-dock-indicator,.tc-orb,.tc-orb span{animation:none!important}.tc-panel .tx-robot--live,.tc-dock .tx-robot--live{background:url('./texter.webp') no-repeat 0 0/200% 200%!important}.tc-panel .tx-robot--live *,.tc-dock .tx-robot--live *{animation:none!important}}
+
+/* Separate text assistant entry, anchored below the desktop navigation. Keep
+   the existing mobile bottom bar unchanged; waveform opens voice on phones. */
+#navTexterDesktop{display:none!important}
+@media(min-width:900px){
+  #appContent .bottom-nav #navTexterDesktop{display:flex!important;order:6!important;margin-top:auto!important;flex:0 0 79px!important;min-height:79px!important;padding:5px 2px!important;border:1px solid var(--border)!important;background:var(--surface-2)!important;color:var(--text)!important;cursor:pointer;appearance:none;font:inherit}
+  #appContent .bottom-nav #navTexterDesktop:hover,#appContent .bottom-nav #navTexterDesktop:focus-visible{border-color:var(--accent)!important;background:var(--primary-soft)!important;outline-offset:2px}
+  #appContent .bottom-nav #navTexterDesktop>span{color:var(--accent)!important;font-size:10px!important;font-weight:750!important;letter-spacing:.07em!important}
+  .tc-rail-robot{display:grid;place-items:center;box-sizing:border-box;flex:none;width:47px;height:47px;padding:3px;border-radius:50%;border:1px solid color-mix(in srgb,var(--accent) 28%,var(--border));background:var(--surface);overflow:hidden}
+  .tc-rail-robot:empty{background:var(--surface) url('./texter.webp') no-repeat 0 0/200% 200%}
+  .tc-rail-robot .tx-robot{width:100%;transform:none}
+  @supports (clip-path:polygon(0 0,100% 0,100% 100%)){
+    .tc-rail-robot .tx-robot--live{background:none!important}
+    #navTexterDesktop:is(:hover,:focus-visible) .tx-robot--live :is(.tx-robot-stage,.tx-robot-head,.tx-robot-arm-left,.tx-robot-arm-right),#navTexterDesktop:is(:hover,:focus-visible) .tx-robot-blink::before,#navTexterDesktop:is(:hover,:focus-visible) .tx-robot-blink::after{animation-play-state:running}
+  }
+}
+@media(prefers-reduced-motion:reduce){.tc-rail-robot .tx-robot--live{background:url('./texter.webp') no-repeat 0 0/200% 200%!important}.tc-rail-robot .tx-robot--live *{animation:none!important}}
+
+/* Hide only the textarea scrollbar; retain keyboard and touch scrolling. */
+.tc-panel textarea{scrollbar-width:none;overflow-y:auto}
+.tc-panel textarea::-webkit-scrollbar{display:none;width:0;height:0}

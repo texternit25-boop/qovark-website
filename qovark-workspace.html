@@ -6964,7 +6964,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div id="attachmentPreview" class="attachment-preview"></div>
       <textarea id="userInput" rows="1" placeholder="Ask QOVARK..."></textarea>
       <div class="input-tools">
-        <button type="button" class="tool-btn" id="speakToggle" title="Open TEXTER workspace copilot" aria-label="Open TEXTER workspace copilot" aria-haspopup="dialog">
+        <button type="button" class="tool-btn" id="speakToggle" title="Open TEXTER voice" aria-label="Open TEXTER voice" aria-haspopup="dialog">
           <div class="voice-wave"><span></span><span></span><span></span><span></span></div>
         </button>
         <button type="button" class="tool-btn" id="actionBtn"><i class="fa-solid fa-microphone"></i></button>
@@ -7064,6 +7064,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <span>Services</span>
       <span class="nav-badge" id="badgeServices" style="display: none;"></span>
     </div>
+    <button type="button" class="nav-item" id="navTexterDesktop" aria-label="Open TEXTER assistant" title="TEXTER" aria-haspopup="dialog">
+      <div class="tc-rail-robot" aria-hidden="true"></div><span>TEXTER</span>
+    </button>
   </div>
 
   <!-- PAGES VIEW: swipe between drafts and final reports -->
@@ -8480,8 +8483,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./workspace-reports.css">
 <link rel="stylesheet" href="./texter.css?v=20261222.phone-polish.live">
 <script src="./texter.js?v=20261222.retired-review.live"></script>
-<link rel="stylesheet" href="./workspace-copilot.css?v=4">
-<script src="./workspace-copilot.js?v=4"></script>
+<link rel="stylesheet" href="./workspace-copilot.css?v=5">
+<script src="./workspace-copilot.js?v=5"></script>
 <script src="./workspace-reports.js"></script>
 <script src="./workspace-tasks.js?v=20261222.hierarchy"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261222.phone-polish">
@@ -11657,7 +11660,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   function syncAutoSpeakButton() {
     if (!speakToggle) return;
     speakToggle.classList.remove("auto-speech-enabled");
-    speakToggle.title = "Open TEXTER workspace copilot";
+    speakToggle.title = "Open TEXTER voice";
   }
   syncAutoSpeakButton();
 
@@ -11822,7 +11825,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   let workspaceCopilot;
   speakToggle?.addEventListener("click", () => {
     if (!workspaceCopilot) { showToast("TEXTER is loading. Try again shortly."); return; }
-    workspaceCopilot.open();
+    workspaceCopilot.openVoice(speakToggle);
+  });
+  const navTexterDesktop=document.getElementById('navTexterDesktop');
+  navTexterDesktop?.addEventListener('click',()=>{
+    if(!workspaceCopilot){showToast('TEXTER is loading. Try again shortly.');return;}
+    workspaceCopilot.openChat(navTexterDesktop);
   });
   // Keep automatic read-aloud in Voice Settings, not on the copilot entry.
   const autoSpeakOption=document.createElement('label');
@@ -19062,7 +19070,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (localStorage.getItem("texter_last_workspace_tab")==="0") taskReports.restore();
   }
   workspaceCopilot=window.mountWorkspaceCopilot?.({
-    trigger:speakToggle,request:pxxlRequest,
+    trigger:speakToggle,chatTrigger:navTexterDesktop,request:pxxlRequest,
     uid:()=>organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid || null,
     observeIdentity:callback=>onAuthStateChanged(auth,callback),
     speak:text=>{if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)throw Error("Speech playback unavailable");return speakText(text);},stop:stopSpeechPlayback
