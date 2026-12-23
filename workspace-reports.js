@@ -98,7 +98,7 @@
     const archive=document.createElement('details');
     archive.className='report-archive';
     archive.hidden=true;
-    archive.innerHTML='<summary>Earlier standalone reports</summary><div class="pages-list"></div>';
+    archive.innerHTML='<summary>Standalone reports</summary><div class="pages-list"></div>';
     draftPanel.append(archive);
     const heading=pages.querySelector('.service-work-panel-heading');
     const draftHeading=heading.cloneNode(true);
@@ -260,8 +260,9 @@
         pages.setAttribute('aria-busy','true');
         api.pane(kind==='final'?'service':'deep',false);
         try {
-          const {tasks}=await api.request('/api/workspace/tasks');
-          const candidates=tasks.filter(task=>task.draft_count || task.final_count || task.analysis_pending || ['draft','final','analysis'].includes(task.stage));
+          const {tasks=[],trashed=[]}=await api.request('/api/workspace/tasks');
+          // Archived task reports remain attached to the archived task; never leak them into standalone Pages.
+          const candidates=[...tasks,...trashed].filter(task=>task.scope_confirmed_at || task.draft_count || task.final_count || task.analysis_pending || ['draft','final','analysis'].includes(task.stage));
           const drafts=[], finals=[];
           let unavailable=false;
           for (let start=0; start<candidates.length && currentList(); start+=6) {
@@ -278,10 +279,12 @@
           }
           if (!currentList()) return;
           const timestamp=item=>Date.parse(item.approved_at || item.document?.updated_at || item.created_at || 0);
-          populate('draft',drafts.sort((a,b)=>timestamp(b)-timestamp(a)),{acrossTasks:true});
-          populate('final',finals.sort((a,b)=>timestamp(b)-timestamp(a)),{acrossTasks:true});
+          // Conversation Pages are a separate collection. Task reports are
+          // opened exclusively through their owning task and its workflow.
+          populate('draft',[]);
+          populate('final',[]);
           if(!unavailable) {
-            const taskDocuments=new Set(drafts.map(item=>item.document_id).filter(Boolean));
+            const taskDocuments=new Set([...drafts,...finals].map(item=>item.document_id).filter(Boolean));
             const earlier=api.standalone().filter(page=>page.id&&!taskDocuments.has(page.id));
             for(const item of earlier){
               const card=api.card(item);
@@ -290,9 +293,10 @@
               button.onclick=()=>api.openStandalone(item);
               archive.lastElementChild.append(card);
             }
-            archive.hidden=!earlier.length;
+            archive.hidden=!earlier.length;archive.open=!!earlier.length;
+            if(earlier.length)pages.querySelector('#pagesEmptyState').style.display='none';
           }
-          subtitle.textContent=unavailable?'Some reports could not be loaded. Reopen Pages to retry.':'Reports across your tasks';
+          subtitle.textContent=unavailable?'Could not safely separate reports. Reopen Pages to retry.':'Standalone reports · Task reports stay inside each task';
         } catch {
           if(currentList())subtitle.textContent='Reports unavailable. Reopen Pages to retry.';
         } finally {

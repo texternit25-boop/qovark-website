@@ -7911,7 +7911,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
           <summary>Earlier project items</summary>
           <div id="projectList"></div>
         </details>
-        <details id="taskArchive" open>
+        <details id="taskArchive">
           <summary><span class="qt-section-icon" aria-hidden="true"><i class="fa-regular fa-comments"></i></span><span>Conversations</span></summary>
           <p class="qt-section-hint">Standalone Fast Chat conversations.</p>
           <div class="task-archive-actions">
@@ -8471,10 +8471,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <script src="./texter.js?v=20261222.retired-review.live"></script>
 <link rel="stylesheet" href="./workspace-copilot.css?v=9">
 <script src="./workspace-copilot.js?v=7"></script>
-<script src="./workspace-reports.js"></script>
-<script src="./workspace-tasks.js?v=20261222.hierarchy"></script>
-<link rel="stylesheet" href="./workspace-tasks.css?v=20261223.search-layout">
-<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.responsive-chat">
+<script src="./workspace-reports.js?v=20261223.context-rails"></script>
+<script src="./workspace-tasks.js?v=20261223.context-rails"></script>
+<link rel="stylesheet" href="./workspace-tasks.css?v=20261223.context-rails">
+<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.context-rails">
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -10640,7 +10640,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (!(title + " " + detail + " " + section.firstChild.textContent).toLowerCase().includes(search)) return;
       const line = workNode("article","");
       const button = workNode("button",title);
-      button.onclick = () => { if (currentWork(w)) open(); };
+      button.onclick = () => { if (currentWork(w)) { taskSidebar?.exitContext?.(); open(); } };
       line.append(button,workNode("small",detail),projectPicker(w,id,entries,title));
       if (extra) line.append(extra);
       section.append(line);
@@ -10663,6 +10663,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const pages = new Map(myPagesData.map(p => [String(p.id),p]));
     for (const job of jobs) if (!pages.has(job.documentId)) pages.set(job.documentId,{id:job.documentId,title:job.title,status:"in-progress"});
     for (const [id,page] of pages) {
+      // The legacy project archive preserves explicitly linked items, not a
+      // duplicate all-reports collection inside the Projects rail.
+      if(!entries["link:task:"+id])continue;
       const job = jobs.find(j => j.documentId === id);
       const ready = ["ready","completed"].includes(page.status);
       const failed = page.status === "failed" || job?.status === "failed";
@@ -10671,7 +10674,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         failed ? "Failed · Review brief" : (job?.stage || page.etaText || "Processing") + progress;
       const chat = entries["task:" + id];
       const source = chat && w.chats.some(c => c.chatId === chat) ? workNode("button","Source chat") : null;
-      if (source) source.onclick = () => { if (currentWork(w)) openFastChatById(chat,w.uid); };
+      if (source) source.onclick = async () => { if (currentWork(w)) {await openFastChatById(chat,w.uid);if(currentWork(w)&&activeFastChatId===chat){taskSidebar?.exitContext?.();document.getElementById("dwBackBtn")?.click();}} };
       row("task:" + id,page.title,detail,() => {
         if (failed && page.prompt && !page.is_secured && !texterSecurityScopes.pages && !texterSecurityScopes.reports) {
           const files = (page.source_files || []).map(f => ({id:String(f.source_doc_id || f.document_id || f.source_document_id || f.file_id || ""),name:f.file_name || "Source"}));
@@ -10685,7 +10688,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
     for (const chat of w.chats) {
       const id = chat.chatId;
-      if (!taskSidebar?.hasChat?.(id,w.uid) && entries["link:chat:" + id]) row("chat:" + id,entries["alias:" + id] || chat.title,"Conversation",() => openFastChatById(id,w.uid));
+      if (taskSidebar?.isTaskIndexReady?.(w.uid) && !taskSidebar?.hasChat?.(id,w.uid) && entries["link:chat:" + id]) row("chat:" + id,entries["alias:" + id] || chat.title,"Conversation",async () => {await openFastChatById(id,w.uid);if(currentWork(w)&&activeFastChatId===id)document.getElementById("dwBackBtn")?.click();});
     }
     for (const file of myFilesData) {
       if (file.type !== "file" || pages.has(String(file.id))) continue;
@@ -12490,6 +12493,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   function syncQovarkMobileBottomNavigation(isKeyboardOpen, isPhoneViewport) {
     const nav = document.querySelector(".bottom-nav");
     if (!nav) return;
+    if(document.getElementById("appContent")?.dataset.qvContext){
+      nav.style.removeProperty("display");nav.style.removeProperty("visibility");nav.style.removeProperty("pointer-events");return;
+    }
     if (isPhoneViewport && !isKeyboardOpen) {
       // CSS previously hid this bar through body.keyboard-open. Set the
       // restored state explicitly so stale/overridden rules cannot leave it
@@ -12877,6 +12883,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   });
 
   navPages?.addEventListener('click', () => {
+    if(taskSidebar?.openActiveReport?.())return;
     if (taskReports && auth.currentUser) { taskReports.openAll(); return; }
     switchTab(0);
   });
@@ -17191,6 +17198,13 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const w = workspaceFor(uid);
     w.chats = items;
     taskSidebar?.setConversations?.(uid, items);
+    // Do not expose task-linked conversations as standalone while the owner
+    // index is still loading or the protected workspace is locked.
+    if(taskSidebar?.isTaskIndexReady && !taskSidebar.isTaskIndexReady(uid)){
+      listEl.dataset.qovarkHistorySignature='';
+      listEl.innerHTML='<div class="history-empty"><strong>Checking workspace organization</strong><span>Reconnect or unlock your protected workspace to separate conversations from tasks.</span></div>';
+      refreshWork(w);return;
+    }
     const standalone = items.filter(item => !taskSidebar?.hasChat?.(item.chatId,uid) &&
       !snapshot(w)["link:chat:" + item.chatId]);
     const signature = JSON.stringify([uid, String(activeFastChatId || ""), cloudAvailable,
@@ -17222,7 +17236,14 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       openButton.addEventListener("click", async () => {
         if (auth.currentUser?.uid !== uid || openButton.disabled) return;
         openButton.disabled = true;
-        try { await openFastChatById(chatId, uid); } finally { openButton.disabled = false; }
+        try {
+          if(activeFastChatSendLock!==null||isTyping){showToast('Finish the current response first.');return;}
+          await openFastChatById(chatId, uid);
+          if(auth.currentUser?.uid===uid && activeFastChatId===chatId){
+            taskSidebar?.exitContext?.();
+            document.getElementById('dwBackBtn')?.click();
+          }
+        } finally { openButton.disabled = false; }
       });
 
       const actions = document.createElement("div");
@@ -18604,6 +18625,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   document.addEventListener("click", async e => {
     const btn = e.target.closest("#newChatBtn"); if (!btn) return;
     e.preventDefault(); e.stopImmediatePropagation();
+    if(activeFastChatSendLock!==null||isTyping){showToast('Finish the current response first.');return;}
     const uid = auth.currentUser?.uid || null;
     persistFastChat();
     ++chatSelectionRevision;
@@ -18612,6 +18634,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     try{localStorage.setItem(qovarkNewChatPendingKey(uid),"true");}catch{}
     chatHistory = []; latestAIText = ""; chatContainer.innerHTML = "";
     editingUserMessageId = null;
+    taskSidebar?.exitContext?.();
+    document.getElementById('dwBackBtn')?.click();
     setHistoryOpen(false);
     saveLocalFastChatFor(uid);
     await persistFastChat();
@@ -18965,6 +18989,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   });
   taskSidebar?.mount?.({
     analysis:taskAnalysis,reports:taskReports,texter,
+    history:open=>{setHistoryOpen(open);if(open)renderFastChatHistory();},
+    resize:()=>requestAnimationFrame(()=>{updateKeyboardState();positionScrollBottomButton();updateScrollBottomButton();const input=document.getElementById('userInput');if(input?.clientWidth>0)resizeFastChatComposer();}),
     progressContext:()=>{
       if(document.getElementById('reportReaderModal').classList.contains('active')){
         return activeReaderPage?.taskReport && {id:pagesView.dataset.reportTask,stage:activeReaderPage.pane==='service'?'Final':'Draft'};

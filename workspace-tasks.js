@@ -149,9 +149,9 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       if(uid!==owner||uid!==api.uid())return;
       get("[data-project-status]").textContent=syncStatus?.includes("offline")?" · Offline":"";
       if(projectLoaded&&JSON.stringify([projects,projectLinks])===JSON.stringify([items,links]))return;
-      const before=new Set(projects.map(p=>p.id));
       projects=items;projectLinks=links;projectLoaded=true;
-      for(const p of projects)if(!before.has(p.id))expandedProjects.add(p.id);
+      // Projects stay collapsed until selected; the active project's task remains in view.
+      const currentProject=activeTask&&projectFor(activeTask);if(currentProject)expandedProjects.add(currentProject.id);
       if(!modal.open&&!projectDialog.open)render();
     };
     const brand=document.querySelector('.top-bar .brand-copy');
@@ -167,7 +167,123 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       label.append(radio,name);
       get('fieldset').append(label);
     }
-    let owner=false, tasks=[], expanded=new Set(), editing, requestId, generation=0, busy=false;
+    let owner=false, tasks=[], expanded=new Set(), editing, requestId, generation=0, busy=false, taskIndexReady=false;
+    const app=document.getElementById('appContent'), history=document.getElementById('historyOverlay');
+    const rootNav=document.createElement('div');
+    rootNav.className='qv-context-root';
+    rootNav.innerHTML='<button type="button" data-context="projects"><span class="qt-section-icon"><i class="fa-solid fa-folder-open" aria-hidden="true"></i></span><strong>Projects</strong><span class="qv-state-dots"></span><small></small><span class="qv-context-chevron" aria-hidden="true"></span></button><button type="button" data-context="tasks"><span class="qt-section-icon"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span><strong>Tasks</strong><span class="qv-state-dots"></span><small></small><span class="qv-context-chevron" aria-hidden="true"></span></button>';
+    this.before(rootNav);
+    const rail=document.createElement('aside');
+    rail.id='qvContextRail';rail.hidden=true;rail.setAttribute('aria-label','Work context');
+    rail.innerHTML='<header class="qv-context-head"><button type="button" data-context-back aria-label="Back to workspace history">‹</button><h2></h2><button type="button" data-context-more aria-label="More actions" aria-haspopup="dialog">⋯</button></header><div class="qv-context-search"><input type="search" placeholder="Search" aria-label="Search current work area"></div><div class="qv-context-scroll"></div><footer class="qv-context-footer"></footer><dialog class="qv-context-menu" aria-label="Create work"><header><strong></strong><button type="button" data-menu-close aria-label="Close">×</button></header><button type="button" data-create></button></dialog>';
+    const blank=document.createElement('section');blank.id='qvContextBlank';blank.hidden=true;
+    blank.innerHTML='<div><h2></h2><p>Choose an item from this area to open its own work and workflow.</p><button type="button">Back to workspace history</button></div>';
+    const mobile=document.createElement('div');mobile.id='qvTaskMobileNav';mobile.hidden=true;
+    mobile.innerHTML='<button type="button" data-mobile-context></button><span class="qv-mobile-context-title"></span><div class="qv-mobile-texter"></div>';
+    app.append(rail,blank,mobile);rail.querySelector('.qv-context-scroll').append(this);
+    const railSearch=rail.querySelector('.qv-context-search input'), menu=rail.querySelector('.qv-context-menu'), create=menu.querySelector('[data-create]');
+    const desktopRobot=document.getElementById('navTexterDesktop'), robotHome=desktopRobot?.parentElement;
+    const wide=matchMedia('(min-width:768px)');
+    let railMode=null, browsing=false, mobileOpen=false, lastTaskId=null, checkStates=new Map(), checkRequest=0;
+    const modeFor=task=>task?(projectFor(task)?'projects':'tasks'):null;
+    const modeName=mode=>mode==='projects'?'Projects':'Tasks';
+    const setHistory=open=>api.history?api.history(open):history?.classList.toggle('open',open);
+    const showHistory=()=>{mobileOpen=false;menu.close();paintRail();setHistory(true);};
+    const moveRobot=target=>{if(desktopRobot&&target&&desktopRobot.parentElement!==target)target.append(desktopRobot);};
+    function paintRail(){
+      const mode=railMode;
+      if(mode)app.dataset.qvContext=mode;else delete app.dataset.qvContext;
+      app.toggleAttribute('data-qv-browsing',!!mode&&browsing);
+      rail.hidden=!mode||(!wide.matches&&!mobileOpen&&!browsing);
+      blank.hidden=!mode||!browsing;
+      mobile.hidden=!mode||wide.matches||mobileOpen||browsing;
+      rail.dataset.mode=mode||'';
+      rail.querySelector('h2').textContent=mode?modeName(mode):'Work area';
+      rail.querySelector('[data-context-more]').setAttribute('aria-label',mode?'New '+(mode==='projects'?'project':'task')+' actions':'More actions');
+      get('.qt-project-section').hidden=mode!=='projects';
+      get('.qt-task-section').hidden=mode!=='tasks';
+      blank.querySelector('h2').textContent=mode?'Choose '+(mode==='projects'?'a project task':'a task'):'';
+      mobile.querySelector('[data-mobile-context]').textContent=mode?modeName(mode):'';
+      mobile.querySelector('.qv-mobile-context-title').textContent=activeTask?.name||'Work area';
+      if(mode)moveRobot(rail.hidden?mobile.querySelector('.qv-mobile-texter'):rail.querySelector('.qv-context-footer'));
+      else moveRobot(robotHome);
+      api.resize?.();
+    }
+    function enterMode(mode){
+      if(mode!=='projects'&&mode!=='tasks')return;
+      closeActions();menu.close();railMode=mode;browsing=modeFor(activeTask)!==mode;mobileOpen=true;
+      brand.parentElement.classList.toggle('has-task-name',Boolean(activeTask)&&!browsing);
+      setHistory(false);paintRail();rail.querySelector('[data-context-back]').focus({preventScroll:true});
+      refresh();
+    }
+    const exitContext=()=>{railMode=null;browsing=false;mobileOpen=false;lastTaskId=null;menu.close();paintRail();};
+    this.exitContext=exitContext;
+    this.isTaskIndexReady=uid=>Boolean(taskIndexReady&&uid===owner&&uid===api.uid());
+    rootNav.querySelectorAll('button').forEach(button=>button.onclick=()=>enterMode(button.dataset.context));
+    rail.querySelector('[data-context-back]').onclick=showHistory;blank.querySelector('button').onclick=showHistory;
+    mobile.querySelector('[data-mobile-context]').onclick=()=>{mobileOpen=true;paintRail();rail.querySelector('[data-context-back]').focus({preventScroll:true});};
+    rail.querySelector('[data-context-more]').onclick=()=>{
+      const noun=railMode==='projects'?'project':'task';
+      menu.querySelector('strong').textContent=modeName(railMode)+' actions';create.textContent='New '+noun;menu.showModal();
+    };
+    menu.querySelector('[data-menu-close]').onclick=()=>menu.close();
+    create.onclick=()=>{const mode=railMode;menu.close();if(mode==='projects')organize(null);else edit(null);};
+    railSearch.addEventListener('input',e=>{if(!e.isComposing)this.search(railSearch.value);});
+    railSearch.addEventListener('compositionend',()=>this.search(railSearch.value));
+    wide.addEventListener('change',()=>{if(wide.matches)mobileOpen=false;paintRail();});
+    function taskState(task){
+      if(task.analysis_pending||['queued','processing'].includes(checkStates.get(task.id)))return 'processing';
+      if(task.draft_count||task.final_count||task.check_count||checkStates.get(task.id)==='completed')return 'ready';
+      if(checkStates.get(task.id)==='failed')return 'failed';
+      return '';
+    }
+    function drawDots(node,current,state){
+      if(!node)return;const key=String(current)+':'+state;if(node.dataset.stateKey===key)return;
+      node.dataset.stateKey=key;node.replaceChildren();
+      for(const [on,name,label] of [[current,'current','Currently open'],[state==='processing','processing','Processing'],[state==='ready','ready','Saved result available'],[state==='failed','failed','Check interrupted']]){
+        if(!on)continue;const dot=document.createElement('span');dot.className='qv-context-dot '+name;dot.setAttribute('role','img');dot.setAttribute('aria-label',label);dot.title=label;node.append(dot);
+      }
+    }
+    function paintContextStatus(){
+      for(const row of taskRows()){
+        const task=tasks.find(t=>t.chat_id===row.dataset.chat);
+        if(task)drawDots(row.querySelector('.qv-state-dots'),activeTask?.id===task.id,taskState(task));
+      }
+      const groupState=members=>members.some(t=>taskState(t)==='processing')?'processing':members.some(t=>taskState(t)==='ready')?'ready':members.some(t=>taskState(t)==='failed')?'failed':'';
+      for(const group of projectList.querySelectorAll('.qt-project')){
+        const members=tasks.filter(t=>projectFor(t)?.id===group.dataset.projectId);
+        drawDots(group.querySelector('.qv-state-dots'),members.some(t=>t.id===activeTask?.id),groupState(members));
+      }
+      for(const button of rootNav.querySelectorAll('button')){
+        const mode=button.dataset.context,members=tasks.filter(t=>modeFor(t)===mode);
+        button.querySelector('small').textContent=mode==='projects'?String(projects.length):String(members.length);
+        drawDots(button.querySelector('.qv-state-dots'),modeFor(activeTask)===mode,groupState(members));
+      }
+      history?.querySelectorAll('.history-chat-item').forEach(button=>{
+        const row=button.closest('[data-chat-key]');
+        const current=!!row&&row.dataset.chatKey===api.active()&&!activeTask;
+        button.classList.toggle('current',current);
+        let dot=button.querySelector('.qv-state-dots');
+        if(!dot){dot=document.createElement('span');dot.className='qv-state-dots';button.append(dot);}
+        drawDots(dot,current,'');
+      });
+    }
+    async function refreshCheckStatus(uid){
+      if(!api.texter||!tasks.some(t=>t.has_checks||t.check_count)||uid!==owner||uid!==api.uid())return;
+      const ticket=++checkRequest;
+      try{
+        const {checks}=await api.request('/api/workspace/texter?scope=all');
+        if(ticket!==checkRequest||uid!==owner||uid!==api.uid())return;
+        const next=new Map();
+        for(const c of Array.isArray(checks)?checks:[]){
+          if(!tasks.some(t=>t.id===c.task_id))continue;
+          const old=next.get(c.task_id);
+          if(!old||['queued','processing'].includes(c.status))next.set(c.task_id,c.status);
+        }
+        checkStates=next;paintContextStatus();
+      }catch{if(ticket===checkRequest&&uid===owner){checkStates.clear();paintContextStatus();}}
+    }
+
     let query='';
     let conversations=new Map();
     let openActions=null;
@@ -184,7 +300,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       }
       filter();
     };
-    this.search=value=>{query=value.trim().toLowerCase();filter();};
+    this.search=value=>{query=value.trim().toLowerCase();if(railSearch.value!==value&&document.activeElement!==railSearch)railSearch.value=value;filter();};
     const taskRows=()=>Array.from(this.querySelectorAll('.qt-task'));
     function filter(){
       for(const row of taskRows()){
@@ -275,6 +391,13 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       const task=owner && owner===api.uid() && context &&
         tasks.find(t=>context.id?t.id===context.id:context.chatId&&t.chat_id===context.chatId);
       activeTask=task||null;
+      const nextId=task?.id||null;
+      if(nextId!==lastTaskId){
+        lastTaskId=nextId;
+        if(task){railMode=modeFor(task);browsing=false;mobileOpen=false;const p=projectFor(task);if(p){expandedProjects.add(p.id);for(const group of projectList.querySelectorAll('.qt-project'))if(group.dataset.projectId===p.id)group.open=true;}}
+        else if(!browsing){railMode=null;mobileOpen=false;}
+        paintRail();
+      } else if(task&&!browsing&&railMode!==modeFor(task)){railMode=modeFor(task);paintRail();}
       if (task && (context.stage==='Draft'||context.stage==='Final')) api.reports?.syncCategory?.(task);
       const chatTask=task&&context.chatId?task:null;
       if(chatTask) api.feed.querySelectorAll('.qovark-deep-analysis-handoff').forEach(card=>card.remove());
@@ -285,13 +408,14 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         title.textContent=name;
         title.title=name;
       }
-      brand.parentElement.classList.toggle('has-task-name',Boolean(task));
+      brand.parentElement.classList.toggle('has-task-name',Boolean(task)&&!browsing);
       if(chatTask && api.empty()){
         const greeting='How can I help you with '+(task.category==='Other'?'your task':task.category.toLowerCase())+'?';
         if(welcome.textContent!==greeting) welcome.textContent=greeting;
         if(!welcome.isConnected) api.feed.prepend(welcome);
       } else welcome.remove();
       for(const row of taskRows()) row.classList.toggle('selected',row.dataset.chat===task?.chat_id);
+      paintContextStatus();
     }
     this.openActiveReport=()=>{
       const task=owner===api.uid() && tasks.find(item=>item.chat_id===api.active());
@@ -308,7 +432,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       for(const p of projects){
         const group=document.createElement('details');group.className='qt-project';group.dataset.projectId=p.id;group.dataset.projectName=p.name;
         group.open=expandedProjects.has(p.id);
-        group.innerHTML='<summary><span class="qt-folder-mark" aria-hidden="true"><i class="fa-solid fa-folder"></i></span><strong></strong><small></small></summary><div class="qt-project-body"><button type="button" class="qt-project-task-add">+ New task in project</button><div class="qt-project-task-list"></div></div>';
+        group.innerHTML='<summary><span class="qt-folder-mark" aria-hidden="true"><i class="fa-solid fa-folder"></i></span><strong></strong><span class="qv-state-dots"></span><small></small></summary><div class="qt-project-body"><button type="button" class="qt-project-task-add">+ New task in project</button><div class="qt-project-task-list"></div></div>';
         group.querySelector('strong').textContent=p.name;
         const count=tasks.filter(t=>projectFor(t)?.id===p.id).length;
         group.querySelector('small').textContent=count+' '+(count===1?'task':'tasks');
@@ -336,7 +460,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         row.innerHTML=`<header class="qt-row">
           <button class="qt-disclosure" type="button" aria-controls="${detailsId}" aria-expanded="false">
             <span class="qt-chevron" aria-hidden="true"></span>
-            <span class="qt-task-label"><strong></strong><small></small></span>
+            <span class="qt-task-label"><strong></strong><small></small></span><span class="qv-state-dots"></span>
           </button>
           <button class="qt-more" type="button" aria-controls="${actionsId}" aria-expanded="false">⋯</button>
         </header>
@@ -424,7 +548,10 @@ customElements.define('qovark-tasks',class extends HTMLElement {
           setCount(checks,'TEXTER',count);
           if(count)tick(checks,'Check saved');
           checks.disabled=!(task.has_checks||count);
-          checks.onclick=()=>{if(owner===api.uid())api.texter.history(task);};
+          checks.onclick=async()=>{const uid=owner;if(!uid||uid!==api.uid())return;
+            const opened=await api.open(task,uid);if(opened===false||uid!==owner||uid!==api.uid()||api.active()!==task.chat_id)return;
+            railMode=modeFor(task);browsing=false;mobileOpen=false;syncTitle();paintRail();api.texter.history(task);
+          };
         }
         const details=row.querySelector('.qt-entries');
         function show(){
@@ -433,7 +560,8 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         }
         show();
         toggle.onclick=()=>{if(expanded.has(task.id)) expanded.delete(task.id); else expanded.add(task.id);show()};
-        chat.onclick=()=>{if(owner===api.uid())api.open(task,owner);};
+        chat.onclick=async()=>{if(owner!==api.uid())return;const uid=owner;const opened=await api.open(task,uid);if(opened!==false&&uid===owner&&uid===api.uid()&&api.active()===task.chat_id){railMode=modeFor(task);browsing=false;mobileOpen=false;syncTitle();paintRail();}};
+        for(const entry of details.querySelectorAll('button'))entry.addEventListener('click',()=>{if(!entry.disabled&&activeTask?.id===task.id){mobileOpen=false;paintRail();}});
         rename.onclick=()=>{closeActions();more.focus();edit(task);};
         (containers.get(projectFor(task)?.id)||list).append(row);
       }
@@ -500,7 +628,9 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         if(ticket!==generation || owner!==api.uid())return;
         const next=result.tasks.sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')));
         const deleted=(result.trashed||[]).sort((a,b)=>String(b.archived_at||'').localeCompare(String(a.archived_at||'')));
-        if(JSON.stringify([next,deleted,result.trashReady])!==JSON.stringify([tasks,trashed,trashReady])){tasks=next;trashed=deleted;trashReady=Boolean(result.trashReady);render();api.historyChanged?.();}
+        const first=!taskIndexReady;taskIndexReady=true;
+        if(JSON.stringify([next,deleted,result.trashReady])!==JSON.stringify([tasks,trashed,trashReady])){tasks=next;trashed=deleted;trashReady=Boolean(result.trashReady);render();api.historyChanged?.();}else if(first)api.historyChanged?.();
+        refreshCheckStatus(owner);
         status.textContent=tasks.some(t=>!projectFor(t))?'':'No unassigned tasks';
       }catch{if(ticket===generation) status.textContent='Tasks unavailable · Reopen to retry'}
     }
@@ -557,7 +687,8 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       if(owner!==api.uid()){
         owner=api.uid();
         generation++;
-        tasks=[];trashed=[];projects=[];projectLinks={};projectLoaded=false;trashReady=false;expandedProjects.clear();
+        tasks=[];trashed=[];projects=[];projectLinks={};projectLoaded=false;trashReady=false;taskIndexReady=false;checkRequest++;checkStates.clear();expandedProjects.clear();
+        exitContext();
         projectDialog.close();projectForm.reset();
         conversations.clear();
         query="";
@@ -581,6 +712,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       if(!owner)status.textContent=api.canUnlockTask?.()?'Unlock your workspace to create a task':'Sign in and unlock to use tasks';
       syncTitle();
     }
+    paintRail();
     check();
     api.observeIdentity(check);
     setInterval(check,600);

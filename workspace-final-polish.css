@@ -429,3 +429,16 @@ body #appContent .top-bar .top-icons{flex-shrink:0!important}
   body:not(.keyboard-open) #appContent > #inputArea{left:calc(88px + (100% - 88px)/2)!important;right:auto!important;width:min(760px,calc(100% - 112px))!important;max-width:none!important;transform:translateX(-50%)!important;bottom:12px!important;padding:0!important;min-height:0!important}
   body:not(.keyboard-open) #appContent #chatArea{padding-bottom:max(126px,var(--qv-chat-clearance,0px))!important;scroll-padding-bottom:max(126px,var(--qv-chat-clearance,0px))!important}
 }
+
+/* Keep the brand line below, not beside the wordmark in every preview and workspace width. */
+body #appContent .top-bar .brand:not(.has-task-name) .brand-copy{flex-direction:column!important}
+
+/* Context-specific tablet/desktop geometry wins over the normal 88px rail. */
+@media(min-width:768px){
+ body #appContent[data-qv-context] #chatArea,
+ body #appContent[data-qv-context] #pagesView,
+ body #appContent[data-qv-context] #taskAnalysisPage,
+ body #appContent[data-qv-context] .deep-work-page{left:var(--qv-context-width)!important;right:0!important;width:auto!important;max-width:none!important}
+ body:not(.keyboard-open) #appContent[data-qv-context] > #inputArea,
+ body.keyboard-open #appContent[data-qv-context] > #inputArea{left:calc(var(--qv-context-width) + (100% - var(--qv-context-width))/2)!important;right:auto!important;width:min(820px,calc(100% - var(--qv-context-width) - 24px))!important;max-width:none!important;bottom:12px!important;transform:translateX(-50%)!important;padding:0!important;min-height:0!important}
+}

@@ -239,3 +239,29 @@ test('desktop window resizing does not look like a keyboard opening; touch keybo
  const touch=setup(false);Object.assign(touch.window,{innerWidth:390,innerHeight:740,visualViewport:{height:460,offsetTop:0}});touch.run();assert.equal(touch.state.keyboard,true);touch.window.visualViewport.height=740;touch.run();assert.equal(touch.state.keyboard,false);
  assert.match(css,/@media \(min-width:768px\) and \(max-width:899px\)\{[\s\S]*?left:calc\(88px \+ \(100% - 88px\)\/2\)!important/);
 });
+
+test('workspace context rails separate root history and preserve the existing task methods',()=>{
+ const tasks=read('workspace-tasks.js'),html=read('qovark-workspace.html'),css=read('workspace-tasks.css'),final=read('workspace-final-polish.css');
+ new vm.Script(tasks);
+ assert.match(tasks,/rootNav\.className='qv-context-root'/);
+ assert.match(tasks,/rail\.querySelector\('\.qv-context-scroll'\)\.append\(this\)/);
+ assert.match(tasks,/rail\.querySelector\('\.qv-context-menu'\)/);
+ assert.match(tasks,/get\('\.qt-project-section'\)\.hidden=mode!=='projects'/);
+ assert.match(tasks,/get\('\.qt-task-section'\)\.hidden=mode!=='tasks'/);
+ assert.match(tasks,/moveRobot\(robotHome\)/);
+ assert.match(tasks,/task\.analysis_pending\|\|\['queued','processing'\]/);
+ assert.match(tasks,/api\.request\('\/api\/workspace\/texter\?scope=all'\)/);
+ assert.match(html,/taskSidebar\.isTaskIndexReady\(uid\)/);
+ assert.match(html,/taskSidebar\?\.exitContext\?\.\(\)/);
+ assert.match(css,/#appContent\[data-qv-context\] \.bottom-nav\{display:none!important\}/);
+ assert.match(final,/body:not\(\.keyboard-open\) #appContent\[data-qv-context\] > #inputArea/);
+});
+test('standalone Pages exclude existing and archived task report document IDs',()=>{
+ const js=read('workspace-reports.js');new vm.Script(js);
+ assert.match(js,/const candidates=\[\.\.\.tasks,\.\.\.trashed\]/);
+ assert.match(js,/const taskDocuments=new Set\(\[\.\.\.drafts,\.\.\.finals\]/);
+ assert.match(js,/filter\(page=>page\.id&&!taskDocuments\.has\(page\.id\)\)/);
+ assert.match(js,/Standalone reports · Task reports stay inside each task/);
+ assert.doesNotMatch(js,/populate\('draft',drafts\.sort/);
+ assert.match(js,/await api\.request\('\/api\/workspace\/tasks\/'\+task\.id\+'\/reports'\)/);
+});

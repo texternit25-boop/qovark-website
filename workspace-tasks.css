@@ -420,3 +420,143 @@ body.light-theme #historySidebar {
   body.keyboard-open #historyOverlay.open{top:var(--qovark-visual-top,0px)!important;bottom:auto!important;height:var(--qovark-visual-height,100dvh)!important}
   body.keyboard-open #historySidebar{height:100%;max-height:100%;min-height:0}
 }
+
+/* Workspace hierarchy: one calm surface, distinct readable action accents. */
+#qvContextRail {
+ --project-ink:#89bfff;--project-line:#284b70;--project-tint:#122235;
+ --tasks-ink:#54dfd3;--tasks-line:#255954;--tasks-tint:#102827;
+ --chat-ink:#c6b1ff;--chat-line:#4e3d70;--chat-tint:#201b30;
+ --remove-ink:#ff9a9e;
+}
+body.light-theme #qvContextRail {
+ --project-ink:#1956a1;--project-line:#b8d0ee;--project-tint:#eef5ff;
+ --tasks-ink:#00675e;--tasks-line:#aadad4;--tasks-tint:#eaf8f5;
+ --chat-ink:#623eaa;--chat-line:#d5c6ed;--chat-tint:#f6f1ff;
+ --remove-ink:#a32035;
+}
+#qvContextRail .qt-section {margin:0 0 16px;min-width:0}
+#qvContextRail .qt-project-section {--section-ink:var(--project-ink);--section-line:var(--project-line);--section-tint:var(--project-tint)}
+#qvContextRail .qt-task-section {--section-ink:var(--tasks-ink);--section-line:var(--tasks-line);--section-tint:var(--tasks-tint)}
+#qvContextRail .qt-section-head,#qvContextRail #taskArchive>summary {
+ display:flex;align-items:center;gap:10px;color:var(--task-text);margin:0;min-height:44px;padding:0 2px;font-size:15px;font-weight:740
+}
+#qvContextRail .qt-section-head h2 {font-size:15px;margin:0;font-weight:740;flex:0 0 auto}
+#qvContextRail .qt-section-icon {display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border-radius:10px;background:var(--section-tint);color:var(--section-ink);border:1px solid var(--section-line)}
+#qvContextRail .qt-section-count {color:var(--task-muted);font-size:11px;font-variant-numeric:tabular-nums;margin-right:auto}
+#qvContextRail .qt-section-head button {font-weight:700;color:var(--section-ink);background:var(--section-tint);border:1px solid var(--section-line);width:44px;flex:0 0 44px;border-radius:10px;font-size:22px;margin-left:auto}
+#qvContextRail .qt-section-hint,#qvContextRail .qt-empty-projects {font-size:12px;color:var(--task-muted);margin:4px 2px 10px;line-height:1.4}
+#qvContextRail .qt-projects {display:grid;gap:7px}
+#qvContextRail .qt-project {border:1px solid var(--project-line);border-radius:13px;overflow:hidden;background:var(--task-charcoal)}
+#qvContextRail .qt-project>summary {display:flex;align-items:center;gap:9px;min-height:46px;padding:9px 11px;color:var(--task-text);cursor:pointer;list-style:none;box-sizing:border-box}
+#qvContextRail .qt-project>summary::-webkit-details-marker {display:none}
+#qvContextRail .qt-project>summary::after {content:"";width:7px;height:7px;border-right:1.5px solid var(--project-ink);border-bottom:1.5px solid var(--project-ink);transform:rotate(-45deg);flex:none}
+#qvContextRail .qt-project[open]>summary::after {transform:rotate(45deg)}
+#qvContextRail .qt-project>summary strong {overflow-wrap:anywhere;flex:1;min-width:0}
+#qvContextRail .qt-project>summary small {font-size:11px;color:var(--task-muted);white-space:nowrap}
+#qvContextRail .qt-folder-mark {color:var(--project-ink);flex:none}
+#qvContextRail .qt-project-body {border-top:1px solid var(--project-line);padding:7px 9px;background:var(--task-black)}
+#qvContextRail .qt-project-task-list {display:grid;gap:6px;margin-left:4px;border-left:1px solid var(--project-line);padding-left:8px}
+#qvContextRail .qt-project-task-add {display:block;width:100%;font-size:12px;color:var(--project-ink);border:1px dashed var(--project-line);background:var(--project-tint);margin-bottom:8px;min-height:38px}
+#qvContextRail .qt-task {border-color:var(--tasks-line);background:var(--task-charcoal)}
+#qvContextRail .qt-task.selected {border-color:var(--tasks-ink);box-shadow:inset 3px 0 var(--tasks-ink)}
+#qvContextRail .qt-chevron,#qvContextRail .qt-row .qt-more {color:var(--tasks-ink);border-color:var(--tasks-ink)}
+#qvContextRail .qt-actions .qt-delete {color:var(--remove-ink)}
+#qvContextRail .qt-actions .qt-delete:enabled:hover {background:color-mix(in srgb,var(--remove-ink) 10%,transparent)}
+#qvContextRail .qt-trash,#qvContextRail #legacyProjectArchive {margin-top:9px;border:1px solid var(--task-edge);border-radius:10px;padding:0 9px}
+#qvContextRail .qt-trash summary,#qvContextRail #legacyProjectArchive summary {font-size:12px;color:var(--task-muted);min-height:40px;align-content:center;cursor:pointer}
+#qvContextRail .qt-trash p {font-size:11px;color:var(--task-muted);margin:0 0 6px}
+#qvContextRail .qt-trash-row {display:flex;gap:6px;align-items:center;border-top:1px solid var(--task-edge)}
+#qvContextRail .qt-trash-row strong {flex:1;min-width:0;overflow-wrap:anywhere;font-size:12px;font-weight:600}
+#qvContextRail .qt-trash-row button {color:var(--tasks-ink);padding:7px}
+#qvContextRail #taskArchive {--section-ink:var(--chat-ink);--section-line:var(--chat-line);--section-tint:var(--chat-tint);border-top:1px solid var(--task-edge);margin-top:0;padding-top:10px}
+#qvContextRail #taskArchive>summary {list-style:none;cursor:pointer}
+#qvContextRail #taskArchive>summary::-webkit-details-marker {display:none}
+#qvContextRail #taskArchive>summary::after {content:"";width:7px;height:7px;margin-left:auto;border-right:1.5px solid var(--chat-ink);border-bottom:1.5px solid var(--chat-ink);transform:rotate(-45deg)}
+#qvContextRail #taskArchive[open]>summary::after {transform:rotate(45deg)}
+#qvContextRail #taskArchive .task-archive-actions button {color:var(--chat-ink)!important;background:var(--chat-tint)!important;border-color:var(--chat-line)!important;font-weight:620}
+#qvContextRail #taskArchive .history-chat-entry {border-color:var(--chat-line)!important}
+#qvContextRail .qt-organization-dialog select,#qvContextRail .qt-task-project-label select {display:block;width:100%;min-height:44px;padding:10px;border:1px solid var(--task-edge);background:var(--task-charcoal);color:var(--task-text);border-radius:10px;margin:6px 0 18px;font:inherit}
+#qvContextRail button:focus-visible,#qvContextRail summary:focus-visible,#qvContextRail select:focus-visible {outline:2px solid var(--section-ink,var(--task-neon));outline-offset:-2px}
+#qvContextRail .qt-section-head button {width:auto;flex:0 0 auto;min-width:64px;padding:0 10px;font-size:12px;white-space:nowrap}
+
+
+/* Context navigation: the history drawer is an index, not a combined task list. */
+.qv-context-root{display:grid;gap:8px;margin:0 0 10px}
+#historySidebar .qv-context-root>button{display:flex;align-items:center;gap:10px;text-align:left;width:100%;min-height:51px;border:1px solid var(--task-edge);background:var(--task-charcoal);color:var(--task-text);border-radius:11px;padding:8px 10px;cursor:pointer}
+.qv-context-root>button strong{flex:1;min-width:0;font-size:15px}
+.qv-context-root>button small{font-size:11px;color:var(--task-muted)}
+.qv-context-root>button[data-context="projects"]{--section-ink:var(--project-ink);--section-line:var(--project-line);--section-tint:var(--project-tint)}
+.qv-context-root>button[data-context="tasks"]{--section-ink:var(--tasks-ink);--section-line:var(--tasks-line);--section-tint:var(--tasks-tint)}
+.qv-context-chevron{flex:0 0 7px;height:7px;border-top:1.5px solid var(--task-muted);border-right:1.5px solid var(--task-muted);transform:rotate(45deg);margin:0 2px}
+.qv-state-dots{display:inline-flex;align-items:center;gap:4px;flex:none}
+.qv-state-dots:empty{display:none}
+.qv-context-dot{display:inline-block;width:7px;height:7px;flex:none;border-radius:50%}
+.qv-context-dot.current{background:var(--accent)}
+.qv-context-dot.processing{background:#d8a44b;box-shadow:0 0 0 2px color-mix(in srgb,#d8a44b 23%,transparent)}
+.qv-context-dot.ready{background:var(--success)}
+.qv-context-dot.failed{background:var(--danger)}
+#historySidebar #taskArchive>summary{min-height:51px;padding:8px 10px;border:1px solid var(--task-edge);border-radius:11px;background:var(--task-charcoal)}
+#historySidebar #taskArchive{padding-top:0;border-top:0}
+#historySidebar #taskArchive[open] .task-archive-actions{margin-bottom:8px}
+#historySidebar #taskArchive .history-chat-item.current{border-color:var(--accent)!important}
+#qvContextRail{--task-black:var(--bg);--task-charcoal:var(--surface);--task-edge:var(--border);--task-text:var(--text);--task-muted:var(--text-muted);--task-neon:var(--accent);--task-tick:var(--success)}
+#qvContextRail,#qvContextBlank,#qvTaskMobileNav{box-sizing:border-box}
+#qvContextRail[hidden],#qvContextBlank[hidden],#qvTaskMobileNav[hidden],#qvContextRail [hidden]{display:none!important}
+#qvContextRail{position:absolute;z-index:9200;top:var(--task-workflow-top,72px);bottom:0;left:0;width:var(--qv-context-width,264px);display:flex;flex-direction:column;background:var(--bg);color:var(--text);border-right:1px solid var(--border);overflow:hidden;min-height:0}
+.qv-context-head{display:flex;align-items:center;gap:8px;padding:12px 10px;border-bottom:1px solid var(--border-soft);flex:none}
+.qv-context-head h2{font-size:17px;font-weight:760;margin:0;flex:1;min-width:0}
+.qv-context-head button,.qv-context-menu button,#qvTaskMobileNav button,#qvContextBlank button{display:grid;place-items:center;min-width:38px;min-height:38px;border:1px solid var(--border);border-radius:10px;color:var(--text);background:var(--surface);font:inherit;cursor:pointer}
+.qv-context-head button{font-size:22px;padding:0 8px}
+.qv-context-search{padding:10px 10px 0;flex:none}
+.qv-context-search input{display:block;width:100%;min-width:0;min-height:42px;padding:8px 11px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);font:inherit;font-size:14px}
+.qv-context-scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--border) transparent;min-height:0;flex:1;padding:10px}
+#qvContextRail .qt-section-head{display:none!important}
+#qvContextRail .qt-task-label{flex:1}
+#qvContextRail .qt-row .qt-disclosure{gap:7px;padding-inline:8px}
+#qvContextRail .qt-task.selected{box-shadow:none}
+#qvContextRail .qt-project-task-list{padding-left:3px;margin-left:0}
+#qvContextRail .qt-project-body{padding:6px}
+#qvContextRail .qt-row .qt-more{min-width:34px;width:34px}
+#qvContextRail .qt-task-label strong{font-size:12px}
+#qvContextRail .qt-task-label small{font-size:10px}
+#qvContextRail .qt-project>summary{flex-wrap:wrap}
+#qvContextRail .qt-project>summary strong{font-size:13px}
+.qv-context-footer{padding:9px 10px max(9px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--border-soft);flex:none}
+#appContent :is(#qvContextRail,#qvTaskMobileNav) #navTexterDesktop{display:flex!important;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;color:var(--accent);border:1px solid var(--border);background:var(--surface-2);border-radius:12px;min-height:48px;padding:5px 8px;width:100%}
+#appContent :is(#qvContextRail,#qvTaskMobileNav) #navTexterDesktop.tc-rail-docked{visibility:hidden!important;pointer-events:none!important}
+#appContent :is(#qvContextRail,#qvTaskMobileNav) .tc-rail-robot{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:50%;overflow:hidden;background:var(--surface)}
+#appContent :is(#qvContextRail,#qvTaskMobileNav) .tc-rail-robot .tx-robot{width:100%;transform:none}
+.qv-context-menu{width:min(340px,calc(100vw - 28px));max-height:calc(100dvh - 28px);padding:16px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:18px}
+.qv-context-menu::backdrop{background:#0008;backdrop-filter:blur(5px)}
+.qv-context-menu header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.qv-context-menu [data-create]{width:100%;min-height:44px;color:var(--accent);font-weight:750;background:var(--primary-soft)}
+#qvContextBlank{position:absolute;z-index:9100;inset:var(--task-workflow-top,72px) 0 0 var(--qv-context-width,264px);background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px;color:var(--text)}
+#qvContextBlank>div{max-width:390px}
+#qvContextBlank h2{font-size:clamp(20px,3vw,28px);margin:0 0 10px}
+#qvContextBlank p{font-size:14px;color:var(--text-muted);margin:0 0 18px;line-height:1.55}
+#qvContextBlank button{margin:auto;padding:6px 12px;color:var(--accent)}
+#appContent[data-qv-context] .bottom-nav{display:none!important}
+#appContent[data-qv-browsing] :is(#chatArea,#inputArea,#scrollToBottomBtn,#qovarkChatBottomFade,.task-progress,.app-view,.deep-work-page){visibility:hidden!important}
+@media(min-width:768px){
+  #appContent[data-qv-context]{--qv-context-width:clamp(224px,24vw,298px);--qovark-desktop-rail:var(--qv-context-width)}
+  body #appContent[data-qv-context] :is(#chatArea,#pagesView,#taskAnalysisPage,.deep-work-page){left:var(--qv-context-width)!important;right:0!important;width:auto!important;max-width:none!important}
+  body #appContent[data-qv-context] .task-progress{left:var(--qv-context-width)!important;right:0!important}
+  body #appContent[data-qv-context] > #inputArea{left:calc(var(--qv-context-width) + (100% - var(--qv-context-width))/2)!important;right:auto!important;width:min(820px,calc(100% - var(--qv-context-width) - 24px))!important;max-width:none!important;bottom:12px!important;transform:translateX(-50%)!important}
+  body #appContent[data-qv-context] #reportReaderModal{left:calc(max(0px,(100vw - 1600px)/2) + var(--qv-context-width))!important;right:max(0px,(100vw - 1600px)/2)!important;width:auto!important}
+}
+@media(min-width:900px) and (max-width:1120px){#appContent[data-qv-context] .task-progress li button{flex-direction:column;gap:3px;padding:3px 4px;font-size:11px;min-height:49px;width:100%}}
+@media(max-width:767px){
+  #appContent[data-qv-context]{--qv-context-width:0px;--qovark-desktop-rail:0px}
+  #qvContextRail{width:100%;max-width:100%;border:0}
+  #qvContextBlank{left:0}
+  #qvTaskMobileNav{position:absolute;bottom:0;left:0;right:0;z-index:9000;display:flex;align-items:center;gap:8px;min-height:58px;padding:5px max(8px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));border-top:1px solid var(--border);background:var(--nav-bg)}
+  #qvTaskMobileNav>button{color:var(--accent);padding:0 10px}
+  #qvTaskMobileNav .qv-mobile-context-title{flex:1;min-width:0;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+  #qvTaskMobileNav .qv-mobile-texter{flex:0 0 auto}
+  #appContent #qvTaskMobileNav #navTexterDesktop{font-size:11px;min-height:40px;width:auto;padding:3px 7px}
+  #appContent #qvTaskMobileNav .tc-rail-robot{width:29px;height:29px}
+  body:not(.keyboard-open) #appContent[data-qv-context] > #inputArea{bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
+  body.keyboard-open #appContent[data-qv-context] #qvTaskMobileNav{display:none!important}
+  body.keyboard-open #appContent[data-qv-context] > #inputArea{bottom:8px!important}
+  body #appContent[data-qv-context] .task-progress{left:0!important}
+}
