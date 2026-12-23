@@ -250,3 +250,24 @@ body {color:var(--text)}
   #appContent #inputArea #plusBtn,#appContent #inputArea .input-tools .tool-btn{width:35px!important;min-width:35px!important;max-width:35px!important;flex-basis:35px!important}
   #appContent #inputArea .input-tools{gap:3px!important}
 }
+
+/* Compact Voice Settings: choose an actual device voice, not artificial
+   style presets. One overlay with an explicit playback preview. */
+#voiceModalOverlay .qv-voice-settings{width:min(440px,calc(100% - 24px));max-width:440px;max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:20px;border:1px solid var(--border);border-radius:22px;background:var(--surface);color:var(--text);box-shadow:0 16px 70px #0005}
+#voiceModalOverlay .qv-voice-settings .voice-header{margin:0 0 18px;gap:12px;align-items:flex-start;padding:0;border:0}
+#voiceModalOverlay .qv-voice-settings .voice-header h2{font-size:22px;line-height:1.25;margin:0;font-weight:750}
+#voiceModalOverlay .qv-voice-settings .voice-header p{font-size:13px;line-height:1.5;margin:5px 0 0;color:var(--text-muted)}
+#voiceModalOverlay .qv-voice-settings #closeVoiceModal{flex:none;width:36px;height:36px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);color:var(--accent)}
+#voiceModalOverlay .voice-choice-group{display:grid;gap:8px;padding:14px;border-radius:15px;border:1px solid var(--border);background:var(--surface-2);margin:0 0 12px}
+#voiceModalOverlay .voice-choice-group .slider-title{font-size:13px;font-weight:650;margin:0;color:var(--text)}
+#voiceModalOverlay #voiceSelect{display:block;width:100%;min-height:46px;max-width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:12px;padding:9px 10px;background:var(--surface);color:var(--text);font:inherit;font-size:16px;outline:none}
+#voiceModalOverlay #voiceSelect:focus{border-color:var(--accent)}
+#voiceModalOverlay .qv-voice-hint{margin:0;font-size:12px;line-height:1.5;color:var(--text-muted)}
+#voiceModalOverlay .qv-voice-more{justify-self:start;min-height:32px;padding:5px 8px;font:inherit;font-size:12px;background:transparent;border:0;color:var(--accent);cursor:pointer}
+#voiceModalOverlay .qv-voice-more[hidden]{display:none!important}
+#voiceModalOverlay .qv-voice-toggle{display:flex;gap:10px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);font-size:13px;line-height:1.4;cursor:pointer;margin-bottom:12px}
+#voiceModalOverlay .qv-voice-toggle input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+#voiceModalOverlay .qv-voice-preview{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:3px}
+#voiceModalOverlay #voicePreviewBtn{padding:10px 16px;border-radius:12px;border:1px solid var(--accent);background:var(--primary-soft);color:var(--accent);font:inherit;font-size:13px;font-weight:650;min-height:42px;cursor:pointer}
+#voiceModalOverlay #voiceStatus{font-size:12px;font-weight:600;margin:0;color:var(--text-muted)}
+@media(max-width:600px){#voiceModalOverlay .qv-voice-settings{padding:16px;max-height:calc(100dvh - 20px);width:min(440px,calc(100% - 16px))}}

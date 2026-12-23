@@ -118,3 +118,27 @@ test('Fast Chat unified composer retains attachment and adaptive control binding
  assert.doesNotMatch(js,/class="tc-brand-dot"/);
  assert.match(html,/class="tc-rail-live-dot"/);
 });
+
+test('workspace search stays mounted and filters without rebuilding each keystroke',()=>{
+ const html=read('qovark-workspace.html'),css=read('workspace-tasks.css');
+ assert.match(html,/<div class="task-search" role="search">[\s\S]*?id="workSearch"[\s\S]*?id="workSearchClear"[\s\S]*?<\/div>\s*<div class="task-sidebar-scroll">/);
+ assert.match(html,/event=>\{if\(!event\.isComposing\)applyWorkspaceSearch\(\);\}/);
+ assert.match(html,/addEventListener\("compositionend",applyWorkspaceSearch\)/);
+ assert.match(html,/clearTimeout\(workspaceSearchTimer\)/);
+ assert.match(html,/setTimeout\(\(\)=>\{if\(currentWork\(ownerAtSearch\)\)refreshWork\(ownerAtSearch\);\},140\)/);
+ assert.match(css,/#historySidebar > \.task-search\{\s*flex:0 0 auto/);
+});
+test('Voice Settings has a real device default, named voices, and explicit preview',()=>{
+ const html=read('qovark-workspace.html');const modal=html.match(/<div class="voice-modal-overlay" id="voiceModalOverlay"[\s\S]*?<!-- SETTINGS PANEL -->/)?.[0];assert.ok(modal);
+ assert.match(modal,/<option value="">Device default<\/option>/);
+ assert.match(modal,/id="voicePreviewBtn"/);assert.match(modal,/id="voiceMoreBtn"/);
+ assert.doesNotMatch(modal,/preset-btn|voiceSpeedSlider|voicePitchSlider|voicePickerOverlay/);
+ assert.match(html,/const chosen=selectedVoiceId\?voices\.find/);
+ assert.match(html,/if\(chosen\)utterance\.voice=chosen/);
+ assert.match(html,/localStorage\.setItem\(voicePreferenceKey,preferredVoiceId\)/);
+ const helpers=html.slice(html.indexOf('  function voiceLanguageLabel('),html.indexOf('  function renderDeviceVoiceChoices('));
+ const sandbox={navigator:{language:'en-US'},Intl,candidateLanguage:'en',preferredVoiceId:''};vm.createContext(sandbox);
+ vm.runInContext(helpers,sandbox);
+ const choices=sandbox.makeVoiceChoices([{name:'Microsoft Ava Online (Natural) - English',lang:'en-US',voiceURI:'ava-online',localService:false},{name:'Microsoft Ava',lang:'en-US',voiceURI:'ava-local',localService:true},{name:'Google English',lang:'en-US',voiceURI:'google'}]);
+ assert.equal(choices.length,2);assert.equal(choices[0].name,'Ava');assert.equal(choices[0].id,'ava-local');
+});

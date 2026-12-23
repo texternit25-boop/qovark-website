@@ -7663,43 +7663,19 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   </div>
 
   <!-- VOICE MODAL -->
-  <div class="voice-modal-overlay" id="voiceModalOverlay">
-    <div class="voice-modal">
+  <div class="voice-modal-overlay" id="voiceModalOverlay" aria-hidden="true">
+    <div class="voice-modal qv-voice-settings" role="dialog" aria-modal="true" aria-labelledby="qovarkVoiceSettingsTitle">
       <div class="voice-header">
-        <div><span class="voice-eyebrow">QOVARK AUDIO</span><h2>Voice settings</h2><p>Customize how spoken replies sound.</p></div>
+        <div><h2 id="qovarkVoiceSettingsTitle">Voice settings</h2><p>Choose how QOVARK and TEXTER speak.</p></div>
         <button type="button" id="closeVoiceModal" aria-label="Close voice settings"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <div class="orb-wrapper">
-        <div id="aiOrb" class="ai-orb"></div>
-        <div id="voiceStatus">Idle</div>
-      </div>
-      <div class="voice-presets">
-        <button type="button" class="preset-btn active" data-rate="1" data-pitch="1">Natural</button>
-        <button type="button" class="preset-btn" data-rate="1.15" data-pitch="1">Assistant</button>
-        <button type="button" class="preset-btn" data-rate="0.9" data-pitch="0.7">Deep</button>
-        <button type="button" class="preset-btn" data-rate="1.35" data-pitch="1">Fast</button>
-      </div>
-      <div class="slider-group">
-        <div class="slider-title">Speed <span id="speedValue">1.0</span></div>
-        <input type="range" id="voiceSpeedSlider" min="0.5" max="2" step="0.1" value="1">
-      </div>
-      <div class="slider-group">
-        <div class="slider-title">Pitch <span id="pitchValue">1.0</span></div>
-        <input type="range" id="voicePitchSlider" min="0.5" max="2" step="0.1" value="1">
-      </div>
       <div class="slider-group voice-choice-group">
-        <div class="slider-title"><span>Selected voice</span><span class="voice-choice-caption">ON THIS DEVICE</span></div>
-        <button type="button" id="voiceSelectTrigger" class="voice-select-trigger" aria-haspopup="dialog" aria-controls="voicePickerOverlay">
-          <span><small>VOICE</small><strong id="voiceSelectedName">System default voice</strong></span><i class="fa-solid fa-chevron-right"></i>
-        </button>
-        <select id="voiceSelect" aria-hidden="true" tabindex="-1" style="display:none"></select>
+        <label class="slider-title" for="voiceSelect">Voice</label>
+        <select id="voiceSelect" aria-describedby="voiceDeviceHint"><option value="">Device default</option></select>
+        <p id="voiceDeviceHint" class="qv-voice-hint">Uses voices installed in your device or browser.</p>
+        <button type="button" id="voiceMoreBtn" class="qv-voice-more" aria-expanded="false" hidden>Show more device voices</button>
       </div>
-    </div>
-  </div>
-  <div class="custom-modal-overlay voice-picker-overlay" id="voicePickerOverlay" aria-hidden="true">
-    <div class="custom-modal voice-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="voicePickerTitle">
-      <div class="voice-picker-head"><div><span class="voice-eyebrow">DEVICE VOICES</span><h3 id="voicePickerTitle">Choose a voice</h3><p>Available voices depend on this device's speech engine.</p></div><button type="button" id="closeVoicePickerBtn" aria-label="Close voice list"><i class="fa-solid fa-xmark"></i></button></div>
-      <div id="voicePickerList" class="voice-picker-list"><div class="voice-picker-empty">Loading available voices…</div></div>
+      <div class="qv-voice-preview"><button type="button" id="voicePreviewBtn">Preview voice</button><span id="voiceStatus" role="status">Ready</span></div>
     </div>
   </div>
 
@@ -7916,11 +7892,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         <strong>Workspace</strong>
         <button type="button" id="closeChatHistoryBtn" aria-label="Close workspace sidebar"><span aria-hidden="true">×</span></button>
       </div>
+      <div class="task-search" role="search">
+        <span class="task-search-icon" aria-hidden="true"></span>
+        <input type="search" id="workSearch" inputmode="search" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search tasks, conversations and projects" placeholder="Search workspace">
+        <button type="button" id="workSearchClear" aria-label="Clear search" hidden>×</button>
+      </div>
       <div class="task-sidebar-scroll">
-        <label class="task-search">
-          <span class="task-search-icon" aria-hidden="true"></span>
-          <input type="search" id="workSearch" aria-label="Search tasks, conversations and projects" placeholder="Search workspace">
-        </label>
         <qovark-tasks></qovark-tasks>
         <details id="legacyProjectArchive">
           <summary>Earlier project items</summary>
@@ -8484,12 +8461,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./workspace-reports.css">
 <link rel="stylesheet" href="./texter.css?v=20261223.clean-mascot">
 <script src="./texter.js?v=20261222.retired-review.live"></script>
-<link rel="stylesheet" href="./workspace-copilot.css?v=8">
+<link rel="stylesheet" href="./workspace-copilot.css?v=9">
 <script src="./workspace-copilot.js?v=7"></script>
 <script src="./workspace-reports.js"></script>
 <script src="./workspace-tasks.js?v=20261222.hierarchy"></script>
-<link rel="stylesheet" href="./workspace-tasks.css?v=20261222.phone-polish">
-<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.composer">
+<link rel="stylesheet" href="./workspace-tasks.css?v=20261223.search-layout">
+<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.voice-settings">
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -10337,6 +10314,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     clearTimeout(w.timer);
     workEl("projectList").replaceChildren();
     workEl("workSearch").value = "";
+    workEl("workSearchClear").hidden=true;
     if (w.draft) {
       w.lockedSignature = briefSignature();
       workEl("dwPromptInput").value = "";
@@ -10592,6 +10570,20 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     };
     return select;
   }
+  function filterWorkspaceConversations(w,search) {
+    if(!currentWork(w))return;
+    const entries=snapshot(w);
+    const list = workEl("chatHistoryList");
+    for (const item of list.querySelectorAll("[data-chat-key]")) {
+      const title = entries["alias:" + item.dataset.chatKey] || item.dataset.originalTitle;
+      const label = item.querySelector("strong");
+      if(label)label.textContent = label.title = title || "Conversation";
+      const visible = (title + " " + (item.dataset.preview || "")).toLowerCase().includes(search);
+      item.style.setProperty("display",visible ? "flex" : "none","important");
+      const editor = item.nextElementSibling;
+      if (editor?.classList.contains("work-editor")) editor.hidden = !visible;
+    }
+  }
   function refreshWork(w) {
     if (!currentWork(w)) return;
     if(texterSecurityScopes.deepWork && !texterSecurityPin){workEl("projectList").replaceChildren();return;}
@@ -10601,16 +10593,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const projectLinks=Object.fromEntries(Object.entries(entries).filter(([key,value])=>key.startsWith('link:workspace-task:')&&projectRows.some(p=>p.id===value)).map(([key,value])=>[key.slice('link:workspace-task:'.length),value]));
     taskSidebar?.setProjects?.(w.uid,projectRows,projectLinks,w.status);
     const search = workEl("workSearch").value.trim().toLowerCase();
-    const list = workEl("chatHistoryList");
-    for (const item of list.querySelectorAll("[data-chat-key]")) {
-      const title = entries["alias:" + item.dataset.chatKey] || item.dataset.originalTitle;
-      const label = item.querySelector("strong");
-      label.textContent = label.title = title;
-      const visible = (title + " " + (item.dataset.preview || "")).toLowerCase().includes(search);
-      item.style.setProperty("display",visible ? "flex" : "none","important");
-      const editor = item.nextElementSibling;
-      if (editor?.classList.contains("work-editor")) editor.hidden = !visible;
-    }
+    workEl("workSearchClear").hidden=!workEl("workSearch").value;
+    filterWorkspaceConversations(w,search);
     const tasks = workEl("projectList");
     if (!workEl("legacyProjectArchive").open && !workEl("taskArchive").open) return;
     tasks.replaceChildren();
@@ -10707,17 +10691,23 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     organizer.tasks = taskArchive.open;
     if (taskArchive.open) refreshWork(organizer);
   });
-  workEl("workSearch").addEventListener("input", event => {
-    const query = event.target.value.trim();
-    if (query && archiveBeforeSearch === undefined) archiveBeforeSearch = taskArchive.open;
-    if (query) taskArchive.open = true;
-    else if (archiveBeforeSearch !== undefined) {
-      taskArchive.open = archiveBeforeSearch;
-      archiveBeforeSearch = undefined;
-    }
+  let workspaceSearchTimer=0;
+  function applyWorkspaceSearch() {
+    const field=workEl("workSearch"),query=field.value.trim();
+    workEl("workSearchClear").hidden=!field.value;
+    if(query && archiveBeforeSearch===undefined)archiveBeforeSearch=taskArchive.open;
+    if(query)taskArchive.open=true;
+    else if(archiveBeforeSearch!==undefined){taskArchive.open=archiveBeforeSearch;archiveBeforeSearch=undefined;}
     taskSidebar?.search?.(query);
-    refreshWork(organizer);
-  });
+    filterWorkspaceConversations(organizer,query.toLowerCase());
+    const scroll=workEl("historySidebar")?.querySelector(".task-sidebar-scroll");if(scroll)scroll.scrollTop=0;
+    clearTimeout(workspaceSearchTimer);
+    const ownerAtSearch=organizer;
+    workspaceSearchTimer=setTimeout(()=>{if(currentWork(ownerAtSearch))refreshWork(ownerAtSearch);},140);
+  }
+  workEl("workSearch").addEventListener("input",event=>{if(!event.isComposing)applyWorkspaceSearch();});
+  workEl("workSearch").addEventListener("compositionend",applyWorkspaceSearch);
+  workEl("workSearchClear").addEventListener("click",()=>{const field=workEl("workSearch");field.value="";applyWorkspaceSearch();field.focus({preventScroll:true});});
   workEl("dwPromptInput").addEventListener("input",saveBrief);
   workEl("briefFormat").onchange = saveBrief;
   workEl("secureDeepReportToggle").addEventListener("change",saveBrief);
@@ -11670,17 +11660,17 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   function setSpeechPlaybackState(state, message = '') {
     const status = document.getElementById('voiceStatus');
-    const orb = document.getElementById('aiOrb');
     const active = state === 'preparing' || state === 'start';
     isSpeaking = active;
-    if (orb) orb.classList.toggle('speaking', active);
+    const preview=document.getElementById('voicePreviewBtn');
+    if(preview)preview.textContent=active?'Stop speaking':'Preview voice';
 
     if (status) {
       status.textContent = state === 'preparing' ? 'Preparing audio…'
         : state === 'start' ? 'Speaking'
         : state === 'error' ? 'Unavailable'
         : state === 'ready' ? 'Ready'
-        : 'Idle';
+        : 'Ready';
     }
     if (state === 'error' && message) showToast(message);
     window.dispatchEvent(new CustomEvent('qovark-copilot-speech-state',{detail:{state}}));
@@ -11789,8 +11779,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     utterance.rate = Math.max(0.5, Math.min(2, Number(voiceSpeed) || 1));
     utterance.pitch = Math.max(0.5, Math.min(2, Number(voicePitch) || 1));
     const voices = window.speechSynthesis.getVoices();
-    const chosen = voices.find(v => v.name === voiceSelect?.value) || voices.find(v => v.default);
-    if (chosen) utterance.voice = chosen;
+    const selectedVoiceId=voiceSelect?.value || '';
+    const chosen=selectedVoiceId?voices.find(v=>v.voiceURI===selectedVoiceId||v.name===selectedVoiceId):null;
+    if(chosen)utterance.voice=chosen; // Leave the voice unset for the true device default.
 
     utterance.onstart = () => {
       if (token === speechStartToken) setSpeechPlaybackState('start');
@@ -11803,6 +11794,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         setSpeechPlaybackState('error', event.error ? `Speech playback stopped (${event.error}).` : 'Speech playback could not be completed.');
       }
     };
+    setSpeechPlaybackState('preparing');
     window.speechSynthesis.speak(utterance);
   }
 
@@ -11818,7 +11810,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     voiceModalOverlay.classList.remove('active');
     voiceModalOverlay.style.display = 'none';
     voiceModalOverlay.setAttribute('aria-hidden', 'true');
-    closeVoicePicker();
     if (qovarkSettingsReturnPending) {
       setQovarkSettingsReturnPending(false);
       setSettingsPanelOpen(true);
@@ -11838,7 +11829,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   });
   // Keep automatic read-aloud in Voice Settings, not on the copilot entry.
   const autoSpeakOption=document.createElement('label');
-  autoSpeakOption.className='slider-group';
+  autoSpeakOption.className='qv-voice-toggle';
   autoSpeakOption.innerHTML='<input type="checkbox"> Automatically read Fast Chat replies aloud';
   const autoSpeakCheckbox=autoSpeakOption.querySelector('input');
   autoSpeakCheckbox.checked=autoSpeakEnabled;
@@ -11852,124 +11843,71 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   document.getElementById("closeVoiceModal")?.addEventListener("click", closeVoiceSettingsModal);
   voiceModalOverlay?.addEventListener("click", e => { if (e.target === voiceModalOverlay) closeVoiceSettingsModal(); });
 
-  const speedSlider = document.getElementById('voiceSpeedSlider');
-  const pitchSlider = document.getElementById('voicePitchSlider');
-
-  speedSlider?.addEventListener("input", e => {
-    voiceSpeed = parseFloat(e.target.value);
-    document.getElementById('speedValue').textContent = voiceSpeed.toFixed(1);
-    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
-  });
-  pitchSlider?.addEventListener("input", e => {
-    voicePitch = parseFloat(e.target.value);
-    document.getElementById('pitchValue').textContent = voicePitch.toFixed(1);
-    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
-  });
-
-  document.querySelectorAll('.preset-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      voiceSpeed = parseFloat(btn.dataset.rate || "1.0");
-      voicePitch = parseFloat(btn.dataset.pitch || "1.0");
-      if (speedSlider) speedSlider.value = voiceSpeed;
-      if (pitchSlider) pitchSlider.value = voicePitch;
-      document.getElementById('speedValue').textContent = voiceSpeed.toFixed(1);
-      document.getElementById('pitchValue').textContent = voicePitch.toFixed(1);
-      const presetName = btn.textContent.trim();
-      showToast(`Voice preset: ${presetName}`);
-      speakText(`Hello, I am Qovark using the ${presetName} voice profile.`);
-    });
-  });
-
-  function updateVoiceSelectionLabel() {
-    if (!voiceSelect) return;
-    const selected = [...voiceSelect.options].find(option => option.value === voiceSelect.value);
-    const label = document.getElementById('voiceSelectedName');
-    if (label) label.textContent = selected?.textContent || 'System default voice';
+  const voicePreferenceKey='qovark_voice_choice_v1';
+  let preferredVoiceId='';
+  try{preferredVoiceId=localStorage.getItem(voicePreferenceKey)||'';}catch{}
+  let availableVoiceChoices=[],showAllDeviceVoices=false;
+  const candidateLanguage=(navigator.language||'en').split('-')[0].toLowerCase();
+  function voiceLanguageLabel(tag){
+    const raw=String(tag||'').replace(/_/g,'-');
+    if(!raw)return '';
+    try{return new Intl.DisplayNames([navigator.language||'en'],{type:'language'}).of(raw)||raw;}catch{return raw;}
   }
-  function closeVoicePicker() {
-    const overlay = document.getElementById('voicePickerOverlay');
-    overlay?.classList.remove('active'); overlay?.setAttribute('aria-hidden', 'true');
+  function cleanVoiceName(raw,language){
+    let name=String(raw||'').trim();
+    // Keep the actual voice identity. Trim engine marketing/style suffixes, not names.
+    name=name.replace(/^(Microsoft|Google|Apple|Samsung)\s+/i,'').replace(/\s+Online\s*\(Natural\)\s*(?:-\s*.*)?$/i,'').replace(/\s*\((?:Natural|Enhanced|Premium|Compact)\)\s*$/i,'');
+    const code=name.match(/^[a-z]{2,3}[-_][a-z]{2,3}[-_]x[-_]([a-z0-9]+)(?:[-_].*)?$/i);
+    return code?(voiceLanguageLabel(language)||language||'Device voice')+' · '+code[1]:name||'Device voice';
   }
-  function renderVoicePickerOptions() {
-    const list = document.getElementById('voicePickerList');
-    if (!list || !voiceSelect) return;
-    list.innerHTML = '';
-    const options = [...voiceSelect.options];
-    if (!options.length) { list.innerHTML = '<div class="voice-picker-empty">No installed voices were found. Check this device’s Text-to-Speech settings.</div>'; updateVoiceSelectionLabel(); return; }
-    options.forEach(option => {
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'voice-picker-option' + (option.value === voiceSelect.value ? ' selected' : '');
-      const text = document.createElement('span');
-      const title = document.createElement('strong'); title.textContent = option.textContent || 'System default voice';
-      const subtitle = document.createElement('small'); subtitle.textContent = option.value ? 'Installed on this device' : 'Use the device default';
-      text.append(title, subtitle);
-      const indicator = document.createElement('i'); indicator.className = option.value === voiceSelect.value ? 'fa-solid fa-circle-check' : 'fa-regular fa-circle';
-      button.append(text, indicator);
-      button.addEventListener('click', () => {
-        voiceSelect.value = option.value; updateVoiceSelectionLabel(); closeVoicePicker();
-        voiceSelect.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      list.appendChild(button);
-    });
-    updateVoiceSelectionLabel();
-  }
-  document.getElementById('voiceSelectTrigger')?.addEventListener('click', () => {
-    renderVoicePickerOptions();
-    const overlay = document.getElementById('voicePickerOverlay');
-    overlay?.classList.add('active'); overlay?.setAttribute('aria-hidden', 'false');
-  });
-  document.getElementById('closeVoicePickerBtn')?.addEventListener('click', closeVoicePicker);
-  document.getElementById('voicePickerOverlay')?.addEventListener('click', event => { if (event.target.id === 'voicePickerOverlay') closeVoicePicker(); });
-  voiceSelect?.addEventListener('change', () => { updateVoiceSelectionLabel(); renderVoicePickerOptions(); speakText("Voice updated."); });
-
-  function loadVoices() {
-    if (!voiceSelect) return;
-
-    // On Android, use the phone's installed TextToSpeech voices. On desktop or
-    // browsers without the native bridge, retain the Web Speech voice list.
-    const nativeBridge = window.TexterAndroid;
-    if (nativeBridge && typeof nativeBridge.getSpeechVoicesJson === 'function') {
-      try {
-        const nativeVoices = JSON.parse(nativeBridge.getSpeechVoicesJson() || '[]');
-        const previous = voiceSelect.value;
-        voiceSelect.innerHTML = '';
-        const systemOption = document.createElement('option');
-        systemOption.value = '';
-        systemOption.textContent = 'Device system default voice';
-        voiceSelect.appendChild(systemOption);
-        nativeVoices.forEach(v => {
-          if (!v || !v.name) return;
-          const opt = document.createElement('option');
-          opt.value = v.name;
-          opt.textContent = `${v.name} (${v.lang || 'system voice'})${v.offline ? '' : ' · online'}`;
-          voiceSelect.appendChild(opt);
-        });
-        if ([...voiceSelect.options].some(option => option.value === previous)) voiceSelect.value = previous;
-        updateVoiceSelectionLabel(); renderVoicePickerOptions();
-        return;
-      } catch (error) {
-        console.warn('Could not read Android TextToSpeech voices:', error);
-      }
+  function makeVoiceChoices(voices,native=false){
+    const seen=new Set(),choices=[];
+    for(const item of Array.isArray(voices)?voices:[]){
+      if(!item?.name)continue;
+      const id=String(native?item.name:(item.voiceURI||item.name));
+      if(!id||seen.has(id))continue;seen.add(id);
+      const lang=String(item.lang||'').replace(/_/g,'-');
+      const name=cleanVoiceName(item.name,lang);
+      choices.push({id,name,lang,preferred:lang.toLowerCase().split('-')[0]===candidateLanguage,local:native?item.offline!==false:item.localService!==false});
     }
-
-    if (!window.speechSynthesis) {
-      voiceSelect.innerHTML = '<option value="">System default voice</option>';
-      updateVoiceSelectionLabel(); renderVoicePickerOptions();
-      return;
-    }
-    const voices = window.speechSynthesis.getVoices();
-    voiceSelect.innerHTML = '';
-    voices.forEach(v => {
-      const opt = document.createElement('option');
-      opt.value = v.name;
-      opt.textContent = `${v.name} (${v.lang})`;
-      voiceSelect.appendChild(opt);
-    });
-    if (!voiceSelect.options.length) { const fallback = document.createElement('option'); fallback.value = ''; fallback.textContent = 'System default voice'; voiceSelect.appendChild(fallback); }
-    updateVoiceSelectionLabel(); renderVoicePickerOptions();
+    choices.sort((a,b)=>Number(b.preferred)-Number(a.preferred)||Number(b.local)-Number(a.local)||a.name.localeCompare(b.name));
+    const unique=new Map();for(const v of choices){const key=v.name.toLowerCase()+'|'+v.lang.toLowerCase();if(!unique.has(key)||v.id===preferredVoiceId)unique.set(key,v);}
+    return [...unique.values()];
   }
+  function renderDeviceVoiceChoices(){
+    if(!voiceSelect)return;
+    const matching=availableVoiceChoices.filter(v=>v.preferred);
+    let shown=(showAllDeviceVoices?availableVoiceChoices:(matching.length?matching:availableVoiceChoices).slice(0,8)).slice();
+    const chosen=availableVoiceChoices.find(v=>v.id===preferredVoiceId);
+    if(chosen&&!shown.some(v=>v.id===chosen.id))shown.push(chosen);
+    const option=(value,label)=>{const el=document.createElement('option');el.value=value;el.textContent=label;return el;};
+    voiceSelect.replaceChildren(option('','Device default'));
+    for(const v of shown)voiceSelect.append(option(v.id,v.name+(v.lang?' · '+voiceLanguageLabel(v.lang):'')));
+    voiceSelect.value=chosen?chosen.id:'';
+    const more=document.getElementById('voiceMoreBtn');
+    if(more){more.hidden=availableVoiceChoices.length<=shown.length&&!showAllDeviceVoices;more.textContent=showAllDeviceVoices?'Show fewer voices':'Show more device voices';more.setAttribute('aria-expanded',String(showAllDeviceVoices));}
+    const hint=document.getElementById('voiceDeviceHint');
+    if(hint)hint.textContent=availableVoiceChoices.length?'Only voices available on this device are listed. Device default lets your speech engine choose.':'No named voices are available yet. Device default uses your system speech engine if installed.';
+  }
+  function loadVoices(){
+    if(!voiceSelect)return;
+    const nativeBridge=window.TexterAndroid;
+    if(nativeBridge&&typeof nativeBridge.getSpeechVoicesJson==='function'){
+      try{availableVoiceChoices=makeVoiceChoices(JSON.parse(nativeBridge.getSpeechVoicesJson()||'[]'),true);renderDeviceVoiceChoices();return;}
+      catch(error){console.warn('Could not read Android TextToSpeech voices:',error);}
+    }
+    availableVoiceChoices=makeVoiceChoices(window.speechSynthesis?.getVoices?.()||[]);
+    renderDeviceVoiceChoices();
+  }
+  voiceSelect?.addEventListener('change',()=>{
+    preferredVoiceId=voiceSelect.value;
+    try{localStorage.setItem(voicePreferenceKey,preferredVoiceId);}catch{}
+  });
+  document.getElementById('voiceMoreBtn')?.addEventListener('click',()=>{showAllDeviceVoices=!showAllDeviceVoices;renderDeviceVoiceChoices();});
+  document.getElementById('voicePreviewBtn')?.addEventListener('click',()=>{
+    if(isSpeaking||speechStartPending){stopSpeechPlayback();return;}
+    speakText('Hello, I’m TEXTER. How can I help with your workspace?');
+  });
   if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = loadVoices;
   loadVoices();
   try {
@@ -18374,6 +18312,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (organizer) clearTimeout(organizer.timer);
     organizer = null;
     workEl("workSearch").value = "";
+    workEl("workSearchClear").hidden=true;
+    clearTimeout(workspaceSearchTimer);
     workEl("projectList").replaceChildren();
     taskArchive.open = true;
     legacyProjectArchive.open = false;

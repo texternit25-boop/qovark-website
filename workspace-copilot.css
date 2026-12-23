@@ -153,6 +153,6 @@
 .tc-rail-live-dot{width:6px;height:6px;border-radius:50%;flex:none;background:var(--muted,#959da8)}
 #navTexterDesktop[data-availability=live] .tc-rail-live-dot{background:var(--success,#4fdaa7);box-shadow:0 0 6px color-mix(in srgb,var(--success,#4fdaa7) 45%,transparent)}
 #navTexterDesktop[data-availability=unavailable] .tc-rail-live-dot{background:var(--danger,#ff858d)}
-body:has(#settingsPanel.open,#securityOverlay.active,#securityScopesModal.active,#emailVerificationOverlay.active,#servicesView.active,.qovark-confirm-overlay.active,#blurLayer.active) :is(.tc-dock,.tc-dock-fade){visibility:hidden!important;pointer-events:none!important}
+body:has(#settingsPanel.open,#voiceModalOverlay.active,#securityOverlay.active,#securityScopesModal.active,#emailVerificationOverlay.active,#servicesView.active,.qovark-confirm-overlay.active,#blurLayer.active) :is(.tc-dock,.tc-dock-fade){visibility:hidden!important;pointer-events:none!important}
 body:has(#historyOverlay.active,.custom-modal-overlay.active,.overlay.active,.bottom-sheet.active,.qovark-share-overlay.active,#reportReaderModal.active) .tc-dock-fade{visibility:hidden}
 
