@@ -381,3 +381,21 @@ body .qovark-desktop-nav-grid .qv-services-icon svg{display:block;width:20px;hei
 /* Compact HUD status keywords, never raw dictation/transcript text. The full
    transcript stays in the editable composer; blocking and timing are unchanged. */
 body #hud #hudText{box-sizing:border-box;font-size:clamp(10px,2.8vw,12px);line-height:1.16;letter-spacing:.018em;padding:10px 8px;text-wrap:balance;overflow-wrap:anywhere;word-break:normal;overflow:hidden}
+
+/* Clean work-platform wordmark: the task title still replaces brand-copy. */
+body #appContent .top-bar .brand:not(.has-task-name) .brand-copy{display:flex;align-items:flex-start;justify-content:center;min-width:0;flex:0 1 auto}
+body #appContent .top-bar .brand-name{font-family:inherit;font-size:clamp(19px,5.5vw,27px)!important;line-height:1.08!important;letter-spacing:.055em!important;font-weight:850!important;white-space:nowrap;color:var(--text)!important}
+body #appContent .top-bar .brand-name span{color:var(--accent)!important;background:none!important;-webkit-text-fill-color:currentColor!important;animation:none!important;text-shadow:none!important}
+body #appContent .top-bar .brand-symbol{object-fit:contain!important;image-rendering:auto}
+@media(max-width:480px){body #appContent .top-bar .brand-name{font-size:clamp(18px,5.6vw,23px)!important;letter-spacing:.03em!important}}
+/* The same rounded-tail, theme-aware user bubble as the TEXTER conversation.
+   Leave the action bar, file/image containment, width limits and editing intact. */
+body #chatArea > .user-message{border-radius:15px 15px 4px 15px!important;padding:12px 15px!important;background:var(--user-bg)!important;border:1px solid var(--user-border)!important;box-shadow:none!important;color:var(--text)!important;font-size:14px;line-height:1.6}
+body #chatArea .user-message-caption{font-size:14px;line-height:1.6}
+body #chatArea .user-message-caption:first-child{margin-top:0}
+@media(max-width:380px){body #chatArea > .user-message{padding:11px 12px!important}}
+/* Keep the verification text in all chat/report/share contexts without the Q badge. */
+body .qovark-ai-principle{display:block;gap:0;font-size:11px;line-height:1.5;font-weight:500;color:var(--text-muted)}
+body .qovark-ai-principle::before{content:none!important;display:none!important}
+/* Preserve unread states, badges, titles, actions; remove only the blue stripe. */
+#alertsView .alert-card::before{content:none!important;display:none!important}

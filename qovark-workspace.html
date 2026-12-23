@@ -1953,15 +1953,7 @@
     cursor: pointer;
   }
 
-  .alert-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 4px;
-    height: 100%;
-    background: var(--accent);
-  }
+  /* Alerts use the existing unread styling and icons, without a colored side stripe. */
 
   .alert-card.unread {
     background: rgba(25, 211, 255, 0.06);
@@ -6426,13 +6418,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       color:var(--text-muted); font-size:10px; line-height:1.45;
       font-weight:550; letter-spacing:.005em;
     }
-    .qovark-ai-principle::before {
-      content:"Q"; display:inline-grid; place-items:center;
-      width:17px; height:17px; flex:0 0 17px;
-      border-radius:6px; color:var(--accent);
-      background:color-mix(in srgb, var(--primary-soft) 82%, transparent);
-      font-size:9px; font-weight:900; letter-spacing:0;
-    }
+    /* Verification principle is intentionally plain text, without a logo badge. */
     .qovark-ai-principle--report { margin:13px 1px 4px; }
     .qovark-ai-principle--standalone { margin:12px 0 0; padding:12px 2px 2px; }
     .verified-expert-identity {
@@ -6900,9 +6886,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     <div class="brand">
       <img class="brand-symbol" src="qovark-logo.png" alt="QOVARK Falcon emblem">
       <div class="brand-copy">
-        <h1 class="brand-name"><span>Q</span>OVARK</h1>
-        <div class="brand-glow"></div>
-        <small>AI WORKSPACE</small>
+        <h1 class="brand-name" aria-label="QOVARK"><span>Q</span>OVARK</h1>
       </div>
     </div>
     <div class="top-icons">
@@ -8489,7 +8473,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <script src="./workspace-reports.js"></script>
 <script src="./workspace-tasks.js?v=20261222.hierarchy"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261223.search-layout">
-<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.settings-hud">
+<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.brand-chat">
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -19291,7 +19275,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Create":"Unda", "Save":"Hifadhi", "Edit":"Hariri", "Delete":"Futa", "Refresh":"Onyesha upya",
     "Import":"Ingiza", "Copy":"Nakili", "Share":"Shiriki", "Close":"Funga", "Open":"Fungua",
     "Search":"Tafuta", "Camera":"Kamera", "Gallery":"Matunzio", "Document":"Hati", "File":"Faili", "Crop & Attach":"Punguza na Ambatisha",
-    "QOVARK — AI Workspace":"QOVARK — Nafasi ya Kazi ya AI",
+    "QOVARK — Work Platform":"QOVARK — Jukwaa la Kazi",
     "Think. Create. Explore.":"Fikiri. Unda. Chunguza.", "Ask questions":"Uliza maswali", "Write documents":"Andika nyaraka",
     "Generate code":"Tengeneza msimbo", "Think and explore ideas":"Fikiri na chunguza mawazo",
     "Back to First Chat":"Rudi kwenye Gumzo la Kwanza", "Web Research":"Utafiti wa Wavuti",

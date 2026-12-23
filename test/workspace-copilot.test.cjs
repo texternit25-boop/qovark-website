@@ -198,3 +198,16 @@ test('settings header stays anchored, all rows align and Services has its own ve
  assert.doesNotMatch(html,/hudText\.innerText = (?:transcript|String\(value\))\.slice/);
  for(const m of html.matchAll(/(?:showHUD|transitionOverlay|setThinking\(true,\s*)\(?"([^"]+)"/g))assert.ok(m[1].length<=18,m[1]);
 });
+
+test('workspace wordmark, alert accent and verification note use the approved clean presentation',()=>{
+ const html=read('qovark-workspace.html'),css=read('workspace-final-polish.css');
+ const bar=html.slice(html.indexOf('<!-- TOP BAR -->'),html.indexOf('id="qovarkDesktopNavModal"'));
+ assert.match(bar,/class="brand-name" aria-label="QOVARK"><span>Q<\/span>OVARK/);
+ assert.doesNotMatch(bar,/AI WORKSPACE|class="brand-glow"/);
+ assert.doesNotMatch(html,/\.qovark-ai-principle::before\s*\{[^}]*content:"Q"/);
+ assert.match(html,/QOVARK supports your workflow\. Verification matters\./);
+ assert.match(css,/\.qovark-ai-principle::before\{content:none!important;display:none!important/);
+ assert.match(css,/#alertsView \.alert-card::before\{content:none!important;display:none!important/);
+ assert.match(css,/#chatArea > \.user-message\{border-radius:15px 15px 4px 15px!important/);
+ assert.match(html,/element\.appendChild\(buildUserActionBar\(entry\)\)/);
+});
