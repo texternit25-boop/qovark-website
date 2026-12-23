@@ -8472,9 +8472,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./workspace-copilot.css?v=9">
 <script src="./workspace-copilot.js?v=7"></script>
 <script src="./workspace-reports.js?v=20261223.context-rails"></script>
-<script src="./workspace-tasks.js?v=20261223.context-controls"></script>
+<script src="./workspace-tasks.js?v=20261223.conversation-rail"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261223.context-rails">
-<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.context-controls">
+<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.conversation-rail">
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -10610,7 +10610,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       .map(([id,name])=>({id,name})).sort((a,b)=>a.name.localeCompare(b.name));
     const projectLinks=Object.fromEntries(Object.entries(entries).filter(([key,value])=>key.startsWith('link:workspace-task:')&&projectRows.some(p=>p.id===value)).map(([key,value])=>[key.slice('link:workspace-task:'.length),value]));
     taskSidebar?.setProjects?.(w.uid,projectRows,projectLinks,w.status);
-    const search = workEl("workSearch").value.trim().toLowerCase();
+    const search = taskSidebar?.conversationQuery?.() ?? workEl("workSearch").value.trim().toLowerCase();
     workEl("workSearchClear").hidden=!workEl("workSearch").value;
     filterWorkspaceConversations(w,search);
     const tasks = workEl("projectList");
@@ -15394,7 +15394,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         renderChatMessagesIntoMainFeed();
       }
       markLocalFastChatThreadClean(uid,targetId);
-      if(historyOverlayEl?.classList.contains("open"))renderFastChatHistory();
+      if(historyOverlayEl?.classList.contains("open")||document.getElementById("appContent")?.dataset.qvContext==="conversations")renderFastChatHistory();
     } catch(error) {
       console.warn("QOVARK Supabase chat refresh:",error?.message||error);
     } finally {qovarkSupabaseHistoryBusy=false;}
@@ -15560,7 +15560,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if(auth.currentUser?.uid!==uid||document.hidden)return;
       syncPendingLocalChatBackups(uid).catch(()=>{});
       refreshCurrentFastChatFromSupabase(uid,false).catch(()=>{});
-      if(historyOverlayEl?.classList.contains("open"))renderFastChatHistory();
+      if(historyOverlayEl?.classList.contains("open")||document.getElementById("appContent")?.dataset.qvContext==="conversations")renderFastChatHistory();
     },30000);
   }
   function setHistoryOpen(open) {
@@ -15622,7 +15622,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   function persistFastChat() {
     saveLocalFastChatFor(auth.currentUser?.uid||null);
-    if(historyOverlayEl?.classList.contains("open"))renderFastChatHistory();
+    if(historyOverlayEl?.classList.contains("open")||document.getElementById("appContent")?.dataset.qvContext==="conversations")renderFastChatHistory();
     return Promise.resolve(true);
   }
 
@@ -17240,8 +17240,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
           if(activeFastChatSendLock!==null||isTyping){showToast('Finish the current response first.');return;}
           await openFastChatById(chatId, uid);
           if(auth.currentUser?.uid===uid && activeFastChatId===chatId){
-            taskSidebar?.exitContext?.();
             document.getElementById('dwBackBtn')?.click();
+            taskSidebar?.openStandaloneConversation?.();
           }
         } finally { openButton.disabled = false; }
       });
@@ -18614,8 +18614,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     try{localStorage.setItem(qovarkNewChatPendingKey(uid),"true");}catch{}
     chatHistory = []; latestAIText = ""; chatContainer.innerHTML = "";
     editingUserMessageId = null;
+    const fromConversationRail=btn.closest('#qvContextRail[data-mode="conversations"]');
     taskSidebar?.exitContext?.();
     document.getElementById('dwBackBtn')?.click();
+    if(fromConversationRail)taskSidebar?.openStandaloneConversation?.();
     setHistoryOpen(false);
     saveLocalFastChatFor(uid);
     await persistFastChat();
@@ -19010,8 +19012,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
     },
     share:(task,uid,button)=>shareQovarkHistoryConversation(uid,{chatId:task.chat_id,title:task.name},button),
+    refreshConversations:()=>renderFastChatHistory(),
+    searchConversations:query=>{const w=organizer;if(w&&currentWork(w))filterWorkspaceConversations(w,query);},
     historyChanged:()=>{
-      if(historyOverlayEl.classList.contains("open")) renderFastChatHistory();
+      if(historyOverlayEl.classList.contains("open")||document.getElementById('appContent')?.dataset.qvContext==='conversations') renderFastChatHistory();
     },
     uid:()=> organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid,
     canUnlockTask:()=>Boolean(auth.currentUser && !organizerLocked() && texterSecurityScopes.deepWork && !texterSecurityPin),

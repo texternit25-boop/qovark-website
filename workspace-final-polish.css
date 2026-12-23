@@ -494,3 +494,36 @@ body.light-theme .qv-context-dot.failed{background:#b82e43!important}
 #appContent[data-qv-context][data-qv-rail-collapsed]{--qv-context-width:0px;--qovark-desktop-rail:0px}
 body #appContent[data-qv-context][data-qv-rail-collapsed] .top-bar .qv-context-head{width:auto;max-width:none;flex:0 0 auto}
 .qv-context-head [data-context-toggle][aria-expanded="false"] svg{opacity:.76}
+
+/* Conversations retain the standard tab rail. The optional history column
+   sits on its left; only structured task/project contexts replace tabs. */
+#historySidebar #taskArchive[hidden],#qvContextRail qovark-tasks[hidden],#qvContextRail [data-context-create][hidden]{display:none!important}
+#qvContextRail[data-mode="conversations"] .qv-context-footer{display:none}
+#qvContextRail[data-mode="conversations"] #taskArchive{border:0;margin:0;padding:0;min-width:0}
+#qvContextRail[data-mode="conversations"] #taskArchive>summary,#qvContextRail[data-mode="conversations"] #taskArchive>.qt-section-hint{display:none!important}
+#qvContextRail[data-mode="conversations"] #chatHistoryList{overflow:visible!important;max-height:none!important}
+#qvContextRail[data-mode="conversations"] .task-archive-actions{margin-bottom:10px}
+#qvContextRail[data-mode="conversations"] .history-chat-entry:has(.history-chat-item.current){border-color:var(--accent)!important;box-shadow:0 0 10px color-mix(in srgb,var(--accent) 15%,transparent)}
+#appContent[data-qv-context="conversations"] .bottom-nav{display:flex!important}
+#appContent[data-qv-context="conversations"][data-qv-browsing] .bottom-nav{pointer-events:none;opacity:.55}
+#appContent[data-qv-context="conversations"][data-qv-browsing] #qvContextBlank{visibility:visible!important}
+@media(min-width:768px){
+ body #appContent[data-qv-context="conversations"]{--qv-conversation-width:clamp(224px,24vw,298px);--qv-tab-width:96px;--qv-context-width:calc(var(--qv-conversation-width) + var(--qv-tab-width));--qovark-desktop-rail:var(--qv-context-width)}
+ body #appContent[data-qv-context="conversations"][data-qv-rail-collapsed]{--qv-conversation-width:0px;--qv-context-width:var(--qv-tab-width)}
+ body #appContent[data-qv-context="conversations"] #qvContextRail{width:var(--qv-conversation-width)}
+ body #appContent[data-qv-context="conversations"] .bottom-nav{left:var(--qv-conversation-width)!important;width:var(--qv-tab-width)!important;top:var(--task-workflow-top,72px)!important}
+ body #appContent[data-qv-context="conversations"]:not([data-qv-rail-collapsed]) .top-bar .qv-context-head{width:var(--qv-conversation-width);max-width:var(--qv-conversation-width);flex-basis:var(--qv-conversation-width)}
+ body #appContent[data-qv-context="conversations"] :is(#chatArea,.app-view:not(#reportReaderModal),.deep-work-page){left:var(--qv-context-width)!important;right:0!important;width:auto!important;max-width:none!important}
+}
+@media(min-width:768px) and (max-width:899px){body #appContent[data-qv-context="conversations"]{--qv-tab-width:88px}}
+@media(max-width:767px){
+ body #appContent[data-qv-context="conversations"] #qvContextRail{width:100%}
+ body.keyboard-open #appContent[data-qv-context="conversations"] .bottom-nav{display:none!important}
+ body:not(.keyboard-open) #appContent[data-qv-context="conversations"]>#inputArea{bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
+}
+
+#historySidebar .qv-context-root>button[data-context="conversations"]{--section-ink:var(--chat-ink);--section-line:var(--chat-line);--section-tint:var(--chat-tint)}
+
+body #appContent[data-qv-context] .top-bar .brand.has-task-name .brand-symbol{display:none!important}
+#qvContextRail[data-mode="conversations"] .history-chat-entry .history-chat-copy{min-width:0!important;width:100%!important}
+#qvContextRail[data-mode="conversations"] .history-chat-entry .history-chat-copy strong{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}

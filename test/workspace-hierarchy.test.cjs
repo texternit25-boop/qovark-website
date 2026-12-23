@@ -16,7 +16,7 @@ test('projects, unassigned tasks and conversations are distinct workspace sectio
 });
 test('the existing owner organizer produces project-only references without granting task access',()=>{
  const html=read('qovark-workspace.html');
- const a=html.indexOf('    const projectRows=Object.entries(entries)'),b=html.indexOf('    const search = workEl("workSearch")',a);
+ const a=html.indexOf('    const projectRows=Object.entries(entries)'),b=html.indexOf('    const search = ',a);
  const code=html.slice(a,b);
  const id='project:12345678-1234-4234-a234-123456789abc';
  const data={[id]:'Education','link:workspace-task:A':id,'link:workspace-task:B':'project:missing','link:chat:x':id,'draft:x':'ignored'};

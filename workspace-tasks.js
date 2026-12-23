@@ -189,7 +189,10 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     const rootNav=document.createElement('div');
     rootNav.className='qv-context-root';
     rootNav.innerHTML='<button type="button" data-context="projects"><span class="qt-section-icon"><i class="fa-solid fa-folder-open" aria-hidden="true"></i></span><strong>Projects</strong><span class="qv-state-dots"></span><small></small><span class="qv-context-chevron" aria-hidden="true"></span></button><button type="button" data-context="tasks"><span class="qt-section-icon"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span><strong>Tasks</strong><span class="qv-state-dots"></span><small></small><span class="qv-context-chevron" aria-hidden="true"></span></button>';
+    rootNav.insertAdjacentHTML('beforeend','<button type="button" data-context="conversations"><span class="qt-section-icon"><i class="fa-regular fa-comments" aria-hidden="true"></i></span><strong>Conversations</strong><span class="qv-state-dots"></span><small></small><span class="qv-context-chevron" aria-hidden="true"></span></button>');
     this.before(rootNav);
+    const archive=document.getElementById('taskArchive'), archiveHome=archive?.parentElement, archiveAnchor=document.createComment('Conversation archive home');
+    archive?.before(archiveAnchor);
     const rail=document.createElement('aside');
     rail.id='qvContextRail';rail.hidden=true;rail.setAttribute('aria-label','Work context');
     rail.innerHTML='<header class="qv-context-head"><button type="button" data-context-back aria-label="Back to workspace history">‹</button><h2></h2><button type="button" data-context-toggle aria-label="Minimize sidebar" aria-controls="qvContextRail" aria-expanded="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9 5v14"/></svg></button></header><div class="qv-context-search"><input type="search" placeholder="Search" aria-label="Search current work area"></div><div class="qv-context-scroll"></div><footer class="qv-context-footer"><button type="button" data-context-create></button></footer>';
@@ -204,45 +207,65 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     const railSearch=rail.querySelector('.qv-context-search input'), toggle=contextHead.querySelector('[data-context-toggle]'), create=rail.querySelector('[data-context-create]');
     const desktopRobot=document.getElementById('navTexterDesktop'), robotHome=desktopRobot?.parentElement;
     const wide=matchMedia('(min-width:768px)');
-    let railMode=null, browsing=false, mobileOpen=false, railCollapsed=false, lastTaskId=null, checkStates=new Map(), checkRequest=0;
+    let railMode=null, browsing=false, mobileOpen=false, railCollapsed=false, conversationId=null, lastTaskId=null, checkStates=new Map(), checkRequest=0;
     const analysisStates=new Map();let analysisRequest=0;
     const modeFor=task=>task?(projectFor(task)?'projects':'tasks'):null;
-    const modeName=mode=>mode==='projects'?'Projects':'Tasks';
+    const modeName=mode=>mode==='projects'?'Projects':mode==='tasks'?'Tasks':'Conversations';
     const setHistory=open=>api.history?api.history(open):history?.classList.toggle('open',open);
-    const showHistory=()=>{mobileOpen=false;closeActions();paintRail();setHistory(true);};
+    const showHistory=()=>{if(railMode==='conversations')exitContext();else{mobileOpen=false;closeActions();paintRail();}setHistory(true);};
     const moveRobot=target=>{if(desktopRobot&&target&&desktopRobot.parentElement!==target)target.append(desktopRobot);};
     function paintRail(){
       const mode=railMode;
       if(mode)app.dataset.qvContext=mode;else delete app.dataset.qvContext;
       app.toggleAttribute('data-qv-browsing',!!mode&&browsing);
+      app.querySelector('.bottom-nav')?.toggleAttribute('inert',mode==='conversations'&&browsing);
       rail.hidden=!mode||(wide.matches?railCollapsed:!mobileOpen);
       blank.hidden=!mode||!browsing;
-      mobile.hidden=!mode||wide.matches||mobileOpen||browsing;
+      mobile.hidden=!mode||mode==='conversations'||wide.matches||mobileOpen||browsing;
       app.toggleAttribute('data-qv-rail-collapsed',!!mode&&rail.hidden);
       rail.dataset.mode=mode||'';
       contextHead.hidden=!mode;
       contextHead.querySelector('h2').textContent=mode?modeName(mode):'Work area';
       toggle.setAttribute('aria-expanded',String(!rail.hidden));
       toggle.setAttribute('aria-label',rail.hidden?'Restore sidebar':'Minimize sidebar');toggle.title=toggle.getAttribute('aria-label');
+      create.hidden=mode==='conversations';
       create.textContent=mode==='projects'?'+ New project':'+ New task';
+      get('.qt-project-section').parentElement.hidden=mode==='conversations';
+      if(archive){
+        if(mode==='conversations'){
+          if(archive.parentElement!==rail.querySelector('.qv-context-scroll'))rail.querySelector('.qv-context-scroll').append(archive);
+          archive.hidden=false;archive.open=true;
+        }else{
+          if(archive.parentElement!==archiveHome)archiveAnchor.after(archive);
+          archive.hidden=true;archive.open=false;
+        }
+      }
       get('.qt-project-section').hidden=mode!=='projects';
       get('.qt-task-section').hidden=mode!=='tasks';
-      blank.querySelector('h2').textContent=mode?'Choose '+(mode==='projects'?'a project task':'a task'):'';
+      blank.querySelector('h2').textContent=mode?'Choose '+(mode==='projects'?'a project task':mode==='conversations'?'a conversation':'a task'):'';
       mobile.querySelector('[data-mobile-context]').textContent=mode?modeName(mode):'';
       mobile.querySelector('.qv-mobile-context-title').textContent='';
-      if(mode)moveRobot(rail.hidden?mobile.querySelector('.qv-mobile-texter'):rail.querySelector('.qv-context-footer'));
+      if(mode&&mode!=='conversations')moveRobot(rail.hidden?mobile.querySelector('.qv-mobile-texter'):rail.querySelector('.qv-context-footer'));
       else moveRobot(robotHome);
       api.resize?.();
     }
     function enterMode(mode){
-      if(mode!=='projects'&&mode!=='tasks')return;
-      closeActions();railMode=mode;browsing=modeFor(activeTask)!==mode;mobileOpen=true;railCollapsed=false;
+      if(!['projects','tasks','conversations'].includes(mode))return;
+      closeActions();railMode=mode;browsing=mode==='conversations'?!!activeTask||!api.active():modeFor(activeTask)!==mode;mobileOpen=true;railCollapsed=false;if(mode==='conversations')conversationId=browsing?null:api.active();
       brand.parentElement.classList.toggle('has-task-name',Boolean(activeTask)&&!browsing);
       setHistory(false);paintRail();contextHead.querySelector('[data-context-back]').focus({preventScroll:true});
+      if(mode==='conversations'){api.refreshConversations?.();syncTitle();}
       refresh();
     }
-    const exitContext=()=>{railMode=null;browsing=false;mobileOpen=false;lastTaskId=null;railCollapsed=false;closeActions();paintRail();};
+    const exitContext=()=>{railMode=null;browsing=false;mobileOpen=false;lastTaskId=null;railCollapsed=false;conversationId=null;closeActions();paintRail();};
     this.exitContext=exitContext;
+    this.openStandaloneConversation=()=>{
+      if(owner!==api.uid())return;
+      if(railMode!=='conversations'){railCollapsed=false;}
+      railMode='conversations';browsing=false;mobileOpen=false;lastTaskId=null;activeTask=null;conversationId=api.active();
+      paintRail();syncTitle();
+    };
+    this.conversationQuery=()=>railMode==='conversations'?railSearch.value.trim().toLowerCase():null;
     this.isTaskIndexReady=uid=>Boolean(taskIndexReady&&uid===owner&&uid===api.uid());
     rootNav.querySelectorAll('button').forEach(button=>button.onclick=()=>enterMode(button.dataset.context));
     contextHead.querySelector('[data-context-back]').onclick=showHistory;blank.querySelector('button').onclick=showHistory;
@@ -287,12 +310,12 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       }
       for(const button of rootNav.querySelectorAll('button')){
         const mode=button.dataset.context,members=tasks.filter(t=>modeFor(t)===mode);
-        button.querySelector('small').textContent=mode==='projects'?String(projects.length):String(members.length);
-        drawDots(button.querySelector('.qv-state-dots'),modeFor(activeTask)===mode,groupState(members));
+        button.querySelector('small').textContent=mode==='projects'?String(projects.length):mode==='conversations'?String(archive?.querySelectorAll('[data-chat-key]').length||0):String(members.length);
+        drawDots(button.querySelector('.qv-state-dots'),mode==='conversations'?railMode===mode&&!browsing:modeFor(activeTask)===mode,groupState(members));
       }
-      history?.querySelectorAll('.history-chat-item').forEach(button=>{
+      archive?.querySelectorAll('.history-chat-item').forEach(button=>{
         const row=button.closest('[data-chat-key]');
-        const current=!!row&&row.dataset.chatKey===api.active()&&!activeTask;
+        const current=!!row&&row.dataset.chatKey===(railMode==='conversations'?conversationId:api.active())&&!activeTask&&!browsing;
         button.classList.toggle('current',current);
         let dot=button.querySelector('.qv-state-dots');
         if(!dot){dot=document.createElement('span');dot.className='qv-state-dots';button.append(dot);}
@@ -349,7 +372,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       }
       filter();
     };
-    this.search=value=>{query=value.trim().toLowerCase();if(railSearch.value!==value&&document.activeElement!==railSearch)railSearch.value=value;filter();};
+    this.search=value=>{query=value.trim().toLowerCase();if(railSearch.value!==value&&document.activeElement!==railSearch)railSearch.value=value;filter();if(railMode==='conversations')api.searchConversations?.(query);};
     const taskRows=()=>Array.from(this.querySelectorAll('.qt-task'));
     function filter(){
       for(const row of taskRows()){
@@ -444,7 +467,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       if(nextId!==lastTaskId){
         lastTaskId=nextId;
         if(task){railMode=modeFor(task);browsing=false;mobileOpen=false;const p=projectFor(task);if(p){expandedProjects.add(p.id);for(const group of projectList.querySelectorAll('.qt-project'))if(group.dataset.projectId===p.id)group.open=true;}}
-        else if(!browsing){railMode=null;mobileOpen=false;}
+        else if(!browsing&&railMode!=='conversations'){railMode=null;mobileOpen=false;}
         paintRail();
       } else if(task&&!browsing&&railMode!==modeFor(task)){railMode=modeFor(task);paintRail();}
       if (task && (context.stage==='Draft'||context.stage==='Final')) api.reports?.syncCategory?.(task);
@@ -452,12 +475,15 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       if(chatTask) api.feed.querySelectorAll('.qovark-deep-analysis-handoff').forEach(card=>card.remove());
       scope?.sync(chatTask,owner);
       progress.sync(task||null,context?.stage,owner,force);
-      const name=task?.name||'';
+      if(railMode==='conversations'&&!browsing&&!task&&api.active())conversationId=api.active();
+      const chatId=conversationId;
+      const conversationRow=railMode==='conversations'&&!browsing&&owner===api.uid()?Array.from(archive?.querySelectorAll('[data-chat-key]')||[]).find(row=>row.dataset.chatKey===chatId):null;
+      const name=railMode==='conversations'&&!browsing?(conversationRow?.querySelector('.history-chat-item strong')?.textContent||conversations.get(chatId)?.title||'New conversation'):task?.name||'';
       if(title.textContent!==name){
         title.textContent=name;
         title.title=name;
       }
-      brand.parentElement.classList.toggle('has-task-name',Boolean(task)&&!browsing);
+      brand.parentElement.classList.toggle('has-task-name',Boolean(task||railMode==='conversations')&&!browsing);
       if(chatTask && api.empty()){
         const greeting='How can I help you with '+(task.category==='Other'?'your task':task.category.toLowerCase())+'?';
         if(welcome.textContent!==greeting) welcome.textContent=greeting;

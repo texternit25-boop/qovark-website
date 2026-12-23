@@ -295,3 +295,14 @@ test('context rail collapse keeps workspace selection and creation actions separ
  assert.match(html,/share:button=>shareQovarkHistoryConversation\(uid,item,button\)/);
  assert.match(js,/dialog\.querySelector\('\[data-delete\]'\)\.onclick=\(\)=>\{close\(\);if\(options\.valid\(\)\)options\.remove\(trigger\)/);
 });
+
+test('conversation history rail keeps regular navigation and owner-safe chat selection',()=>{
+ const js=read('workspace-tasks.js'),html=read('qovark-workspace.html'),css=read('workspace-final-polish.css');
+ assert.match(js,/data-context="conversations"/);
+ assert.match(js,/archiveAnchor\.after\(archive\)/);
+ assert.match(js,/rail\.querySelector\('\.qv-context-scroll'\)\.append\(archive\)/);
+ assert.match(js,/this\.openStandaloneConversation=\(\)=>\{\s*if\(owner!==api\.uid\(\)\)return/);
+ assert.match(html,/taskSidebar\?\.openStandaloneConversation\?\.\(\)/);
+ assert.match(css,/\[data-qv-context="conversations"\] \.bottom-nav\{display:flex!important\}/);
+ assert.match(css,/--qv-context-width:calc\(var\(--qv-conversation-width\) \+ var\(--qv-tab-width\)\)/);
+});
