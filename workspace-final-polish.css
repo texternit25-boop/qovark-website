@@ -603,3 +603,45 @@ body #appContent.has-task-workflow[data-smart-recheck="minimized"]:not([data-qv-
  body #appContent.has-task-workflow[data-smart-recheck="minimized"]:not([data-qv-browsing]) .task-progress-summary{width:calc(100% - var(--sr-mini-width) + 6px);gap:4px;padding-inline:3px;font-size:11px!important;line-height:1.2}
  body #appContent.has-task-workflow[data-smart-recheck="minimized"]:not([data-qv-browsing]) .task-progress-summary::after{flex:none}
 }
+
+/* Scope Brief uses its own right-hand workspace dock. Only the explicit
+   close or a successful confirmation exits the editor. */
+#appContent[data-scope-dock]{--scope-width:clamp(340px,34vw,460px)}
+#appContent #taskScope{position:absolute;z-index:31000;inset:max(var(--task-workflow-top,72px),var(--scope-viewport-top,0px)) 0 var(--scope-viewport-bottom,0px) auto;margin:0;width:min(100%,460px);height:auto;max-height:calc(var(--scope-viewport-height,100dvh) - var(--task-workflow-top,72px));max-width:none;box-sizing:border-box;border:1px solid var(--border);border-right:0;border-radius:0;padding:0;background:var(--bg);overflow:hidden;color:var(--text)}
+#appContent #taskScope:not([open]){display:none!important}
+#appContent #taskScope[open]{display:flex;flex-direction:column;animation:none}
+#appContent #taskScope form{height:100%;min-height:0;max-height:none;display:flex;flex-direction:column}
+#appContent #taskScope header{padding:11px 14px;min-height:54px;background:var(--surface);flex:none}
+#appContent #taskScope h2{font-size:19px;letter-spacing:0}
+#appContent #taskScope header button{width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border:1px solid var(--border);border-radius:10px;font-size:24px}
+#appContent #taskScope .qs-body{padding:15px 14px 0;scrollbar-width:thin;scrollbar-color:var(--border) transparent;overflow:auto;flex:1;min-height:0}
+#appContent #taskScope [role=status]{padding:8px 14px 0}
+#appContent #taskScope footer{padding:8px 14px max(10px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--border);flex:none}
+#appContent #taskScope footer button{padding-inline:9px;font-size:12px}
+#appContent #taskScope textarea{min-height:54px}
+body #appContent[data-qv-context] .top-bar .qv-context-head [data-context-back]{width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px}
+body #appContent[data-qv-context] .top-bar .qv-context-head [data-context-back] svg{display:block}
+@media(max-width:767px){body #appContent[data-qv-context] .top-bar .qv-context-head [data-context-back]{width:38px;height:38px;min-width:38px;min-height:38px;flex:0 0 38px}}
+@media(max-width:350px){body #appContent[data-qv-context] .top-bar .qv-context-head [data-context-back]{width:36px;height:36px;min-width:36px;min-height:36px;flex:0 0 36px}}
+#appContent[data-scope-dock][data-smart-recheck="minimized"] #taskScope{top:calc(var(--task-workflow-top,72px) + var(--task-workflow-height,0px) + var(--sr-mini-height,44px));}
+/* When a saved task has a visible workflow row, the compact Recheck lives in
+   that same row, so Scope can begin immediately below it. */
+#appContent.has-task-workflow[data-scope-dock][data-smart-recheck="minimized"]:not([data-qv-browsing]) #taskScope{top:calc(var(--task-workflow-top,72px) + var(--task-workflow-height,0px))}
+@media(min-width:1100px){
+ body #appContent[data-scope-dock]{--scope-left:var(--qv-context-width,var(--qovark-desktop-rail,96px))}
+ body #appContent[data-scope-dock] #taskScope{width:var(--scope-width)}
+ body #appContent[data-scope-dock] :is(#chatArea,.app-view:not(#reportReaderModal),.deep-work-page,#qvContextBlank){right:var(--scope-width)!important;width:auto!important;max-width:none!important}
+ body #appContent[data-scope-dock]:not([data-smart-recheck="minimized"]) .task-progress{right:var(--scope-width)!important}
+ body #appContent[data-scope-dock]>#inputArea{left:calc(var(--scope-left) + (100% - var(--scope-left) - var(--scope-width))/2)!important;right:auto!important;width:min(820px,calc(100% - var(--scope-left) - var(--scope-width) - 24px))!important;max-width:none!important;transform:translateX(-50%)!important}
+ body #appContent[data-scope-dock] #reportReaderModal{right:calc(max(0px,(100vw - 1600px)/2) + var(--scope-width))!important;width:auto!important}
+}
+@media(max-width:767px){#appContent #taskScope{width:100%;border-left:0}#appContent #taskScope footer button{min-height:42px}}
+@media(max-width:360px){#appContent #taskScope footer button{padding-inline:7px;font-size:11px}#appContent #taskScope .qs-tools{gap:4px}}
+
+/* The context composer uses more-specific keyboard rules; keep it inside
+   the remaining content column while the Scope editor is visible. */
+@media(min-width:1100px){
+ body:not(.keyboard-open) #appContent[data-scope-dock]>#inputArea,
+ body.keyboard-open #appContent[data-scope-dock]>#inputArea{left:calc(var(--scope-left) + (100% - var(--scope-left) - var(--scope-width))/2)!important;right:auto!important;width:min(820px,calc(100% - var(--scope-left) - var(--scope-width) - 24px))!important;max-width:none!important;transform:translateX(-50%)!important}
+}
+#appContent[data-scope-dock] .qs-prompt{visibility:hidden}

@@ -35,11 +35,12 @@
         <button type="button" aria-label="Read Aloud" title="Read Aloud"><i class="fa-solid fa-volume-high" aria-hidden="true"></i><span>Read Aloud</span></button>
         </div><button class="qs-action" type="submit">Continue →</button></footer>
     </form>`;
-    document.body.append(dialog);
+    const app=document.getElementById('appContent');
+    app.append(dialog);
     const form=dialog.querySelector('form'),status=form.querySelector('[role=status]');
     const [close,copy,read,save]=form.querySelectorAll('button');
     for(const name of Object.keys(questions))form.elements.category.add(new Option(name,name));
-    let current,owner,editing,saving=false,processing=false,epoch=0,signature='';
+    let current,owner,editing,saving=false,processing=false,epoch=0,signature='',blockedComposer=false;
     const valid=()=>owner && api.uid()===owner && current && api.active()===current.chat_id;
     const active=()=>valid() && editing && current.id===editing.id && dialog.open;
     const values=()=>Object.fromEntries(new FormData(form));
@@ -65,16 +66,27 @@
       for(const [key,value] of Object.entries(brief))if(form.elements.namedItem(key))form.elements.namedItem(key).value=value;
       status.textContent=source==='fallback'?'Local extraction fallback · Review before saving.':
         source==='mock'?'Mock AI draft · Review before saving.':confirmed?'Confirmed scope':'Continue saves and confirms this scope.';
-      fit();dialog.showModal();form.querySelector('.qs-body').scrollTop=0;
+      api.texter?.minimize?.();
+      fit();app.dataset.scopeDock='open';
+      const composer=document.getElementById('inputArea');if(composer&&!composer.inert){composer.inert=true;blockedComposer=true;}
+      if(!dialog.open)dialog.show();
+      api.resize?.();form.querySelector('.qs-body').scrollTop=0;
+    }
+    function closeDock(){
+      if(dialog.open)dialog.close();
+      delete app.dataset.scopeDock;
+      if(blockedComposer){const composer=document.getElementById('inputArea');if(composer)composer.inert=false;blockedComposer=false;}
+      api.resize?.();
     }
     function reset(){
       epoch++;signature='';card.remove();current=null;owner=null;editing=null;
-      if(dialog.open)dialog.close();
+      closeDock();
       form.reset();status.textContent='';form.querySelector('small').textContent='';
     }
-    close.onclick=()=>dialog.close();
-    dialog.oncancel=e=>{if(saving)e.preventDefault()};
-    dialog.onclose=()=>{api.stop();editing=null;};
+    close.onclick=()=>{if(!saving)closeDock();};
+    dialog.oncancel=e=>{e.preventDefault();if(!saving)closeDock();};
+    dialog.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.closest('#taskScope')){e.preventDefault();if(!saving)closeDock();}});
+    dialog.onclose=()=>{if(dialog.open)return;closeDock();api.stop();editing=null;};
     copy.onclick=async()=>{
       if(!active())return;
       try{await navigator.clipboard.writeText(plain());status.textContent='Copied.'}
@@ -97,7 +109,7 @@
         });
         if(ticket!==epoch||!active())return;
         if(task?.id!==id||!task.scope_confirmed_at||!task.scope_brief)throw Error();
-        dialog.close();onSaved(task);api.toast('Scope brief confirmed');
+        closeDock();onSaved(task);api.toast('Scope brief confirmed');
       }catch(error){
         if(ticket===epoch)status.textContent=error.status===409?
           'This task changed. Copy your edits, then reopen the latest version.':

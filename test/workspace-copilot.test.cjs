@@ -316,3 +316,17 @@ test('conversation actions unfold below the row and the collapsed header matches
  assert.match(css,/\[data-qv-context="conversations"\]\[data-qv-rail-collapsed\] \.qv-context-head :is\(h2,\[data-context-back\]\)\{display:none!important/);
  assert.match(css,/\.qv-context-head\{width:var\(--qv-tab-width\);max-width:var\(--qv-tab-width\);flex:0 0 var\(--qv-tab-width\)\}/);
 });
+
+test('Scope Brief uses its own nonmodal right dock with one close control and task-bound save',()=>{
+ const scope=read('task-scope.js'),css=read('workspace-final-polish.css'),tasks=read('workspace-tasks.js'),recheck=read('texter.js');
+ assert.match(scope,/app\.append\(dialog\)/);
+ assert.match(scope,/dialog\.show\(\)/);
+ assert.doesNotMatch(scope,/dialog\.showModal\(/);
+ assert.match(scope,/owner && api\.uid\(\)===owner && current && api\.active\(\)===current\.chat_id/);
+ assert.match(scope,/closeDock\(\);onSaved\(task\)/);
+ assert.match(scope,/api\.texter\?\.minimize\?\.\(\)/);
+ assert.match(scope,/composer\.inert=true;blockedComposer=true/);
+ assert.match(recheck,/minimize\(\)\{if\(valid\(epoch\)\)setMinimized\(true\)/);
+ assert.match(tasks,/data-context-back aria-label="Back to workspace history"><svg/);
+ assert.match(css,/#appContent #taskScope\{position:absolute;z-index:31000;inset:max\(/);
+});
