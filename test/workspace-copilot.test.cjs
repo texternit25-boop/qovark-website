@@ -23,7 +23,7 @@ test('resilient boot runs before imports without referencing module-only binding
  assert.ok(boot);
  assert.doesNotMatch(boot,/workspaceCopilot\s*=|mountWorkspaceCopilot\?\./);
  assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
- assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=6"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
+ assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=7"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
 });
 test('live states follow observed speech and request lifecycle, not a simulated timer',()=>{
  const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');new vm.Script(js);
@@ -101,4 +101,20 @@ test('service view suppresses the duplicate dock; mascot uses clean live silhoue
  for(const part of ['head','torso','arm-left','arm-right'])assert.match(art,new RegExp('\\.tx-robot-'+part+'\\{clip-path:polygon'));
  assert.match(art,/\.tx-robot-layer\{image-rendering:auto;filter:none/);
  assert.match(art,/\.tx-robot--live\{background:url\('\.\/texter\.webp'\)[^\n]+clip-path:polygon/);
+});
+
+test('Fast Chat unified composer retains attachment and adaptive control bindings',()=>{
+ const html=read('qovark-workspace.html'),css=read('workspace-final-polish.css'),js=read('workspace-copilot.js');
+ const composer=html.match(/<div class="input-area" id="inputArea">[\s\S]*?<!-- DEEP WORK PAGE/)?.[0];assert.ok(composer);
+ assert.match(composer,/<div class="input-box">[\s\S]*?id="attachmentPreview"[\s\S]*?id="plusBtn"[\s\S]*?id="userInput"[\s\S]*?id="speakToggle"[\s\S]*?id="actionBtn"/);
+ assert.match(composer,/<path d="M3 10v4m4-8v12/);assert.match(composer,/aria-label="Dictate message"/);
+ assert.match(html,/actionBtn\.setAttribute\('aria-label','Send message'\)/);
+ assert.match(html,/actionBtn\.setAttribute\('aria-label','Stop recording'\)/);
+ assert.match(html,/plusBtn\?\.addEventListener\('click', \(\) => openSheet\("bottomSheet", "sheetOverlay"\)\)/);
+ assert.match(css,/grid-template-columns:40px minmax\(0,1fr\) auto!important/);
+ assert.match(css,/#appContent #inputArea #plusBtn\{\s*grid-column:1!important;grid-row:2!important/);
+ assert.match(css,/#appContent #inputArea #actionBtn\.send-mode/);
+ assert.match(html,/function resizeFastChatComposer\(/);
+ assert.doesNotMatch(js,/class="tc-brand-dot"/);
+ assert.match(html,/class="tc-rail-live-dot"/);
 });

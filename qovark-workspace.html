@@ -5676,7 +5676,7 @@
     margin-left: auto !important;
   }
 
-  /* Keep the + button outside the oval and preserve its existing circular style. */
+  /* The unified composer refinement keeps the existing plus button styling. */
   #inputArea .plus-btn {
     flex: 0 0 46px !important;
     width: 46px !important;
@@ -6959,15 +6959,15 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   <!-- INPUT AREA -->
   <div class="input-area" id="inputArea">
-    <button type="button" class="plus-btn" id="plusBtn" aria-label="Attach to Fast Chat" aria-haspopup="dialog" aria-expanded="false" aria-controls="bottomSheet"><span aria-hidden="true" style="display:inline-block;width:1em;height:1em;background:linear-gradient(currentColor,currentColor) center/83% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 83% no-repeat;pointer-events:none"></span></button>
     <div class="input-box">
       <div id="attachmentPreview" class="attachment-preview"></div>
+      <button type="button" class="plus-btn" id="plusBtn" aria-label="Attach to Fast Chat" title="Attach" aria-haspopup="dialog" aria-expanded="false" aria-controls="bottomSheet"><svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
       <textarea id="userInput" rows="1" placeholder="Ask QOVARK..."></textarea>
       <div class="input-tools">
         <button type="button" class="tool-btn" id="speakToggle" title="Open TEXTER voice" aria-label="Open TEXTER voice" aria-haspopup="dialog">
-          <div class="voice-wave"><span></span><span></span><span></span><span></span></div>
+          <svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg>
         </button>
-        <button type="button" class="tool-btn" id="actionBtn"><i class="fa-solid fa-microphone"></i></button>
+        <button type="button" class="tool-btn" id="actionBtn" aria-label="Dictate message" title="Dictate message"><svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg></button>
       </div>
     </div>
   </div>
@@ -8230,7 +8230,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const input = $("userInput"), action = $("actionBtn"), voice = $("speakToggle");
     const hasText = Boolean(input?.value?.trim());
     if (action) {
-      action.innerHTML = hasText ? '<i class="fa-solid fa-paper-plane"></i>' : '<i class="fa-solid fa-microphone"></i>';
+      action.innerHTML = hasText ? '<svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20V4m-6 6 6-6 6 6"/></svg>' : '<svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg>';
+      action.setAttribute('aria-label',hasText?'Send message':'Dictate message');action.title=hasText?'Send message':'Dictate message';
       action.classList.toggle("send-mode", hasText);
     }
     if (voice) voice.style.display = hasText ? "none" : "flex";
@@ -8483,12 +8484,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./workspace-reports.css">
 <link rel="stylesheet" href="./texter.css?v=20261223.clean-mascot">
 <script src="./texter.js?v=20261222.retired-review.live"></script>
-<link rel="stylesheet" href="./workspace-copilot.css?v=7">
-<script src="./workspace-copilot.js?v=6"></script>
+<link rel="stylesheet" href="./workspace-copilot.css?v=8">
+<script src="./workspace-copilot.js?v=7"></script>
 <script src="./workspace-reports.js"></script>
 <script src="./workspace-tasks.js?v=20261222.hierarchy"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261222.phone-polish">
-<link rel="stylesheet" href="./workspace-final-polish.css?v=20261222.launch">
+<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.composer">
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -11267,12 +11268,14 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   function updateActionButton() {
     if (userInput.value.trim() !== "" || pendingAttachment || pendingFastChatFile) {
       speakToggle.style.display = "none";
-      actionBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i>';
+      actionBtn.innerHTML = '<svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20V4m-6 6 6-6 6 6"/></svg>';
+      actionBtn.setAttribute('aria-label','Send message');actionBtn.title='Send message';
       actionBtn.classList.remove("recording-mode");
       actionBtn.classList.add("send-mode");
     } else {
       speakToggle.style.display = "flex";
-      actionBtn.innerHTML = '<i class="fa-solid fa-microphone"></i>';
+      actionBtn.innerHTML = '<svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg>';
+      actionBtn.setAttribute('aria-label','Dictate message');actionBtn.title='Dictate message';
       actionBtn.classList.remove("send-mode", "recording-mode");
     }
   }
@@ -11553,7 +11556,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     isRecording = true;
     hideWelcomeHudImmediate();
     actionBtn.classList.add("recording-mode");
-    actionBtn.innerHTML = '<i class="fa-solid fa-stop"></i>';
+    actionBtn.innerHTML = '<svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></svg>';
+    actionBtn.setAttribute('aria-label','Stop recording');actionBtn.title='Stop recording';
     showHUD("Listening...", true);
   }
 
@@ -20117,7 +20121,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     padding: 0 !important;
     margin: 0 !important;
   }
-  /* The plus control sits beside the taller composer pill; lift it to the row centre. */
+  /* Legacy plus spacing is superseded by the unified composer refinement. */
   #inputArea .plus-btn { margin-bottom: 5px !important; }
   #inputArea .qovark-file-attachment-chip {
     width: 100% !important;

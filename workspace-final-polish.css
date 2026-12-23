@@ -197,3 +197,56 @@ body {color:var(--text)}
 #servicesView[data-texter] .tx-intro h2,
 #servicesView[data-texter] .tx-entry h3 {color:var(--text)}
 #servicesView[data-texter] .tx-history small {color:var(--text-muted)}
+
+/* Fast Chat uses the same compact unified composer as TEXTER. Keep the
+   existing outer positioning, safe-area, attachment and keyboard handlers. */
+#appContent #inputArea .input-box{
+  display:grid!important;grid-template-columns:40px minmax(0,1fr) auto!important;
+  grid-template-rows:auto minmax(42px,auto)!important;align-items:end!important;
+  gap:0 7px!important;padding:6px!important;min-height:56px!important;
+  border-radius:26px!important;border:1px solid var(--border)!important;
+  background:var(--surface)!important;box-shadow:none!important;overflow:hidden!important;
+}
+#appContent #inputArea .input-box:focus-within{border-color:var(--accent)!important}
+#appContent #inputArea #attachmentPreview{grid-column:1/-1!important;grid-row:1!important;padding:2px 3px 6px!important}
+#appContent #inputArea #plusBtn{
+  grid-column:1!important;grid-row:2!important;align-self:end!important;
+  width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;
+  border:1px solid var(--border)!important;border-radius:50%!important;
+  margin:0!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  color:var(--accent)!important;background:var(--surface-2)!important;box-shadow:none!important;
+}
+#appContent #inputArea #userInput,#appContent #inputArea #userInput:focus{
+  grid-column:2!important;grid-row:2!important;align-self:end!important;min-width:0!important;width:100%!important;
+  min-height:42px!important;max-height:132px!important;padding:10px 2px!important;margin:0!important;
+  font:inherit!important;font-size:16px!important;line-height:1.45!important;background:transparent!important;border:0!important;
+  box-shadow:none!important;outline:none!important;resize:none!important;overflow-x:hidden!important;overflow-y:auto!important;
+  scrollbar-width:none!important;
+}
+#appContent #inputArea #userInput::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+#appContent #inputArea .input-tools{
+  grid-column:3!important;grid-row:2!important;align-self:end!important;max-width:none!important;
+  gap:5px!important;margin:0!important;padding:0!important;display:flex!important;align-items:center!important;
+}
+#appContent #inputArea .input-tools .tool-btn{
+  display:flex;align-items:center!important;justify-content:center!important;
+  flex:0 0 40px!important;width:40px!important;min-width:40px!important;max-width:40px!important;
+  height:40px!important;min-height:40px!important;border-radius:50%!important;padding:0!important;margin:0!important;
+  color:var(--accent)!important;background:color-mix(in srgb,#1687e8 16%,var(--surface))!important;
+  border:1px solid color-mix(in srgb,#157ddc 52%,var(--border))!important;box-shadow:none!important;
+}
+#appContent #inputArea #actionBtn.send-mode{background:#22b9ed!important;border-color:#22b9ed!important;color:#061622!important}
+#appContent #inputArea #actionBtn.recording-mode{background:var(--qv-danger-fill,#b82e43)!important;border-color:var(--qv-danger-fill,#b82e43)!important;color:var(--qv-danger-ink,#fff)!important}
+#appContent #inputArea .qv-composer-icon{display:block;flex:none;pointer-events:none;width:21px;height:21px}
+#appContent #inputArea :is(#plusBtn,#speakToggle,#actionBtn):focus-visible{outline:2px solid var(--accent)!important;outline-offset:-2px!important}
+@media(max-width:767px){
+  #appContent #inputArea .input-box{grid-template-columns:38px minmax(0,1fr) auto!important;gap:0 4px!important;padding:5px!important;border-radius:24px!important;min-height:52px!important}
+  #appContent #inputArea #plusBtn,#appContent #inputArea .input-tools .tool-btn{width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;flex-basis:38px!important}
+  #appContent #inputArea #userInput,#appContent #inputArea #userInput:focus{max-height:120px!important;min-height:42px!important;font-size:16px!important;padding:10px 2px!important}
+  #appContent #inputArea .input-tools{gap:4px!important}
+}
+@media(max-width:350px){
+  #appContent #inputArea .input-box{grid-template-columns:35px minmax(0,1fr) auto!important;gap:0 3px!important}
+  #appContent #inputArea #plusBtn,#appContent #inputArea .input-tools .tool-btn{width:35px!important;min-width:35px!important;max-width:35px!important;flex-basis:35px!important}
+  #appContent #inputArea .input-tools{gap:3px!important}
+}

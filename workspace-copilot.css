@@ -19,7 +19,6 @@
 .tc-panel[data-chat-started=true] :is(.tc-header-caption,.tc-intro){display:none}
 .tc-panel[data-mode=voice] .tc-head-status-slot{display:none}
 
-.tc-brand-dot{width:7px;height:7px;border-radius:50%;background:var(--tc-muted);flex:none}.tc-panel[data-state=ready] .tc-brand-dot{background:var(--success,#4fdaa7);box-shadow:0 0 7px color-mix(in srgb,var(--success,#4fdaa7) 45%,transparent)}.tc-panel:is([data-state=checking],[data-state=thinking],[data-state=speaking],[data-state=listening],[data-state=audio]) .tc-brand-dot{background:var(--tc-accent);animation:tc-live-pulse 1.4s ease-in-out infinite}.tc-panel[data-state=unavailable] .tc-brand-dot{background:var(--danger,#ff858d)}
 .tc-panel h2{margin:0;font-size:17px;line-height:1.35;letter-spacing:.08em;font-weight:800}
 .tc-header-caption{font-size:12px;color:var(--tc-muted)}
 .tc-header-actions{display:flex;gap:6px;flex:none;align-items:center}
@@ -156,4 +155,4 @@
 #navTexterDesktop[data-availability=unavailable] .tc-rail-live-dot{background:var(--danger,#ff858d)}
 body:has(#settingsPanel.open,#securityOverlay.active,#securityScopesModal.active,#emailVerificationOverlay.active,#servicesView.active,.qovark-confirm-overlay.active,#blurLayer.active) :is(.tc-dock,.tc-dock-fade){visibility:hidden!important;pointer-events:none!important}
 body:has(#historyOverlay.active,.custom-modal-overlay.active,.overlay.active,.bottom-sheet.active,.qovark-share-overlay.active,#reportReaderModal.active) .tc-dock-fade{visibility:hidden}
-@media(prefers-reduced-motion:reduce){.tc-brand-dot{animation:none!important}}
+
