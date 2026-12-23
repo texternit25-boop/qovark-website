@@ -23,7 +23,7 @@ test('resilient boot runs before imports without referencing module-only binding
  assert.ok(boot);
  assert.doesNotMatch(boot,/workspaceCopilot\s*=|mountWorkspaceCopilot\?\./);
  assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
- assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=5"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
+ assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=6"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
 });
 test('live states follow observed speech and request lifecycle, not a simulated timer',()=>{
  const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');new vm.Script(js);
@@ -77,5 +77,20 @@ test('workspace waveform enters voice directly and desktop TEXTER rail enters ch
  assert.match(css,/\.tc-dock \.tx-robot\{width:100%;transform:scaleX\(-1\)\}/);
  assert.match(css,/\.tc-avatar \.tx-robot\{width:100%;transform:none\}/);
  assert.match(css,/\.tc-rail-robot \.tx-robot\{width:100%;transform:none\}/);
- assert.match(css,/\.tc-panel textarea\{scrollbar-width:none;overflow-y:auto\}/);
+ assert.match(css,/\.tc-panel textarea\{scrollbar-width:none;overflow-y:auto;max-height:132px\}/);
+});
+
+test('minimized dock remains above ordinary views, fades chat and respects settings',()=>{
+ const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');
+ assert.match(js,/railEntry\?\.classList\.toggle\('tc-rail-docked',minimized\)/);
+ assert.match(js,/innerHeight-ar\.bottom\+\(ar\.height-size\)\/2\+18/);
+ assert.match(js,/innerHeight-ar\.top\+22/);
+ assert.match(js,/fade\.hidden=false;fade\.style\.right/);
+ assert.match(css,/\.tc-dock\{z-index:110500/);
+ assert.match(css,/\.tc-dock-fade\{[^\n]+pointer-events:none/);
+ assert.match(css,/body:has\(#settingsPanel\.open/);
+ assert.match(css,/#navTexterDesktop\.tc-rail-docked\{visibility:hidden!important/);
+ assert.match(js,/if\(enabled\)\{railAvailability\('live',uid\)/);
+ assert.match(html,/class="tc-rail-live-dot"/);
+ assert.match(js,/input\.style\.height=Math\.min\(132,Math\.max\(42,input\.scrollHeight\)\)/);
 });
