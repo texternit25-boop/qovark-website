@@ -442,3 +442,37 @@ body #appContent .top-bar .brand:not(.has-task-name) .brand-copy{flex-direction:
  body:not(.keyboard-open) #appContent[data-qv-context] > #inputArea,
  body.keyboard-open #appContent[data-qv-context] > #inputArea{left:calc(var(--qv-context-width) + (100% - var(--qv-context-width))/2)!important;right:auto!important;width:min(820px,calc(100% - var(--qv-context-width) - 24px))!important;max-width:none!important;bottom:12px!important;transform:translateX(-50%)!important;padding:0!important;min-height:0!important}
 }
+
+/* Context header is a segment of the existing top bar, with the rail directly
+   underneath it. Keep the original account and settings buttons in place. */
+#appContent .top-bar .qv-context-head[hidden]{display:none!important}
+body #appContent[data-qv-context] .top-bar{padding-left:max(0px,env(safe-area-inset-left,0px))!important;padding-right:max(10px,env(safe-area-inset-right,0px))!important;padding-top:env(safe-area-inset-top,0px)!important;padding-bottom:0!important;gap:12px!important;align-items:center}
+body #appContent[data-qv-context] .top-bar :is(.history-trigger,.brand-symbol,.brand-copy,.desktop-workspace-menu-btn){display:none!important}
+body #appContent[data-qv-context] .top-bar .brand{display:flex!important;flex:1 1 0!important;max-width:none!important;min-width:0!important;overflow:hidden;align-items:center!important}
+body #appContent[data-qv-context] .top-bar .qt-title{display:block;flex:1 1 0;min-width:0;max-width:100%;font-size:clamp(14px,2vw,20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+body #appContent[data-qv-context][data-qv-browsing] .top-bar .qt-title{visibility:hidden}
+body #appContent[data-qv-context] .top-bar .top-icons{margin-left:auto!important;flex:0 0 auto!important}
+body #appContent[data-qv-context] .top-bar .qv-context-head{box-sizing:border-box;display:flex;align-items:center;align-self:stretch;flex:0 0 var(--qv-context-width);width:var(--qv-context-width);max-width:var(--qv-context-width);padding:0 11px;gap:8px;border-bottom:0;border-right:1px solid var(--border);background:var(--nav-bg)}
+body #appContent[data-qv-context] .top-bar .qv-context-head h2{font-size:17px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
+body #appContent[data-qv-context] .top-bar .qv-context-head button{flex:0 0 38px;width:38px;min-width:38px;height:38px;min-height:38px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:22px;padding:0}
+@media(max-width:767px){
+ body #appContent[data-qv-context] .top-bar{gap:6px!important;padding-right:max(6px,env(safe-area-inset-right,0px))!important}
+ body #appContent[data-qv-context] .top-bar .qv-context-head{flex:0 0 auto;width:auto;max-width:none;gap:5px;padding:0 7px}
+ body #appContent[data-qv-context] .top-bar .qv-context-head h2{font-size:14px}
+ body #appContent[data-qv-context] .top-bar .qv-context-head button{width:32px;min-width:32px;min-height:34px;height:34px;flex-basis:32px;font-size:19px}
+ body #appContent[data-qv-context] .top-bar .qt-title{font-size:13px}
+}
+@media(max-width:350px){body #appContent[data-qv-context] .top-bar .qv-context-head{padding-inline:5px;gap:4px}body #appContent[data-qv-context] .top-bar .qv-context-head h2{font-size:12px}body #appContent[data-qv-context] .top-bar .qv-context-head button{width:30px;min-width:30px;flex-basis:30px}}
+/* A current item is identified by a calm cyan glow, not a dot.
+   A red dot appears exclusively for an observed saved failure. */
+#qvContextRail .qt-task.selected,
+#qvContextRail .qt-project:has(>summary.qv-context-current),
+#historySidebar .qv-context-root>button.qv-context-current,
+#historySidebar #taskArchive .history-chat-item.current{
+ border-color:var(--accent)!important;
+ background:color-mix(in srgb,var(--accent) 8%,var(--surface))!important;
+ box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 28%,transparent),0 0 12px color-mix(in srgb,var(--accent) 16%,transparent)!important
+}
+#qvContextRail .qt-task:not(.selected),#qvContextRail .qt-project:not(:has(>summary.qv-context-current)){box-shadow:none!important}
+.qv-context-dot.failed{background:#e44855!important;box-shadow:none!important}
+body.light-theme .qv-context-dot.failed{background:#b82e43!important}

@@ -8472,9 +8472,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./workspace-copilot.css?v=9">
 <script src="./workspace-copilot.js?v=7"></script>
 <script src="./workspace-reports.js?v=20261223.context-rails"></script>
-<script src="./workspace-tasks.js?v=20261223.context-rails"></script>
+<script src="./workspace-tasks.js?v=20261223.context-header"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261223.context-rails">
-<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.context-rails">
+<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.context-header">
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -10665,7 +10665,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     for (const [id,page] of pages) {
       // The legacy project archive preserves explicitly linked items, not a
       // duplicate all-reports collection inside the Projects rail.
-      if(!entries["link:task:"+id])continue;
+      if(taskSidebar?.setProjects && !entries["link:task:"+id])continue;
       const job = jobs.find(j => j.documentId === id);
       const ready = ["ready","completed"].includes(page.status);
       const failed = page.status === "failed" || job?.status === "failed";

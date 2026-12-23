@@ -5,7 +5,8 @@ const read=x=>fs.readFileSync(path.join(__dirname,'..',x),'utf8');
 test('projects, unassigned tasks and conversations are distinct workspace sections; task workflow stays intact',()=>{
  const html=read('qovark-workspace.html'), component=read('workspace-tasks.js'),css=read('workspace-tasks.css');
  assert.ok(component.indexOf('aria-label="Projects"')<component.indexOf('aria-label="Tasks"'));
- assert.match(html,/id="taskArchive" open>[\s\S]*?<span>Conversations<\/span>/);
+ assert.match(html,/id="taskArchive">[\s\S]*?<span>Conversations<\/span>/);
+ assert.match(component,/rootNav\.className='qv-context-root'/);
  assert.match(component,/Move to project[\s\S]*?Delete task/);
  assert.match(component,/containers\.get\(projectFor\(task\)\?\.id\)\|\|list/);
  assert.match(component,/\[\.\.\.tasks,\.\.\.trashed\]\.some\(task=>task\.chat_id===id\)/);

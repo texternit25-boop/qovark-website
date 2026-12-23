@@ -265,3 +265,21 @@ test('standalone Pages exclude existing and archived task report document IDs',(
  assert.doesNotMatch(js,/populate\('draft',drafts\.sort/);
  assert.match(js,/await api\.request\('\/api\/workspace\/tasks\/'\+task\.id\+'\/reports'\)/);
 });
+
+test('context header is in the top bar; a current or successful item never gets a red dot',()=>{
+ const js=read('workspace-tasks.js'),css=read('workspace-final-polish.css');
+ assert.match(js,/app\.querySelector\('\.top-bar'\)\.prepend\(contextHead\)/);
+ assert.match(css,/#appContent\[data-qv-context\] \.top-bar :is\(\.history-trigger,\.brand-symbol,\.brand-copy,\.desktop-workspace-menu-btn\)\{display:none!important/);
+ assert.match(css,/\.qv-context-dot\.failed\{background:#e44855!important/);
+ const a=js.indexOf('    function taskState(task)'),b=js.indexOf('    function paintContextStatus()',a);
+ const ctx={checkStates:new Map(),analysisStates:new Map(),document:{createElement:()=>({setAttribute(){}})}};
+ vm.createContext(ctx);vm.runInContext(js.slice(a,b),ctx);
+ const current={classList:{toggle(name,v){this[name]=v}},setAttribute(){},removeAttribute(){}};
+ const dots={dataset:{},parentElement:current,children:[],replaceChildren(){this.children=[]},append(el){this.children.push(el)}};
+ ctx.drawDots(dots,true,'failed');assert.equal(dots.children.length,0);assert.equal(current.classList['qv-context-current'],true);
+ for(const state of ['ready','processing','']){ctx.drawDots(dots,false,state);assert.equal(dots.children.length,0);}
+ ctx.drawDots(dots,false,'failed');assert.equal(dots.children.length,1);assert.equal(dots.children[0].className,'qv-context-dot failed');
+ ctx.analysisStates.set('t',{credit:'released'});assert.equal(ctx.taskState({id:'t'}),'failed');
+ assert.equal(ctx.taskState({id:'t',analysis_pending:true}),'processing');
+ ctx.analysisStates.clear();ctx.checkStates.set('t','completed');assert.equal(ctx.taskState({id:'t'}),'ready');
+});

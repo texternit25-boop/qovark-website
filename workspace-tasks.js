@@ -181,10 +181,14 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     const mobile=document.createElement('div');mobile.id='qvTaskMobileNav';mobile.hidden=true;
     mobile.innerHTML='<button type="button" data-mobile-context></button><span class="qv-mobile-context-title"></span><div class="qv-mobile-texter"></div>';
     app.append(rail,blank,mobile);rail.querySelector('.qv-context-scroll').append(this);
+    // Mount the context header in the real top bar rather than spending a second row in the rail.
+    const contextHead=rail.querySelector('.qv-context-head');contextHead.hidden=true;
+    app.querySelector('.top-bar').prepend(contextHead);
     const railSearch=rail.querySelector('.qv-context-search input'), menu=rail.querySelector('.qv-context-menu'), create=menu.querySelector('[data-create]');
     const desktopRobot=document.getElementById('navTexterDesktop'), robotHome=desktopRobot?.parentElement;
     const wide=matchMedia('(min-width:768px)');
     let railMode=null, browsing=false, mobileOpen=false, lastTaskId=null, checkStates=new Map(), checkRequest=0;
+    const analysisStates=new Map();let analysisRequest=0;
     const modeFor=task=>task?(projectFor(task)?'projects':'tasks'):null;
     const modeName=mode=>mode==='projects'?'Projects':'Tasks';
     const setHistory=open=>api.history?api.history(open):history?.classList.toggle('open',open);
@@ -198,13 +202,14 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       blank.hidden=!mode||!browsing;
       mobile.hidden=!mode||wide.matches||mobileOpen||browsing;
       rail.dataset.mode=mode||'';
-      rail.querySelector('h2').textContent=mode?modeName(mode):'Work area';
-      rail.querySelector('[data-context-more]').setAttribute('aria-label',mode?'New '+(mode==='projects'?'project':'task')+' actions':'More actions');
+      contextHead.hidden=!mode;
+      contextHead.querySelector('h2').textContent=mode?modeName(mode):'Work area';
+      contextHead.querySelector('[data-context-more]').setAttribute('aria-label',mode?'New '+(mode==='projects'?'project':'task')+' actions':'More actions');
       get('.qt-project-section').hidden=mode!=='projects';
       get('.qt-task-section').hidden=mode!=='tasks';
       blank.querySelector('h2').textContent=mode?'Choose '+(mode==='projects'?'a project task':'a task'):'';
       mobile.querySelector('[data-mobile-context]').textContent=mode?modeName(mode):'';
-      mobile.querySelector('.qv-mobile-context-title').textContent=activeTask?.name||'Work area';
+      mobile.querySelector('.qv-mobile-context-title').textContent='';
       if(mode)moveRobot(rail.hidden?mobile.querySelector('.qv-mobile-texter'):rail.querySelector('.qv-context-footer'));
       else moveRobot(robotHome);
       api.resize?.();
@@ -213,16 +218,17 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       if(mode!=='projects'&&mode!=='tasks')return;
       closeActions();menu.close();railMode=mode;browsing=modeFor(activeTask)!==mode;mobileOpen=true;
       brand.parentElement.classList.toggle('has-task-name',Boolean(activeTask)&&!browsing);
-      setHistory(false);paintRail();rail.querySelector('[data-context-back]').focus({preventScroll:true});
+      setHistory(false);paintRail();contextHead.querySelector('[data-context-back]').focus({preventScroll:true});
       refresh();
     }
     const exitContext=()=>{railMode=null;browsing=false;mobileOpen=false;lastTaskId=null;menu.close();paintRail();};
     this.exitContext=exitContext;
     this.isTaskIndexReady=uid=>Boolean(taskIndexReady&&uid===owner&&uid===api.uid());
     rootNav.querySelectorAll('button').forEach(button=>button.onclick=()=>enterMode(button.dataset.context));
-    rail.querySelector('[data-context-back]').onclick=showHistory;blank.querySelector('button').onclick=showHistory;
-    mobile.querySelector('[data-mobile-context]').onclick=()=>{mobileOpen=true;paintRail();rail.querySelector('[data-context-back]').focus({preventScroll:true});};
-    rail.querySelector('[data-context-more]').onclick=()=>{
+    contextHead.querySelector('[data-context-back]').onclick=showHistory;blank.querySelector('button').onclick=showHistory;
+    mobile.querySelector('[data-mobile-context]').onclick=()=>{mobileOpen=true;paintRail();contextHead.querySelector('[data-context-back]').focus({preventScroll:true});};
+    contextHead.querySelector('[data-context-more]').onclick=()=>{
+      if(!wide.matches&&rail.hidden){mobileOpen=true;paintRail();}
       const noun=railMode==='projects'?'project':'task';
       menu.querySelector('strong').textContent=modeName(railMode)+' actions';create.textContent='New '+noun;menu.showModal();
     };
@@ -233,23 +239,28 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     wide.addEventListener('change',()=>{if(wide.matches)mobileOpen=false;paintRail();});
     function taskState(task){
       if(task.analysis_pending||['queued','processing'].includes(checkStates.get(task.id)))return 'processing';
-      if(task.draft_count||task.final_count||task.check_count||checkStates.get(task.id)==='completed')return 'ready';
-      if(checkStates.get(task.id)==='failed')return 'failed';
+      if(checkStates.get(task.id)==='failed'||analysisStates.get(task.id)?.credit==='released'||task.stage==='failed')return 'failed';
+      if(task.completed||task.draft_count||task.final_count||task.check_count||checkStates.get(task.id)==='completed')return 'ready';
       return '';
     }
     function drawDots(node,current,state){
-      if(!node)return;const key=String(current)+':'+state;if(node.dataset.stateKey===key)return;
+      if(!node)return;
+      const target=node.parentElement;target?.classList.toggle('qv-context-current',current);
+      if(current)target?.setAttribute('aria-current','true');else target?.removeAttribute('aria-current');
+      const key=String(current)+':'+state;if(node.dataset.stateKey===key)return;
       node.dataset.stateKey=key;node.replaceChildren();
-      for(const [on,name,label] of [[current,'current','Currently open'],[state==='processing','processing','Processing'],[state==='ready','ready','Saved result available'],[state==='failed','failed','Check interrupted']]){
-        if(!on)continue;const dot=document.createElement('span');dot.className='qv-context-dot '+name;dot.setAttribute('role','img');dot.setAttribute('aria-label',label);dot.title=label;node.append(dot);
-      }
+      // The active highlight is separate from a red failure marker.
+      // Do not use a success or processing dot; saved progress is in the workflow.
+      if(current||state!=='failed')return;
+      const dot=document.createElement('span');dot.className='qv-context-dot failed';dot.setAttribute('role','img');
+      dot.setAttribute('aria-label','Saved processing failure');dot.title='Saved processing failure';node.append(dot);
     }
     function paintContextStatus(){
       for(const row of taskRows()){
         const task=tasks.find(t=>t.chat_id===row.dataset.chat);
         if(task)drawDots(row.querySelector('.qv-state-dots'),activeTask?.id===task.id,taskState(task));
       }
-      const groupState=members=>members.some(t=>taskState(t)==='processing')?'processing':members.some(t=>taskState(t)==='ready')?'ready':members.some(t=>taskState(t)==='failed')?'failed':'';
+      const groupState=members=>members.some(t=>taskState(t)==='failed')?'failed':members.some(t=>taskState(t)==='processing')?'processing':members.some(t=>taskState(t)==='ready')?'ready':'';
       for(const group of projectList.querySelectorAll('.qt-project')){
         const members=tasks.filter(t=>projectFor(t)?.id===group.dataset.projectId);
         drawDots(group.querySelector('.qv-state-dots'),members.some(t=>t.id===activeTask?.id),groupState(members));
@@ -284,6 +295,24 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       }catch{if(ticket===checkRequest&&uid===owner){checkStates.clear();paintContextStatus();}}
     }
 
+    async function refreshAnalysisStatus(uid){
+      if((!api.reports&&!api.analysis)||uid!==owner||uid!==api.uid())return;
+      const ticket=++analysisRequest, candidates=tasks.filter(t=>t.scope_confirmed_at&&!t.analysis_pending&&['analysis','draft','final'].includes(t.stage));
+      // Check a saved version only when its revision/status changes or a saved-event invalidates the cache.
+      const key=t=>[t.revision,t.updated_at,t.stage,t.analysis_pending,t.draft_count,t.final_count].join(':');
+      const pending=candidates.filter(t=>analysisStates.get(t.id)?.key!==key(t));
+      for(let i=0;i<pending.length;i+=4){
+        const batch=pending.slice(i,i+4);
+        const results=await Promise.allSettled(batch.map(async task=>{
+          const data=await api.request('/api/workspace/tasks/'+task.id+(api.reports?'/reports':'/analysis'));
+          const latest=api.reports?(data.versions||[]).slice().sort((a,b)=>Number(b.version)-Number(a.version))[0]:data.analysis;
+          return{task,key:key(task),credit:latest?.credit_status||''};
+        }));
+        if(ticket!==analysisRequest||uid!==owner||uid!==api.uid())return;
+        for(const result of results)if(result.status==='fulfilled')analysisStates.set(result.value.task.id,{key:result.value.key,credit:result.value.credit});
+        paintContextStatus();
+      }
+    }
     let query='';
     let conversations=new Map();
     let openActions=null;
@@ -630,7 +659,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         const deleted=(result.trashed||[]).sort((a,b)=>String(b.archived_at||'').localeCompare(String(a.archived_at||'')));
         const first=!taskIndexReady;taskIndexReady=true;
         if(JSON.stringify([next,deleted,result.trashReady])!==JSON.stringify([tasks,trashed,trashReady])){tasks=next;trashed=deleted;trashReady=Boolean(result.trashReady);render();api.historyChanged?.();}else if(first)api.historyChanged?.();
-        refreshCheckStatus(owner);
+        refreshCheckStatus(owner);refreshAnalysisStatus(owner);
         status.textContent=tasks.some(t=>!projectFor(t))?'':'No unassigned tasks';
       }catch{if(ticket===generation) status.textContent='Tasks unavailable · Reopen to retry'}
     }
@@ -687,7 +716,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       if(owner!==api.uid()){
         owner=api.uid();
         generation++;
-        tasks=[];trashed=[];projects=[];projectLinks={};projectLoaded=false;trashReady=false;taskIndexReady=false;checkRequest++;checkStates.clear();expandedProjects.clear();
+        tasks=[];trashed=[];projects=[];projectLinks={};projectLoaded=false;trashReady=false;taskIndexReady=false;checkRequest++;checkStates.clear();analysisRequest++;analysisStates.clear();expandedProjects.clear();
         exitContext();
         projectDialog.close();projectForm.reset();
         conversations.clear();
@@ -719,7 +748,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     setInterval(refresh,45000);
     window.addEventListener('focus',refresh);
     window.addEventListener('qovark-task-saved',()=>{
-      syncTitle(true);
+      analysisRequest++;analysisStates.clear();syncTitle(true);
       refresh();
     });
     const viewChanges=new MutationObserver(()=>syncTitle());

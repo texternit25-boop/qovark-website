@@ -17,7 +17,7 @@ function storage() {
   });
 }
 
-function setup(cache = storage(), persistent = storage()) {
+function setup(cache = storage(), persistent = storage(), taskComponent = null) {
   const nodes = new Map();
   function node(id) {
     return {id, value:"", children:[], classList:{add(){},remove(){},toggle(){},contains(){return false;}},
@@ -34,7 +34,7 @@ function setup(cache = storage(), persistent = storage()) {
   get("taskArchive").open = true;
   const ctx = vm.createContext({
     auth:{currentUser:{uid:"A"}}, activeFastChatId:"chat", crypto, File, FormData,
-    document:{getElementById:get,createElement:node,querySelector:()=>null,querySelectorAll:()=>[],
+    document:{getElementById:get,createElement:node,querySelector:s=>s==='qovark-tasks'?taskComponent:null,querySelectorAll:()=>[],
       addEventListener(name,fn){ctx.capture = fn;}},
     window:{addEventListener(){},prompt:()=>"Thesis"},Option:function(){},
     sessionStorage:cache, localStorage:persistent,
@@ -291,4 +291,15 @@ test("PIN-scoped briefs stay out of both storage areas, even after successful sy
   c.saveBrief();
   assert.equal(c.get("dwPromptInput").value,"");
   assert.match(c.readBrief(c.snapshot(c.w)[c.w.draft]).text,/Audit my draft/);
+});
+
+test("modern context rail excludes unlinked legacy reports while retaining a linked one",()=>{
+  const c=setup(storage(),storage(),{setProjects(){}}), linked={id:"linked",status:"ready",title:"Linked source"}, standalone={id:"separate",status:"ready",title:"Independent"};
+  c.myPagesData.push(linked,standalone);
+  c.editWork(c.w,{"project:12345678-1234-4234-a234-123456789abc":"Sample","link:task:linked":"project:12345678-1234-4234-a234-123456789abc"});
+  c.w.tasks=true;c.refreshWork(c.w);
+  const rows=c.get("projectList").children.filter(el=>el.id==="section").flatMap(el=>el.children.filter(child=>child.id==="article"));
+  const names=rows.map(row=>row.children[0].textContent);
+  assert.ok(names.includes("Linked source"));
+  assert.ok(!names.includes("Independent"));
 });
