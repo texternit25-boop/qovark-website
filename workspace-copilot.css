@@ -95,7 +95,7 @@
 .tc-panel :is(.tc-keyboard,.tc-voice-stop){width:44px;height:44px;border-radius:50%;padding:0;color:var(--tc-muted)}
 .tc-panel .tc-voice-mic{width:54px;height:54px;border-radius:50%;background:var(--tc-blue);border-color:#48adeb;color:#fff;padding:0}
 .tc-dock{z-index:1005;position:fixed;right:12px;bottom:96px;width:76px;height:76px;border-radius:50%;border:1px solid color-mix(in srgb,var(--tc-accent) 24%,var(--tc-border));background:var(--tc-layer);box-shadow:0 6px 24px #0005;display:grid;place-items:center;padding:7px;cursor:pointer;touch-action:manipulation}
-.tc-dock .tx-robot{width:100%;transform:none}
+.tc-dock .tx-robot{width:100%;transform:scaleX(-1)}
 .tc-dock-indicator{position:absolute;bottom:8px;right:8px;box-shadow:0 0 0 3px var(--tc-layer)}
 @keyframes tc-cloud{from{transform:translate(-7%,-7%) rotate(-16deg) scale(1)}to{transform:translate(8%,5%) rotate(110deg) scale(1.12)}}
 @keyframes tc-cloud-b{from{transform:translate(9%,6%) rotate(122deg)}to{transform:translate(-10%,-8%) rotate(260deg)}}

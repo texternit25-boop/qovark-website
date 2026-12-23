@@ -74,6 +74,8 @@ test('workspace waveform enters voice directly and desktop TEXTER rail enters ch
  assert.match(css,/#navTexterDesktop\{display:none!important}/);
  assert.match(css,/#appContent \.bottom-nav #navTexterDesktop\{display:flex!important;order:6!important;margin-top:auto!important/);
  assert.match(js,/min:icon\('<path d="M6 12h12"/);
- assert.doesNotMatch(css,/scaleX\(-1\)/);
+ assert.match(css,/\.tc-dock \.tx-robot\{width:100%;transform:scaleX\(-1\)\}/);
+ assert.match(css,/\.tc-avatar \.tx-robot\{width:100%;transform:none\}/);
+ assert.match(css,/\.tc-rail-robot \.tx-robot\{width:100%;transform:none\}/);
  assert.match(css,/\.tc-panel textarea\{scrollbar-width:none;overflow-y:auto\}/);
 });
