@@ -399,3 +399,33 @@ body .qovark-ai-principle{display:block;gap:0;font-size:11px;line-height:1.5;fon
 body .qovark-ai-principle::before{content:none!important;display:none!important}
 /* Preserve unread states, badges, titles, actions; remove only the blue stripe. */
 #alertsView .alert-card::before{content:none!important;display:none!important}
+
+/* Restore the original accent line, without restoring the subtitle. */
+body #appContent .top-bar .brand-copy .brand-glow{display:block;flex:none;width:clamp(34px,10vw,66px)!important;height:2px!important;max-width:100%;margin-top:4px;border-radius:99px;background:linear-gradient(90deg,#54d9ff 0%,#8f83ff 72%,transparent 100%)!important;box-shadow:0 0 8px rgba(84,217,255,.24)!important}
+body.light-theme #appContent .top-bar .brand-copy .brand-glow{background:linear-gradient(90deg,#00748c 0%,#7450bd 72%,transparent 100%)!important;box-shadow:none!important}
+/* A smaller right-aligned bubble distinguishes user prompts from full-width answers.
+   Never clamp message text; wrap actions and attachments within the bubble. */
+body #chatArea > .user-message{width:fit-content!important;max-width:min(70%,560px)!important;min-width:0!important;align-self:flex-end!important;overflow-wrap:anywhere!important}
+body #chatArea .user-message :is(.user-message-caption,.user-image-frame,.user-action-bar){max-width:100%!important;min-width:0!important;overflow-wrap:anywhere}
+body #chatArea .user-action-bar{display:flex!important;flex-wrap:wrap!important;width:auto!important;max-width:100%!important;justify-content:flex-end!important;gap:5px!important}
+body #chatArea .user-action-bar button{flex:0 0 34px!important}
+@media(max-width:899px){body #chatArea > .user-message{max-width:min(73%,500px)!important}}
+@media(max-width:320px){body #chatArea > .user-message{max-width:76%!important}}
+/* Allow resized windows to reflow the feed and composer, including short
+   landscape windows. Last-message clearance follows the measured composer. */
+body #appContent #chatArea{padding-bottom:max(calc(164px + env(safe-area-inset-bottom,0px)),var(--qv-chat-clearance,0px))!important;scroll-padding-bottom:max(calc(164px + env(safe-area-inset-bottom,0px)),var(--qv-chat-clearance,0px))!important}
+@media(min-width:900px){body #appContent #chatArea{padding-bottom:max(126px,var(--qv-chat-clearance,0px))!important;scroll-padding-bottom:max(126px,var(--qv-chat-clearance,0px))!important}}
+@media(max-height:500px){body #appContent #inputArea #userInput,body #appContent #inputArea #userInput:focus{max-height:max(42px,min(120px,26dvh))!important}}
+body #appContent .top-bar .brand{min-width:0!important}
+body #appContent .top-bar .top-icons{flex-shrink:0!important}
+
+/* Tablet rail (768–899px) and phone bottom navigation must not share the
+   same composer geometry. Retain the existing tablet rail and let the
+   composer/feed occupy only the available column while the keyboard is closed. */
+@media (min-width:768px) and (max-width:899px){
+  body:not(.keyboard-open) #appContent #chatArea,
+  body:not(.keyboard-open) #appContent .deep-work-page,
+  body:not(.keyboard-open) #appContent .app-view:not(#reportReaderModal){left:88px!important;right:0!important;width:auto!important;max-width:none!important;top:68px!important}
+  body:not(.keyboard-open) #appContent > #inputArea{left:calc(88px + (100% - 88px)/2)!important;right:auto!important;width:min(760px,calc(100% - 112px))!important;max-width:none!important;transform:translateX(-50%)!important;bottom:12px!important;padding:0!important;min-height:0!important}
+  body:not(.keyboard-open) #appContent #chatArea{padding-bottom:max(126px,var(--qv-chat-clearance,0px))!important;scroll-padding-bottom:max(126px,var(--qv-chat-clearance,0px))!important}
+}

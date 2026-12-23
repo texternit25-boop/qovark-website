@@ -6887,6 +6887,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <img class="brand-symbol" src="qovark-logo.png" alt="QOVARK Falcon emblem">
       <div class="brand-copy">
         <h1 class="brand-name" aria-label="QOVARK"><span>Q</span>OVARK</h1>
+        <div class="brand-glow" aria-hidden="true"></div>
       </div>
     </div>
     <div class="top-icons">
@@ -8473,7 +8474,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <script src="./workspace-reports.js"></script>
 <script src="./workspace-tasks.js?v=20261222.hierarchy"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261223.search-layout">
-<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.brand-chat">
+<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.responsive-chat">
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -9598,6 +9599,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const composerStyle = window.getComputedStyle(composerArea);
     if (composerStyle.display === "none" || composerArea.offsetHeight === 0) {
       scrollToBottomBtn.style.removeProperty("bottom");
+      chatContainer?.style.removeProperty("--qv-chat-clearance");
       return;
     }
     const appRect = appRoot.getBoundingClientRect();
@@ -9605,6 +9607,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const gap = window.matchMedia?.("(max-width: 899px)")?.matches ? 12 : 14;
     const bottomOffset = Math.max(56, Math.ceil(appRect.bottom - composerRect.top + gap));
     scrollToBottomBtn.style.setProperty("bottom", bottomOffset + "px", "important");
+    // Keep the last message fully scrollable above an expanding composer at every window size.
+    chatContainer?.style.setProperty("--qv-chat-clearance", (bottomOffset + 12) + "px");
   }
 
   if (composerArea && typeof ResizeObserver === "function") {
@@ -11269,6 +11273,20 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     });
   }
 
+  // Re-measure wrapped input after resizing across desktop and mobile layouts.
+  let qovarkComposerResizeWidth = 0;
+  let qovarkComposerResizeFrame = 0;
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(qovarkComposerResizeFrame);
+    qovarkComposerResizeFrame = requestAnimationFrame(() => {
+      const width = userInput?.clientWidth || 0;
+      if (width > 0 && width !== qovarkComposerResizeWidth) {
+        qovarkComposerResizeWidth = width;
+        resizeFastChatComposer();
+      }
+    });
+  }, { passive: true });
+
   function updateActionButton() {
     if (userInput.value.trim() !== "" || pendingAttachment || pendingFastChatFile) {
       speakToggle.style.display = "none";
@@ -12494,11 +12512,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const hasEditableFocus = Boolean(active?.matches?.(qovarkEditableSelector));
     const wasKeyboardOpen = document.body.classList.contains("keyboard-open");
     const isPhoneViewport = window.matchMedia?.("(max-width: 899px)")?.matches ?? true;
+    const desktopPointer = window.matchMedia?.("(hover: hover) and (pointer: fine)")?.matches === true;
 
     let isKbOpen = false;
     if (isPhoneViewport) {
       const widthChanged = Math.abs((window.innerWidth || 0) - qovarkBaselineViewportWidth) > 80;
-      if (widthChanged && !hasEditableFocus && !wasKeyboardOpen) {
+      if (widthChanged && (desktopPointer || (!hasEditableFocus && !wasKeyboardOpen))) {
         qovarkBaselineViewportHeight = currentHeight;
         qovarkBaselineViewportWidth = window.innerWidth || 0;
       }
@@ -12507,7 +12526,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       const visualViewportInset = vv
         ? Math.max(0, (window.innerHeight || currentHeight) - (vv.height + visibleTop))
         : 0;
-      const keyboardViewportLoss = Math.max(baselineLoss, visualViewportInset);
+      // A narrow desktop window can shrink while an input is focused; only a real visual inset is keyboard evidence for a mouse-driven window.
+      const keyboardViewportLoss = desktopPointer ? visualViewportInset : Math.max(baselineLoss, visualViewportInset);
       // A focused field is not proof that the keyboard is still visible.
       // Drop the keyboard state as soon as the viewport recovers, even when
       // Android's Back action leaves the textarea focused.

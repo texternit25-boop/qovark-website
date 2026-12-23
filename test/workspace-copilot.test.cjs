@@ -203,11 +203,39 @@ test('workspace wordmark, alert accent and verification note use the approved cl
  const html=read('qovark-workspace.html'),css=read('workspace-final-polish.css');
  const bar=html.slice(html.indexOf('<!-- TOP BAR -->'),html.indexOf('id="qovarkDesktopNavModal"'));
  assert.match(bar,/class="brand-name" aria-label="QOVARK"><span>Q<\/span>OVARK/);
- assert.doesNotMatch(bar,/AI WORKSPACE|class="brand-glow"/);
+ assert.doesNotMatch(bar,/AI WORKSPACE/);
+ assert.match(bar,/class="brand-glow" aria-hidden="true"/);
  assert.doesNotMatch(html,/\.qovark-ai-principle::before\s*\{[^}]*content:"Q"/);
  assert.match(html,/QOVARK supports your workflow\. Verification matters\./);
  assert.match(css,/\.qovark-ai-principle::before\{content:none!important;display:none!important/);
  assert.match(css,/#alertsView \.alert-card::before\{content:none!important;display:none!important/);
  assert.match(css,/#chatArea > \.user-message\{border-radius:15px 15px 4px 15px!important/);
  assert.match(html,/element\.appendChild\(buildUserActionBar\(entry\)\)/);
+});
+
+test('responsive chat caps user bubbles, wraps actions and observes resized composer',()=>{
+ const html=read('qovark-workspace.html'),css=read('workspace-final-polish.css');
+ assert.match(css,/max-width:min\(70%,560px\)!important/);
+ assert.match(css,/max-width:min\(73%,500px\)!important/);
+ assert.match(css,/\.user-action-bar\{display:flex!important;flex-wrap:wrap!important/);
+ assert.match(html,/chatContainer\?\.style\.setProperty\("--qv-chat-clearance"/);
+ assert.match(css,/var\(--qv-chat-clearance,0px\)/);
+ assert.match(html,/const keyboardViewportLoss = desktopPointer \? visualViewportInset : Math\.max\(baselineLoss, visualViewportInset\)/);
+ assert.match(html,/width !== qovarkComposerResizeWidth/);
+});
+
+test('desktop window resizing does not look like a keyboard opening; touch keyboard still recovers',()=>{
+ const html=read('qovark-workspace.html'),css=read('workspace-final-polish.css');
+ const start=html.indexOf('  function updateKeyboardState() {'),end=html.indexOf('  function scheduleQovarkKeyboardStateRefresh()',start);
+ const fn=html.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ const setup=(desktop)=>{
+  const flags=new Set(),state={};const window={innerWidth:1280,innerHeight:850,visualViewport:{height:850,offsetTop:0},matchMedia:q=>({matches:q.includes('pointer')?desktop:window.innerWidth<=899})};
+  const document={activeElement:{matches:()=>true},body:{classList:{contains:v=>flags.has(v),toggle:(v,on)=>on?flags.add(v):flags.delete(v),remove:v=>flags.delete(v)}},documentElement:{style:{setProperty(){}}},getElementById:()=>({style:{removeProperty(){}}})};
+  const ctx={window,document,qovarkEditableSelector:'textarea',qovarkBaselineViewportHeight:desktop?850:740,qovarkBaselineViewportWidth:desktop?1280:390,readQovarkAvailableViewportHeight:()=>Math.min(window.innerHeight,window.visualViewport.height),syncQovarkMobileBottomNavigation(k,p){state.keyboard=k;state.phone=p}};
+  vm.createContext(ctx);vm.runInContext(fn,ctx);return{window,ctx,state,flags,run:()=>vm.runInContext('updateKeyboardState()',ctx)};
+ };
+ const desktop=setup(true);Object.assign(desktop.window,{innerWidth:800,innerHeight:420,visualViewport:{height:420,offsetTop:0}});desktop.run();assert.equal(desktop.state.keyboard,false);assert.equal(desktop.state.phone,true);
+ const touch=setup(false);Object.assign(touch.window,{innerWidth:390,innerHeight:740,visualViewport:{height:460,offsetTop:0}});touch.run();assert.equal(touch.state.keyboard,true);touch.window.visualViewport.height=740;touch.run();assert.equal(touch.state.keyboard,false);
+ assert.match(css,/@media \(min-width:768px\) and \(max-width:899px\)\{[\s\S]*?left:calc\(88px \+ \(100% - 88px\)\/2\)!important/);
 });
