@@ -165,3 +165,24 @@ test('account fields maintain existing validation and full-sized single-border s
  assert.match(css,/#accountOverlay \.form-input\{[\s\S]+width:100%!important/);
  assert.match(css,/#accountOverlay \.form-input\.input-error[\s\S]*?border-color:var\(--danger\)!important/);
 });
+
+test('About QOVARK is last, uses the work platform positioning and documents the workflow',()=>{
+ const html=read('qovark-workspace.html'),css=read('workspace-final-polish.css');
+ assert.match(html,/id="settingsBtn" aria-label="Settings" title="Settings"><svg/);
+ const settings=html.slice(html.indexOf('id="settingsPanel" aria-label="Settings"'),html.indexOf('id="accountProfileOverlay"'));
+ assert.ok(settings.indexOf('id="aboutSettingsBtn"')>settings.indexOf('id="helpSettingsBtn"'));
+ const about=html.slice(html.indexOf('id="aboutOverlay" role="dialog"'),html.indexOf('id="helpOverlay" role="dialog"'));
+ assert.match(about,/A private workspace for structured analysis and verified review\./);
+ assert.equal((about.match(/class="qv-about-number"/g)||[]).length,5);
+ assert.equal((about.match(/<article>/g)||[]).length,8);
+ assert.match(about,/id="aboutAppVersion"/);assert.match(css,/#aboutOverlay\.qv-about\{flex-direction:column!important/);
+});
+test('HUD has a contrasting visible backdrop without blocking Fast Chat stop or text editing',()=>{
+ const html=read('qovark-workspace.html'),css=read('workspace-final-polish.css');
+ assert.match(html,/showHUD\(attachedFile[^\n]+false\)/);
+ assert.match(css,/body:has\(#hud\.thinking:not\(\.hide-hud\)\) #blurLayer:not\(\.active\)\{pointer-events:none!important\}/);
+ assert.match(css,/body #hud\{z-index:2147483005!important;filter:none!important/);
+ assert.match(css,/body\.light-theme\{--qv-hud-cyan:#00748c/);
+ assert.match(css,/body :is\(button,\[role="button"\][^}]+user-select:none/);
+ assert.match(css,/textarea,\[contenteditable="true"\]\)\{-webkit-user-select:text;user-select:text\}/);
+});

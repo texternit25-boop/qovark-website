@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="robots" content="noindex,follow">
-  <meta name="description" content="QOVARK private AI workspace sign-in and account experience.">
+  <meta name="description" content="QOVARK private work platform sign-in and account experience.">
   <base href="/">
   <link rel="icon" href="/favicon.ico">
   <link rel="icon" type="image/png" sizes="48x48" href="/qovark-favicon-48.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="theme-color" content="#0b0c0d">
   <meta name="qovark-build" content="2026.12.04.workspace-stability-v2">
-  <title>QOVARK — AI Workspace</title>
+  <title>QOVARK — Work Platform</title>
   <!-- QOVARK offline/profile/audio polish 2026-11-20 -->
   <!-- Blind Review frontend compatibility: 5.8.2 resilient boot + unified Firebase initialization -->
 
@@ -6908,7 +6908,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     <div class="top-icons">
       <button type="button" class="icon desktop-workspace-menu-btn" id="desktopWorkspaceMenuBtn" aria-label="Workspace sections" title="Workspace sections"><i class="fa-solid fa-grid-2"></i></button>
       <button type="button" class="icon" id="accountBtn" aria-label="My account" title="My account"><i class="fa-regular fa-user"></i></button>
-      <button type="button" class="icon" id="settingsBtn"><i class="fa-solid fa-sliders"></i></button>
+      <button type="button" class="icon" id="settingsBtn" aria-label="Settings" title="Settings"><svg class="qv-settings-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.7 3.6a2.3 2.3 0 0 1 4.6 0l.3 1.1 1.1.6 1.1-.3a2.3 2.3 0 0 1 2.3 4l-.8.8v1.3l.8.8a2.3 2.3 0 0 1-2.3 4l-1.1-.3-1.1.6-.3 1.1a2.3 2.3 0 0 1-4.6 0l-.3-1.1-1.1-.6-1.1.3a2.3 2.3 0 0 1-2.3-4l.8-.8V9.8l-.8-.8a2.3 2.3 0 0 1 2.3-4l1.1.3 1.1-.6.3-1.1Z" transform="translate(0 1.5)"/><circle cx="12" cy="12" r="3"/></svg></button>
     </div>
   </div>
 
@@ -7693,9 +7693,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div class="settings-item" id="appLanguageBtn" role="button" tabindex="0" aria-label="App language"><i class="fa-solid fa-language"></i><span>App language</span><small class="qovark-language-current" id="qovarkLanguageCurrent">System default</small></div>
       <div class="settings-item" id="appearanceSettingsBtn" role="button" tabindex="0" aria-label="Change appearance. Current mode: System"><i class="fa-solid fa-circle-half-stroke"></i><span>Appearance</span><small class="qovark-language-current" id="qovarkThemeCurrent">System</small></div>
       <div class="settings-item" id="securitySettingsBtn"><i class="fa-solid fa-shield-halved"></i><span>Security &amp; Privacy</span></div>
-      <div class="settings-item" id="aboutSettingsBtn"><i class="fa-solid fa-circle-info"></i><span>About QOVARK</span></div>
       <div class="settings-item" id="settingsFeedbackBtn"><i class="fa-regular fa-message"></i><span>Feedback</span></div>
       <div class="settings-item" id="helpSettingsBtn"><i class="fa-regular fa-circle-question"></i><span>Help</span></div>
+      <div class="settings-item" id="aboutSettingsBtn"><i class="fa-solid fa-circle-info"></i><span>About QOVARK</span></div>
     </div>
   </div>
 
@@ -7752,20 +7752,43 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </div>
   </div>
 
-  <div class="overlay" id="aboutOverlay">
-    <button type="button" id="aboutBackBtn" style="position:absolute;top:14px;left:18px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--border);color:var(--accent);font-size:15px;cursor:pointer;z-index:20;"><i class="fa-solid fa-chevron-left"></i></button>
-    <div class="overlay-title">About QOVARK</div>
-    <div style="display:flex;flex-direction:column;align-items:center;gap:12px;margin:28px auto 22px;text-align:center;max-width:340px;">
-      <img class="qovark-about-mark" src="qovark-logo.png" alt="QOVARK Falcon emblem">
-      <h2 style="color:var(--text);font-size:24px;">QOVARK</h2>
-      <p style="color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.12em;">THINK. CREATE. EXPLORE.</p>
-    </div>
-    <div style="padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text-muted);font-size:13px;line-height:1.65;">
-      QOVARK is an AI workspace for conversation, research, document understanding, structured analysis and source-based checks. It brings everyday assistance and Deep Analysis into one workspace.
-      <p style="margin-top:14px;color:var(--text);font-weight:700;">Product information</p>
-      <p>Version: <span id="aboutAppVersion">1.0</span></p>
-      <p>Publisher: QOVARK</p>
-
+  <div class="overlay qv-about" id="aboutOverlay" role="dialog" aria-modal="true" aria-labelledby="qvAboutTitle">
+    <header class="qv-about-header">
+      <button type="button" id="aboutBackBtn" class="qv-about-back" aria-label="Back to Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <h2 id="qvAboutTitle">About QOVARK</h2>
+    </header>
+    <div class="qv-about-content">
+      <section class="qv-about-hero">
+        <img class="qovark-about-mark" src="qovark-logo.png" alt="QOVARK Falcon emblem">
+        <span class="qv-about-eyebrow">THINK. CREATE. EXPLORE.</span>
+        <h3>A private workspace for structured analysis and verified review.</h3>
+        <p>QOVARK is a connected work platform for learning, research and everyday projects. Organise your ideas and supporting information, develop a considered result, review it and keep the finished work together. Intelligent assistance supports the process; you remain in control.</p>
+      </section>
+      <section class="qv-about-section">
+        <h3>Your workflow</h3><p>Follow a task from the first conversation through to a final report.</p>
+        <ol class="qv-about-steps">
+          <li><span class="qv-about-number">01</span><div><strong>Chat</strong><p>Explore the objective in Fast Chat and attach helpful material.</p></div></li>
+          <li><span class="qv-about-number">02</span><div><strong>Scope</strong><p>Create and confirm a Scope Brief so the expected work is clear.</p></div></li>
+          <li><span class="qv-about-number">03</span><div><strong>Analysis</strong><p>Submit the brief and supporting files to Deep Analysis when available. Review any credit confirmation before proceeding.</p></div></li>
+          <li><span class="qv-about-number">04</span><div><strong>Draft</strong><p>Review the saved draft in Pages. Check its contents and supporting evidence before approving it.</p></div></li>
+          <li><span class="qv-about-number">05</span><div><strong>Final</strong><p>Approve the report and export the finished work in a supported format.</p></div></li>
+        </ol>
+      </section>
+      <section class="qv-about-section">
+        <h3>Everything in its place</h3>
+        <div class="qv-about-grid">
+          <article><strong>Projects</strong><p>Group several related tasks together.</p></article>
+          <article><strong>Tasks</strong><p>Track each work item and its progress.</p></article>
+          <article><strong>Conversations</strong><p>Keep standalone discussions separate from structured tasks.</p></article>
+          <article><strong>Files</strong><p>Organise the materials supporting your work.</p></article>
+          <article><strong>Pages</strong><p>Find saved drafts and approved reports.</p></article>
+          <article><strong>Alerts</strong><p>See important updates about your work.</p></article>
+          <article><strong>Services</strong><p>Use TEXTER Smart AI Recheck for source-based verification when available.</p></article>
+          <article><strong>TEXTER</strong><p>Ask the workspace assistant about your tasks and progress when enabled.</p></article>
+        </div>
+      </section>
+      <aside class="qv-about-note"><strong>Verification matters.</strong><p>Intelligent assistance can make mistakes. Check important claims against your sources, and review the result before approval.</p></aside>
+      <footer class="qv-about-footer"><span>Published by <strong>QOVARK</strong></span><span>Version <span id="aboutAppVersion">1.0</span></span></footer>
     </div>
   </div>
 
@@ -8332,7 +8355,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       else openOverlay("helpOverlay");
     });
     else if (hit("#securitySettingsBtn")) doHandle(() => earlyOpenSettingsChild("securityOverlay"));
-    else if (hit("#aboutSettingsBtn")) doHandle(() => earlyOpenSettingsChild("aboutOverlay"));
+    else if (hit("#aboutSettingsBtn")) doHandle(() => { earlyOpenSettingsChild("aboutOverlay"); const about = $("aboutOverlay"); if (about) about.scrollTop = 0; });
     else if (hit("#helpBackBtn")) doHandle(() => earlyReturnFromSettingsChild("helpOverlay"));
     else if (hit("#securityBackBtn")) doHandle(() => earlyReturnFromSettingsChild("securityOverlay"));
     else if (hit("#aboutBackBtn")) doHandle(() => earlyReturnFromSettingsChild("aboutOverlay"));
@@ -8466,7 +8489,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <script src="./workspace-reports.js"></script>
 <script src="./workspace-tasks.js?v=20261222.hierarchy"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261223.search-layout">
-<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.account-polish">
+<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.about-hud">
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -8987,7 +9010,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     returnFromSettingsChild(securityOverlay);
   });
   document.getElementById("aboutSettingsBtn")?.addEventListener("click", () => {
-    openSettingsChildOverlay(document.getElementById("aboutOverlay"));
+    const about = document.getElementById("aboutOverlay");
+    openSettingsChildOverlay(about);
+    if (about) about.scrollTop = 0;
   });
   document.getElementById("aboutBackBtn")?.addEventListener("click", () => {
     returnFromSettingsChild(document.getElementById("aboutOverlay"));
