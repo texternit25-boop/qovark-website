@@ -63,6 +63,7 @@
       controls();
     }
     async function open(mode='chat',trigger=api.trigger){
+      if(document.getElementById('appContent')?.hasAttribute('data-smart-recheck'))return;
       const requestedVoice=mode==='voice';
       if(mode!==null&&trigger)returnFocus=trigger;
       if(dialog.open){
@@ -148,6 +149,6 @@
     root.visualViewport?.addEventListener('resize',resize);root.visualViewport?.addEventListener('scroll',resize);root.addEventListener('resize',resize);root.addEventListener('scroll',resizeDock,{passive:true});
     const observer=typeof ResizeObserver==='function'&&document.getElementById('inputArea')?new ResizeObserver(resizeDock):null;observer?.observe(document.getElementById('inputArea'));
     resize();controls();get('.tc-voice-stop').disabled=true;
-    return {open,openVoice:trigger=>open('voice',trigger),openChat:trigger=>open('chat',trigger),close,destroy(){close();clearInterval(check);observer?.disconnect();root.removeEventListener('qovark-copilot-speech-state',playback);root.visualViewport?.removeEventListener('resize',resize);root.visualViewport?.removeEventListener('scroll',resize);root.removeEventListener('resize',resize);root.removeEventListener('scroll',resizeDock);railEntry?.classList.remove('tc-rail-docked');fade.remove();dock.remove();dialog.remove();}};
+    return {open,openVoice:trigger=>open('voice',trigger),openChat:trigger=>open('chat',trigger),suppress(){if(dialog.open){if(owner&&owner===api.uid())minimize();else close();}},close,destroy(){close();clearInterval(check);observer?.disconnect();root.removeEventListener('qovark-copilot-speech-state',playback);root.visualViewport?.removeEventListener('resize',resize);root.visualViewport?.removeEventListener('scroll',resize);root.removeEventListener('resize',resize);root.removeEventListener('scroll',resizeDock);railEntry?.classList.remove('tc-rail-docked');fade.remove();dock.remove();dialog.remove();}};
   };
 })(window);

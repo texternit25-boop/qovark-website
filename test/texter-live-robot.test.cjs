@@ -11,7 +11,7 @@ test('TEXTER renders independent articulated layers in both existing robot conta
  assert.match(css,/@supports \(clip-path:polygon/);
  assert.match(css,/background:url\('\.\/texter\.webp'\) no-repeat 0 0\/200% 200%/);
  assert.match(html,/texter\.css\?v=[^"\s]+/);
- assert.match(html,/texter\.js\?v=20261222\.retired-review\.live/);
+ assert.match(html,/texter\.js\?v=20261223\.smart-recheck/);
 });
 test('live motion is decorative, controlled by existing states, and respects visibility and reduced motion',()=>{
  const css=read('texter.css'),js=read('texter.js');
@@ -22,4 +22,20 @@ test('live motion is decorative, controlled by existing states, and respects vis
  assert.match(css,/data-state=complete\] \.tx-robot-stage \{animation:tx-mascot-complete/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)[\s\S]*?display:none!important/);
  assert.match(js,/root\.dataset\.state=done\?'complete':failed\|\|cancelled\?'stopped':\(stage\|\|'queued'\)/);
+});
+
+test('Smart Recheck uses an owner-scoped nonmodal dock and keeps its saved context when navigating',()=>{
+ const js=read('texter.js'),css=read('workspace-final-polish.css'),html=read('qovark-workspace.html'),reports=read('workspace-reports.js'),assistant=read('workspace-copilot.js');
+ assert.match(js,/root\.show\(\)/);
+ assert.doesNotMatch(js,/root\.showModal\(/);
+ assert.match(js,/owner===api\.uid\(\) && api\.allowed\?\.\(\)!==false && root\.open/);
+ assert.match(js,/if\(root\.open&&\(!owner\|\|owner!==api\.uid\(\)\|\|api\.allowed\?\.\(\)===false\)\)close\(\)/);
+ assert.match(js,/open\(context,check\.id,root\.dataset\.minimized==='true'\)/);
+ assert.match(js,/api\.suppressAssistant\?\.\(\)/);
+ assert.match(assistant,/hasAttribute\('data-smart-recheck'\)\)return/);
+ assert.doesNotMatch(reports,/function leaveReader\(\) \{\s*api\.texter\?\.close/);
+ assert.match(reports,/ctx\.task_id!==state\.id\|\|ctx\.version!==state\.version/);
+ assert.match(css,/\[data-smart-recheck="expanded"\].*?--sr-reserve:clamp/);
+ assert.match(html,/suppressAssistant:\(\)=>workspaceCopilot\?\.suppress\?\.\(\)/);
+ assert.match(js,/Smart Recheck/);
 });

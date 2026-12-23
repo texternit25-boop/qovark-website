@@ -43,7 +43,7 @@
     more.onclick=()=>expandTools(tools.hidden);
     tools.append(readButton);
     if(api.texter){
-      const check=control(api.processing ? 'Check with TEXTER' : 'TEXTER checks','data-texter','list-check');
+      const check=control(api.processing ? 'Smart Recheck' : 'Saved checks','data-texter','list-check');
       check.onclick=()=>{if(reading()&&state.report)api.texter.open(context());};
       tools.append(check);
     }
@@ -157,7 +157,7 @@
 
 
     function leaveReader() {
-      api.texter?.close?.();
+      // Smart Recheck keeps its own owner-bound document context when the reader closes.
       state.selection++;
       state.version=state.report=state.item=null;
       resetForms();

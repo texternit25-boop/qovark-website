@@ -576,7 +576,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
           <button type="button" disabled>Scope Brief</button>
           <button type="button" disabled>Drafts</button>
           <button type="button" disabled>Final Reports</button>
-          <button type="button" disabled>TEXTER</button>
+          <button type="button" disabled>Smart Recheck</button>
           <button type="button" class="qt-analysis" hidden>Start Deep Analysis</button>
         </div>`;
         row.querySelector('strong').textContent=task.name;
@@ -646,7 +646,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         }
         if(api.texter){
           const count=task.check_count||0;
-          setCount(checks,'TEXTER',count);
+          setCount(checks,'Smart Recheck',count);
           if(count)tick(checks,'Check saved');
           checks.disabled=!(task.has_checks||count);
           checks.onclick=async()=>{const uid=owner;if(!uid||uid!==api.uid())return;

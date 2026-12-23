@@ -145,7 +145,7 @@
       label: 'Explore Deep Analysis'
     },
     review: {
-      title: 'Learn about TEXTER Smart AI Recheck',
+      title: 'Learn about Smart Recheck',
       copy: 'See how TEXTER is designed to compare claims and calculations with evidence. New checks are being validated before public access.',
       href: '/texter-recheck.html',
       label: 'Explore TEXTER'

@@ -3,8 +3,9 @@
     const path='/api/workspace/texter';
     const services=document.querySelector('#servicesView');
     const pane=services.querySelector('#servicesCategoryPane');
+    const app=document.getElementById('appContent');
     services.dataset.texter='';
-    services.querySelector('.view-title').textContent='TEXTER Smart AI Recheck';
+    services.querySelector('.view-title').textContent='Smart Recheck';
     services.querySelector('.view-subtitle')?.remove();
     // Decorative layers share one original sprite pose; no processing behavior is attached.
     const robotMarkup='<span class="tx-robot tx-robot--live" aria-hidden="true"><span class="tx-robot-stage"><span class="tx-robot-layer tx-robot-torso"></span><span class="tx-robot-layer tx-robot-arm-left"></span><span class="tx-robot-layer tx-robot-arm-right"></span><span class="tx-robot-layer tx-robot-head"><span class="tx-robot-blink"></span></span></span></span>';
@@ -12,10 +13,10 @@
     entry.className='tx-entry';
     entry.innerHTML=`<section class="tx-intro">
       ${robotMarkup}
-      <div class="tx-intro-copy"><span class="tx-eyebrow">TEXTER · SMART RECHECK</span>
+      <div class="tx-intro-copy"><span class="tx-eyebrow">SMART RECHECK</span>
       <h2>Review before you rely on it.</h2>
       <p>Check claims and calculations against supporting evidence. Review findings before changing a report.</p></div>
-      <div class="tx-intro-actions"><button class="page-action-btn accent" type="button">Check a document</button></div>
+      <div class="tx-intro-actions"><button class="page-action-btn accent" type="button">New check</button></div>
       </section><div class="tx-check-types"><span>Claims</span><span>Calculations</span><span>Source evidence</span></div>
       <h3>Saved checks</h3><div class="tx-history"></div>`;
     if (!api.processing) {
@@ -28,8 +29,8 @@
     const root=document.createElement('dialog');
     root.className='tx-panel';
     root.setAttribute('aria-labelledby','tx-heading');
-    root.innerHTML=`<header><strong id="tx-heading">TEXTER Smart AI Recheck</strong>
-      <button class="reader-back-btn" aria-label="Close check" type="button">×</button></header>
+    root.innerHTML=`<header><div class="tx-dock-title"><strong id="tx-heading">Smart Recheck</strong><small data-dock-status hidden></small></div>
+      <div class="tx-dock-controls"><button class="reader-back-btn" data-minimize aria-label="Minimize Smart Recheck" aria-expanded="true" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M15 5v14"/></svg></button><button class="reader-back-btn" data-close aria-label="Close check" type="button">×</button></div></header>
       <section><div class="tx-identity">${robotMarkup}
       <div><h3></h3><small>Simulated credits · No live external research. Source matches show agreement with supplied text only.</small></div></div>
       <div class="tx-history"></div>
@@ -46,7 +47,7 @@
       <div class="tx-findings"></div>
       <footer hidden><label>Correction instructions<textarea rows="3" maxlength="3000"></textarea></label>
       <button type="button" class="page-action-btn accent">Review selected corrections</button></footer></section>`;
-    document.body.append(root);
+    app.append(root);
     const q=s=>root.querySelector(s),form=q('form'),note=q('[role=status]'),results=q('.tx-findings');
     if (!api.processing) q('.tx-identity small').textContent='Source matches show agreement with supplied text only.';
     const documentStatus=window.mountWorkspaceUpload(form.elements.document,'Choose document');
@@ -86,7 +87,7 @@
 
     const cancel=q('[data-cancel]'),stop=q('[data-stop]'),confirmCancel=q('.tx-cancel'),meter=q('progress');
     const pending=c=>c && ['queued','processing'].includes(c.status);
-    const valid=n=>n===epoch && owner && owner===api.uid() && root.open;
+    const valid=n=>n===epoch && owner && owner===api.uid() && api.allowed?.()!==false && root.open;
     function add(parent,tag,text){
       const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
     }
@@ -105,12 +106,28 @@
       for(const node of [results,q('ol'),q('.tx-history')])node.replaceChildren();
       owner=context=job=request=null;beta=false;
     }
-    function close(){
-      root.close();
-      clear();
+    function setMinimized(minimized){
+      root.dataset.minimized=String(minimized);
+      app.dataset.smartRecheck=minimized?'minimized':'expanded';
+      q('[data-minimize]').setAttribute('aria-expanded',String(!minimized));
+      q('[data-minimize]').setAttribute('aria-label',minimized?'Restore Smart Recheck':'Minimize Smart Recheck');
+      q('[data-dock-status]').hidden=!minimized;
+      q('[data-dock-status]').textContent=job?.status==='completed'?'Check saved':pending(job)?'Check in progress':job?.status==='failed'||job?.status==='cancelled'?'Check stopped':'Review';
+      api.resize?.();
     }
-    q('header button').onclick=close;
+    function close(){
+      if(root.open)root.close();
+      delete app.dataset.smartRecheck;
+      clear();api.resize?.();
+    }
+    q('[data-close]').onclick=close;
+    q('[data-minimize]').onclick=()=>{if(valid(epoch))setMinimized(root.dataset.minimized!=='true');};
     root.oncancel=e=>{e.preventDefault();close();};
+    const protect=()=>{if(root.open&&(!owner||owner!==api.uid()||api.allowed?.()===false))close();};
+    api.observeIdentity?.(protect);
+    const lock=document.getElementById('qovarkAppLockShield');
+    if(lock)new MutationObserver(protect).observe(lock,{attributes:true,attributeFilter:['style','class']});
+    setInterval(protect,300);
     const title=c=>c.title+(c.version?' · '+(c.kind==='final'?'Final report':'Draft')+' v'+c.version:'');
     function paint(c,n){
       if(!valid(n)||!c||c.task_id!==(context?.task_id||null)||c.kind!==(context?.kind||'upload')||c.version!==(context?.version||null)||
@@ -122,6 +139,7 @@
       const done=c.status==='completed',cancelled=c.status==='cancelled',failed=c.status==='failed';
       const stage=c.events.at(-1);
       root.dataset.state=done?'complete':failed||cancelled?'stopped':(stage||'queued');
+      if(root.dataset.minimized==='true')q('[data-dock-status]').textContent=done?'Check saved':failed||cancelled?'Check stopped':'Check in progress';
       cancel.hidden=!canProcess()||!pending(c)||!confirmCancel.hidden;
       if(!pending(c))confirmCancel.hidden=true;
       meter.hidden=!c.plan?.planned;
@@ -194,7 +212,7 @@
     async function history(container,task,scope){
       const uid=api.uid(),ticket=container===entry.lastElementChild?++historyEpoch:0,n=epoch;
       container.replaceChildren();
-      if(api.available===false){add(container,'small','Saved TEXTER checks will appear here when available.');return;}
+      if(api.available===false){add(container,'small','Saved Smart Recheck findings will appear here when available.');return;}
       if(!uid){add(container,'small','Sign in and unlock the workspace to view your checks.');return;}
       const query=task?'?task='+task+(scope?'&version='+scope.version+'&kind='+scope.kind:''):'?scope=all';
       const current=()=>uid===api.uid()&&(ticket?ticket===historyEpoch:valid(n));
@@ -212,7 +230,7 @@
           };
         }
         const running=checks.find(pending);
-        if(scope&&running&&!job&&!submit.disabled&&form.hidden===false)open(scope,running.id);
+        if(scope&&running&&!job&&!submit.disabled&&form.hidden===false)open(scope,running.id,root.dataset.minimized==='true');
         if(ticket&&running&&services.classList.contains('active'))historyTimer=setTimeout(()=>{
           if(current()&&services.classList.contains('active'))servicesHistory();
         },5000);
@@ -226,7 +244,8 @@
       }
     }
     function servicesHistory(){clearTimeout(historyTimer);refreshBeta();return history(entry.lastElementChild);}
-    function open(scope=null,id=null){
+    function open(scope=null,id=null,preserveMinimized=false){
+      if(!api.uid()||api.allowed?.()===false){if(api.uid())api.unlock(()=>{if(api.allowed?.()!==false)open(scope,id,preserveMinimized);});return;}
       clear();
       owner=api.uid();
       if(!owner)return;
@@ -241,7 +260,9 @@
       form.elements.document.disabled=!!scope;
       form.elements.document.required=!scope;
       q('h3').textContent=scope?title(scope):'Independent document';
-      if(!root.open)root.showModal();
+      api.suppressAssistant?.();
+      if(!root.open)root.show();
+      setMinimized(preserveMinimized);
       q('section').scrollTop=0;
       if(id){note.textContent='Opening saved check…';refresh(id,epoch);}
       else if(scope?.version)history(q('.tx-history'),scope.task_id,scope);
@@ -268,7 +289,7 @@
         if(!valid(n))return;
         if(!context)servicesHistory();
         window.dispatchEvent(new Event('qovark-task-saved'));
-        open(context,check.id);
+        open(context,check.id,root.dataset.minimized==='true');
       } catch(error){
         if(valid(n)){
           note.textContent=error.message;
