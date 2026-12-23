@@ -142,3 +142,26 @@ test('Voice Settings has a real device default, named voices, and explicit previ
  const choices=sandbox.makeVoiceChoices([{name:'Microsoft Ava Online (Natural) - English',lang:'en-US',voiceURI:'ava-online',localService:false},{name:'Microsoft Ava',lang:'en-US',voiceURI:'ava-local',localService:true},{name:'Google English',lang:'en-US',voiceURI:'google'}]);
  assert.equal(choices.length,2);assert.equal(choices[0].name,'Ava');assert.equal(choices[0].id,'ava-local');
 });
+
+test('shared select picker preserves original selects and excludes hidden/state-only controls',()=>{
+ const js=read('workspace-controls.js'),css=read('workspace-controls.css'),html=read('qovark-workspace.html');new vm.Script(js);
+ assert.match(js,/select\.after\(button\);select\.classList\.add\('qv-select-native'\)/);
+ assert.match(js,/!select\.multiple&&select\.size<=1/);
+ assert.match(js,/!select\.classList\.contains\('report-export-format-state'\)/);
+ assert.match(js,/select\.selectedIndex=index;closePicker\(\);syncRecord\(record\)/);
+ assert.match(js,/if\(changed\)\{select\.dispatchEvent\(new Event\('input',\{bubbles:true\}\)\);select\.dispatchEvent\(new Event\('change',\{bubbles:true\}\)\)/);
+ assert.match(js,/d\.showModal\(\)/);assert.match(css,/\.qv-picker-dialog\[open\]\{display:flex/);
+ assert.match(html,/workspace-controls\.js\?v=20261223\.picker/);
+});
+test('account fields maintain existing validation and full-sized single-border styling',()=>{
+ const html=read('qovark-workspace.html'),css=read('workspace-final-polish.css');
+ assert.match(html,/let authValidationAttempted=false/);assert.match(html,/authValidationAttempted=true;\s*authError\.classList\.remove/);
+ assert.match(html,/inputEl\.setAttribute\('aria-invalid',String\(!isValid\)\)/);
+ assert.match(html,/if\s*\(!\(okUser && okEmail && okPass && okConfirm\)\)/);
+ assert.match(html,/id="profilePhotoEditBtn" aria-label="Change profile photo"/);
+ assert.match(html,/profilePhotoEditBtn"\)\?\.addEventListener\("click",\(\)=>document\.getElementById\("profileInput"\)\?\.click\(\)\)/);
+ assert.match(css,/#appContent #accountBtn \.avatar-img\{[^}]+object-fit:cover/);
+ assert.match(css,/#profileOverlay \.profile-circle\{overflow:visible!important/);
+ assert.match(css,/#accountOverlay \.form-input\{[\s\S]+width:100%!important/);
+ assert.match(css,/#accountOverlay \.form-input\.input-error[\s\S]*?border-color:var\(--danger\)!important/);
+});

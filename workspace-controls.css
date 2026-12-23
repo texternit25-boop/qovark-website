@@ -17,3 +17,33 @@
 .workspace-upload li button {flex:none;min-height:44px}
 .workspace-upload [role=status] {color:var(--text-muted)}
 .workspace-upload button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+
+/* Shared, themed single-select picker. The original HTML select remains
+   the form value/validation source, never a native visible dropdown. */
+select.qv-select-native{position:absolute!important;inline-size:1px!important;block-size:1px!important;min-width:0!important;min-height:0!important;max-width:1px!important;max-height:1px!important;padding:0!important;margin:0!important;border:0!important;opacity:0!important;clip-path:inset(50%);pointer-events:none!important;overflow:hidden!important}
+button.qv-select-trigger{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:100%;min-width:0;min-height:44px;padding:10px 12px!important;border-radius:12px!important;border:1px solid var(--border,#31353a)!important;background:var(--surface-2,#111315)!important;color:var(--text,#f5f6f7)!important;box-shadow:none!important;font:inherit!important;font-size:14px!important;line-height:1.35;text-align:left;cursor:pointer;box-sizing:border-box;white-space:nowrap}
+button.qv-select-trigger[hidden]{display:none!important}
+button.qv-select-trigger:hover:not(:disabled),button.qv-select-trigger[aria-expanded=true]{border-color:var(--accent,#00d9ff)!important}
+button.qv-select-trigger:focus-visible{outline:2px solid var(--accent,#00d9ff)!important;outline-offset:2px}
+button.qv-select-trigger:disabled{opacity:.48;cursor:not-allowed}
+button.qv-select-trigger[aria-invalid=true]{border-color:var(--danger,#ff858d)!important}
+.qv-select-value{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.qv-select-chevron{display:block;flex:0 0 8px;width:8px;height:8px;border-right:1.7px solid var(--accent,#00d9ff);border-bottom:1.7px solid var(--accent,#00d9ff);transform:rotate(45deg);margin-right:3px;margin-top:-4px;pointer-events:none}
+#projectList .qv-select-trigger,.work-tools .qv-select-trigger{width:min(100%,62%);flex:1 1 130px;min-width:0}
+.qv-picker-dialog{position:fixed;inset:0;margin:auto;width:min(460px,calc(100% - 24px));height:fit-content;max-height:min(78dvh,620px);padding:0;background:var(--surface,#181a1d);color:var(--text,#f5f6f7);border:1px solid var(--border,#31353a);border-radius:22px;box-shadow:0 22px 80px #0006;overflow:hidden;font:inherit;box-sizing:border-box;z-index:2147483006}
+.qv-picker-dialog[open]{display:flex;flex-direction:column}
+.qv-picker-dialog::backdrop{background:#0008;backdrop-filter:blur(4px)}
+.qv-picker-dialog header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex:none;padding:17px 18px 14px;border-bottom:1px solid var(--border-soft,var(--border));background:var(--surface-2);text-align:left}
+.qv-picker-dialog header small{font-size:10px;letter-spacing:.09em;font-weight:750;color:var(--accent)}
+.qv-picker-dialog h2{font-size:18px;line-height:1.3;margin:3px 0 0;font-weight:700;color:var(--text);overflow-wrap:anywhere}
+.qv-picker-close{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid var(--border);border-radius:50%;background:var(--surface);color:var(--accent);font:inherit;font-size:26px;line-height:1;padding:0!important;cursor:pointer}
+.qv-picker-options{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 14px;display:grid;grid-auto-rows:max-content;align-content:start;gap:5px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.qv-picker-group{font-size:11px;color:var(--text-muted);font-weight:650;padding:8px 9px 3px}
+.qv-picker-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:46px;padding:11px 12px;border-radius:12px;border:1px solid var(--border-soft);color:var(--text);background:var(--surface-2);font:inherit;font-size:14px;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.qv-picker-option[aria-pressed=true]{background:var(--primary-soft);border-color:var(--accent);color:var(--text)}
+.qv-picker-option:disabled{opacity:.45;cursor:not-allowed}
+.qv-picker-option:hover:not(:disabled){border-color:var(--accent)}
+.qv-picker-option:focus-visible,.qv-picker-close:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.qv-picker-check{font-weight:800;color:var(--accent);flex:0 0 18px;text-align:center}
+.qv-picker-empty{margin:12px;color:var(--text-muted);font-size:13px;text-align:center}
+@media(max-width:600px){.qv-picker-dialog{width:calc(100% - 20px);max-height:min(78dvh,620px)}}

@@ -54,3 +54,107 @@
     return text => { status.textContent = input.files.length ? text : ''; };
   };
 })();
+
+(function(){
+  'use strict';
+  if(!window.HTMLDialogElement||typeof HTMLDialogElement.prototype.showModal!=='function')return;
+  const records=new Map();
+  let modal=null,current=null,queued=false;
+  const labels={briefFormat:'Report format',deepWorkPreviewSourceSelect:'Attached file',voiceSelect:'Choose a voice',qovarkFeedbackArea:'Feedback area',qovarkFeedbackSentiment:'Feedback type'};
+  function labelFor(select){
+    const explicit=select.getAttribute('aria-label')||labels[select.id];
+    if(explicit)return explicit;
+    const label=select.labels?.[0]||select.closest('label');
+    if(label){const copy=label.cloneNode(true);copy.querySelectorAll('select,button,.qv-select-trigger').forEach(n=>n.remove());const title=copy.textContent.trim();if(title)return title;}
+    return select.name||'Choose an option';
+  }
+  function isVisible(select){return select.isConnected&&!select.hidden&&getComputedStyle(select).display!=='none'&&getComputedStyle(select).visibility!=='hidden'&&select.getClientRects().length>0;}
+  function canEnhance(select){return !select.multiple&&select.size<=1&&select.getAttribute('aria-hidden')!=='true'&&!select.classList.contains('report-export-format-state')&&isVisible(select);}
+  function getSignature(s){return JSON.stringify([s.selectedIndex,s.disabled,[...s.options].map(o=>[o.value,o.textContent,o.disabled,o.hidden,o.parentElement?.disabled])]);}
+  function makeModal(){
+    if(modal)return modal;
+    modal=document.createElement('dialog');modal.className='qv-picker-dialog';modal.id='qovarkSelectPicker';modal.setAttribute('aria-labelledby','qovarkSelectPickerTitle');
+    modal.innerHTML='<header><div><small>QOVARK</small><h2 id="qovarkSelectPickerTitle">Choose an option</h2></div><button type="button" class="qv-picker-close" aria-label="Close choices">×</button></header><div class="qv-picker-options" role="group" aria-label="Available options"></div>';
+    document.body.append(modal);
+    modal.querySelector('.qv-picker-close').onclick=()=>closePicker();
+    modal.addEventListener('cancel',e=>{e.preventDefault();closePicker();});
+    modal.addEventListener('close',()=>{if(!modal.open&&current)finishClose();});
+    modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closePicker();}});
+    modal.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closePicker();return;}
+      if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+      const options=[...modal.querySelectorAll('.qv-picker-option:not(:disabled)')];if(!options.length)return;
+      const i=options.indexOf(document.activeElement);let next=e.key==='Home'?0:e.key==='End'?options.length-1:e.key==='ArrowDown'?(i+1)%options.length:(i<0?options.length-1:(i-1+options.length)%options.length);
+      e.preventDefault();options[next].focus();
+    });
+    return modal;
+  }
+  function finishClose(){
+    const was=current;current=null;if(!was)return;
+    was.button.setAttribute('aria-expanded','false');if(was.button.isConnected&&!was.button.hidden&&!was.button.disabled)was.button.focus({preventScroll:true});
+  }
+  function closePicker(){if(modal?.open)modal.close();finishClose();}
+  function renderChoices(record,focus=false){
+    if(!modal)return;
+    const select=record.select,list=modal.querySelector('.qv-picker-options');modal.querySelector('h2').textContent=labelFor(select);list.replaceChildren();
+    let lastGroup=null;
+    [...select.options].forEach((option,index)=>{
+      if(option.hidden||option.parentElement?.hidden)return;
+      if(option.parentElement?.tagName==='OPTGROUP'&&option.parentElement!==lastGroup){lastGroup=option.parentElement;const heading=document.createElement('div');heading.className='qv-picker-group';heading.textContent=lastGroup.label;list.append(heading);}
+      const btn=document.createElement('button');btn.type='button';btn.className='qv-picker-option';btn.dataset.index=String(index);
+      btn.disabled=option.disabled||option.parentElement?.disabled===true;btn.setAttribute('aria-pressed',String(index===select.selectedIndex));
+      const title=document.createElement('span');title.textContent=option.textContent||option.label||'Unnamed option';const check=document.createElement('span');check.className='qv-picker-check';check.textContent=index===select.selectedIndex?'✓':'';check.setAttribute('aria-hidden','true');
+      btn.append(title,check);list.append(btn);
+      btn.onclick=()=>{
+        if(current!==record||select.disabled||!select.isConnected||option.disabled||option.parentElement?.disabled||select.options[index]!==option)return;
+        const changed=select.selectedIndex!==index;select.selectedIndex=index;closePicker();syncRecord(record);
+        if(changed){select.dispatchEvent(new Event('input',{bubbles:true}));select.dispatchEvent(new Event('change',{bubbles:true}));}
+        queueScan();
+      };
+    });
+    if(!list.querySelector('button')){const empty=document.createElement('p');empty.className='qv-picker-empty';empty.textContent='No choices available.';list.append(empty);}
+    if(focus){const selected=list.querySelector('.qv-picker-option[aria-pressed=true]:not(:disabled)')||list.querySelector('.qv-picker-option:not(:disabled)');(selected||modal.querySelector('.qv-picker-close')).focus({preventScroll:true});selected?.scrollIntoView({block:'nearest'});}
+  }
+  function openPicker(record){
+    if(record.select.disabled||record.button.hidden||!isVisible(record.select))return;
+    if(current===record&&modal?.open)return;
+    if(current)closePicker();
+    if(document.querySelector('#blurLayer.active,#qovarkAppLockShield[style*="display: flex"]'))return;
+    const d=makeModal();current=record;record.button.setAttribute('aria-expanded','true');renderChoices(record);
+    try{d.showModal();renderChoices(record,true);}catch{finishClose();}
+  }
+  function syncRecord(record){
+    const {select,button,text}=record;
+    if(!select.isConnected){if(current===record)closePicker();button.remove();records.delete(select);return;}
+    const visible=isVisible(select),disabled=select.disabled||select.matches(':disabled');button.hidden=!visible;button.disabled=disabled;
+    const selected=select.selectedOptions[0];text.textContent=selected?.textContent||selected?.label||'Choose an option';
+    button.setAttribute('aria-label',labelFor(select)+': '+text.textContent);
+    if(select.validity?.valid)button.removeAttribute('aria-invalid');
+    const next=getSignature(select);if(current===record){if(!visible||disabled||document.querySelector('#blurLayer.active,#qovarkAppLockShield[style*="display: flex"]'))closePicker();else if(record.signature!==next)renderChoices(record,true);}
+    record.signature=next;
+  }
+  function enhance(select){
+    if(records.has(select)||!canEnhance(select))return;
+    const button=document.createElement('button');button.type='button';button.className='qv-select-trigger';button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','qovarkSelectPicker');
+    const text=document.createElement('span');text.className='qv-select-value';const arrow=document.createElement('span');arrow.className='qv-select-chevron';arrow.setAttribute('aria-hidden','true');button.append(text,arrow);
+    select.after(button);select.classList.add('qv-select-native');select.tabIndex=-1;select.setAttribute('aria-hidden','true');
+    const record={select,button,text,signature:''};records.set(select,record);
+    button.onclick=e=>{e.preventDefault();e.stopPropagation();openPicker(record);};
+    button.addEventListener('keydown',e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();openPicker(record);}});
+    select.addEventListener('focus',()=>{if(!button.hidden&&!button.disabled)button.focus({preventScroll:true});});
+    select.addEventListener('click',e=>{e.preventDefault();openPicker(record);});
+    select.addEventListener('input',()=>syncRecord(record));select.addEventListener('change',()=>syncRecord(record));
+    select.addEventListener('invalid',e=>{e.preventDefault();button.setAttribute('aria-invalid','true');if(!button.hidden)button.focus();});
+    select.form?.addEventListener('reset',()=>queueMicrotask(()=>syncRecord(record)));
+    syncRecord(record);
+  }
+  function scan(){queued=false;for(const record of records.values())syncRecord(record);document.querySelectorAll('select:not(.qv-select-native)').forEach(enhance);}
+  function queueScan(){if(queued)return;queued=true;requestAnimationFrame(scan);}
+  window.addEventListener('keydown',event=>{if(modal?.open&&event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();closePicker();}},true);
+  function init(){scan();new MutationObserver(changes=>{
+    if(changes.some(m=>m.target instanceof Element&&(m.target.matches('select,option,optgroup,dialog')||m.target.querySelector('select')||[...m.addedNodes].some(n=>n instanceof Element&&(n.matches('select')||n.querySelector('select'))))))queueScan();
+  }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden','style','class','selected','aria-hidden','open']});
+    setInterval(()=>{if(document.visibilityState==='visible')for(const rec of records.values())syncRecord(rec);},500);
+  }
+  if(document.body)init();else document.addEventListener('DOMContentLoaded',init,{once:true});
+})();

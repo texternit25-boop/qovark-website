@@ -6907,7 +6907,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </div>
     <div class="top-icons">
       <button type="button" class="icon desktop-workspace-menu-btn" id="desktopWorkspaceMenuBtn" aria-label="Workspace sections" title="Workspace sections"><i class="fa-solid fa-grid-2"></i></button>
-      <button type="button" class="icon" id="accountBtn"><i class="fa-regular fa-user"></i></button>
+      <button type="button" class="icon" id="accountBtn" aria-label="My account" title="My account"><i class="fa-regular fa-user"></i></button>
       <button type="button" class="icon" id="settingsBtn"><i class="fa-solid fa-sliders"></i></button>
     </div>
   </div>
@@ -7558,7 +7558,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   <!-- AUTH OVERLAYS -->
   <div class="overlay" id="accountOverlay">
-    <button type="button" id="closeAccountOverlayBtn" style="position:absolute; top:20px; left:20px; width:40px; height:40px; border-radius:50%; border:1px solid var(--border); background:var(--surface); color:var(--primary); cursor:pointer;"><i class="fa-solid fa-chevron-left"></i></button>
+    <button type="button" id="closeAccountOverlayBtn" style="position:absolute; top:20px; left:20px; width:40px; height:40px; border-radius:50%; border:1px solid var(--border); background:var(--surface); color:var(--primary); cursor:pointer;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6"/></svg></button>
     <div class="overlay-title" id="overlayTitle">Sign Up</div>
     <button type="button" class="main-btn" id="googleSignInBtn" style="background: #ffffff; color: #0f172a; border: 1px solid rgba(15,23,42,0.12); display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 16px;">
       <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
@@ -7571,24 +7571,24 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </button>
 
     <div class="form-group" id="usernameGroup">
-      <input type="text" class="form-input" id="username" placeholder="Username" autocomplete="username" autocapitalize="words">
+      <input type="text" class="form-input" id="username" aria-label="Username" aria-describedby="usernameError" placeholder="Username" autocomplete="username" autocapitalize="words">
       <div class="error-text" id="usernameError">Username is required (at least 3 characters).</div>
     </div>
 
     <div class="form-group" id="emailGroup">
-      <input type="email" class="form-input" id="email" placeholder="Email" autocomplete="email" inputmode="email">
+      <input type="email" class="form-input" id="email" aria-label="Email" aria-describedby="emailError" placeholder="Email" autocomplete="email" inputmode="email">
       <div class="error-text" id="emailError">Please enter a valid email address.</div>
     </div>
 
     <div class="form-group" id="passwordGroup">
-      <input type="password" class="form-input" id="password" placeholder="Password (8+ chars, letters, numbers & symbols)" autocomplete="current-password">
-      <div class="toggle-password" data-target="password"><i class="fa-solid fa-eye"></i></div>
+      <input type="password" class="form-input" id="password" aria-label="Password" aria-describedby="passwordError" placeholder="Password" autocomplete="current-password">
+      <button type="button" class="toggle-password" data-target="password" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button>
       <div class="error-text" id="passwordError">Password must be at least 8 characters and include letters, numbers, and symbols (e.g. @, #, !, $).</div>
     </div>
 
     <div class="form-group" id="confirmPasswordGroup">
-      <input type="password" class="form-input" id="confirmPassword" placeholder="Confirm Password" autocomplete="new-password">
-      <div class="toggle-password" data-target="confirmPassword"><i class="fa-solid fa-eye"></i></div>
+      <input type="password" class="form-input" id="confirmPassword" aria-label="Confirm password" aria-describedby="confirmPasswordError" placeholder="Confirm password" autocomplete="new-password">
+      <button type="button" class="toggle-password" data-target="confirmPassword" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button>
       <div class="error-text" id="confirmPasswordError">Passwords do not match.</div>
     </div>
 
@@ -7631,7 +7631,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     <div class="profile-wrap">
       <div class="profile-circle">
         <img id="profilePreview" src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 96 96%27%3E%3Crect width=%2796%27 height=%2796%27 rx=%2748%27 fill=%27%23111827%27/%3E%3Ccircle cx=%2748%27 cy=%2735%27 r=%2717%27 fill=%27%238b9bb8%27/%3E%3Cpath d=%27M17 86c3-19 15-29 31-29s28 10 31 29%27 fill=%27%238b9bb8%27/%3E%3C/svg%3E" alt="Profile">
-        <label for="profileInput" class="camera-btn"><i class="fa-solid fa-camera"></i></label>
+        <button type="button" class="camera-btn" id="profilePhotoEditBtn" aria-label="Change profile photo" title="Change profile photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16 4l4 4M4 20l4-1 13-13a2.8 2.8 0 0 0-4-4L4 15l-1 5z"/></svg></button>
       </div>
       <input type="file" id="profileInput" accept="image/*" hidden>
     </div>
@@ -7965,7 +7965,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       const field = $(id);
       if (!field) return;
       field.value = "";
-      field.classList.remove("input-error", "valid-field");
+      field.classList.remove("input-error", "valid-field");field.removeAttribute("aria-invalid");if(id==="password"||id==="confirmPassword")field.type="password";
     });
     ["usernameError", "emailError", "passwordError", "confirmPasswordError", "authError"].forEach(id => $(id)?.classList.remove("visible"));
     if ($("authError")) $("authError").textContent = "";
@@ -8450,8 +8450,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 })();
 </script>
 
-<link rel="stylesheet" href="./workspace-controls.css">
-<script src="./workspace-controls.js"></script>
+<link rel="stylesheet" href="./workspace-controls.css?v=20261223.picker">
+<script src="./workspace-controls.js?v=20261223.picker"></script>
 <script src="./workspace-capabilities.js"></script>
 <link rel="stylesheet" href="./task-scope.css">
 <script src="./scope-intake.js"></script>
@@ -8466,7 +8466,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <script src="./workspace-reports.js"></script>
 <script src="./workspace-tasks.js?v=20261222.hierarchy"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261223.search-layout">
-<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.voice-settings">
+<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.account-polish">
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -9162,13 +9162,17 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   const passwordError = document.getElementById('passwordError');
   const confirmPasswordError = document.getElementById('confirmPasswordError');
 
+  let authValidationAttempted=false;
   function resetAuthFields() {
+    authValidationAttempted=false;
     [usernameInput, emailInput, passwordInput, confirmPasswordInput].forEach(input => {
       if (!input) return;
       input.value = "";
       input.classList.remove("input-error", "valid-field");
-      if (input.type === "password") input.type = "password";
+      input.removeAttribute("aria-invalid");
+      if (input.id==="password"||input.id==="confirmPassword") input.type = "password";
     });
+    document.querySelectorAll("#accountOverlay .toggle-password").forEach(btn=>{btn.setAttribute("aria-label","Show password");btn.title="Show password";btn.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>';});
     [usernameError, emailError, passwordError, confirmPasswordError].forEach(node => node?.classList.remove("visible"));
     if (authError) { authError.textContent = ""; authError.classList.remove("visible"); }
     const profileFile = document.getElementById("profileInput");
@@ -9364,6 +9368,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   function setFieldValidation(inputEl, errorEl, isValid, errorMessage = "") {
     if (!inputEl || !errorEl) return isValid;
+    inputEl.setAttribute('aria-invalid',String(!isValid));
     if (isValid) {
       inputEl.classList.remove('input-error');
       inputEl.classList.add('valid-field');
@@ -9427,15 +9432,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     return setFieldValidation(confirmPasswordInput, confirmPasswordError, true);
   }
 
-  usernameInput?.addEventListener("input", validateUsernameField);
-  emailInput?.addEventListener("input", validateEmailField);
-  passwordInput?.addEventListener("input", () => {
-    validatePasswordField();
-    if (!isLoginMode && confirmPasswordInput.value.length > 0) {
-      validateConfirmPasswordField();
-    }
+  usernameInput?.addEventListener("input",()=>{if(authValidationAttempted)validateUsernameField();});
+  emailInput?.addEventListener("input",()=>{if(authValidationAttempted)validateEmailField();});
+  passwordInput?.addEventListener("input",()=>{
+    if(authValidationAttempted){validatePasswordField();if(!isLoginMode)validateConfirmPasswordField();}
   });
-  confirmPasswordInput?.addEventListener("input", validateConfirmPasswordField);
+  confirmPasswordInput?.addEventListener("input",()=>{if(authValidationAttempted)validateConfirmPasswordField();});
 
   switchMode?.addEventListener("click", () => {
     isLoginMode = !isLoginMode;
@@ -9447,11 +9449,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     btn.addEventListener("click", () => {
       const target = document.getElementById(btn.dataset.target);
       target.type = target.type === "password" ? "text" : "password";
-      btn.innerHTML = target.type === "password" ? `<i class="fa-solid fa-eye"></i>` : `<i class="fa-solid fa-eye-slash"></i>`;
+      btn.innerHTML = target.type === "password" ? `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>` : `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 3 18 18M10 6.2A12 12 0 0 1 12 6c6.4 0 10 6 10 6a18 18 0 0 1-2.5 3.1M6.1 6.2C3.5 8 2 12 2 12s3.6 6 10 6c1.5 0 3-.4 4.3-1"/><path d="M10 10a2.8 2.8 0 0 0 4 4"/></svg>`;
+      btn.setAttribute("aria-label",target.type==="password"?"Show password":"Hide password");btn.title=btn.getAttribute("aria-label");
     });
   });
 
   authBtn?.addEventListener("click", async () => {
+    authValidationAttempted=true;
     authError.classList.remove("visible");
     const okUser = validateUsernameField();
     const okEmail = validateEmailField();
@@ -9459,7 +9463,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const okConfirm = validateConfirmPasswordField();
 
     if (!okUser || !okEmail || !okPass || !okConfirm) {
-      return;
+      [usernameInput,emailInput,passwordInput,confirmPasswordInput].find(el=>el.classList.contains("input-error")&&el.getClientRects().length)?.focus();return;
     }
 
     const emailVal = emailInput.value.trim();
@@ -9489,6 +9493,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     transitionOverlay("Authenticating...", profileOverlay, 750);
   });
 
+  document.getElementById("profilePhotoEditBtn")?.addEventListener("click",()=>document.getElementById("profileInput")?.click());
   document.getElementById('profileInput')?.addEventListener("change", event => {
     const file = event.target.files[0];
     if (!file) return;
@@ -18123,12 +18128,13 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       return;
     }
     if (target.id === "authBtn") {
+      authValidationAttempted=true;
       authError.classList.remove("visible");
       const okUser = validateUsernameField();
       const okEmail = validateEmailField();
       const okPass = validatePasswordField();
       const okConfirm = validateConfirmPasswordField();
-      if (!(okUser && okEmail && okPass && okConfirm)) return;
+      if (!(okUser && okEmail && okPass && okConfirm)){[usernameInput,emailInput,passwordInput,confirmPasswordInput].find(el=>el.classList.contains("input-error")&&el.getClientRects().length)?.focus();return;}
       try {
         showHUD("Connecting securely…", true);
         if (isLoginMode) {
