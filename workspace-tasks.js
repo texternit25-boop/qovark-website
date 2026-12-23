@@ -1,19 +1,44 @@
-// One conversation action launcher; existing share/delete confirmation callbacks remain authoritative.
+// Conversation actions unfold in the history row; sharing and deletion still use their existing confirmation paths.
+let openConversationActions=null, conversationActionSequence=0;
+function closeConversationActions(){
+  if(!openConversationActions)return;
+  const {trigger,menu}=openConversationActions;
+  trigger.setAttribute('aria-expanded','false');menu.hidden=true;openConversationActions=null;
+}
+document.addEventListener('click',event=>{
+  if(openConversationActions&&!openConversationActions.wrapper.contains(event.target))closeConversationActions();
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&openConversationActions){
+    const {trigger}=openConversationActions;closeConversationActions();
+    if(trigger.isConnected)trigger.focus({preventScroll:true});
+    event.preventDefault();
+  }
+});
 function mountConversationActions(wrapper, options) {
+  const row=document.createElement('div');row.className='qv-conversation-row';
+  const open=wrapper.querySelector('.history-chat-item');if(open)row.append(open);
   const actions=document.createElement('div');actions.className='history-chat-actions';
   const trigger=document.createElement('button');trigger.type='button';trigger.className='history-chat-action';
-  trigger.textContent='⋯';trigger.setAttribute('aria-label','Conversation actions: '+options.title);trigger.setAttribute('aria-haspopup','dialog');
-  const dialog=document.createElement('dialog');dialog.className='qv-conversation-menu';dialog.setAttribute('aria-label','Conversation actions');
-  dialog.innerHTML='<header><strong></strong><button type="button" data-close aria-label="Close">×</button></header><div class="qv-conversation-options"><button type="button" data-organize>Rename or organize</button><button type="button" data-share>Share conversation</button><button type="button" data-delete class="danger">Delete conversation</button></div><div class="qv-conversation-editor" hidden></div>';
-  const editor=dialog.querySelector('.qv-conversation-editor');
-  const choices=dialog.querySelector('.qv-conversation-options');
-  const close=()=>dialog.close();
-  trigger.onclick=()=>{if(!options.valid())return;editor.replaceChildren();editor.hidden=true;choices.hidden=false;dialog.querySelector('strong').textContent=wrapper.querySelector('.history-chat-item strong')?.textContent||options.title;dialog.showModal();};
-  dialog.querySelector('[data-close]').onclick=close;
-  dialog.querySelector('[data-organize]').onclick=()=>{if(!options.valid()){close();return;}choices.hidden=true;editor.hidden=false;options.organize(editor,close);};
-  dialog.querySelector('[data-share]').onclick=()=>{close();if(options.valid())options.share(trigger);};
-  dialog.querySelector('[data-delete]').onclick=()=>{close();if(options.valid())options.remove(trigger);};
-  actions.append(trigger,dialog);wrapper.append(actions);
+  const id='qv-conversation-actions-'+(++conversationActionSequence);
+  trigger.textContent='⋯';trigger.setAttribute('aria-label','Conversation actions: '+options.title);trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-controls',id);
+  const menu=document.createElement('div');menu.id=id;menu.className='qv-conversation-menu';menu.hidden=true;menu.setAttribute('role','group');menu.setAttribute('aria-label','Conversation actions');
+  menu.innerHTML='<div class="qv-conversation-options"><button type="button" data-organize>Rename or organize</button><button type="button" data-share>Share conversation</button><button type="button" data-delete class="danger">Delete conversation</button></div><div class="qv-conversation-editor" hidden></div>';
+  const editor=menu.querySelector('.qv-conversation-editor');
+  const choices=menu.querySelector('.qv-conversation-options');
+  const close=()=>{if(openConversationActions?.trigger===trigger)closeConversationActions();};
+  trigger.onclick=()=>{
+    const wasOpen=openConversationActions?.trigger===trigger;
+    closeConversationActions();
+    if(wasOpen||!options.valid())return;
+    editor.replaceChildren();editor.hidden=true;choices.hidden=false;
+    openConversationActions={trigger,menu,wrapper};trigger.setAttribute('aria-expanded','true');menu.hidden=false;
+  };
+  open?.addEventListener('click',close);
+  menu.querySelector('[data-organize]').onclick=()=>{if(!options.valid()){close();return;}choices.hidden=true;editor.hidden=false;options.organize(editor,close);};
+  menu.querySelector('[data-share]').onclick=()=>{close();if(options.valid()){trigger.focus({preventScroll:true});options.share(trigger);}};
+  menu.querySelector('[data-delete]').onclick=()=>{close();if(options.valid()){trigger.focus({preventScroll:true});options.remove(trigger);}};
+  actions.append(trigger);row.append(actions);wrapper.append(row,menu);
 }
 function mountTaskProgress(api, navigate) {
   const header = document.querySelector('.top-bar');
@@ -220,6 +245,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       app.toggleAttribute('data-qv-browsing',!!mode&&browsing);
       app.querySelector('.bottom-nav')?.toggleAttribute('inert',mode==='conversations'&&browsing);
       rail.hidden=!mode||(wide.matches?railCollapsed:!mobileOpen);
+      if(mode!=='conversations'||rail.hidden)closeConversationActions();
       blank.hidden=!mode||!browsing;
       mobile.hidden=!mode||mode==='conversations'||wide.matches||mobileOpen||browsing;
       app.toggleAttribute('data-qv-rail-collapsed',!!mode&&rail.hidden);

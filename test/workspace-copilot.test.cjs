@@ -293,7 +293,7 @@ test('context rail collapse keeps workspace selection and creation actions separ
  assert.match(html,/mountConversationActions\(wrapper,\{/);
  assert.match(html,/remove:button=>deleteQovarkHistoryConversation\(uid,item,button\)/);
  assert.match(html,/share:button=>shareQovarkHistoryConversation\(uid,item,button\)/);
- assert.match(js,/dialog\.querySelector\('\[data-delete\]'\)\.onclick=\(\)=>\{close\(\);if\(options\.valid\(\)\)options\.remove\(trigger\)/);
+ assert.match(js,/menu\.querySelector\('\[data-delete\]'\)\.onclick=\(\)=>\{close\(\);if\(options\.valid\(\)\)\{trigger\.focus\(\{preventScroll:true\}\);options\.remove\(trigger\)/);
 });
 
 test('conversation history rail keeps regular navigation and owner-safe chat selection',()=>{
@@ -305,4 +305,14 @@ test('conversation history rail keeps regular navigation and owner-safe chat sel
  assert.match(html,/taskSidebar\?\.openStandaloneConversation\?\.\(\)/);
  assert.match(css,/\[data-qv-context="conversations"\] \.bottom-nav\{display:flex!important\}/);
  assert.match(css,/--qv-context-width:calc\(var\(--qv-conversation-width\) \+ var\(--qv-tab-width\)\)/);
+});
+
+test('conversation actions unfold below the row and the collapsed header matches the regular rail',()=>{
+ const js=read('workspace-tasks.js'),css=read('workspace-final-polish.css');
+ const helper=js.slice(js.indexOf('function mountConversationActions'),js.indexOf('function mountTaskProgress'));
+ assert.doesNotMatch(helper,/showModal|createElement\('dialog'\)/);
+ assert.match(helper,/wrapper\.append\(row,menu\)/);
+ assert.match(helper,/trigger\.setAttribute\('aria-expanded','true'\);menu\.hidden=false/);
+ assert.match(css,/\[data-qv-context="conversations"\]\[data-qv-rail-collapsed\] \.qv-context-head :is\(h2,\[data-context-back\]\)\{display:none!important/);
+ assert.match(css,/\.qv-context-head\{width:var\(--qv-tab-width\);max-width:var\(--qv-tab-width\);flex:0 0 var\(--qv-tab-width\)\}/);
 });
