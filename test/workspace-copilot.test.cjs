@@ -94,3 +94,11 @@ test('minimized dock remains above ordinary views, fades chat and respects setti
  assert.match(html,/class="tc-rail-live-dot"/);
  assert.match(js,/input\.style\.height=Math\.min\(132,Math\.max\(42,input\.scrollHeight\)\)/);
 });
+
+test('service view suppresses the duplicate dock; mascot uses clean live silhouette layers',()=>{
+ const css=read('workspace-copilot.css'),art=read('texter.css');
+ assert.match(css,/body:has\([^\n]+#servicesView\.active[^\n]+\.tc-dock-fade/);
+ for(const part of ['head','torso','arm-left','arm-right'])assert.match(art,new RegExp('\\.tx-robot-'+part+'\\{clip-path:polygon'));
+ assert.match(art,/\.tx-robot-layer\{image-rendering:auto;filter:none/);
+ assert.match(art,/\.tx-robot--live\{background:url\('\.\/texter\.webp'\)[^\n]+clip-path:polygon/);
+});
