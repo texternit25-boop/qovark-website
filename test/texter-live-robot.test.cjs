@@ -39,3 +39,10 @@ test('Smart Recheck uses an owner-scoped nonmodal dock and keeps its saved conte
  assert.match(html,/suppressAssistant:\(\)=>workspaceCopilot\?\.suppress\?\.\(\)/);
  assert.match(js,/Smart Recheck/);
 });
+
+test('minimized Smart Recheck shares workflow row, hides close and retains restore',()=>{
+ const css=read('workspace-final-polish.css');
+ assert.match(css,/\[data-minimized="true"\] \[data-close\]\{display:none!important\}/);
+ assert.match(css,/\.has-task-workflow\[data-smart-recheck="minimized"\]:not\(\[data-qv-browsing\]\) \.task-progress\{right:var\(--sr-mini-width\)!important/);
+ assert.match(css,/\.task-progress-summary\{width:calc\(100% - var\(--sr-mini-width\) \+ 6px\)/);
+});

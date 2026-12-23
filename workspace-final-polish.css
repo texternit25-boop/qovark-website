@@ -578,3 +578,28 @@ body #appContent[data-smart-recheck="minimized"] :is(#chatArea,.app-view:not(#re
 body #appContent[data-smart-recheck="minimized"] #reportReaderModal{top:calc(var(--task-workflow-top,72px) + var(--task-workflow-height,0px) + 56px)!important}
 
 body #appContent[data-smart-recheck] :is(#qvContextRail,#qvTaskMobileNav,.bottom-nav) #navTexterDesktop{display:none!important}
+
+/* Minimized Smart Recheck shares the task workflow row rather than adding
+   another row below it. The expanded dock retains its explicit close action. */
+#appContent[data-smart-recheck="minimized"]{--sr-mini-width:184px;--sr-mini-height:44px}
+#appContent .tx-panel[data-minimized="true"]{top:calc(var(--task-workflow-top,72px) + 3px);right:0;bottom:auto;width:min(var(--sr-mini-width),100%);height:var(--sr-mini-height);border-radius:9px 0 0 9px;border-right:0}
+#appContent .tx-panel[data-minimized="true"]>header{height:100%;min-height:0;padding:3px 6px 3px 9px;gap:5px}
+#appContent .tx-panel[data-minimized="true"] .tx-dock-title strong{font-size:12px}
+#appContent .tx-panel[data-minimized="true"] .tx-dock-title small{font-size:10px;margin-top:1px}
+#appContent .tx-panel[data-minimized="true"][data-state="idle"] [data-dock-status],#appContent .tx-panel[data-minimized="true"] [data-close]{display:none!important}
+#appContent .tx-panel[data-minimized="true"] .tx-dock-controls button{width:30px;height:30px;min-width:30px;min-height:30px}
+body #appContent[data-smart-recheck="minimized"] :is(#chatArea,.app-view:not(#reportReaderModal),.deep-work-page,#reportReaderModal){top:calc(var(--task-workflow-top,72px) + var(--sr-mini-height) + 6px)!important}
+body #appContent.has-task-workflow[data-smart-recheck="minimized"]:not([data-qv-browsing]) :is(#chatArea,.app-view:not(#reportReaderModal),.deep-work-page,#reportReaderModal){top:calc(var(--task-workflow-top,72px) + var(--task-workflow-height,0px))!important}
+@media(min-width:900px){
+ body #appContent.has-task-workflow[data-smart-recheck="minimized"]:not([data-qv-browsing]) .task-progress{right:var(--sr-mini-width)!important;padding-inline:10px}
+}
+@media(min-width:900px) and (max-width:1239px){
+ body #appContent.has-task-workflow[data-smart-recheck="minimized"]:not([data-qv-browsing]) .task-progress li button{flex-direction:column;gap:3px;padding:3px 4px;font-size:11px;min-height:49px;width:100%}
+ body #appContent.has-task-workflow[data-smart-recheck="minimized"]:not([data-qv-browsing]) .task-progress li:not(:last-child)::after{display:none}
+}
+@media(max-width:899px){
+ #appContent[data-smart-recheck="minimized"]{--sr-mini-width:150px;--sr-mini-height:40px}
+ #appContent .tx-panel[data-minimized="true"]{top:calc(var(--task-workflow-top,72px) + 2px)}
+ body #appContent.has-task-workflow[data-smart-recheck="minimized"]:not([data-qv-browsing]) .task-progress-summary{width:calc(100% - var(--sr-mini-width) + 6px);gap:4px;padding-inline:3px;font-size:11px!important;line-height:1.2}
+ body #appContent.has-task-workflow[data-smart-recheck="minimized"]:not([data-qv-browsing]) .task-progress-summary::after{flex:none}
+}
