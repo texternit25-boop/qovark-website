@@ -308,7 +308,7 @@ body {color:var(--text)}
 
 /* QOVARK work-platform identity, loading contrast and selection policy. */
 #settingsBtn .qv-settings-icon{display:block;flex:none;color:currentColor}
-#settingsPanel #aboutSettingsBtn{margin-top:8px!important;border-color:var(--border)!important}
+#settingsPanel #aboutSettingsBtn{margin:0!important;border-color:var(--border)!important}
 #aboutOverlay.qv-about{padding:0!important;box-sizing:border-box;align-items:stretch;overflow:auto;overscroll-behavior:contain;background:var(--bg);color:var(--text);scrollbar-width:thin;scrollbar-color:var(--border) transparent}
 #aboutOverlay.qv-about.active{display:flex}
 .qv-about-header{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));background:var(--bg);border-bottom:1px solid var(--border-soft);flex:none}
@@ -364,3 +364,20 @@ body #blurLayer:not(.active){pointer-events:none!important}
 
 /* HUD must always paint above its own screen-wide backdrop. */
 body #hud{z-index:2147483005!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
+/* Settings stays aligned and its header remains anchored during scrolling.
+   The top inset is applied once, inside the sticky header. */
+body #settingsPanel{padding-top:0!important;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))!important;scroll-padding-top:calc(74px + env(safe-area-inset-top,0px))}
+body #settingsPanel .settings-header{position:sticky!important;top:0!important;z-index:2;display:flex;align-items:center;flex:0 0 auto;margin:0!important;padding:calc(18px + env(safe-area-inset-top,0px)) 0 12px!important;min-height:44px;box-sizing:border-box;background:var(--bg);gap:12px!important;border-bottom:1px solid var(--border-soft)}
+body #settingsPanel .settings-header h2{margin:0!important;line-height:1.2;font-size:22px;font-weight:750;flex:1 1 auto;min-width:0}
+body #settingsPanel :is(#closeSettingsBtn,#demoSettingsClose){flex:0 0 40px;width:40px;height:40px;padding:0;display:grid;place-items:center}
+body #settingsPanel .settings-list{display:flex;flex-direction:column;gap:7px!important}
+body #settingsPanel .settings-list .settings-item{margin:0!important;box-sizing:border-box;min-height:48px}
+body #settingsPanel #aboutSettingsBtn{margin:0!important}
+/* A clipboard/check clearly distinguishes source-verification services from chat. */
+body .qv-services-icon{display:inline-grid;place-items:center;line-height:1}
+body #navServices .qv-services-icon svg{display:block;width:1.12em;height:1.12em}
+body .qovark-desktop-nav-grid .qv-services-icon svg{display:block;width:20px;height:20px}
+/* Compact HUD status keywords, never raw dictation/transcript text. The full
+   transcript stays in the editable composer; blocking and timing are unchanged. */
+body #hud #hudText{box-sizing:border-box;font-size:clamp(10px,2.8vw,12px);line-height:1.16;letter-spacing:.018em;padding:10px 8px;text-wrap:balance;overflow-wrap:anywhere;word-break:normal;overflow:hidden}

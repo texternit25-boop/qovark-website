@@ -6921,7 +6921,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         <button type="button" data-qovark-desktop-target="pages"><i class="fa-solid fa-layer-group"></i><span><strong>Pages</strong><small>Read analysis and completed work</small></span></button>
         <button type="button" data-qovark-desktop-target="files"><i class="fa-solid fa-folder-open"></i><span><strong>Files</strong><small>Browse and preview your files</small></span></button>
         <button type="button" data-qovark-desktop-target="alerts"><i class="fa-solid fa-bolt"></i><span><strong>Alerts</strong><small>Track workspace updates</small></span></button>
-        <button type="button" data-qovark-desktop-target="services"><i class="fa-solid fa-user-check"></i><span><strong>TEXTER Smart AI Recheck</strong><small>Check claims and supporting evidence</small></span></button>
+        <button type="button" data-qovark-desktop-target="services"><i class="qv-services-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="4" rx="1.4"/><path d="m8 14 3 3 5-6"/></svg></i><span><strong>TEXTER Smart AI Recheck</strong><small>Check claims and supporting evidence</small></span></button>
       </div>
     </div>
   </div>
@@ -7060,7 +7060,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <span class="nav-badge" id="badgeAlerts" style="display: none;"></span>
     </div>
     <div class="nav-item" id="navServices">
-      <i class="fa-solid fa-comments"></i>
+      <i class="qv-services-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="4" rx="1.4"/><path d="m8 14 3 3 5-6"/></svg></i>
       <span>Services</span>
       <span class="nav-badge" id="badgeServices" style="display: none;"></span>
     </div>
@@ -7659,7 +7659,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     <div class="ring ring1"></div>
     <div class="ring ring2"></div>
     <div class="ring ring3"></div>
-    <div class="center-logo" id="hudText">QOVARK</div>
+    <div class="center-logo" id="hudText" role="status" aria-live="polite">QOVARK</div>
   </div>
 
   <!-- VOICE MODAL -->
@@ -7684,7 +7684,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     <div class="settings-header">
       <div class="settings-logo"><img src="qovark-logo.png" alt="QOVARK Falcon emblem"></div>
       <h2>Settings</h2>
-      <button type="button" id="closeSettingsBtn"><i class="fa-solid fa-xmark"></i></button>
+      <button type="button" id="closeSettingsBtn" aria-label="Close settings" title="Close settings"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="qovark-native-status" role="status" aria-live="polite"><i class="fa-solid fa-plug" aria-hidden="true"></i><span>Device integration</span><small id="qovarkNativeConnectionStatus" data-state="browser">Browser mode</small></div>
     <div class="settings-list">
@@ -8211,7 +8211,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     if (input) { input.value = ""; input.style.height = "auto"; }
     if (action) action.disabled = true;
     appendMessage(text, "user"); saveMessage(text, "user");
-    setThinking(true, "Restoring account…");
+    setThinking(true, "Restoring…");
     try {
       // This early fallback runs before Firebase has restored the account.
       // Never send an unsigned guest request to the authenticated /api/chat route.
@@ -8489,7 +8489,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <script src="./workspace-reports.js"></script>
 <script src="./workspace-tasks.js?v=20261222.hierarchy"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261223.search-layout">
-<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.about-hud">
+<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.settings-hud">
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -9273,7 +9273,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     emailVerificationBusy = true;
     if (emailVerificationVerifyBtn) { emailVerificationVerifyBtn.disabled = true; emailVerificationVerifyBtn.textContent = "Verifying…"; }
     if (emailVerificationResendBtn) emailVerificationResendBtn.disabled = true;
-    showHUD("Verifying your email…", true);
+    showHUD("Verify email", true);
     try {
       if (!context.verificationTicket) {
         const verified = await pxxlRequest("/api/auth/email-code/verify", {
@@ -9325,7 +9325,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         await savePxxlProfile({ termsAccepted: false });
         resetAuthFields();
         hideHUD();
-        transitionOverlay("Reviewing terms…", agreementOverlay, 500);
+        transitionOverlay("Review terms", agreementOverlay, 500);
         showToast("Email verified. Your account is ready for setup.");
       } else {
         await loadPxxlProfile();
@@ -9333,7 +9333,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         resetAuthFields();
         hideHUD();
         if (texterProfile?.terms_accepted === false) {
-          transitionOverlay("Please review the terms…", agreementOverlay, 350);
+          transitionOverlay("Review terms", agreementOverlay, 350);
         } else {
           closeAllOverlays();
         }
@@ -9496,16 +9496,16 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const usernameVal = usernameInput.value.trim();
 
     try {
-      showHUD("Connecting...", true);
+      showHUD("Connecting…", true);
       if (isLoginMode) {
         await signInWithEmailAndPassword(auth, emailVal, passVal);
         hideHUD();
-        transitionOverlay("Opening Profile...", profileOverlay, 650);
+        transitionOverlay("Profile", profileOverlay, 650);
       } else {
         const userCred = await createUserWithEmailAndPassword(auth, emailVal, passVal);
         await updateProfile(userCred.user, { displayName: usernameVal });
         hideHUD();
-        transitionOverlay("Preparing Terms...", agreementOverlay, 650);
+        transitionOverlay("Terms", agreementOverlay, 650);
       }
     } catch (err) {
       hideHUD();
@@ -9515,7 +9515,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   });
 
   document.getElementById('agreeBtn')?.addEventListener("click", () => {
-    transitionOverlay("Authenticating...", profileOverlay, 750);
+    transitionOverlay("Signing in", profileOverlay, 750);
   });
 
   document.getElementById("profilePhotoEditBtn")?.addEventListener("click",()=>document.getElementById("profileInput")?.click());
@@ -9531,7 +9531,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   });
 
   document.getElementById('saveProfileBtn')?.addEventListener("click", async () => {
-    showHUD("Saving Profile...", true);
+    showHUD("Save profile", true);
     try {
       if (selectedImage && auth.currentUser) {
         const mime = selectedImage.match(/^data:([^;]+);base64,/i)?.[1] || "image/jpeg";
@@ -9545,7 +9545,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       document.getElementById('finishMessage').innerText = "Account setup successful";
       document.getElementById('finishSubMessage').innerText = "Your profile has been updated.";
       pendingPostContinueAction = "returnMain";
-      transitionOverlay("Finalizing...", finishOverlay, 650);
+      transitionOverlay("Finalizing…", finishOverlay, 650);
     } catch (e) {
       hideHUD();
       showToast("Profile photo upload failed.");
@@ -9556,12 +9556,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     document.getElementById('finishMessage').innerText = "Welcome to QOVARK";
     document.getElementById('finishSubMessage').innerText = "Everything completed successfully.";
     pendingPostContinueAction = "returnMain";
-    transitionOverlay("Loading...", finishOverlay, 650);
+    transitionOverlay("Loading…", finishOverlay, 650);
   });
 
   // LOGOUT FLOW: Shows HUD -> Completion Page ("Logout Successful") -> Clicking Continue loads HUD back to Main Page
   const handleLogout = async () => {
-    showHUD("Logging out...", true);
+    showHUD("Signing out", true);
     try {
       await unregisterQovarkPushToken();
       await signOut(auth);
@@ -9579,7 +9579,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   document.getElementById('logoutBtn2')?.addEventListener("click", handleLogout);
 
   document.getElementById('continueBtn')?.addEventListener("click", () => {
-    showHUD("Returning to Main Page...", true);
+    showHUD("Home", true);
     setTimeout(() => {
       closeAllOverlays();
       // Return cleanly to Main Fast Chat Page
@@ -11567,7 +11567,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     userInput.value = transcript;
     resizeFastChatComposer();
     if (typeof hudText !== "undefined" && hudText) {
-      hudText.innerText = transcript.slice(0, 22) + (transcript.length > 22 ? "..." : "");
+      hudText.innerText = "Listening…";
     }
     updateActionButton();
   }
@@ -11578,7 +11578,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     actionBtn.classList.add("recording-mode");
     actionBtn.innerHTML = '<svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></svg>';
     actionBtn.setAttribute('aria-label','Stop recording');actionBtn.title='Stop recording';
-    showHUD("Listening...", true);
+    showHUD("Listening…", true);
   }
 
   function endRecordingVisuals() {
@@ -11595,7 +11595,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
     if (state === "partial") {
       applyRecognizedSpeech(value);
-      if (hudText) hudText.innerText = String(value).slice(0, 22) + (String(value).length > 22 ? "..." : "");
       return;
     }
     if (state === "result") {
@@ -12863,7 +12862,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   centerNavBtn?.addEventListener('click', () => {
     if (taskAnalysisPage.classList.contains('active') || taskSidebar?.openActiveAnalysis?.()) return;
     if (!isDeepModeActive) {
-      showHUD("Opening Deep Analysis...", true);
+      showHUD("Analysis", true);
       isDeepModeActive = true;
       updateNavLockState();
       switchTab(2);
@@ -12911,7 +12910,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       selectedFilesForDeepWork = [newFile]; selectedFileForDeepWork = newFile;
       pendingFastChatFile = null;
       if (!isDeepModeActive) {
-        showHUD("Opening Deep Analysis...", true);
+        showHUD("Analysis", true);
         isDeepModeActive = true;
         updateNavLockState();
         switchTab(2);
@@ -13062,7 +13061,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       return;
     }
     webResearchModal?.classList.remove('active');
-    showHUD("Searching Google...", true);
+    showHUD("Searching…", true);
 
     try {
       const searchPrompt = `Perform a comprehensive web research synthesis using up-to-date Google knowledge for: "${q}". Provide key facts, structured insights, and reference links.`;
@@ -16455,7 +16454,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   }
 
   function finishPinOnboarding() {
-    transitionOverlay("Setting up profile…", profileOverlay, 450);
+    transitionOverlay("Profile setup", profileOverlay, 450);
   }
 
   function openSecurityPinModal(code = "PIN_REQUIRED", options = {}) {
@@ -17814,7 +17813,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       return;
     }
     const submissionGeneration = deepAnalysisSubmissionGeneration;
-    showHUD("Submitting analysis task…", true);
+    showHUD("Submit task", true);
     try {
       const result = await pxxlRequest("/api/intellix/submit", { method: "POST", body: form });
       if (auth.currentUser?.uid !== submittingUid || submissionGeneration !== deepAnalysisSubmissionGeneration) return;
@@ -18161,7 +18160,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const okConfirm = validateConfirmPasswordField();
       if (!(okUser && okEmail && okPass && okConfirm)){[usernameInput,emailInput,passwordInput,confirmPasswordInput].find(el=>el.classList.contains("input-error")&&el.getClientRects().length)?.focus();return;}
       try {
-        showHUD("Connecting securely…", true);
+        showHUD("Connecting…", true);
         if (isLoginMode) {
           const credential = await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
           const emailVerifiedForQovark = await ensureQovarkEmailVerification(credential.user, "login");
@@ -18178,7 +18177,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       } catch (error) { hideHUD(); authError.textContent = safeUserFacingText(error.message, "Something went wrong. Please try again."); authError.classList.add("visible"); }
     } else if (target.id === "googleSignInBtn") {
       try {
-        showHUD("Connecting Google…", true);
+        showHUD("Google sign-in", true);
         const result = await signInWithQovarkGoogle();
         const signedInUser = result?.user || auth.currentUser;
         const emailVerifiedForQovark = await ensureQovarkEmailVerification(signedInUser, "login");
@@ -18187,7 +18186,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         texterGoogleAccessToken = null;
         await loadPxxlProfile(); await refreshPxxlData();
         resetAuthFields(); hideHUD();
-        if (texterProfile?.terms_accepted === false) transitionOverlay("Please review the terms…", agreementOverlay, 350);
+        if (texterProfile?.terms_accepted === false) transitionOverlay("Review terms", agreementOverlay, 350);
         else closeAllOverlays();
         showToast("Google account connected.");
       } catch (error) {
@@ -18200,18 +18199,18 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
     } else if (target.id === "agreeBtn") {
       try {
-        showHUD("Saving agreement…", true);
+        showHUD("Save terms", true);
         await savePxxlProfile({ termsAccepted: true });
         hideHUD();
         if (!hasConfiguredSecurityPin()) {
           openSecurityPinModal("PIN_ONBOARDING", { onboarding: true });
         } else {
-          transitionOverlay("Setting up profile…", profileOverlay, 450);
+          transitionOverlay("Profile setup", profileOverlay, 450);
         }
       } catch (error) { hideHUD(); showToast(error.message); }
     } else if (target.id === "saveProfileBtn") {
       try {
-        showHUD("Saving profile…", true);
+        showHUD("Save profile", true);
         const imageFile = document.getElementById("profileInput")?.files?.[0];
         await savePxxlProfile({ termsAccepted: Boolean(texterProfile?.terms_accepted) });
         if (imageFile) await uploadPxxlAvatar(imageFile);
@@ -18227,7 +18226,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (!auth.currentUser) { showToast("Sign in to QOVARK first."); return; }
     button.disabled = true;
     try {
-      showHUD("Verifying account…", true);
+      showHUD("Verify account", true);
       const linked = button.id === "qovarkLinkGoogleBtn"
         ? await qovarkConnectGoogleToCurrentAccount()
         : await qovarkAddPasswordToCurrentAccount();
@@ -18621,7 +18620,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const reload = e.target.closest(".reload-page-btn"); if (!reload) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if (!requireSignedIn()) return;
-    showHUD("Refreshing report status…", true);
+    showHUD("Refresh report", true);
     try { await loadPxxlWorkspace(); showToast("Pages refreshed."); }
     catch (error) { showToast(error.message); }
     finally { hideHUD(); }
@@ -18638,7 +18637,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         return;
       }
       if (!uidAtStart || !page?.id) { showReportReader(page); return; }
-      showHUD("Opening report…", true);
+      showHUD("Open report", true);
       try {
         const data = await pxxlRequest(`/api/documents/${encodeURIComponent(page.id)}`);
         if (auth.currentUser?.uid !== uidAtStart) return;
@@ -18690,7 +18689,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (currentFolderId) form.append("folderId", String(currentFolderId));
 
     try {
-      showHUD("Saving files to your QOVARK account…", true);
+      showHUD("Save files", true);
       const data = await pxxlRequest("/api/files/upload", { method: "POST", body: form });
       if (auth.currentUser?.uid !== ownerUid) return false;
 

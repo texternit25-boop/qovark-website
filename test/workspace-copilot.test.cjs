@@ -186,3 +186,15 @@ test('HUD has a contrasting visible backdrop without blocking Fast Chat stop or 
  assert.match(css,/body :is\(button,\[role="button"\][^}]+user-select:none/);
  assert.match(css,/textarea,\[contenteditable="true"\]\)\{-webkit-user-select:text;user-select:text\}/);
 });
+
+test('settings header stays anchored, all rows align and Services has its own verification icon',()=>{
+ const html=read('qovark-workspace.html'),css=read('workspace-final-polish.css');
+ assert.match(css,/#settingsPanel \.settings-header\{position:sticky!important;top:0!important/);
+ assert.match(css,/#settingsPanel #aboutSettingsBtn\{margin:0!important/);
+ assert.match(html,/id="navServices">\s*<i class="qv-services-icon" aria-hidden="true"><svg/);
+ assert.match(html,/data-qovark-desktop-target="services"><i class="qv-services-icon"/);
+ assert.match(css,/#hud #hudText\{box-sizing:border-box;font-size:clamp/);
+ assert.match(html,/hudText\.innerText = "Listening…"/);
+ assert.doesNotMatch(html,/hudText\.innerText = (?:transcript|String\(value\))\.slice/);
+ for(const m of html.matchAll(/(?:showHUD|transitionOverlay|setThinking\(true,\s*)\(?"([^"]+)"/g))assert.ok(m[1].length<=18,m[1]);
+});
