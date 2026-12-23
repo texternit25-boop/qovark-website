@@ -645,3 +645,11 @@ body #appContent[data-qv-context] .top-bar .qv-context-head [data-context-back] 
  body.keyboard-open #appContent[data-scope-dock]>#inputArea{left:calc(var(--scope-left) + (100% - var(--scope-left) - var(--scope-width))/2)!important;right:auto!important;width:min(820px,calc(100% - var(--scope-left) - var(--scope-width) - 24px))!important;max-width:none!important;transform:translateX(-50%)!important}
 }
 #appContent[data-scope-dock] .qs-prompt{visibility:hidden}
+
+/* Match Smart Recheck's 54px header geometry; the task name is secondary. */
+#appContent #taskScope>form>header{height:54px;min-height:54px;box-sizing:border-box;padding:8px 12px;gap:8px;background:var(--surface)}
+#appContent #taskScope header h2{font-size:16px;line-height:1.2;margin:0;font-weight:750;letter-spacing:0}
+#appContent #taskScope header small{font-size:10px;line-height:1.2;margin-top:2px;color:var(--text-muted)}
+#appContent #taskScope header button{width:34px;height:34px;min-width:34px;min-height:34px;border-radius:9px;font-size:22px}
+body:has(#appContent[data-scope-dock]) :is(#navTexterDesktop,#speakToggle,.tc-dock,.tc-dock-fade){display:none!important}
+body #appContent[data-scope-dock] :is(#qvContextRail,#qvTaskMobileNav,.bottom-nav) #navTexterDesktop{display:none!important}

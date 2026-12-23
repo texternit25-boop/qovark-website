@@ -23,7 +23,7 @@ test('resilient boot runs before imports without referencing module-only binding
  assert.ok(boot);
  assert.doesNotMatch(boot,/workspaceCopilot\s*=|mountWorkspaceCopilot\?\./);
  assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
- assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261223\.smart-recheck"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
+ assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261223\.scope-header"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
 });
 test('live states follow observed speech and request lifecycle, not a simulated timer',()=>{
  const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');new vm.Script(js);
@@ -329,4 +329,12 @@ test('Scope Brief uses its own nonmodal right dock with one close control and ta
  assert.match(recheck,/minimize\(\)\{if\(valid\(epoch\)\)setMinimized\(true\)/);
  assert.match(tasks,/data-context-back aria-label="Back to workspace history"><svg/);
  assert.match(css,/#appContent #taskScope\{position:absolute;z-index:31000;inset:max\(/);
+});
+
+test('Scope Brief header matches Recheck and excludes assistant launchers',()=>{
+ const css=read('workspace-final-polish.css'),scope=read('task-scope.js'),assistant=read('workspace-copilot.js');
+ assert.match(css,/#appContent #taskScope>form>header\{height:54px;min-height:54px/);
+ assert.match(css,/body:has\(#appContent\[data-scope-dock\]\) :is\(#navTexterDesktop,#speakToggle,\.tc-dock,\.tc-dock-fade\)\{display:none!important\}/);
+ assert.match(scope,/api\.suppressAssistant\?\.\(\)/);
+ assert.match(assistant,/matches\('\[data-smart-recheck\],\[data-scope-dock\]'\)\)return/);
 });

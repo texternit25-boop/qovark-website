@@ -63,7 +63,7 @@
       controls();
     }
     async function open(mode='chat',trigger=api.trigger){
-      if(document.getElementById('appContent')?.hasAttribute('data-smart-recheck'))return;
+      if(document.getElementById('appContent')?.matches('[data-smart-recheck],[data-scope-dock]'))return;
       const requestedVoice=mode==='voice';
       if(mode!==null&&trigger)returnFocus=trigger;
       if(dialog.open){

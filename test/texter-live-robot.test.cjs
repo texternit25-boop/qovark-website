@@ -32,7 +32,7 @@ test('Smart Recheck uses an owner-scoped nonmodal dock and keeps its saved conte
  assert.match(js,/if\(root\.open&&\(!owner\|\|owner!==api\.uid\(\)\|\|api\.allowed\?\.\(\)===false\)\)close\(\)/);
  assert.match(js,/open\(context,check\.id,root\.dataset\.minimized==='true'\)/);
  assert.match(js,/api\.suppressAssistant\?\.\(\)/);
- assert.match(assistant,/hasAttribute\('data-smart-recheck'\)\)return/);
+ assert.match(assistant,/matches\('\[data-smart-recheck\],\[data-scope-dock\]'\)\)return/);
  assert.doesNotMatch(reports,/function leaveReader\(\) \{\s*api\.texter\?\.close/);
  assert.match(reports,/ctx\.task_id!==state\.id\|\|ctx\.version!==state\.version/);
  assert.match(css,/\[data-smart-recheck="expanded"\].*?--sr-reserve:clamp/);

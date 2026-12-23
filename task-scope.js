@@ -20,7 +20,7 @@
     const dialog=document.createElement('dialog');
     dialog.id='taskScope';dialog.setAttribute('aria-labelledby','qsHeading');
     dialog.innerHTML=`<form>
-      <header><div><small></small><h2 id="qsHeading">Scope Brief</h2></div>
+      <header><div><h2 id="qsHeading">Scope Brief</h2><small></small></div>
         <button type="button" aria-label="Close scope brief">×</button></header>
       <div class="qs-body">
         <label>Objective<textarea name="objective" rows="2" maxlength="4000" required></textarea></label>
@@ -67,6 +67,7 @@
       status.textContent=source==='fallback'?'Local extraction fallback · Review before saving.':
         source==='mock'?'Mock AI draft · Review before saving.':confirmed?'Confirmed scope':'Continue saves and confirms this scope.';
       api.texter?.minimize?.();
+      api.suppressAssistant?.();
       fit();app.dataset.scopeDock='open';
       const composer=document.getElementById('inputArea');if(composer&&!composer.inert){composer.inert=true;blockedComposer=true;}
       if(!dialog.open)dialog.show();

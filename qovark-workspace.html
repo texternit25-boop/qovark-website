@@ -8463,18 +8463,18 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <script src="./workspace-capabilities.js"></script>
 <link rel="stylesheet" href="./task-scope.css">
 <script src="./scope-intake.js"></script>
-<script src="./task-scope.js?v=20261223.scope-dock"></script>
+<script src="./task-scope.js?v=20261223.scope-header"></script>
 <link rel="stylesheet" href="./task-analysis.css">
 <script src="./task-analysis.js?v=20261222.ownerbeta"></script>
 <link rel="stylesheet" href="./workspace-reports.css">
 <link rel="stylesheet" href="./texter.css?v=20261223.smart-recheck">
 <script src="./texter.js?v=20261223.scope-dock"></script>
 <link rel="stylesheet" href="./workspace-copilot.css?v=9">
-<script src="./workspace-copilot.js?v=20261223.smart-recheck"></script>
+<script src="./workspace-copilot.js?v=20261223.scope-header"></script>
 <script src="./workspace-reports.js?v=20261223.smart-recheck"></script>
 <script src="./workspace-tasks.js?v=20261223.scope-dock"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261223.context-rails">
-<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.scope-dock">
+<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.scope-header">
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -18975,6 +18975,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   });
   taskSidebar?.mount?.({
     analysis:taskAnalysis,reports:taskReports,texter,
+    suppressAssistant:()=>workspaceCopilot?.suppress?.(),
     history:open=>{setHistoryOpen(open);if(open)renderFastChatHistory();},
     resize:()=>requestAnimationFrame(()=>{updateKeyboardState();positionScrollBottomButton();updateScrollBottomButton();const input=document.getElementById('userInput');if(input?.clientWidth>0)resizeFastChatComposer();}),
     progressContext:()=>{
