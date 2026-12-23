@@ -23,7 +23,7 @@ test('resilient boot runs before imports without referencing module-only binding
  assert.ok(boot);
  assert.doesNotMatch(boot,/workspaceCopilot\s*=|mountWorkspaceCopilot\?\./);
  assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
- assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=3"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
+ assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=4"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
 });
 test('live states follow observed speech and request lifecycle, not a simulated timer',()=>{
  const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');new vm.Script(js);
@@ -50,4 +50,15 @@ test('adaptive composer, voice mode and minimized session retain explicit safety
  assert.match(js,/haltRecognition\(\);stopVoice\(\);owner=null/);
  assert.match(css,/\.tc-panel\[data-mode=voice\].*footer\)\{display:none\}/);
  assert.match(css,/\.tc-orb span/);assert.match(css,/scrollbar-width:thin/);
+});
+
+test('chat conversation uses available space, avatar moves into header and resets on close',()=>{
+ const js=read('workspace-copilot.js'),css=read('workspace-copilot.css');
+ assert.doesNotMatch(js,/Workspace overview|tc-summary/);
+ assert.match(js,/function setChatStarted\(started\)/);
+ assert.match(js,/get\(started\?'\.tc-head-avatar-slot':'\.tc-intro-avatar-slot'\)\.append\(avatar\)/);
+ assert.match(js,/if\(role==='user'&&dialog\.dataset\.chatStarted!=='true'\)setChatStarted\(true\)/);
+ assert.match(js,/setChatStarted\(false\)/);
+ assert.match(css,/\.tc-panel\[data-chat-started=true\].*\.tc-intro\)\{display:none\}/);
+ assert.match(css,/\.tc-content\{flex:1;min-height:0;overflow:auto/);
 });
