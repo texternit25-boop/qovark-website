@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="robots" content="noindex,follow">
-  <meta name="description" content="QOVARK private AI workspace sign-in and account experience.">
+  <meta name="description" content="QOVARK private work platform sign-in and account experience.">
   <base href="/">
   <link rel="icon" href="/favicon.ico">
   <link rel="icon" type="image/png" sizes="48x48" href="/qovark-favicon-48.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="theme-color" content="#0b0c0d">
   <meta name="qovark-build" content="2026.12.04.workspace-stability-v2">
-  <title>QOVARK — AI Workspace</title>
+  <title>QOVARK — Work Platform</title>
   <!-- QOVARK offline/profile/audio polish 2026-11-20 -->
   <!-- Blind Review frontend compatibility: 5.8.2 resilient boot + unified Firebase initialization -->
 
@@ -1953,15 +1953,7 @@
     cursor: pointer;
   }
 
-  .alert-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 4px;
-    height: 100%;
-    background: var(--accent);
-  }
+  /* Alerts use the existing unread styling and icons, without a colored side stripe. */
 
   .alert-card.unread {
     background: rgba(25, 211, 255, 0.06);
@@ -5676,7 +5668,7 @@
     margin-left: auto !important;
   }
 
-  /* Keep the + button outside the oval and preserve its existing circular style. */
+  /* The unified composer refinement keeps the existing plus button styling. */
   #inputArea .plus-btn {
     flex: 0 0 46px !important;
     width: 46px !important;
@@ -6426,13 +6418,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       color:var(--text-muted); font-size:10px; line-height:1.45;
       font-weight:550; letter-spacing:.005em;
     }
-    .qovark-ai-principle::before {
-      content:"Q"; display:inline-grid; place-items:center;
-      width:17px; height:17px; flex:0 0 17px;
-      border-radius:6px; color:var(--accent);
-      background:color-mix(in srgb, var(--primary-soft) 82%, transparent);
-      font-size:9px; font-weight:900; letter-spacing:0;
-    }
+    /* Verification principle is intentionally plain text, without a logo badge. */
     .qovark-ai-principle--report { margin:13px 1px 4px; }
     .qovark-ai-principle--standalone { margin:12px 0 0; padding:12px 2px 2px; }
     .verified-expert-identity {
@@ -6900,15 +6886,14 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     <div class="brand">
       <img class="brand-symbol" src="qovark-logo.png" alt="QOVARK Falcon emblem">
       <div class="brand-copy">
-        <h1 class="brand-name"><span>Q</span>OVARK</h1>
-        <div class="brand-glow"></div>
-        <small>AI WORKSPACE</small>
+        <h1 class="brand-name" aria-label="QOVARK"><span>Q</span>OVARK</h1>
+        <div class="brand-glow" aria-hidden="true"></div>
       </div>
     </div>
     <div class="top-icons">
       <button type="button" class="icon desktop-workspace-menu-btn" id="desktopWorkspaceMenuBtn" aria-label="Workspace sections" title="Workspace sections"><i class="fa-solid fa-grid-2"></i></button>
-      <button type="button" class="icon" id="accountBtn"><i class="fa-regular fa-user"></i></button>
-      <button type="button" class="icon" id="settingsBtn"><i class="fa-solid fa-sliders"></i></button>
+      <button type="button" class="icon" id="accountBtn" aria-label="My account" title="My account"><i class="fa-regular fa-user"></i></button>
+      <button type="button" class="icon" id="settingsBtn" aria-label="Settings" title="Settings"><svg class="qv-settings-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.7 3.6a2.3 2.3 0 0 1 4.6 0l.3 1.1 1.1.6 1.1-.3a2.3 2.3 0 0 1 2.3 4l-.8.8v1.3l.8.8a2.3 2.3 0 0 1-2.3 4l-1.1-.3-1.1.6-.3 1.1a2.3 2.3 0 0 1-4.6 0l-.3-1.1-1.1-.6-1.1.3a2.3 2.3 0 0 1-2.3-4l.8-.8V9.8l-.8-.8a2.3 2.3 0 0 1 2.3-4l1.1.3 1.1-.6.3-1.1Z" transform="translate(0 1.5)"/><circle cx="12" cy="12" r="3"/></svg></button>
     </div>
   </div>
 
@@ -6921,7 +6906,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         <button type="button" data-qovark-desktop-target="pages"><i class="fa-solid fa-layer-group"></i><span><strong>Pages</strong><small>Read analysis and completed work</small></span></button>
         <button type="button" data-qovark-desktop-target="files"><i class="fa-solid fa-folder-open"></i><span><strong>Files</strong><small>Browse and preview your files</small></span></button>
         <button type="button" data-qovark-desktop-target="alerts"><i class="fa-solid fa-bolt"></i><span><strong>Alerts</strong><small>Track workspace updates</small></span></button>
-        <button type="button" data-qovark-desktop-target="services"><i class="fa-solid fa-user-check"></i><span><strong>TEXTER Smart AI Recheck</strong><small>Check claims and supporting evidence</small></span></button>
+        <button type="button" data-qovark-desktop-target="services"><i class="qv-services-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="4" rx="1.4"/><path d="m8 14 3 3 5-6"/></svg></i><span><strong>Smart Recheck</strong><small>Check claims and supporting evidence</small></span></button>
       </div>
     </div>
   </div>
@@ -6959,15 +6944,15 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   <!-- INPUT AREA -->
   <div class="input-area" id="inputArea">
-    <button type="button" class="plus-btn" id="plusBtn" aria-label="Attach to Fast Chat" aria-haspopup="dialog" aria-expanded="false" aria-controls="bottomSheet"><span aria-hidden="true" style="display:inline-block;width:1em;height:1em;background:linear-gradient(currentColor,currentColor) center/83% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 83% no-repeat;pointer-events:none"></span></button>
     <div class="input-box">
       <div id="attachmentPreview" class="attachment-preview"></div>
+      <button type="button" class="plus-btn" id="plusBtn" aria-label="Attach to Fast Chat" title="Attach" aria-haspopup="dialog" aria-expanded="false" aria-controls="bottomSheet"><svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
       <textarea id="userInput" rows="1" placeholder="Ask QOVARK..."></textarea>
       <div class="input-tools">
-        <button type="button" class="tool-btn" id="speakToggle" title="Turn automatic read-aloud on or off; hold for voice settings" aria-label="Automatic read-aloud" aria-pressed="false">
-          <div class="voice-wave"><span></span><span></span><span></span><span></span></div>
+        <button type="button" class="tool-btn" id="speakToggle" title="Open TEXTER voice" aria-label="Open TEXTER voice" aria-haspopup="dialog">
+          <svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg>
         </button>
-        <button type="button" class="tool-btn" id="actionBtn"><i class="fa-solid fa-microphone"></i></button>
+        <button type="button" class="tool-btn" id="actionBtn" aria-label="Dictate message" title="Dictate message"><svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg></button>
       </div>
     </div>
   </div>
@@ -7060,10 +7045,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <span class="nav-badge" id="badgeAlerts" style="display: none;"></span>
     </div>
     <div class="nav-item" id="navServices">
-      <i class="fa-solid fa-comments"></i>
+      <i class="qv-services-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="4" rx="1.4"/><path d="m8 14 3 3 5-6"/></svg></i>
       <span>Services</span>
       <span class="nav-badge" id="badgeServices" style="display: none;"></span>
     </div>
+    <button type="button" class="nav-item" id="navTexterDesktop" aria-label="Open TEXTER assistant" title="TEXTER" aria-haspopup="dialog">
+      <div class="tc-rail-robot" aria-hidden="true"></div><span class="tc-rail-label">TEXTER<span class="tc-rail-live-dot" aria-hidden="true"></span></span>
+    </button>
   </div>
 
   <!-- PAGES VIEW: swipe between drafts and final reports -->
@@ -7145,16 +7133,16 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </div>
   </div>
 
-  <!-- TEXTER Smart AI Recheck -->
+  <!-- Smart Recheck -->
   <div class="app-view" id="servicesView">
     <div class="view-topbar">
       <div class="view-header">
-        <h1 class="view-title">TEXTER Smart AI Recheck</h1>
+        <h1 class="view-title">Smart Recheck</h1>
         <p class="view-subtitle">Review evidence and check calculations.</p>
       </div>
     </div>
     <div class="services-desktop-layout" id="servicesDesktopLayout">
-      <div class="services-category-pane" id="servicesCategoryPane"><p class="tx-availability">Connect to your account to view TEXTER checks.</p>
+      <div class="services-category-pane" id="servicesCategoryPane"><p class="tx-availability">Connect to your account to view Smart Recheck findings.</p>
       </div>
     </div>
   </div>
@@ -7555,7 +7543,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   <!-- AUTH OVERLAYS -->
   <div class="overlay" id="accountOverlay">
-    <button type="button" id="closeAccountOverlayBtn" style="position:absolute; top:20px; left:20px; width:40px; height:40px; border-radius:50%; border:1px solid var(--border); background:var(--surface); color:var(--primary); cursor:pointer;"><i class="fa-solid fa-chevron-left"></i></button>
+    <button type="button" id="closeAccountOverlayBtn" style="position:absolute; top:20px; left:20px; width:40px; height:40px; border-radius:50%; border:1px solid var(--border); background:var(--surface); color:var(--primary); cursor:pointer;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6"/></svg></button>
     <div class="overlay-title" id="overlayTitle">Sign Up</div>
     <button type="button" class="main-btn" id="googleSignInBtn" style="background: #ffffff; color: #0f172a; border: 1px solid rgba(15,23,42,0.12); display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 16px;">
       <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
@@ -7568,24 +7556,24 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </button>
 
     <div class="form-group" id="usernameGroup">
-      <input type="text" class="form-input" id="username" placeholder="Username" autocomplete="username" autocapitalize="words">
+      <input type="text" class="form-input" id="username" aria-label="Username" aria-describedby="usernameError" placeholder="Username" autocomplete="username" autocapitalize="words">
       <div class="error-text" id="usernameError">Username is required (at least 3 characters).</div>
     </div>
 
     <div class="form-group" id="emailGroup">
-      <input type="email" class="form-input" id="email" placeholder="Email" autocomplete="email" inputmode="email">
+      <input type="email" class="form-input" id="email" aria-label="Email" aria-describedby="emailError" placeholder="Email" autocomplete="email" inputmode="email">
       <div class="error-text" id="emailError">Please enter a valid email address.</div>
     </div>
 
     <div class="form-group" id="passwordGroup">
-      <input type="password" class="form-input" id="password" placeholder="Password (8+ chars, letters, numbers & symbols)" autocomplete="current-password">
-      <div class="toggle-password" data-target="password"><i class="fa-solid fa-eye"></i></div>
+      <input type="password" class="form-input" id="password" aria-label="Password" aria-describedby="passwordError" placeholder="Password" autocomplete="current-password">
+      <button type="button" class="toggle-password" data-target="password" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button>
       <div class="error-text" id="passwordError">Password must be at least 8 characters and include letters, numbers, and symbols (e.g. @, #, !, $).</div>
     </div>
 
     <div class="form-group" id="confirmPasswordGroup">
-      <input type="password" class="form-input" id="confirmPassword" placeholder="Confirm Password" autocomplete="new-password">
-      <div class="toggle-password" data-target="confirmPassword"><i class="fa-solid fa-eye"></i></div>
+      <input type="password" class="form-input" id="confirmPassword" aria-label="Confirm password" aria-describedby="confirmPasswordError" placeholder="Confirm password" autocomplete="new-password">
+      <button type="button" class="toggle-password" data-target="confirmPassword" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button>
       <div class="error-text" id="confirmPasswordError">Passwords do not match.</div>
     </div>
 
@@ -7628,7 +7616,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     <div class="profile-wrap">
       <div class="profile-circle">
         <img id="profilePreview" src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 96 96%27%3E%3Crect width=%2796%27 height=%2796%27 rx=%2748%27 fill=%27%23111827%27/%3E%3Ccircle cx=%2748%27 cy=%2735%27 r=%2717%27 fill=%27%238b9bb8%27/%3E%3Cpath d=%27M17 86c3-19 15-29 31-29s28 10 31 29%27 fill=%27%238b9bb8%27/%3E%3C/svg%3E" alt="Profile">
-        <label for="profileInput" class="camera-btn"><i class="fa-solid fa-camera"></i></label>
+        <button type="button" class="camera-btn" id="profilePhotoEditBtn" aria-label="Change profile photo" title="Change profile photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16 4l4 4M4 20l4-1 13-13a2.8 2.8 0 0 0-4-4L4 15l-1 5z"/></svg></button>
       </div>
       <input type="file" id="profileInput" accept="image/*" hidden>
     </div>
@@ -7656,47 +7644,23 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     <div class="ring ring1"></div>
     <div class="ring ring2"></div>
     <div class="ring ring3"></div>
-    <div class="center-logo" id="hudText">QOVARK</div>
+    <div class="center-logo" id="hudText" role="status" aria-live="polite">QOVARK</div>
   </div>
 
   <!-- VOICE MODAL -->
-  <div class="voice-modal-overlay" id="voiceModalOverlay">
-    <div class="voice-modal">
+  <div class="voice-modal-overlay" id="voiceModalOverlay" aria-hidden="true">
+    <div class="voice-modal qv-voice-settings" role="dialog" aria-modal="true" aria-labelledby="qovarkVoiceSettingsTitle">
       <div class="voice-header">
-        <div><span class="voice-eyebrow">QOVARK AUDIO</span><h2>Voice settings</h2><p>Customize how spoken replies sound.</p></div>
+        <div><h2 id="qovarkVoiceSettingsTitle">Voice settings</h2><p>Choose how QOVARK and TEXTER speak.</p></div>
         <button type="button" id="closeVoiceModal" aria-label="Close voice settings"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <div class="orb-wrapper">
-        <div id="aiOrb" class="ai-orb"></div>
-        <div id="voiceStatus">Idle</div>
-      </div>
-      <div class="voice-presets">
-        <button type="button" class="preset-btn active" data-rate="1" data-pitch="1">Natural</button>
-        <button type="button" class="preset-btn" data-rate="1.15" data-pitch="1">Assistant</button>
-        <button type="button" class="preset-btn" data-rate="0.9" data-pitch="0.7">Deep</button>
-        <button type="button" class="preset-btn" data-rate="1.35" data-pitch="1">Fast</button>
-      </div>
-      <div class="slider-group">
-        <div class="slider-title">Speed <span id="speedValue">1.0</span></div>
-        <input type="range" id="voiceSpeedSlider" min="0.5" max="2" step="0.1" value="1">
-      </div>
-      <div class="slider-group">
-        <div class="slider-title">Pitch <span id="pitchValue">1.0</span></div>
-        <input type="range" id="voicePitchSlider" min="0.5" max="2" step="0.1" value="1">
-      </div>
       <div class="slider-group voice-choice-group">
-        <div class="slider-title"><span>Selected voice</span><span class="voice-choice-caption">ON THIS DEVICE</span></div>
-        <button type="button" id="voiceSelectTrigger" class="voice-select-trigger" aria-haspopup="dialog" aria-controls="voicePickerOverlay">
-          <span><small>VOICE</small><strong id="voiceSelectedName">System default voice</strong></span><i class="fa-solid fa-chevron-right"></i>
-        </button>
-        <select id="voiceSelect" aria-hidden="true" tabindex="-1" style="display:none"></select>
+        <label class="slider-title" for="voiceSelect">Voice</label>
+        <select id="voiceSelect" aria-describedby="voiceDeviceHint"><option value="">Device default</option></select>
+        <p id="voiceDeviceHint" class="qv-voice-hint">Uses voices installed in your device or browser.</p>
+        <button type="button" id="voiceMoreBtn" class="qv-voice-more" aria-expanded="false" hidden>Show more device voices</button>
       </div>
-    </div>
-  </div>
-  <div class="custom-modal-overlay voice-picker-overlay" id="voicePickerOverlay" aria-hidden="true">
-    <div class="custom-modal voice-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="voicePickerTitle">
-      <div class="voice-picker-head"><div><span class="voice-eyebrow">DEVICE VOICES</span><h3 id="voicePickerTitle">Choose a voice</h3><p>Available voices depend on this device's speech engine.</p></div><button type="button" id="closeVoicePickerBtn" aria-label="Close voice list"><i class="fa-solid fa-xmark"></i></button></div>
-      <div id="voicePickerList" class="voice-picker-list"><div class="voice-picker-empty">Loading available voices…</div></div>
+      <div class="qv-voice-preview"><button type="button" id="voicePreviewBtn">Preview voice</button><span id="voiceStatus" role="status">Ready</span></div>
     </div>
   </div>
 
@@ -7705,7 +7669,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     <div class="settings-header">
       <div class="settings-logo"><img src="qovark-logo.png" alt="QOVARK Falcon emblem"></div>
       <h2>Settings</h2>
-      <button type="button" id="closeSettingsBtn"><i class="fa-solid fa-xmark"></i></button>
+      <button type="button" id="closeSettingsBtn" aria-label="Close settings" title="Close settings"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="qovark-native-status" role="status" aria-live="polite"><i class="fa-solid fa-plug" aria-hidden="true"></i><span>Device integration</span><small id="qovarkNativeConnectionStatus" data-state="browser">Browser mode</small></div>
     <div class="settings-list">
@@ -7714,9 +7678,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div class="settings-item" id="appLanguageBtn" role="button" tabindex="0" aria-label="App language"><i class="fa-solid fa-language"></i><span>App language</span><small class="qovark-language-current" id="qovarkLanguageCurrent">System default</small></div>
       <div class="settings-item" id="appearanceSettingsBtn" role="button" tabindex="0" aria-label="Change appearance. Current mode: System"><i class="fa-solid fa-circle-half-stroke"></i><span>Appearance</span><small class="qovark-language-current" id="qovarkThemeCurrent">System</small></div>
       <div class="settings-item" id="securitySettingsBtn"><i class="fa-solid fa-shield-halved"></i><span>Security &amp; Privacy</span></div>
-      <div class="settings-item" id="aboutSettingsBtn"><i class="fa-solid fa-circle-info"></i><span>About QOVARK</span></div>
       <div class="settings-item" id="settingsFeedbackBtn"><i class="fa-regular fa-message"></i><span>Feedback</span></div>
       <div class="settings-item" id="helpSettingsBtn"><i class="fa-regular fa-circle-question"></i><span>Help</span></div>
+      <div class="settings-item" id="aboutSettingsBtn"><i class="fa-solid fa-circle-info"></i><span>About QOVARK</span></div>
     </div>
   </div>
 
@@ -7773,20 +7737,43 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </div>
   </div>
 
-  <div class="overlay" id="aboutOverlay">
-    <button type="button" id="aboutBackBtn" style="position:absolute;top:14px;left:18px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--border);color:var(--accent);font-size:15px;cursor:pointer;z-index:20;"><i class="fa-solid fa-chevron-left"></i></button>
-    <div class="overlay-title">About QOVARK</div>
-    <div style="display:flex;flex-direction:column;align-items:center;gap:12px;margin:28px auto 22px;text-align:center;max-width:340px;">
-      <img class="qovark-about-mark" src="qovark-logo.png" alt="QOVARK Falcon emblem">
-      <h2 style="color:var(--text);font-size:24px;">QOVARK</h2>
-      <p style="color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.12em;">THINK. CREATE. EXPLORE.</p>
-    </div>
-    <div style="padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text-muted);font-size:13px;line-height:1.65;">
-      QOVARK is an AI workspace for conversation, research, document understanding, structured analysis and source-based checks. It brings everyday assistance and Deep Analysis into one workspace.
-      <p style="margin-top:14px;color:var(--text);font-weight:700;">Product information</p>
-      <p>Version: <span id="aboutAppVersion">1.0</span></p>
-      <p>Publisher: QOVARK</p>
-
+  <div class="overlay qv-about" id="aboutOverlay" role="dialog" aria-modal="true" aria-labelledby="qvAboutTitle">
+    <header class="qv-about-header">
+      <button type="button" id="aboutBackBtn" class="qv-about-back" aria-label="Back to Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <h2 id="qvAboutTitle">About QOVARK</h2>
+    </header>
+    <div class="qv-about-content">
+      <section class="qv-about-hero">
+        <img class="qovark-about-mark" src="qovark-logo.png" alt="QOVARK Falcon emblem">
+        <span class="qv-about-eyebrow">THINK. CREATE. EXPLORE.</span>
+        <h3>A private workspace for structured analysis and verified review.</h3>
+        <p>QOVARK is a connected work platform for learning, research and everyday projects. Organise your ideas and supporting information, develop a considered result, review it and keep the finished work together. Intelligent assistance supports the process; you remain in control.</p>
+      </section>
+      <section class="qv-about-section">
+        <h3>Your workflow</h3><p>Follow a task from the first conversation through to a final report.</p>
+        <ol class="qv-about-steps">
+          <li><span class="qv-about-number">01</span><div><strong>Chat</strong><p>Explore the objective in Fast Chat and attach helpful material.</p></div></li>
+          <li><span class="qv-about-number">02</span><div><strong>Scope</strong><p>Create and confirm a Scope Brief so the expected work is clear.</p></div></li>
+          <li><span class="qv-about-number">03</span><div><strong>Analysis</strong><p>Submit the brief and supporting files to Deep Analysis when available. Review any credit confirmation before proceeding.</p></div></li>
+          <li><span class="qv-about-number">04</span><div><strong>Draft</strong><p>Review the saved draft in Pages. Check its contents and supporting evidence before approving it.</p></div></li>
+          <li><span class="qv-about-number">05</span><div><strong>Final</strong><p>Approve the report and export the finished work in a supported format.</p></div></li>
+        </ol>
+      </section>
+      <section class="qv-about-section">
+        <h3>Everything in its place</h3>
+        <div class="qv-about-grid">
+          <article><strong>Projects</strong><p>Group several related tasks together.</p></article>
+          <article><strong>Tasks</strong><p>Track each work item and its progress.</p></article>
+          <article><strong>Conversations</strong><p>Keep standalone discussions separate from structured tasks.</p></article>
+          <article><strong>Files</strong><p>Organise the materials supporting your work.</p></article>
+          <article><strong>Pages</strong><p>Find saved drafts and approved reports.</p></article>
+          <article><strong>Alerts</strong><p>See important updates about your work.</p></article>
+          <article><strong>Services</strong><p>Use Smart Recheck for source-based verification when available.</p></article>
+          <article><strong>TEXTER</strong><p>Ask the workspace assistant about your tasks and progress when enabled.</p></article>
+        </div>
+      </section>
+      <aside class="qv-about-note"><strong>Verification matters.</strong><p>Intelligent assistance can make mistakes. Check important claims against your sources, and review the result before approval.</p></aside>
+      <footer class="qv-about-footer"><span>Published by <strong>QOVARK</strong></span><span>Version <span id="aboutAppVersion">1.0</span></span></footer>
     </div>
   </div>
 
@@ -7862,7 +7849,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div class="help-step-card"><span class="help-step-number">01</span><div><strong>Fast Chat</strong><p>Ask everyday questions, draft text and get quick explanations in the chat area.</p></div></div>
       <div class="help-step-card"><span class="help-step-number">02</span><div><strong>Deep Analysis</strong><p>Use the centre workspace for more involved tasks, detailed reasoning and supported document analysis.</p></div></div>
       <div class="help-step-card"><span class="help-step-number">03</span><div><strong>Pages and Files</strong><p>Open Pages to revisit reports and completed work. Open Files to find and organise saved documents.</p></div></div>
-      <div class="help-step-card"><span class="help-step-number">04</span><div><strong>Services</strong><p>Use TEXTER Smart AI Recheck to compare claims and calculations against supporting files. Review findings before changing a report.</p></div></div>
+      <div class="help-step-card"><span class="help-step-number">04</span><div><strong>Services</strong><p>Use Smart Recheck to compare claims and calculations against supporting files. Review findings before changing a report.</p></div></div>
       <div class="help-tip-card"><i class="fa-solid fa-lightbulb"></i><p>Start with a clear instruction. Include the goal, relevant context and the output you need.</p></div>
     </div>
   </div>
@@ -7874,8 +7861,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </div>
     <div class="help-detail-content">
       <div class="help-step-card"><span class="help-step-number"><i class="fa-solid fa-microphone"></i></span><div><strong>Use voice input</strong><p>When the message field is empty, tap the microphone control. Speak clearly; the recognised words appear in the message field and are submitted when recognition finishes.</p></div></div>
-      <div class="help-step-card"><span class="help-step-number"><i class="fa-solid fa-volume-high"></i></span><div><strong>Automatic read-aloud</strong><p>Tap the speaker control once to turn automatic read-aloud on. New AI replies will be spoken as they arrive. Tap again to turn it off; hold the control to open voice settings.</p></div></div>
-      <div class="help-step-card"><span class="help-step-number"><i class="fa-solid fa-sliders"></i></span><div><strong>Adjust the voice</strong><p>Press and hold the speaker control for about four seconds to open Voice Settings. Choose an installed voice and adjust speed or pitch.</p></div></div>
+      <div class="help-step-card"><span class="help-step-number"><i class="fa-solid fa-volume-high"></i></span><div><strong>Automatic read-aloud</strong><p>Enable automatic read-aloud in Voice Settings. New AI replies will be spoken as they arrive. Tap again to turn it off; hold the control to open voice settings.</p></div></div>
+      <div class="help-step-card"><span class="help-step-number"><i class="fa-solid fa-sliders"></i></span><div><strong>Adjust the voice</strong><p>Open Voice Settings from Settings. Choose an installed voice and adjust speed or pitch.</p></div></div>
       <div class="help-tip-card"><i class="fa-solid fa-circle-info"></i><p>Voice playback requires a Text-to-Speech voice installed on this device. Voice input requires microphone permission and a supported speech-recognition service.</p></div>
     </div>
   </div>
@@ -7913,17 +7900,18 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         <strong>Workspace</strong>
         <button type="button" id="closeChatHistoryBtn" aria-label="Close workspace sidebar"><span aria-hidden="true">×</span></button>
       </div>
+      <div class="task-search" role="search">
+        <span class="task-search-icon" aria-hidden="true"></span>
+        <input type="search" id="workSearch" inputmode="search" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search tasks, conversations and projects" placeholder="Search workspace">
+        <button type="button" id="workSearchClear" aria-label="Clear search" hidden>×</button>
+      </div>
       <div class="task-sidebar-scroll">
-        <label class="task-search">
-          <span class="task-search-icon" aria-hidden="true"></span>
-          <input type="search" id="workSearch" aria-label="Search tasks, conversations and projects" placeholder="Search workspace">
-        </label>
         <qovark-tasks></qovark-tasks>
         <details id="legacyProjectArchive">
           <summary>Earlier project items</summary>
           <div id="projectList"></div>
         </details>
-        <details id="taskArchive" open>
+        <details id="taskArchive">
           <summary><span class="qt-section-icon" aria-hidden="true"><i class="fa-regular fa-comments"></i></span><span>Conversations</span></summary>
           <p class="qt-section-hint">Standalone Fast Chat conversations.</p>
           <div class="task-archive-actions">
@@ -7985,7 +7973,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       const field = $(id);
       if (!field) return;
       field.value = "";
-      field.classList.remove("input-error", "valid-field");
+      field.classList.remove("input-error", "valid-field");field.removeAttribute("aria-invalid");if(id==="password"||id==="confirmPassword")field.type="password";
     });
     ["usernameError", "emailError", "passwordError", "confirmPasswordError", "authError"].forEach(id => $(id)?.classList.remove("visible"));
     if ($("authError")) $("authError").textContent = "";
@@ -8208,7 +8196,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     if (input) { input.value = ""; input.style.height = "auto"; }
     if (action) action.disabled = true;
     appendMessage(text, "user"); saveMessage(text, "user");
-    setThinking(true, "Restoring account…");
+    setThinking(true, "Restoring…");
     try {
       // This early fallback runs before Firebase has restored the account.
       // Never send an unsigned guest request to the authenticated /api/chat route.
@@ -8227,7 +8215,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const input = $("userInput"), action = $("actionBtn"), voice = $("speakToggle");
     const hasText = Boolean(input?.value?.trim());
     if (action) {
-      action.innerHTML = hasText ? '<i class="fa-solid fa-paper-plane"></i>' : '<i class="fa-solid fa-microphone"></i>';
+      action.innerHTML = hasText ? '<svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20V4m-6 6 6-6 6 6"/></svg>' : '<svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg>';
+      action.setAttribute('aria-label',hasText?'Send message':'Dictate message');action.title=hasText?'Send message':'Dictate message';
       action.classList.toggle("send-mode", hasText);
     }
     if (voice) voice.style.display = hasText ? "none" : "flex";
@@ -8320,9 +8309,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       earlyOpenVoiceSettingsModal();
     });
     else if (hit("#speakToggle")) doHandle(() => {
-      earlySetSettingsReturnPending(false);
-      earlySetSettingsPanelOpen(false);
-      earlyOpenVoiceSettingsModal();
+       toast("TEXTER is loading. Please try again shortly.");
     });
     else if (hit("#closeVoiceModal")) doHandle(earlyCloseVoiceSettingsModal);
     else if (hit("#accountSettingsBtn")) doHandle(() => {
@@ -8353,7 +8340,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       else openOverlay("helpOverlay");
     });
     else if (hit("#securitySettingsBtn")) doHandle(() => earlyOpenSettingsChild("securityOverlay"));
-    else if (hit("#aboutSettingsBtn")) doHandle(() => earlyOpenSettingsChild("aboutOverlay"));
+    else if (hit("#aboutSettingsBtn")) doHandle(() => { earlyOpenSettingsChild("aboutOverlay"); const about = $("aboutOverlay"); if (about) about.scrollTop = 0; });
     else if (hit("#helpBackBtn")) doHandle(() => earlyReturnFromSettingsChild("helpOverlay"));
     else if (hit("#securityBackBtn")) doHandle(() => earlyReturnFromSettingsChild("securityOverlay"));
     else if (hit("#aboutBackBtn")) doHandle(() => earlyReturnFromSettingsChild("aboutOverlay"));
@@ -8471,21 +8458,23 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 })();
 </script>
 
-<link rel="stylesheet" href="./workspace-controls.css">
-<script src="./workspace-controls.js"></script>
+<link rel="stylesheet" href="./workspace-controls.css?v=20261223.picker">
+<script src="./workspace-controls.js?v=20261223.picker"></script>
 <script src="./workspace-capabilities.js"></script>
 <link rel="stylesheet" href="./task-scope.css">
 <script src="./scope-intake.js"></script>
-<script src="./task-scope.js"></script>
+<script src="./task-scope.js?v=20261223.scope-header"></script>
 <link rel="stylesheet" href="./task-analysis.css">
 <script src="./task-analysis.js?v=20261222.ownerbeta"></script>
 <link rel="stylesheet" href="./workspace-reports.css">
-<link rel="stylesheet" href="./texter.css?v=20261222.phone-polish.live">
-<script src="./texter.js?v=20261222.retired-review.live"></script>
-<script src="./workspace-reports.js"></script>
-<script src="./workspace-tasks.js?v=20261222.hierarchy"></script>
-<link rel="stylesheet" href="./workspace-tasks.css?v=20261222.phone-polish">
-<link rel="stylesheet" href="./workspace-final-polish.css?v=20261222.launch">
+<link rel="stylesheet" href="./texter.css?v=20261223.smart-recheck">
+<script src="./texter.js?v=20261223.phone-overlays"></script>
+<link rel="stylesheet" href="./workspace-copilot.css?v=20261223.feed-fade">
+<script src="./workspace-copilot.js?v=20261223.feed-fade"></script>
+<script src="./workspace-reports.js?v=20261223.smart-recheck"></script>
+<script src="./workspace-tasks.js?v=20261223.phone-drawers"></script>
+<link rel="stylesheet" href="./workspace-tasks.css?v=20261223.context-rails">
+<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.phone-drawers">
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -9006,7 +8995,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     returnFromSettingsChild(securityOverlay);
   });
   document.getElementById("aboutSettingsBtn")?.addEventListener("click", () => {
-    openSettingsChildOverlay(document.getElementById("aboutOverlay"));
+    const about = document.getElementById("aboutOverlay");
+    openSettingsChildOverlay(about);
+    if (about) about.scrollTop = 0;
   });
   document.getElementById("aboutBackBtn")?.addEventListener("click", () => {
     returnFromSettingsChild(document.getElementById("aboutOverlay"));
@@ -9181,13 +9172,17 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   const passwordError = document.getElementById('passwordError');
   const confirmPasswordError = document.getElementById('confirmPasswordError');
 
+  let authValidationAttempted=false;
   function resetAuthFields() {
+    authValidationAttempted=false;
     [usernameInput, emailInput, passwordInput, confirmPasswordInput].forEach(input => {
       if (!input) return;
       input.value = "";
       input.classList.remove("input-error", "valid-field");
-      if (input.type === "password") input.type = "password";
+      input.removeAttribute("aria-invalid");
+      if (input.id==="password"||input.id==="confirmPassword") input.type = "password";
     });
+    document.querySelectorAll("#accountOverlay .toggle-password").forEach(btn=>{btn.setAttribute("aria-label","Show password");btn.title="Show password";btn.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>';});
     [usernameError, emailError, passwordError, confirmPasswordError].forEach(node => node?.classList.remove("visible"));
     if (authError) { authError.textContent = ""; authError.classList.remove("visible"); }
     const profileFile = document.getElementById("profileInput");
@@ -9263,7 +9258,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     emailVerificationBusy = true;
     if (emailVerificationVerifyBtn) { emailVerificationVerifyBtn.disabled = true; emailVerificationVerifyBtn.textContent = "Verifying…"; }
     if (emailVerificationResendBtn) emailVerificationResendBtn.disabled = true;
-    showHUD("Verifying your email…", true);
+    showHUD("Verify email", true);
     try {
       if (!context.verificationTicket) {
         const verified = await pxxlRequest("/api/auth/email-code/verify", {
@@ -9315,7 +9310,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         await savePxxlProfile({ termsAccepted: false });
         resetAuthFields();
         hideHUD();
-        transitionOverlay("Reviewing terms…", agreementOverlay, 500);
+        transitionOverlay("Review terms", agreementOverlay, 500);
         showToast("Email verified. Your account is ready for setup.");
       } else {
         await loadPxxlProfile();
@@ -9323,7 +9318,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         resetAuthFields();
         hideHUD();
         if (texterProfile?.terms_accepted === false) {
-          transitionOverlay("Please review the terms…", agreementOverlay, 350);
+          transitionOverlay("Review terms", agreementOverlay, 350);
         } else {
           closeAllOverlays();
         }
@@ -9383,6 +9378,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   function setFieldValidation(inputEl, errorEl, isValid, errorMessage = "") {
     if (!inputEl || !errorEl) return isValid;
+    inputEl.setAttribute('aria-invalid',String(!isValid));
     if (isValid) {
       inputEl.classList.remove('input-error');
       inputEl.classList.add('valid-field');
@@ -9446,15 +9442,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     return setFieldValidation(confirmPasswordInput, confirmPasswordError, true);
   }
 
-  usernameInput?.addEventListener("input", validateUsernameField);
-  emailInput?.addEventListener("input", validateEmailField);
-  passwordInput?.addEventListener("input", () => {
-    validatePasswordField();
-    if (!isLoginMode && confirmPasswordInput.value.length > 0) {
-      validateConfirmPasswordField();
-    }
+  usernameInput?.addEventListener("input",()=>{if(authValidationAttempted)validateUsernameField();});
+  emailInput?.addEventListener("input",()=>{if(authValidationAttempted)validateEmailField();});
+  passwordInput?.addEventListener("input",()=>{
+    if(authValidationAttempted){validatePasswordField();if(!isLoginMode)validateConfirmPasswordField();}
   });
-  confirmPasswordInput?.addEventListener("input", validateConfirmPasswordField);
+  confirmPasswordInput?.addEventListener("input",()=>{if(authValidationAttempted)validateConfirmPasswordField();});
 
   switchMode?.addEventListener("click", () => {
     isLoginMode = !isLoginMode;
@@ -9466,11 +9459,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     btn.addEventListener("click", () => {
       const target = document.getElementById(btn.dataset.target);
       target.type = target.type === "password" ? "text" : "password";
-      btn.innerHTML = target.type === "password" ? `<i class="fa-solid fa-eye"></i>` : `<i class="fa-solid fa-eye-slash"></i>`;
+      btn.innerHTML = target.type === "password" ? `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>` : `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 3 18 18M10 6.2A12 12 0 0 1 12 6c6.4 0 10 6 10 6a18 18 0 0 1-2.5 3.1M6.1 6.2C3.5 8 2 12 2 12s3.6 6 10 6c1.5 0 3-.4 4.3-1"/><path d="M10 10a2.8 2.8 0 0 0 4 4"/></svg>`;
+      btn.setAttribute("aria-label",target.type==="password"?"Show password":"Hide password");btn.title=btn.getAttribute("aria-label");
     });
   });
 
   authBtn?.addEventListener("click", async () => {
+    authValidationAttempted=true;
     authError.classList.remove("visible");
     const okUser = validateUsernameField();
     const okEmail = validateEmailField();
@@ -9478,7 +9473,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const okConfirm = validateConfirmPasswordField();
 
     if (!okUser || !okEmail || !okPass || !okConfirm) {
-      return;
+      [usernameInput,emailInput,passwordInput,confirmPasswordInput].find(el=>el.classList.contains("input-error")&&el.getClientRects().length)?.focus();return;
     }
 
     const emailVal = emailInput.value.trim();
@@ -9486,16 +9481,16 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const usernameVal = usernameInput.value.trim();
 
     try {
-      showHUD("Connecting...", true);
+      showHUD("Connecting…", true);
       if (isLoginMode) {
         await signInWithEmailAndPassword(auth, emailVal, passVal);
         hideHUD();
-        transitionOverlay("Opening Profile...", profileOverlay, 650);
+        transitionOverlay("Profile", profileOverlay, 650);
       } else {
         const userCred = await createUserWithEmailAndPassword(auth, emailVal, passVal);
         await updateProfile(userCred.user, { displayName: usernameVal });
         hideHUD();
-        transitionOverlay("Preparing Terms...", agreementOverlay, 650);
+        transitionOverlay("Terms", agreementOverlay, 650);
       }
     } catch (err) {
       hideHUD();
@@ -9505,9 +9500,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   });
 
   document.getElementById('agreeBtn')?.addEventListener("click", () => {
-    transitionOverlay("Authenticating...", profileOverlay, 750);
+    transitionOverlay("Signing in", profileOverlay, 750);
   });
 
+  document.getElementById("profilePhotoEditBtn")?.addEventListener("click",()=>document.getElementById("profileInput")?.click());
   document.getElementById('profileInput')?.addEventListener("change", event => {
     const file = event.target.files[0];
     if (!file) return;
@@ -9520,7 +9516,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   });
 
   document.getElementById('saveProfileBtn')?.addEventListener("click", async () => {
-    showHUD("Saving Profile...", true);
+    showHUD("Save profile", true);
     try {
       if (selectedImage && auth.currentUser) {
         const mime = selectedImage.match(/^data:([^;]+);base64,/i)?.[1] || "image/jpeg";
@@ -9534,7 +9530,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       document.getElementById('finishMessage').innerText = "Account setup successful";
       document.getElementById('finishSubMessage').innerText = "Your profile has been updated.";
       pendingPostContinueAction = "returnMain";
-      transitionOverlay("Finalizing...", finishOverlay, 650);
+      transitionOverlay("Finalizing…", finishOverlay, 650);
     } catch (e) {
       hideHUD();
       showToast("Profile photo upload failed.");
@@ -9545,12 +9541,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     document.getElementById('finishMessage').innerText = "Welcome to QOVARK";
     document.getElementById('finishSubMessage').innerText = "Everything completed successfully.";
     pendingPostContinueAction = "returnMain";
-    transitionOverlay("Loading...", finishOverlay, 650);
+    transitionOverlay("Loading…", finishOverlay, 650);
   });
 
   // LOGOUT FLOW: Shows HUD -> Completion Page ("Logout Successful") -> Clicking Continue loads HUD back to Main Page
   const handleLogout = async () => {
-    showHUD("Logging out...", true);
+    showHUD("Signing out", true);
     try {
       await unregisterQovarkPushToken();
       await signOut(auth);
@@ -9568,7 +9564,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   document.getElementById('logoutBtn2')?.addEventListener("click", handleLogout);
 
   document.getElementById('continueBtn')?.addEventListener("click", () => {
-    showHUD("Returning to Main Page...", true);
+    showHUD("Home", true);
     setTimeout(() => {
       closeAllOverlays();
       // Return cleanly to Main Fast Chat Page
@@ -9603,6 +9599,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const composerStyle = window.getComputedStyle(composerArea);
     if (composerStyle.display === "none" || composerArea.offsetHeight === 0) {
       scrollToBottomBtn.style.removeProperty("bottom");
+      chatContainer?.style.removeProperty("--qv-chat-clearance");
       return;
     }
     const appRect = appRoot.getBoundingClientRect();
@@ -9610,6 +9607,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const gap = window.matchMedia?.("(max-width: 899px)")?.matches ? 12 : 14;
     const bottomOffset = Math.max(56, Math.ceil(appRect.bottom - composerRect.top + gap));
     scrollToBottomBtn.style.setProperty("bottom", bottomOffset + "px", "important");
+    // Keep the last message fully scrollable above an expanding composer at every window size.
+    chatContainer?.style.setProperty("--qv-chat-clearance", (bottomOffset + 12) + "px");
   }
 
   if (composerArea && typeof ResizeObserver === "function") {
@@ -10333,6 +10332,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     clearTimeout(w.timer);
     workEl("projectList").replaceChildren();
     workEl("workSearch").value = "";
+    workEl("workSearchClear").hidden=true;
     if (w.draft) {
       w.lockedSignature = briefSignature();
       workEl("dwPromptInput").value = "";
@@ -10588,6 +10588,20 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     };
     return select;
   }
+  function filterWorkspaceConversations(w,search) {
+    if(!currentWork(w))return;
+    const entries=snapshot(w);
+    const list = workEl("chatHistoryList");
+    for (const item of list.querySelectorAll("[data-chat-key]")) {
+      const title = entries["alias:" + item.dataset.chatKey] || item.dataset.originalTitle;
+      const label = item.querySelector("strong");
+      if(label)label.textContent = label.title = title || "Conversation";
+      const visible = (title + " " + (item.dataset.preview || "")).toLowerCase().includes(search);
+      item.style.setProperty("display",visible ? "flex" : "none","important");
+      const editor = item.nextElementSibling;
+      if (editor?.classList.contains("work-editor")) editor.hidden = !visible;
+    }
+  }
   function refreshWork(w) {
     if (!currentWork(w)) return;
     if(texterSecurityScopes.deepWork && !texterSecurityPin){workEl("projectList").replaceChildren();return;}
@@ -10596,17 +10610,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       .map(([id,name])=>({id,name})).sort((a,b)=>a.name.localeCompare(b.name));
     const projectLinks=Object.fromEntries(Object.entries(entries).filter(([key,value])=>key.startsWith('link:workspace-task:')&&projectRows.some(p=>p.id===value)).map(([key,value])=>[key.slice('link:workspace-task:'.length),value]));
     taskSidebar?.setProjects?.(w.uid,projectRows,projectLinks,w.status);
-    const search = workEl("workSearch").value.trim().toLowerCase();
-    const list = workEl("chatHistoryList");
-    for (const item of list.querySelectorAll("[data-chat-key]")) {
-      const title = entries["alias:" + item.dataset.chatKey] || item.dataset.originalTitle;
-      const label = item.querySelector("strong");
-      label.textContent = label.title = title;
-      const visible = (title + " " + (item.dataset.preview || "")).toLowerCase().includes(search);
-      item.style.setProperty("display",visible ? "flex" : "none","important");
-      const editor = item.nextElementSibling;
-      if (editor?.classList.contains("work-editor")) editor.hidden = !visible;
-    }
+    const search = taskSidebar?.conversationQuery?.() ?? workEl("workSearch").value.trim().toLowerCase();
+    workEl("workSearchClear").hidden=!workEl("workSearch").value;
+    filterWorkspaceConversations(w,search);
     const tasks = workEl("projectList");
     if (!workEl("legacyProjectArchive").open && !workEl("taskArchive").open) return;
     tasks.replaceChildren();
@@ -10634,7 +10640,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (!(title + " " + detail + " " + section.firstChild.textContent).toLowerCase().includes(search)) return;
       const line = workNode("article","");
       const button = workNode("button",title);
-      button.onclick = () => { if (currentWork(w)) open(); };
+      button.onclick = () => { if (currentWork(w)) { taskSidebar?.exitContext?.(); open(); } };
       line.append(button,workNode("small",detail),projectPicker(w,id,entries,title));
       if (extra) line.append(extra);
       section.append(line);
@@ -10657,6 +10663,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const pages = new Map(myPagesData.map(p => [String(p.id),p]));
     for (const job of jobs) if (!pages.has(job.documentId)) pages.set(job.documentId,{id:job.documentId,title:job.title,status:"in-progress"});
     for (const [id,page] of pages) {
+      // The legacy project archive preserves explicitly linked items, not a
+      // duplicate all-reports collection inside the Projects rail.
+      if(taskSidebar?.setProjects && !entries["link:task:"+id])continue;
       const job = jobs.find(j => j.documentId === id);
       const ready = ["ready","completed"].includes(page.status);
       const failed = page.status === "failed" || job?.status === "failed";
@@ -10665,7 +10674,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         failed ? "Failed · Review brief" : (job?.stage || page.etaText || "Processing") + progress;
       const chat = entries["task:" + id];
       const source = chat && w.chats.some(c => c.chatId === chat) ? workNode("button","Source chat") : null;
-      if (source) source.onclick = () => { if (currentWork(w)) openFastChatById(chat,w.uid); };
+      if (source) source.onclick = async () => { if (currentWork(w)) {await openFastChatById(chat,w.uid);if(currentWork(w)&&activeFastChatId===chat){taskSidebar?.exitContext?.();document.getElementById("dwBackBtn")?.click();}} };
       row("task:" + id,page.title,detail,() => {
         if (failed && page.prompt && !page.is_secured && !texterSecurityScopes.pages && !texterSecurityScopes.reports) {
           const files = (page.source_files || []).map(f => ({id:String(f.source_doc_id || f.document_id || f.source_document_id || f.file_id || ""),name:f.file_name || "Source"}));
@@ -10679,7 +10688,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
     for (const chat of w.chats) {
       const id = chat.chatId;
-      if (!taskSidebar?.hasChat?.(id,w.uid) && entries["link:chat:" + id]) row("chat:" + id,entries["alias:" + id] || chat.title,"Conversation",() => openFastChatById(id,w.uid));
+      if (taskSidebar?.isTaskIndexReady?.(w.uid) && !taskSidebar?.hasChat?.(id,w.uid) && entries["link:chat:" + id]) row("chat:" + id,entries["alias:" + id] || chat.title,"Conversation",async () => {await openFastChatById(id,w.uid);if(currentWork(w)&&activeFastChatId===id)document.getElementById("dwBackBtn")?.click();});
     }
     for (const file of myFilesData) {
       if (file.type !== "file" || pages.has(String(file.id))) continue;
@@ -10703,17 +10712,23 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     organizer.tasks = taskArchive.open;
     if (taskArchive.open) refreshWork(organizer);
   });
-  workEl("workSearch").addEventListener("input", event => {
-    const query = event.target.value.trim();
-    if (query && archiveBeforeSearch === undefined) archiveBeforeSearch = taskArchive.open;
-    if (query) taskArchive.open = true;
-    else if (archiveBeforeSearch !== undefined) {
-      taskArchive.open = archiveBeforeSearch;
-      archiveBeforeSearch = undefined;
-    }
+  let workspaceSearchTimer=0;
+  function applyWorkspaceSearch() {
+    const field=workEl("workSearch"),query=field.value.trim();
+    workEl("workSearchClear").hidden=!field.value;
+    if(query && archiveBeforeSearch===undefined)archiveBeforeSearch=taskArchive.open;
+    if(query)taskArchive.open=true;
+    else if(archiveBeforeSearch!==undefined){taskArchive.open=archiveBeforeSearch;archiveBeforeSearch=undefined;}
     taskSidebar?.search?.(query);
-    refreshWork(organizer);
-  });
+    filterWorkspaceConversations(organizer,query.toLowerCase());
+    const scroll=workEl("historySidebar")?.querySelector(".task-sidebar-scroll");if(scroll)scroll.scrollTop=0;
+    clearTimeout(workspaceSearchTimer);
+    const ownerAtSearch=organizer;
+    workspaceSearchTimer=setTimeout(()=>{if(currentWork(ownerAtSearch))refreshWork(ownerAtSearch);},140);
+  }
+  workEl("workSearch").addEventListener("input",event=>{if(!event.isComposing)applyWorkspaceSearch();});
+  workEl("workSearch").addEventListener("compositionend",applyWorkspaceSearch);
+  workEl("workSearchClear").addEventListener("click",()=>{const field=workEl("workSearch");field.value="";applyWorkspaceSearch();field.focus({preventScroll:true});});
   workEl("dwPromptInput").addEventListener("input",saveBrief);
   workEl("briefFormat").onchange = saveBrief;
   workEl("secureDeepReportToggle").addEventListener("change",saveBrief);
@@ -11261,15 +11276,31 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     });
   }
 
+  // Re-measure wrapped input after resizing across desktop and mobile layouts.
+  let qovarkComposerResizeWidth = 0;
+  let qovarkComposerResizeFrame = 0;
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(qovarkComposerResizeFrame);
+    qovarkComposerResizeFrame = requestAnimationFrame(() => {
+      const width = userInput?.clientWidth || 0;
+      if (width > 0 && width !== qovarkComposerResizeWidth) {
+        qovarkComposerResizeWidth = width;
+        resizeFastChatComposer();
+      }
+    });
+  }, { passive: true });
+
   function updateActionButton() {
     if (userInput.value.trim() !== "" || pendingAttachment || pendingFastChatFile) {
       speakToggle.style.display = "none";
-      actionBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i>';
+      actionBtn.innerHTML = '<svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20V4m-6 6 6-6 6 6"/></svg>';
+      actionBtn.setAttribute('aria-label','Send message');actionBtn.title='Send message';
       actionBtn.classList.remove("recording-mode");
       actionBtn.classList.add("send-mode");
     } else {
       speakToggle.style.display = "flex";
-      actionBtn.innerHTML = '<i class="fa-solid fa-microphone"></i>';
+      actionBtn.innerHTML = '<svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg>';
+      actionBtn.setAttribute('aria-label','Dictate message');actionBtn.title='Dictate message';
       actionBtn.classList.remove("send-mode", "recording-mode");
     }
   }
@@ -11541,7 +11572,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     userInput.value = transcript;
     resizeFastChatComposer();
     if (typeof hudText !== "undefined" && hudText) {
-      hudText.innerText = transcript.slice(0, 22) + (transcript.length > 22 ? "..." : "");
+      hudText.innerText = "Listening…";
     }
     updateActionButton();
   }
@@ -11550,8 +11581,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     isRecording = true;
     hideWelcomeHudImmediate();
     actionBtn.classList.add("recording-mode");
-    actionBtn.innerHTML = '<i class="fa-solid fa-stop"></i>';
-    showHUD("Listening...", true);
+    actionBtn.innerHTML = '<svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></svg>';
+    actionBtn.setAttribute('aria-label','Stop recording');actionBtn.title='Stop recording';
+    showHUD("Listening…", true);
   }
 
   function endRecordingVisuals() {
@@ -11568,7 +11600,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
     if (state === "partial") {
       applyRecognizedSpeech(value);
-      if (hudText) hudText.innerText = String(value).slice(0, 22) + (String(value).length > 22 ? "..." : "");
       return;
     }
     if (state === "result") {
@@ -11656,29 +11687,27 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   try { autoSpeakEnabled = localStorage.getItem("qovark_auto_speak_v1") === "true"; } catch {}
   function syncAutoSpeakButton() {
     if (!speakToggle) return;
-    speakToggle.classList.toggle("auto-speech-enabled", autoSpeakEnabled);
-    speakToggle.classList.toggle("active", autoSpeakEnabled || isSpeaking);
-    speakToggle.setAttribute("aria-pressed", String(autoSpeakEnabled));
-    speakToggle.title = autoSpeakEnabled ? "Automatic read-aloud is on; hold for voice settings" : "Turn automatic read-aloud on; hold for voice settings";
+    speakToggle.classList.remove("auto-speech-enabled");
+    speakToggle.title = "Open TEXTER voice";
   }
   syncAutoSpeakButton();
 
   function setSpeechPlaybackState(state, message = '') {
     const status = document.getElementById('voiceStatus');
-    const orb = document.getElementById('aiOrb');
     const active = state === 'preparing' || state === 'start';
     isSpeaking = active;
-    if (orb) orb.classList.toggle('speaking', active);
-    speakToggle?.classList.toggle('speaking', active);
-    speakToggle?.classList.toggle('active', active || autoSpeakEnabled);
+    const preview=document.getElementById('voicePreviewBtn');
+    if(preview)preview.textContent=active?'Stop speaking':'Preview voice';
+
     if (status) {
       status.textContent = state === 'preparing' ? 'Preparing audio…'
         : state === 'start' ? 'Speaking'
         : state === 'error' ? 'Unavailable'
         : state === 'ready' ? 'Ready'
-        : 'Idle';
+        : 'Ready';
     }
     if (state === 'error' && message) showToast(message);
+    window.dispatchEvent(new CustomEvent('qovark-copilot-speech-state',{detail:{state}}));
   }
 
   // Native Android TextToSpeech reports progress through this callback. The
@@ -11784,8 +11813,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     utterance.rate = Math.max(0.5, Math.min(2, Number(voiceSpeed) || 1));
     utterance.pitch = Math.max(0.5, Math.min(2, Number(voicePitch) || 1));
     const voices = window.speechSynthesis.getVoices();
-    const chosen = voices.find(v => v.name === voiceSelect?.value) || voices.find(v => v.default);
-    if (chosen) utterance.voice = chosen;
+    const selectedVoiceId=voiceSelect?.value || '';
+    const chosen=selectedVoiceId?voices.find(v=>v.voiceURI===selectedVoiceId||v.name===selectedVoiceId):null;
+    if(chosen)utterance.voice=chosen; // Leave the voice unset for the true device default.
 
     utterance.onstart = () => {
       if (token === speechStartToken) setSpeechPlaybackState('start');
@@ -11798,14 +11828,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         setSpeechPlaybackState('error', event.error ? `Speech playback stopped (${event.error}).` : 'Speech playback could not be completed.');
       }
     };
+    setSpeechPlaybackState('preparing');
     window.speechSynthesis.speak(utterance);
   }
 
-  // One tap reads the latest AI reply or stops current speech. Holding for 4 seconds
-  // opens voice settings; it does not trigger the short-tap action on release.
-  let voiceHoldTimer = null;
-  let voiceHoldTriggered = false;
-  const VOICE_SETTINGS_HOLD_MS = 4000;
   function openVoiceSettingsModal() {
     if (!voiceModalOverlay) return;
     voiceModalOverlay.style.display = 'flex';
@@ -11818,7 +11844,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     voiceModalOverlay.classList.remove('active');
     voiceModalOverlay.style.display = 'none';
     voiceModalOverlay.setAttribute('aria-hidden', 'true');
-    closeVoicePicker();
     if (qovarkSettingsReturnPending) {
       setQovarkSettingsReturnPending(false);
       setSettingsPanelOpen(true);
@@ -11826,173 +11851,97 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       setSettingsPanelOpen(false);
     }
   }
-  const openVoiceSettingsFromHold = () => {
-    setQovarkSettingsReturnPending(false);
-    setSettingsPanelOpen(false);
-    openVoiceSettingsModal();
-  };
-  const clearVoiceHold = () => {
-    if (voiceHoldTimer) { clearTimeout(voiceHoldTimer); voiceHoldTimer = null; }
-    speakToggle?.classList.remove('voice-holding');
-  };
-  speakToggle?.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
-    clearVoiceHold();
-    voiceHoldTriggered = false;
-    speakToggle.classList.add('voice-holding');
-    voiceHoldTimer = setTimeout(() => {
-      voiceHoldTimer = null;
-      voiceHoldTriggered = true;
-      speakToggle.classList.remove('voice-holding');
-      openVoiceSettingsFromHold();
-    }, VOICE_SETTINGS_HOLD_MS);
-  });
-  speakToggle?.addEventListener('pointerup', clearVoiceHold);
-  // Also observe release outside the small icon so a cancelled/dragged hold cannot
-  // leave a stale long-press flag that swallows the user's next normal tap.
-  document.addEventListener('pointerup', () => {
-    clearVoiceHold();
-    if (voiceHoldTriggered) setTimeout(() => { voiceHoldTriggered = false; }, 0);
-  }, true);
-  speakToggle?.addEventListener('pointerleave', clearVoiceHold);
-  speakToggle?.addEventListener('pointercancel', () => { clearVoiceHold(); voiceHoldTriggered = false; });
-  speakToggle?.addEventListener('contextmenu', event => event.preventDefault());
+  let workspaceCopilot;
   speakToggle?.addEventListener("click", () => {
-    if (voiceHoldTriggered) { voiceHoldTriggered = false; return; }
-    clearVoiceHold();
-    autoSpeakEnabled = !autoSpeakEnabled;
-    try { localStorage.setItem("qovark_auto_speak_v1", String(autoSpeakEnabled)); } catch {}
-    syncAutoSpeakButton();
-    if (autoSpeakEnabled) {
-      showToast("Read-aloud is on. New AI replies will be spoken automatically.");
-      if (latestAIText && latestAIText.trim()) speakText(latestAIText);
-    } else {
-      stopSpeechPlayback();
-      showToast("Automatic read-aloud is off.");
-    }
+    if (!workspaceCopilot) { showToast("TEXTER is loading. Try again shortly."); return; }
+    workspaceCopilot.openVoice(speakToggle);
   });
+  const navTexterDesktop=document.getElementById('navTexterDesktop');
+  navTexterDesktop?.addEventListener('click',()=>{
+    if(!workspaceCopilot){showToast('TEXTER is loading. Try again shortly.');return;}
+    workspaceCopilot.openChat(navTexterDesktop);
+  });
+  // Keep automatic read-aloud in Voice Settings, not on the copilot entry.
+  const autoSpeakOption=document.createElement('label');
+  autoSpeakOption.className='qv-voice-toggle';
+  autoSpeakOption.innerHTML='<input type="checkbox"> Automatically read Fast Chat replies aloud';
+  const autoSpeakCheckbox=autoSpeakOption.querySelector('input');
+  autoSpeakCheckbox.checked=autoSpeakEnabled;
+  autoSpeakCheckbox.onchange=()=>{
+    autoSpeakEnabled=autoSpeakCheckbox.checked;
+    try{localStorage.setItem("qovark_auto_speak_v1", String(autoSpeakEnabled));}catch{}
+    if(!autoSpeakEnabled)stopSpeechPlayback();
+  };
+  voiceSelect.closest('.slider-group')?.after(autoSpeakOption);
 
   document.getElementById("closeVoiceModal")?.addEventListener("click", closeVoiceSettingsModal);
   voiceModalOverlay?.addEventListener("click", e => { if (e.target === voiceModalOverlay) closeVoiceSettingsModal(); });
 
-  const speedSlider = document.getElementById('voiceSpeedSlider');
-  const pitchSlider = document.getElementById('voicePitchSlider');
-
-  speedSlider?.addEventListener("input", e => {
-    voiceSpeed = parseFloat(e.target.value);
-    document.getElementById('speedValue').textContent = voiceSpeed.toFixed(1);
-    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
-  });
-  pitchSlider?.addEventListener("input", e => {
-    voicePitch = parseFloat(e.target.value);
-    document.getElementById('pitchValue').textContent = voicePitch.toFixed(1);
-    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
-  });
-
-  document.querySelectorAll('.preset-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      voiceSpeed = parseFloat(btn.dataset.rate || "1.0");
-      voicePitch = parseFloat(btn.dataset.pitch || "1.0");
-      if (speedSlider) speedSlider.value = voiceSpeed;
-      if (pitchSlider) pitchSlider.value = voicePitch;
-      document.getElementById('speedValue').textContent = voiceSpeed.toFixed(1);
-      document.getElementById('pitchValue').textContent = voicePitch.toFixed(1);
-      const presetName = btn.textContent.trim();
-      showToast(`Voice preset: ${presetName}`);
-      speakText(`Hello, I am Qovark using the ${presetName} voice profile.`);
-    });
-  });
-
-  function updateVoiceSelectionLabel() {
-    if (!voiceSelect) return;
-    const selected = [...voiceSelect.options].find(option => option.value === voiceSelect.value);
-    const label = document.getElementById('voiceSelectedName');
-    if (label) label.textContent = selected?.textContent || 'System default voice';
+  const voicePreferenceKey='qovark_voice_choice_v1';
+  let preferredVoiceId='';
+  try{preferredVoiceId=localStorage.getItem(voicePreferenceKey)||'';}catch{}
+  let availableVoiceChoices=[],showAllDeviceVoices=false;
+  const candidateLanguage=(navigator.language||'en').split('-')[0].toLowerCase();
+  function voiceLanguageLabel(tag){
+    const raw=String(tag||'').replace(/_/g,'-');
+    if(!raw)return '';
+    try{return new Intl.DisplayNames([navigator.language||'en'],{type:'language'}).of(raw)||raw;}catch{return raw;}
   }
-  function closeVoicePicker() {
-    const overlay = document.getElementById('voicePickerOverlay');
-    overlay?.classList.remove('active'); overlay?.setAttribute('aria-hidden', 'true');
+  function cleanVoiceName(raw,language){
+    let name=String(raw||'').trim();
+    // Keep the actual voice identity. Trim engine marketing/style suffixes, not names.
+    name=name.replace(/^(Microsoft|Google|Apple|Samsung)\s+/i,'').replace(/\s+Online\s*\(Natural\)\s*(?:-\s*.*)?$/i,'').replace(/\s*\((?:Natural|Enhanced|Premium|Compact)\)\s*$/i,'');
+    const code=name.match(/^[a-z]{2,3}[-_][a-z]{2,3}[-_]x[-_]([a-z0-9]+)(?:[-_].*)?$/i);
+    return code?(voiceLanguageLabel(language)||language||'Device voice')+' · '+code[1]:name||'Device voice';
   }
-  function renderVoicePickerOptions() {
-    const list = document.getElementById('voicePickerList');
-    if (!list || !voiceSelect) return;
-    list.innerHTML = '';
-    const options = [...voiceSelect.options];
-    if (!options.length) { list.innerHTML = '<div class="voice-picker-empty">No installed voices were found. Check this device’s Text-to-Speech settings.</div>'; updateVoiceSelectionLabel(); return; }
-    options.forEach(option => {
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'voice-picker-option' + (option.value === voiceSelect.value ? ' selected' : '');
-      const text = document.createElement('span');
-      const title = document.createElement('strong'); title.textContent = option.textContent || 'System default voice';
-      const subtitle = document.createElement('small'); subtitle.textContent = option.value ? 'Installed on this device' : 'Use the device default';
-      text.append(title, subtitle);
-      const indicator = document.createElement('i'); indicator.className = option.value === voiceSelect.value ? 'fa-solid fa-circle-check' : 'fa-regular fa-circle';
-      button.append(text, indicator);
-      button.addEventListener('click', () => {
-        voiceSelect.value = option.value; updateVoiceSelectionLabel(); closeVoicePicker();
-        voiceSelect.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      list.appendChild(button);
-    });
-    updateVoiceSelectionLabel();
-  }
-  document.getElementById('voiceSelectTrigger')?.addEventListener('click', () => {
-    renderVoicePickerOptions();
-    const overlay = document.getElementById('voicePickerOverlay');
-    overlay?.classList.add('active'); overlay?.setAttribute('aria-hidden', 'false');
-  });
-  document.getElementById('closeVoicePickerBtn')?.addEventListener('click', closeVoicePicker);
-  document.getElementById('voicePickerOverlay')?.addEventListener('click', event => { if (event.target.id === 'voicePickerOverlay') closeVoicePicker(); });
-  voiceSelect?.addEventListener('change', () => { updateVoiceSelectionLabel(); renderVoicePickerOptions(); speakText("Voice updated."); });
-
-  function loadVoices() {
-    if (!voiceSelect) return;
-
-    // On Android, use the phone's installed TextToSpeech voices. On desktop or
-    // browsers without the native bridge, retain the Web Speech voice list.
-    const nativeBridge = window.TexterAndroid;
-    if (nativeBridge && typeof nativeBridge.getSpeechVoicesJson === 'function') {
-      try {
-        const nativeVoices = JSON.parse(nativeBridge.getSpeechVoicesJson() || '[]');
-        const previous = voiceSelect.value;
-        voiceSelect.innerHTML = '';
-        const systemOption = document.createElement('option');
-        systemOption.value = '';
-        systemOption.textContent = 'Device system default voice';
-        voiceSelect.appendChild(systemOption);
-        nativeVoices.forEach(v => {
-          if (!v || !v.name) return;
-          const opt = document.createElement('option');
-          opt.value = v.name;
-          opt.textContent = `${v.name} (${v.lang || 'system voice'})${v.offline ? '' : ' · online'}`;
-          voiceSelect.appendChild(opt);
-        });
-        if ([...voiceSelect.options].some(option => option.value === previous)) voiceSelect.value = previous;
-        updateVoiceSelectionLabel(); renderVoicePickerOptions();
-        return;
-      } catch (error) {
-        console.warn('Could not read Android TextToSpeech voices:', error);
-      }
+  function makeVoiceChoices(voices,native=false){
+    const seen=new Set(),choices=[];
+    for(const item of Array.isArray(voices)?voices:[]){
+      if(!item?.name)continue;
+      const id=String(native?item.name:(item.voiceURI||item.name));
+      if(!id||seen.has(id))continue;seen.add(id);
+      const lang=String(item.lang||'').replace(/_/g,'-');
+      const name=cleanVoiceName(item.name,lang);
+      choices.push({id,name,lang,preferred:lang.toLowerCase().split('-')[0]===candidateLanguage,local:native?item.offline!==false:item.localService!==false});
     }
-
-    if (!window.speechSynthesis) {
-      voiceSelect.innerHTML = '<option value="">System default voice</option>';
-      updateVoiceSelectionLabel(); renderVoicePickerOptions();
-      return;
-    }
-    const voices = window.speechSynthesis.getVoices();
-    voiceSelect.innerHTML = '';
-    voices.forEach(v => {
-      const opt = document.createElement('option');
-      opt.value = v.name;
-      opt.textContent = `${v.name} (${v.lang})`;
-      voiceSelect.appendChild(opt);
-    });
-    if (!voiceSelect.options.length) { const fallback = document.createElement('option'); fallback.value = ''; fallback.textContent = 'System default voice'; voiceSelect.appendChild(fallback); }
-    updateVoiceSelectionLabel(); renderVoicePickerOptions();
+    choices.sort((a,b)=>Number(b.preferred)-Number(a.preferred)||Number(b.local)-Number(a.local)||a.name.localeCompare(b.name));
+    const unique=new Map();for(const v of choices){const key=v.name.toLowerCase()+'|'+v.lang.toLowerCase();if(!unique.has(key)||v.id===preferredVoiceId)unique.set(key,v);}
+    return [...unique.values()];
   }
+  function renderDeviceVoiceChoices(){
+    if(!voiceSelect)return;
+    const matching=availableVoiceChoices.filter(v=>v.preferred);
+    let shown=(showAllDeviceVoices?availableVoiceChoices:(matching.length?matching:availableVoiceChoices).slice(0,8)).slice();
+    const chosen=availableVoiceChoices.find(v=>v.id===preferredVoiceId);
+    if(chosen&&!shown.some(v=>v.id===chosen.id))shown.push(chosen);
+    const option=(value,label)=>{const el=document.createElement('option');el.value=value;el.textContent=label;return el;};
+    voiceSelect.replaceChildren(option('','Device default'));
+    for(const v of shown)voiceSelect.append(option(v.id,v.name+(v.lang?' · '+voiceLanguageLabel(v.lang):'')));
+    voiceSelect.value=chosen?chosen.id:'';
+    const more=document.getElementById('voiceMoreBtn');
+    if(more){more.hidden=availableVoiceChoices.length<=shown.length&&!showAllDeviceVoices;more.textContent=showAllDeviceVoices?'Show fewer voices':'Show more device voices';more.setAttribute('aria-expanded',String(showAllDeviceVoices));}
+    const hint=document.getElementById('voiceDeviceHint');
+    if(hint)hint.textContent=availableVoiceChoices.length?'Only voices available on this device are listed. Device default lets your speech engine choose.':'No named voices are available yet. Device default uses your system speech engine if installed.';
+  }
+  function loadVoices(){
+    if(!voiceSelect)return;
+    const nativeBridge=window.TexterAndroid;
+    if(nativeBridge&&typeof nativeBridge.getSpeechVoicesJson==='function'){
+      try{availableVoiceChoices=makeVoiceChoices(JSON.parse(nativeBridge.getSpeechVoicesJson()||'[]'),true);renderDeviceVoiceChoices();return;}
+      catch(error){console.warn('Could not read Android TextToSpeech voices:',error);}
+    }
+    availableVoiceChoices=makeVoiceChoices(window.speechSynthesis?.getVoices?.()||[]);
+    renderDeviceVoiceChoices();
+  }
+  voiceSelect?.addEventListener('change',()=>{
+    preferredVoiceId=voiceSelect.value;
+    try{localStorage.setItem(voicePreferenceKey,preferredVoiceId);}catch{}
+  });
+  document.getElementById('voiceMoreBtn')?.addEventListener('click',()=>{showAllDeviceVoices=!showAllDeviceVoices;renderDeviceVoiceChoices();});
+  document.getElementById('voicePreviewBtn')?.addEventListener('click',()=>{
+    if(isSpeaking||speechStartPending){stopSpeechPlayback();return;}
+    speakText('Hello, I’m TEXTER. How can I help with your workspace?');
+  });
   if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = loadVoices;
   loadVoices();
   try {
@@ -12544,6 +12493,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   function syncQovarkMobileBottomNavigation(isKeyboardOpen, isPhoneViewport) {
     const nav = document.querySelector(".bottom-nav");
     if (!nav) return;
+    if(document.getElementById("appContent")?.dataset.qvContext){
+      nav.style.removeProperty("display");nav.style.removeProperty("visibility");nav.style.removeProperty("pointer-events");return;
+    }
     if (isPhoneViewport && !isKeyboardOpen) {
       // CSS previously hid this bar through body.keyboard-open. Set the
       // restored state explicitly so stale/overridden rules cannot leave it
@@ -12566,11 +12518,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const hasEditableFocus = Boolean(active?.matches?.(qovarkEditableSelector));
     const wasKeyboardOpen = document.body.classList.contains("keyboard-open");
     const isPhoneViewport = window.matchMedia?.("(max-width: 899px)")?.matches ?? true;
+    const desktopPointer = window.matchMedia?.("(hover: hover) and (pointer: fine)")?.matches === true;
 
     let isKbOpen = false;
     if (isPhoneViewport) {
       const widthChanged = Math.abs((window.innerWidth || 0) - qovarkBaselineViewportWidth) > 80;
-      if (widthChanged && !hasEditableFocus && !wasKeyboardOpen) {
+      if (widthChanged && (desktopPointer || (!hasEditableFocus && !wasKeyboardOpen))) {
         qovarkBaselineViewportHeight = currentHeight;
         qovarkBaselineViewportWidth = window.innerWidth || 0;
       }
@@ -12579,7 +12532,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       const visualViewportInset = vv
         ? Math.max(0, (window.innerHeight || currentHeight) - (vv.height + visibleTop))
         : 0;
-      const keyboardViewportLoss = Math.max(baselineLoss, visualViewportInset);
+      // A narrow desktop window can shrink while an input is focused; only a real visual inset is keyboard evidence for a mouse-driven window.
+      const keyboardViewportLoss = desktopPointer ? visualViewportInset : Math.max(baselineLoss, visualViewportInset);
       // A focused field is not proof that the keyboard is still visible.
       // Drop the keyboard state as soon as the viewport recovers, even when
       // Android's Back action leaves the textarea focused.
@@ -12839,7 +12793,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     const mustCreatePinForDeepWork = index === 2 && auth.currentUser && !hasConfiguredSecurityPin();
     if (!options.pinAuthorized && (requiresPin || mustCreatePinForDeepWork)) {
       requestPinAccess({
-        reason: `open ${scope === "deepWork" ? "Deep Analysis" : scope === "pages" ? "Pages" : scope === "files" ? "Files" : scope === "alerts" ? "Alerts" : "TEXTER Recheck"}`,
+        reason: `open ${scope === "deepWork" ? "Deep Analysis" : scope === "pages" ? "Pages" : scope === "files" ? "Files" : scope === "alerts" ? "Alerts" : "Smart Recheck"}`,
         alwaysVerify: requiresPin,
         onSuccess: () => switchTab(index, { ...options, pinAuthorized: true })
       });
@@ -12918,7 +12872,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   centerNavBtn?.addEventListener('click', () => {
     if (taskAnalysisPage.classList.contains('active') || taskSidebar?.openActiveAnalysis?.()) return;
     if (!isDeepModeActive) {
-      showHUD("Opening Deep Analysis...", true);
+      showHUD("Analysis", true);
       isDeepModeActive = true;
       updateNavLockState();
       switchTab(2);
@@ -12929,6 +12883,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   });
 
   navPages?.addEventListener('click', () => {
+    if(taskSidebar?.openActiveReport?.())return;
     if (taskReports && auth.currentUser) { taskReports.openAll(); return; }
     switchTab(0);
   });
@@ -12966,7 +12921,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       selectedFilesForDeepWork = [newFile]; selectedFileForDeepWork = newFile;
       pendingFastChatFile = null;
       if (!isDeepModeActive) {
-        showHUD("Opening Deep Analysis...", true);
+        showHUD("Analysis", true);
         isDeepModeActive = true;
         updateNavLockState();
         switchTab(2);
@@ -13117,7 +13072,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       return;
     }
     webResearchModal?.classList.remove('active');
-    showHUD("Searching Google...", true);
+    showHUD("Searching…", true);
 
     try {
       const searchPrompt = `Perform a comprehensive web research synthesis using up-to-date Google knowledge for: "${q}". Provide key facts, structured insights, and reference links.`;
@@ -15439,7 +15394,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         renderChatMessagesIntoMainFeed();
       }
       markLocalFastChatThreadClean(uid,targetId);
-      if(historyOverlayEl?.classList.contains("open"))renderFastChatHistory();
+      if(historyOverlayEl?.classList.contains("open")||document.getElementById("appContent")?.dataset.qvContext==="conversations")renderFastChatHistory();
     } catch(error) {
       console.warn("QOVARK Supabase chat refresh:",error?.message||error);
     } finally {qovarkSupabaseHistoryBusy=false;}
@@ -15605,7 +15560,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if(auth.currentUser?.uid!==uid||document.hidden)return;
       syncPendingLocalChatBackups(uid).catch(()=>{});
       refreshCurrentFastChatFromSupabase(uid,false).catch(()=>{});
-      if(historyOverlayEl?.classList.contains("open"))renderFastChatHistory();
+      if(historyOverlayEl?.classList.contains("open")||document.getElementById("appContent")?.dataset.qvContext==="conversations")renderFastChatHistory();
     },30000);
   }
   function setHistoryOpen(open) {
@@ -15667,7 +15622,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   function persistFastChat() {
     saveLocalFastChatFor(auth.currentUser?.uid||null);
-    if(historyOverlayEl?.classList.contains("open"))renderFastChatHistory();
+    if(historyOverlayEl?.classList.contains("open")||document.getElementById("appContent")?.dataset.qvContext==="conversations")renderFastChatHistory();
     return Promise.resolve(true);
   }
 
@@ -16510,7 +16465,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   }
 
   function finishPinOnboarding() {
-    transitionOverlay("Setting up profile…", profileOverlay, 450);
+    transitionOverlay("Profile setup", profileOverlay, 450);
   }
 
   function openSecurityPinModal(code = "PIN_REQUIRED", options = {}) {
@@ -17007,8 +16962,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
           id: a.id, serverBacked: true,
           reportTaskId:a.report_task_id, reportVersion:a.report_version,
           checkId:a.texter_check_id, checkKind:a.texter_check_kind,
-          title: a.texter_check_id ? 'Your TEXTER check is ready' : isReadyNotice ? 'Your work is ready' : (isProblemNotice ? 'Work failed' : safeUserFacingText(sourceTitle || 'Workspace update', 'Workspace update')),
-          desc: a.texter_check_id ? 'Open the saved findings in TEXTER.' : isReadyNotice ? 'Your Deep Analysis report is ready. Open Pages to review it.' : (isProblemNotice ? 'Something went wrong. Please try again from Pages.' : 'Your workspace has an update.'),
+          title: a.texter_check_id ? 'Your Smart Recheck is ready' : isReadyNotice ? 'Your work is ready' : (isProblemNotice ? 'Work failed' : safeUserFacingText(sourceTitle || 'Workspace update', 'Workspace update')),
+          desc: a.texter_check_id ? 'Open the saved findings in Smart Recheck.' : isReadyNotice ? 'Your Deep Analysis report is ready. Open Pages to review it.' : (isProblemNotice ? 'Something went wrong. Please try again from Pages.' : 'Your workspace has an update.'),
           duration: safeUserFacingText(a.duration_text || '', ''), unread: !a.is_read,
           createdAt: a.created_at ? new Date(a.created_at).getTime() : Date.now(), documentId: a.document_id
         };
@@ -17243,6 +17198,13 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const w = workspaceFor(uid);
     w.chats = items;
     taskSidebar?.setConversations?.(uid, items);
+    // Do not expose task-linked conversations as standalone while the owner
+    // index is still loading or the protected workspace is locked.
+    if(taskSidebar?.isTaskIndexReady && !taskSidebar.isTaskIndexReady(uid)){
+      listEl.dataset.qovarkHistorySignature='';
+      listEl.innerHTML='<div class="history-empty"><strong>Checking workspace organization</strong><span>Reconnect or unlock your protected workspace to separate conversations from tasks.</span></div>';
+      refreshWork(w);return;
+    }
     const standalone = items.filter(item => !taskSidebar?.hasChat?.(item.chatId,uid) &&
       !snapshot(w)["link:chat:" + item.chatId]);
     const signature = JSON.stringify([uid, String(activeFastChatId || ""), cloudAvailable,
@@ -17274,49 +17236,36 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       openButton.addEventListener("click", async () => {
         if (auth.currentUser?.uid !== uid || openButton.disabled) return;
         openButton.disabled = true;
-        try { await openFastChatById(chatId, uid); } finally { openButton.disabled = false; }
+        try {
+          if(activeFastChatSendLock!==null||isTyping){showToast('Finish the current response first.');return;}
+          await openFastChatById(chatId, uid);
+          if(auth.currentUser?.uid===uid && activeFastChatId===chatId){
+            document.getElementById('dwBackBtn')?.click();
+            taskSidebar?.openStandaloneConversation?.();
+          }
+        } finally { openButton.disabled = false; }
       });
 
-      const actions = document.createElement("div");
-      actions.className = "history-chat-actions";
-      const shareButton = document.createElement("button");
-      shareButton.type = "button"; shareButton.className = "history-chat-action";
-      shareButton.title = "Share conversation"; shareButton.setAttribute("aria-label", "Share " + title);
-      shareButton.innerHTML = '<i class="fa-solid fa-share-nodes" aria-hidden="true"></i>';
-      shareButton.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); shareQovarkHistoryConversation(uid,item,shareButton); });
-      const deleteButton = document.createElement("button");
-      deleteButton.type = "button"; deleteButton.className = "history-chat-action danger";
-      deleteButton.title = "Delete conversation"; deleteButton.setAttribute("aria-label", "Delete " + title);
-      deleteButton.innerHTML = '<i class="fa-regular fa-trash-can" aria-hidden="true"></i>';
-      deleteButton.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); deleteQovarkHistoryConversation(uid,item,deleteButton); });
-      const organize = workNode("button","");
-      organize.className = "history-chat-action";
-      organize.setAttribute("aria-label","Rename or organise " + title);
-      organize.innerHTML = '<i class="fa-solid fa-ellipsis"></i>';
-      organize.onclick = () => {
-        if (!currentWork(w)) return;
-        const existing = wrapper.nextElementSibling;
-        if (existing?.classList.contains("work-editor")) { existing.remove(); return; }
-        const editor = workNode("div","");
-        editor.className = "work-tools work-editor";
-        const input = workNode("input","");
-        input.value = snapshot(w)["alias:" + chatId] || title;
-        input.maxLength = 100;
-        input.setAttribute("aria-label","Conversation title");
-        const save = workNode("button","Save");
-        save.onclick = () => {
-          if (!input.value.trim()) return;
-          editWork(w,{["alias:" + chatId]:input.value.trim()});
-          editor.remove();
-          refreshWork(w);
-        };
-        editor.append(input,save,projectPicker(w,"chat:" + chatId,snapshot(w),title));
-        wrapper.after(editor);
-        input.focus();
-      };
-      actions.prepend(organize);
-      actions.append(shareButton,deleteButton);
-      wrapper.append(openButton,actions);
+      wrapper.append(openButton);
+      mountConversationActions(wrapper,{
+        title,valid:()=>currentWork(w)&&auth.currentUser?.uid===uid,
+        share:button=>shareQovarkHistoryConversation(uid,item,button),
+        remove:button=>deleteQovarkHistoryConversation(uid,item,button),
+        organize:(editor,close)=>{
+          const input=workNode("input","");
+          input.value=snapshot(w)["alias:"+chatId]||title;
+          input.maxLength=100;input.setAttribute("aria-label","Conversation title");
+          const save=workNode("button","Save name");
+          save.onclick=()=>{
+            if(!currentWork(w)||!input.value.trim())return;
+            editWork(w,{["alias:"+chatId]:input.value.trim()});close();refreshWork(w);
+          };
+          const picker=projectPicker(w,"chat:"+chatId,snapshot(w),title);
+          const move=picker.onchange;
+          picker.onchange=()=>{if(!currentWork(w))return;close();move();};
+          editor.append(input,save,picker);input.focus();
+        }
+      });
       fragment.appendChild(wrapper);
     }
 
@@ -17869,7 +17818,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       return;
     }
     const submissionGeneration = deepAnalysisSubmissionGeneration;
-    showHUD("Submitting analysis task…", true);
+    showHUD("Submit task", true);
     try {
       const result = await pxxlRequest("/api/intellix/submit", { method: "POST", body: form });
       if (auth.currentUser?.uid !== submittingUid || submissionGeneration !== deepAnalysisSubmissionGeneration) return;
@@ -18208,14 +18157,15 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       return;
     }
     if (target.id === "authBtn") {
+      authValidationAttempted=true;
       authError.classList.remove("visible");
       const okUser = validateUsernameField();
       const okEmail = validateEmailField();
       const okPass = validatePasswordField();
       const okConfirm = validateConfirmPasswordField();
-      if (!(okUser && okEmail && okPass && okConfirm)) return;
+      if (!(okUser && okEmail && okPass && okConfirm)){[usernameInput,emailInput,passwordInput,confirmPasswordInput].find(el=>el.classList.contains("input-error")&&el.getClientRects().length)?.focus();return;}
       try {
-        showHUD("Connecting securely…", true);
+        showHUD("Connecting…", true);
         if (isLoginMode) {
           const credential = await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
           const emailVerifiedForQovark = await ensureQovarkEmailVerification(credential.user, "login");
@@ -18232,7 +18182,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       } catch (error) { hideHUD(); authError.textContent = safeUserFacingText(error.message, "Something went wrong. Please try again."); authError.classList.add("visible"); }
     } else if (target.id === "googleSignInBtn") {
       try {
-        showHUD("Connecting Google…", true);
+        showHUD("Google sign-in", true);
         const result = await signInWithQovarkGoogle();
         const signedInUser = result?.user || auth.currentUser;
         const emailVerifiedForQovark = await ensureQovarkEmailVerification(signedInUser, "login");
@@ -18241,7 +18191,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         texterGoogleAccessToken = null;
         await loadPxxlProfile(); await refreshPxxlData();
         resetAuthFields(); hideHUD();
-        if (texterProfile?.terms_accepted === false) transitionOverlay("Please review the terms…", agreementOverlay, 350);
+        if (texterProfile?.terms_accepted === false) transitionOverlay("Review terms", agreementOverlay, 350);
         else closeAllOverlays();
         showToast("Google account connected.");
       } catch (error) {
@@ -18254,18 +18204,18 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
     } else if (target.id === "agreeBtn") {
       try {
-        showHUD("Saving agreement…", true);
+        showHUD("Save terms", true);
         await savePxxlProfile({ termsAccepted: true });
         hideHUD();
         if (!hasConfiguredSecurityPin()) {
           openSecurityPinModal("PIN_ONBOARDING", { onboarding: true });
         } else {
-          transitionOverlay("Setting up profile…", profileOverlay, 450);
+          transitionOverlay("Profile setup", profileOverlay, 450);
         }
       } catch (error) { hideHUD(); showToast(error.message); }
     } else if (target.id === "saveProfileBtn") {
       try {
-        showHUD("Saving profile…", true);
+        showHUD("Save profile", true);
         const imageFile = document.getElementById("profileInput")?.files?.[0];
         await savePxxlProfile({ termsAccepted: Boolean(texterProfile?.terms_accepted) });
         if (imageFile) await uploadPxxlAvatar(imageFile);
@@ -18281,7 +18231,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (!auth.currentUser) { showToast("Sign in to QOVARK first."); return; }
     button.disabled = true;
     try {
-      showHUD("Verifying account…", true);
+      showHUD("Verify account", true);
       const linked = button.id === "qovarkLinkGoogleBtn"
         ? await qovarkConnectGoogleToCurrentAccount()
         : await qovarkAddPasswordToCurrentAccount();
@@ -18397,6 +18347,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (organizer) clearTimeout(organizer.timer);
     organizer = null;
     workEl("workSearch").value = "";
+    workEl("workSearchClear").hidden=true;
+    clearTimeout(workspaceSearchTimer);
     workEl("projectList").replaceChildren();
     taskArchive.open = true;
     legacyProjectArchive.open = false;
@@ -18653,6 +18605,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   document.addEventListener("click", async e => {
     const btn = e.target.closest("#newChatBtn"); if (!btn) return;
     e.preventDefault(); e.stopImmediatePropagation();
+    if(activeFastChatSendLock!==null||isTyping){showToast('Finish the current response first.');return;}
     const uid = auth.currentUser?.uid || null;
     persistFastChat();
     ++chatSelectionRevision;
@@ -18661,6 +18614,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     try{localStorage.setItem(qovarkNewChatPendingKey(uid),"true");}catch{}
     chatHistory = []; latestAIText = ""; chatContainer.innerHTML = "";
     editingUserMessageId = null;
+    const fromConversationRail=btn.closest('#qvContextRail[data-mode="conversations"]');
+    taskSidebar?.exitContext?.();
+    document.getElementById('dwBackBtn')?.click();
+    if(fromConversationRail)taskSidebar?.openStandaloneConversation?.();
     setHistoryOpen(false);
     saveLocalFastChatFor(uid);
     await persistFastChat();
@@ -18673,7 +18630,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const reload = e.target.closest(".reload-page-btn"); if (!reload) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if (!requireSignedIn()) return;
-    showHUD("Refreshing report status…", true);
+    showHUD("Refresh report", true);
     try { await loadPxxlWorkspace(); showToast("Pages refreshed."); }
     catch (error) { showToast(error.message); }
     finally { hideHUD(); }
@@ -18690,7 +18647,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         return;
       }
       if (!uidAtStart || !page?.id) { showReportReader(page); return; }
-      showHUD("Opening report…", true);
+      showHUD("Open report", true);
       try {
         const data = await pxxlRequest(`/api/documents/${encodeURIComponent(page.id)}`);
         if (auth.currentUser?.uid !== uidAtStart) return;
@@ -18742,7 +18699,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (currentFolderId) form.append("folderId", String(currentFolderId));
 
     try {
-      showHUD("Saving files to your QOVARK account…", true);
+      showHUD("Save files", true);
       const data = await pxxlRequest("/api/files/upload", { method: "POST", body: form });
       if (auth.currentUser?.uid !== ownerUid) return false;
 
@@ -18947,12 +18904,16 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     available:workspaceCapabilities.texter,
     processing:workspaceCapabilities.processing.texter,
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,request:pxxlRequest,alerts:()=>loadPxxlAlerts(),confirm:confirmInApp,
+    allowed:()=>!organizerLocked()&&(!['services','files','pages','reports','deepWork'].some(k=>texterSecurityScopes[k])||!!texterSecurityPin),
+    observeIdentity:callback=>onAuthStateChanged(auth,callback),
+    suppressAssistant:()=>workspaceCopilot?.suppress?.(),
+    resize:()=>requestAnimationFrame(()=>{positionScrollBottomButton();updateScrollBottomButton();if(document.getElementById('userInput')?.clientWidth>0)resizeFastChatComposer();}),
     unlock:onSuccess=>{
       const uid=auth.currentUser?.uid;
       if(!uid || organizerLocked())return;
       const show=()=>{if(uid===auth.currentUser?.uid&&!organizerLocked())onSuccess();};
       if(['services','files','pages','reports','deepWork'].some(k=>texterSecurityScopes[k])&&!texterSecurityPin)
-        return requestPinAccess({reason:"open TEXTER",alwaysVerify:true,onSuccess:show});
+        return requestPinAccess({reason:"open Smart Recheck",alwaysVerify:true,onSuccess:show});
       show();
     },
     openReport:c=>taskReports.open({id:c.task_id,name:c.title},c.kind,c.version,false,c.id),
@@ -19014,6 +18975,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   });
   taskSidebar?.mount?.({
     analysis:taskAnalysis,reports:taskReports,texter,
+    suppressAssistant:()=>workspaceCopilot?.suppress?.(),
+    history:open=>{setHistoryOpen(open);if(open)renderFastChatHistory();},
+    resize:()=>requestAnimationFrame(()=>{updateKeyboardState();positionScrollBottomButton();updateScrollBottomButton();const input=document.getElementById('userInput');if(input?.clientWidth>0)resizeFastChatComposer();}),
     progressContext:()=>{
       if(document.getElementById('reportReaderModal').classList.contains('active')){
         return activeReaderPage?.taskReport && {id:pagesView.dataset.reportTask,stage:activeReaderPage.pane==='service'?'Final':'Draft'};
@@ -19053,8 +19017,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
     },
     share:(task,uid,button)=>shareQovarkHistoryConversation(uid,{chatId:task.chat_id,title:task.name},button),
+    refreshConversations:()=>renderFastChatHistory(),
+    searchConversations:query=>{const w=organizer;if(w&&currentWork(w))filterWorkspaceConversations(w,query);},
     historyChanged:()=>{
-      if(historyOverlayEl.classList.contains("open")) renderFastChatHistory();
+      if(historyOverlayEl.classList.contains("open")||document.getElementById('appContent')?.dataset.qvContext==='conversations') renderFastChatHistory();
     },
     uid:()=> organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid,
     canUnlockTask:()=>Boolean(auth.currentUser && !organizerLocked() && texterSecurityScopes.deepWork && !texterSecurityPin),
@@ -19096,6 +19062,12 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     onAuthStateChanged(auth,user=>{if(user?.uid!==initialUid)taskReports.close(false);});
     if (localStorage.getItem("texter_last_workspace_tab")==="0") taskReports.restore();
   }
+  workspaceCopilot=window.mountWorkspaceCopilot?.({
+    trigger:speakToggle,chatTrigger:navTexterDesktop,request:pxxlRequest,
+    uid:()=>organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid || null,
+    observeIdentity:callback=>onAuthStateChanged(auth,callback),
+    speak:text=>{if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)throw Error("Speech playback unavailable");return speakText(text);},stop:stopSpeechPlayback
+  });
   window.__TEXTER_MODULE_ERROR = null;
   
 </script>
@@ -19338,7 +19310,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Create":"Unda", "Save":"Hifadhi", "Edit":"Hariri", "Delete":"Futa", "Refresh":"Onyesha upya",
     "Import":"Ingiza", "Copy":"Nakili", "Share":"Shiriki", "Close":"Funga", "Open":"Fungua",
     "Search":"Tafuta", "Camera":"Kamera", "Gallery":"Matunzio", "Document":"Hati", "File":"Faili", "Crop & Attach":"Punguza na Ambatisha",
-    "QOVARK — AI Workspace":"QOVARK — Nafasi ya Kazi ya AI",
+    "QOVARK — Work Platform":"QOVARK — Jukwaa la Kazi",
     "Think. Create. Explore.":"Fikiri. Unda. Chunguza.", "Ask questions":"Uliza maswali", "Write documents":"Andika nyaraka",
     "Generate code":"Tengeneza msimbo", "Think and explore ideas":"Fikiri na chunguza mawazo",
     "Back to First Chat":"Rudi kwenye Gumzo la Kwanza", "Web Research":"Utafiti wa Wavuti",
@@ -19444,7 +19416,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "Start with a clear instruction. Include the goal, relevant context and the output you need.":"Anza kwa maelekezo yaliyo wazi. Jumuisha lengo, muktadha unaohusika na matokeo unayohitaji.",
     "Speak to QOVARK or listen to an answer.":"Zungumza na QOVARK au sikiliza jibu.", "Use voice input":"Tumia sauti kuingiza maombi",
     "Automatic read-aloud":"Usomaji wa Sauti wa Kiotomatiki", "Adjust the voice":"Badilisha sauti",
-    "Press and hold the speaker control for about four seconds to open Voice Settings. Choose an installed voice and adjust speed or pitch.":"Bonyeza na ushikilie kidhibiti cha spika kwa takribani sekunde nne ili kufungua Mipangilio ya Sauti. Chagua sauti iliyosakinishwa na urekebishe kasi au toni.",
+    "Open Voice Settings from Settings. Choose an installed voice and adjust speed or pitch.":"Bonyeza na ushikilie kidhibiti cha spika kwa takribani sekunde nne ili kufungua Mipangilio ya Sauti. Chagua sauti iliyosakinishwa na urekebishe kasi au toni.",
     "Voice playback requires a Text-to-Speech voice installed on this device. Voice input requires microphone permission and a supported speech-recognition service.":"Usomaji wa sauti unahitaji sauti ya Text-to-Speech iliyosakinishwa kwenye simu yako. Kuingiza sauti kunahitaji ruhusa ya maikrofoni na huduma inayotambua matamshi.",
     "Write useful prompts and work with responses.":"Andika maombi yenye manufaa na tumia majibu.", "Write a clear prompt":"Andika ombi lililo wazi",
     "Enter your question or instructions in the message field. Use Enter to add a new line; select Send when your message is ready.":"Weka swali au maelekezo yako kwenye sehemu ya ujumbe. Kwenye simu, tumia kitufe cha Enter kuongeza mstari mpya; gusa kitufe cha kutuma ukiwa tayari.",
@@ -20138,7 +20110,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     padding: 0 !important;
     margin: 0 !important;
   }
-  /* The plus control sits beside the taller composer pill; lift it to the row centre. */
+  /* Legacy plus spacing is superseded by the unified composer refinement. */
   #inputArea .plus-btn { margin-bottom: 5px !important; }
   #inputArea .qovark-file-attachment-chip {
     width: 100% !important;

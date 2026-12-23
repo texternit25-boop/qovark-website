@@ -20,5 +20,5 @@ test('TEXTER phone intro keeps robot, title, description and action in explicit 
  assert.match(mobile,/\.tx-intro-actions \{grid-area:actions;width:100%/);
  assert.match(mobile,/\.tx-intro-actions button\s*\{[^}]*width:100%;[^}]*min-height:44px/s);
  assert.ok(css.includes("background:url('./texter.webp')")&&js.includes('tx-intro-copy')&&js.includes('tx-intro-actions'));
- assert.ok(html.includes('texter.css?v=20261222.phone-polish')&&html.includes('workspace-tasks.css?v=20261222.phone-polish'));
+ assert.match(html,/texter\.css\?v=[^"\s]+/);assert.match(html,/workspace-tasks\.css\?v=[^"\s]+/);
 });

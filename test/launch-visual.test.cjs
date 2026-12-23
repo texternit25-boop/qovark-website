@@ -6,7 +6,8 @@ const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 
 test('launch stylesheet follows feature styles and declares both theme palettes',()=>{
  const html=read('qovark-workspace.html'),css=read('workspace-final-polish.css');
- assert.ok(html.indexOf('workspace-final-polish.css?v=20261222.launch')>html.indexOf('workspace-tasks.css?v=20261222.phone-polish'));
+ const final=html.match(/workspace-final-polish\.css\?v=[^"\s]+/),tasks=html.match(/workspace-tasks\.css\?v=[^"\s]+/);
+ assert.ok(final&&tasks&&final.index>tasks.index,'versioned final stylesheet must follow versioned task styles');
  assert.match(css,/body\.dark-theme\s*\{[^}]*--bg:#0b0c0d;[^}]*--qv-primary-ink:#071418;/s);
  assert.match(css,/body\.light-theme\s*\{[^}]*--bg:#f6f7f8;[^}]*--qv-primary-ink:#fff;/s);
  assert.match(html,/isLight \? '#f6f7f8' : '#0b0c0d'/);

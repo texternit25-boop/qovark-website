@@ -1,0 +1,164 @@
+(function(root){
+  'use strict';
+  const robot='<span class="tx-robot tx-robot--live" aria-hidden="true"><span class="tx-robot-stage"><span class="tx-robot-layer tx-robot-torso"></span><span class="tx-robot-layer tx-robot-arm-left"></span><span class="tx-robot-layer tx-robot-arm-right"></span><span class="tx-robot-layer tx-robot-head"><span class="tx-robot-blink"></span></span></span></span>';
+  const icon=(path)=>'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+  const icons={
+    plus:icon('<path d="M12 5v14M5 12h14"/>'),
+    mic:icon('<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/>'),
+    wave:icon('<path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/>'),
+    send:icon('<path d="M12 20V4m-6 6 6-6 6 6"/>'),
+    keyboard:icon('<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 13h.1M10 13h.1M14 13h4M8 16h8"/>'),
+    min:icon('<path d="M6 12h12"/>'),close:icon('<path d="m6 6 12 12M18 6 6 18"/>'),
+    sound:icon('<path d="M4 9v6h4l5 4V5L8 9H4m12 0a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>')
+  };
+  root.mountWorkspaceCopilot=function(api){
+    const dialog=document.createElement('dialog');
+    dialog.className='tc-panel';dialog.dataset.mode='chat';dialog.setAttribute('aria-labelledby','tc-title');
+    dialog.innerHTML='<header><div class="tc-header-title"><span class="tc-head-avatar-slot"></span><div class="tc-head-copy"><div class="tc-head-label"><h2 id="tc-title">TEXTER</h2></div><span class="tc-header-caption">Workspace assistant</span><span class="tc-head-status-slot"></span></div></div><div class="tc-header-actions"><button type="button" class="tc-minimize" aria-label="Minimize TEXTER" title="Minimize">'+icons.min+'</button><button type="button" class="tc-close" aria-label="Close TEXTER" title="Close">'+icons.close+'</button></div></header>'+
+      '<section class="tc-intro"><span class="tc-intro-avatar-slot"><span class="tc-avatar">'+robot+'</span></span><div><strong>How can I help?</strong><span class="tc-intro-status-slot"><span class="tc-state" role="status">Checking availability…</span></span></div></section>'+
+      '<section class="tc-content"><div class="tc-feed" role="log" aria-live="polite"></div></section>'+
+      '<section class="tc-voice-stage" hidden><div class="tc-orb" aria-hidden="true"><span></span><span></span><span></span></div><span class="tc-voice-state" role="status">Ready</span><p class="tc-voice-hint">Tap the mic when you’re ready.</p><p class="tc-voice-answer" hidden></p><div class="tc-voice-review" hidden><strong>Your question</strong><p class="tc-voice-transcript"></p><button type="button" class="tc-voice-send">Send question '+icons.send+'</button></div><div class="tc-voice-controls"><button type="button" class="tc-keyboard" aria-label="Return to text chat" title="Return to text chat">'+icons.keyboard+'</button><button type="button" class="tc-voice-mic" aria-label="Start listening" aria-pressed="false" title="Tap to speak">'+icons.mic+'</button><button type="button" class="tc-voice-stop" aria-label="Stop speaking" title="Stop speaking">'+icons.sound+'</button></div></section>'+
+      '<footer><div class="tc-shortcuts" hidden><strong>Ask TEXTER</strong><button type="button" data-question="Which task should I work on next?">Suggested next task</button><button type="button" data-question="Show my workspace progress.">Workspace progress</button><button type="button" data-question="Which tasks are unfinished?">Unfinished tasks</button><small>Read-only workspace shortcuts.</small></div><form><button type="button" class="tc-plus" aria-label="Workspace shortcuts" aria-expanded="false" title="Workspace shortcuts">'+icons.plus+'</button><textarea rows="1" maxlength="350" aria-label="Ask TEXTER" placeholder="Ask TEXTER…" required></textarea><div class="tc-composer-actions"><button type="button" class="tc-wave" aria-label="Open voice mode" title="Voice mode">'+icons.wave+'</button><button type="button" class="tc-mic" aria-label="Dictate question" aria-pressed="false" title="Dictate question">'+icons.mic+'</button><button type="submit" class="tc-send" aria-label="Send question" title="Send">'+icons.send+'</button></div></form><div class="tc-footer-meta"><label title="Read responses aloud"><input type="checkbox" class="tc-voice" checked> Speak replies</label><button type="button" class="tc-stop" hidden>Stop speaking</button><details class="tc-info"><summary>About</summary><p>Read-only · session-only. Saved progress checks use no AI allowance; other questions use Fast Chat. No task, report or file changes.</p></details></div></footer>';
+    document.body.append(dialog);
+    const railEntry=api.chatTrigger,railRobot=railEntry?.querySelector('.tc-rail-robot');if(railRobot)railRobot.innerHTML=robot;
+    const fade=document.createElement('div');fade.className='tc-dock-fade';fade.hidden=true;fade.setAttribute('aria-hidden','true');const fadeHost=document.getElementById('appContent')||document.body;fadeHost.append(fade);
+    const dock=document.createElement('button');dock.type='button';dock.className='tc-dock';dock.hidden=true;dock.setAttribute('aria-label','Restore TEXTER');dock.title='Restore TEXTER';dock.innerHTML=robot+'<span class="tc-dock-indicator" aria-hidden="true"></span>';document.body.append(dock);
+    const get=s=>dialog.querySelector(s),state=get('.tc-state'),avatar=get('.tc-avatar'),feed=get('.tc-feed'),input=get('textarea'),send=get('.tc-send'),mic=get('.tc-mic'),voiceMic=get('.tc-voice-mic'),voiceStage=get('.tc-voice-stage'),voiceReview=get('.tc-voice-review'),voiceTranscript=get('.tc-voice-transcript'),plus=get('.tc-plus'),shortcuts=get('.tc-shortcuts');
+    const Speech=root.SpeechRecognition||root.webkitSpeechRecognition;
+    let owner=null,epoch=0,enabled=false,busy=false,checking=false,controller=null,recognition=null,speechRequested=false,minimized=false,readyLabel='Ready',voiceMode=false,returnFocus=api.trigger,availabilityOwner=null;
+    const valid=(uid,e)=>(dialog.open||minimized)&&uid===api.uid()&&owner===uid&&e===epoch;
+    function status(text,phase='ready'){state.textContent=text;get('.tc-voice-state').textContent=text;dialog.dataset.state=phase;dock.dataset.state=phase;}
+    function railAvailability(value,uid=null){availabilityOwner=uid;if(railEntry){railEntry.dataset.availability=value;railEntry.title=value==='live'?'TEXTER available':value==='unavailable'?'TEXTER unavailable':'TEXTER';}}
+    function syncRailIdentity(){if(availabilityOwner&&availabilityOwner!==api.uid())railAvailability('unknown');}
+    function stopVoice(){const was=speechRequested;speechRequested=false;if(was)api.stop();get('.tc-stop').hidden=true;get('.tc-voice-stop').disabled=true;}
+    function playback(event){
+      if(!dialog.open||!speechRequested||owner!==api.uid())return;
+      const phase=event.detail?.state;
+      if(phase==='preparing')status('Preparing voice…','audio');
+      else if(phase==='start')status('Speaking…','speaking');
+      else if(phase==='error'){speechRequested=false;get('.tc-stop').hidden=true;get('.tc-voice-stop').disabled=true;status('Voice playback unavailable. Use the mic or text chat.','unavailable');}
+      else if(phase==='idle'){speechRequested=false;get('.tc-stop').hidden=true;get('.tc-voice-stop').disabled=true;status(busy?'Thinking…':readyLabel,busy?'thinking':'ready');}
+    }
+    root.addEventListener('qovark-copilot-speech-state',playback);
+    async function speak(text,uid,version){
+      if(!dialog.open||!valid(uid,version))return;
+      stopVoice();speechRequested=true;get('.tc-stop').hidden=false;get('.tc-voice-stop').disabled=false;status('Preparing voice…','audio');
+      try{await api.speak(text);}catch{if(valid(uid,version)&&speechRequested){speechRequested=false;get('.tc-stop').hidden=true;get('.tc-voice-stop').disabled=true;status('Voice playback unavailable. Use the mic or text chat.','unavailable');}}
+    }
+    function resizeInput(){if(!dialog.open||voiceMode)return;input.style.height='auto';input.style.height=Math.min(132,Math.max(42,input.scrollHeight))+'px';}
+    function updateDraft(){resizeInput();voiceTranscript.textContent=input.value.trim();voiceReview.hidden=!input.value.trim();get('.tc-voice-send').disabled=!enabled||busy||!input.value.trim();}
+    function controls(){get('.tc-minimize').disabled=false;input.disabled=!enabled||busy;send.hidden=!input.value.trim()||!!recognition;mic.hidden=!send.hidden;send.disabled=!enabled||busy||!input.value.trim();mic.disabled=voiceMic.disabled=!enabled||busy||!Speech;plus.disabled=!enabled||busy;get('.tc-wave').disabled=!enabled||busy;updateDraft();}
+    function setChatStarted(started){dialog.dataset.chatStarted=String(started);get(started?'.tc-head-avatar-slot':'.tc-intro-avatar-slot').append(avatar);get(started?'.tc-head-status-slot':'.tc-intro-status-slot').append(state);}
+    function append(role,text){if(role==='user'&&dialog.dataset.chatStarted!=='true')setChatStarted(true);const item=document.createElement('article');item.className='tc-message tc-'+role;item.textContent=text;feed.append(item);if(role==='assistant'){const answer=get('.tc-voice-answer');answer.textContent=text;answer.hidden=false;}if(dialog.open&&!voiceMode)item.scrollIntoView({block:'nearest'});}
+    function hideShortcuts(){shortcuts.hidden=true;plus.setAttribute('aria-expanded','false');}
+    function haltRecognition(){const r=recognition;recognition=null;try{r?.abort();}catch{}mic.setAttribute('aria-pressed','false');voiceMic.setAttribute('aria-pressed','false');}
+    function setMode(isVoice){voiceMode=isVoice;dialog.dataset.mode=isVoice?'voice':'chat';voiceStage.hidden=!isVoice;hideShortcuts();resize();updateDraft();}
+    function clear(){
+      ++epoch;controller?.abort();controller=null;haltRecognition();stopVoice();owner=null;enabled=busy=checking=minimized=false;dock.hidden=true;
+      feed.replaceChildren();get('.tc-voice-answer').hidden=true;get('.tc-voice-answer').textContent='';setChatStarted(false);input.value='';setMode(false);controls();
+    }
+    function enterVoice(greet=true){
+      haltRecognition();setMode(true);get('.tc-voice-hint').textContent=Speech?'Tap the mic when you’re ready.':'Microphone recognition unavailable. Use text chat.';
+      if(greet&&enabled&&dialog.open&&!busy)speak('Hello, I’m TEXTER. What would you like to know about your workspace?',owner,epoch);
+      controls();
+    }
+    async function open(mode='chat',trigger=api.trigger){
+      if(document.getElementById('appContent')?.matches('[data-smart-recheck],[data-scope-dock]'))return;
+      const requestedVoice=mode==='voice';
+      if(mode!==null&&trigger)returnFocus=trigger;
+      if(dialog.open){
+        if(mode!==null&&!busy&&!checking&&requestedVoice!==voiceMode){
+          if(requestedVoice)enterVoice();else{haltRecognition();stopVoice();setMode(false);if(enabled)status(readyLabel,'ready');controls();if(enabled)input.focus();}
+        }
+        return;
+      }
+      if(minimized&&owner===api.uid()&&owner){
+        minimized=false;dock.hidden=true;dialog.showModal();resize();
+        if(mode!==null&&!busy&&!checking&&requestedVoice!==voiceMode){if(requestedVoice)enterVoice();else{haltRecognition();stopVoice();setMode(false);if(enabled)status(readyLabel,'ready');}}
+        controls();if(!voiceMode&&!busy&&enabled)input.focus();if(!voiceMode)feed.lastElementChild?.scrollIntoView({block:'nearest'});return;
+      }
+      clear();owner=api.uid();if(requestedVoice)enterVoice(false);dialog.showModal();resize();const uid=owner,e=epoch;
+      if(!uid){status('Sign in and unlock your workspace first.','unavailable');return;}
+      checking=true;status('Checking workspace…','checking');controller=new AbortController();
+      try{
+        const result=await api.request('/api/workspace/copilot',{signal:controller.signal});
+        if(!valid(uid,e))return;
+        enabled=result?.enabled===true;
+        if(enabled){railAvailability('live',uid);readyLabel='Ready';status(readyLabel,'ready');if(dialog.open){if(voiceMode)enterVoice();else input.focus();}}
+        else{railAvailability('unavailable',uid);status('AI voice is not enabled for this account yet.','unavailable');}
+      }catch{if(valid(uid,e)){railAvailability('unavailable',uid);status('Copilot is unavailable. No AI request was made.','unavailable');}}
+      finally{if(valid(uid,e)){checking=false;controller=null;controls();}}
+    }
+    function close(){const focus=returnFocus;minimized=false;dock.hidden=true;if(dialog.open)dialog.close();clear();focus?.focus();}
+    function minimize(){if(!dialog.open)return;if(!owner||owner!==api.uid()){close();return;}hideShortcuts();haltRecognition();const hadVoice=speechRequested;stopVoice();if(hadVoice||dialog.dataset.state==='listening')status(busy?'Thinking…':readyLabel,busy?'thinking':'ready');minimized=true;dialog.close();dock.hidden=false;resizeDock();dock.focus();}
+    get('.tc-close').onclick=close;get('.tc-minimize').onclick=minimize;dock.onclick=()=>open(null);
+    dialog.addEventListener('cancel',e=>{e.preventDefault();if(matchMedia('(max-width:767px)').matches)minimize();else close();});
+    dialog.addEventListener('close',()=>{if(!dialog.open&&!minimized&&owner!==null)clear();});
+    dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}else if(!e.target.closest('.tc-shortcuts,.tc-plus'))hideShortcuts();});
+    api.observeIdentity(()=>{syncRailIdentity();if((dialog.open||minimized)&&owner!==api.uid())close();});
+    const check=setInterval(()=>{syncRailIdentity();if((dialog.open||minimized)&&owner!==api.uid())close();if(minimized)resizeDock();},500);
+    function stopSpeaking(){stopVoice();status(busy?'Thinking…':readyLabel,busy?'thinking':'ready');}
+    get('.tc-stop').onclick=stopSpeaking;get('.tc-voice-stop').onclick=stopSpeaking;
+    plus.onclick=()=>{shortcuts.hidden=!shortcuts.hidden;plus.setAttribute('aria-expanded',String(!shortcuts.hidden));};
+    shortcuts.querySelectorAll('[data-question]').forEach(btn=>btn.onclick=()=>{input.value=btn.dataset.question;hideShortcuts();controls();input.focus();});
+    input.addEventListener('input',controls);
+    get('.tc-wave').onclick=()=>{if(!enabled||busy||!dialog.open)return;enterVoice();};
+    get('.tc-keyboard').onclick=()=>{haltRecognition();stopVoice();setMode(false);if(!busy)status(readyLabel,'ready');controls();if(enabled&&!busy)input.focus();};
+    function startRecognition(){
+      if(!Speech||busy||!enabled||!dialog.open)return;
+      if(recognition){recognition.stop();return;}
+      const uid=owner,e=epoch,r=new Speech();recognition=r;controls();
+      stopVoice();r.lang=api.language?.()||navigator.language||'en';r.interimResults=false;r.maxAlternatives=1;
+      r.onstart=()=>{if(valid(uid,e)&&recognition===r&&dialog.open){status('Listening…','listening');mic.setAttribute('aria-pressed','true');voiceMic.setAttribute('aria-pressed','true');}};
+      r.onresult=event=>{if(valid(uid,e)&&recognition===r&&dialog.open){input.value=event.results[0][0].transcript.slice(0,350);controls();if(!voiceMode)input.focus();}};
+      r.onerror=()=>{if(valid(uid,e)&&recognition===r&&dialog.open)status('Microphone unavailable; use text chat.','unavailable');};
+      r.onend=()=>{if(recognition!==r)return;recognition=null;if(valid(uid,e)&&dialog.open){mic.setAttribute('aria-pressed','false');voiceMic.setAttribute('aria-pressed','false');if(state.textContent==='Listening…')status(input.value.trim()?'Review your question, then send.':readyLabel,'ready');controls();}};
+      try{r.start();}catch{recognition=null;controls();status('Microphone unavailable; type instead.','unavailable');}
+    }
+    mic.onclick=startRecognition;voiceMic.onclick=startRecognition;
+    async function submit(){
+      const question=input.value.trim(),uid=owner,version=epoch;
+      if(!enabled||busy||!question||!valid(uid,version))return;
+      haltRecognition();stopVoice();hideShortcuts();busy=true;append('user',question);input.value='';controls();status('Thinking…','thinking');
+      controller=new AbortController();
+      try{
+        const result=await api.request('/api/workspace/copilot',{method:'POST',body:JSON.stringify({question}),signal:controller.signal});
+        if(!valid(uid,version))return;
+        if(typeof result?.answer!=='string'||!result.answer.trim())throw Error('Empty reply');
+        append('assistant',result.answer);readyLabel=result.source==='workspace'?'Ready · saved workspace data':'Ready · Qwen';status(readyLabel,'ready');
+        if(dialog.open&&(voiceMode||get('.tc-voice').checked))await speak(result.answer,uid,version);
+      }catch{if(valid(uid,version)){status('Answer unavailable. No automatic retry.','unavailable');input.value=question;}}
+      finally{if(valid(uid,version)){busy=false;controller=null;controls();if(!speechRequested&&dialog.dataset.state==='thinking')status(readyLabel,'ready');}}
+    }
+    get('form').onsubmit=e=>{e.preventDefault();submit();};get('.tc-voice-send').onclick=submit;
+    function resizeDock(){
+      railEntry?.classList.toggle('tc-rail-docked',minimized);
+      fade.hidden=true;if(!minimized)return;
+      const v=root.visualViewport,height=v?.height||innerHeight,width=v?.width||innerWidth,top=v?.offsetTop||0,left=v?.offsetLeft||0,area=document.getElementById('inputArea'),box=area?.querySelector('.input-box'),ar=area?.getBoundingClientRect(),br=box?.getBoundingClientRect(),phone=width<768,size=phone?64:76;
+      const right=Math.max(12,innerWidth-(left+width)+12);
+      const nav=[document.querySelector('.bottom-nav'),document.getElementById('qvTaskMobileNav')].filter(el=>el&&!el.hidden&&getComputedStyle(el).display!=='none').map(el=>el.getBoundingClientRect()).find(r=>r.height&&r.top>=top&&r.top<top+height&&r.width>width/2);
+      const baseline=phone?(nav?Math.max(12,innerHeight-nav.top+8):Math.max(12,innerHeight-top-height+8)):Math.max(96,innerHeight-(top+height)+96);let bottom=baseline;
+      if(ar&&ar.width&&ar.height&&ar.top<top+height&&ar.bottom>top){
+        const space=left+width-(br?.right||ar.right);bottom=space>=size+18?Math.max(16,innerHeight-ar.bottom+(ar.height-size)/2+(phone?10:18)):Math.max(16,innerHeight-ar.top+(phone?8:22));
+      }
+      bottom=Math.max(12,Math.min(bottom,innerHeight-top-size-12));dock.style.right=right+'px';dock.style.bottom=bottom+'px';
+      const chat=document.getElementById('chatArea'),cr=chat?.getBoundingClientRect();
+      if(cr?.width&&cr?.height&&getComputedStyle(chat).visibility!=='hidden'&&getComputedStyle(chat).display!=='none'){
+        fade.hidden=false;
+        const hostRect=fadeHost.getBoundingClientRect();
+        fade.style.right=Math.max(0,hostRect.right-(innerWidth-right+9))+'px';
+        fade.style.bottom=Math.max(0,hostRect.bottom-(innerHeight-bottom+14))+'px';
+        const f=fade.getBoundingClientRect();
+        // Confine the decorative effect to the visible message feed. The composer and its controls remain above this layer.
+        const cut=[Math.max(0,cr.top-f.top),Math.max(0,f.right-cr.right),Math.max(0,f.bottom-cr.bottom),Math.max(0,cr.left-f.left)];
+        fade.hidden=cut[0]+cut[2]>=f.height||cut[1]+cut[3]>=f.width;
+        fade.style.clipPath='inset('+cut.map(n=>n+'px').join(' ')+')';
+      }
+    }
+    function resize(){const v=root.visualViewport;const h=v?.height||innerHeight;dialog.style.setProperty('--tc-vh',h+'px');dialog.style.setProperty('--tc-vtop',(v?.offsetTop||0)+'px');dialog.style.setProperty('--tc-vbottom',Math.max(0,innerHeight-h-(v?.offsetTop||0))+'px');resizeInput();resizeDock();}
+    root.visualViewport?.addEventListener('resize',resize);root.visualViewport?.addEventListener('scroll',resize);root.addEventListener('resize',resize);root.addEventListener('scroll',resizeDock,{passive:true});
+    const observer=typeof ResizeObserver==='function'&&document.getElementById('inputArea')?new ResizeObserver(resizeDock):null;observer?.observe(document.getElementById('inputArea'));const feedArea=document.getElementById('chatArea');if(feedArea)observer?.observe(feedArea);
+    resize();controls();get('.tc-voice-stop').disabled=true;
+    return {open,openVoice:trigger=>open('voice',trigger),openChat:trigger=>open('chat',trigger),suppress(){if(dialog.open){if(owner&&owner===api.uid())minimize();else close();}},close,destroy(){close();clearInterval(check);observer?.disconnect();root.removeEventListener('qovark-copilot-speech-state',playback);root.visualViewport?.removeEventListener('resize',resize);root.visualViewport?.removeEventListener('scroll',resize);root.removeEventListener('resize',resize);root.removeEventListener('scroll',resizeDock);railEntry?.classList.remove('tc-rail-docked');fade.remove();dock.remove();dialog.remove();}};
+  };
+})(window);
