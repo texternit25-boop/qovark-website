@@ -23,7 +23,7 @@ test('resilient boot runs before imports without referencing module-only binding
  assert.ok(boot);
  assert.doesNotMatch(boot,/workspaceCopilot\s*=|mountWorkspaceCopilot\?\./);
  assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
- assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261223\.phone-overlays"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
+ assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261223\.feed-fade"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
 });
 test('live states follow observed speech and request lifecycle, not a simulated timer',()=>{
  const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');new vm.Script(js);
@@ -85,7 +85,10 @@ test('minimized dock remains above ordinary views, fades chat and respects setti
  assert.match(js,/railEntry\?\.classList\.toggle\('tc-rail-docked',minimized\)/);
  assert.match(js,/innerHeight-ar\.bottom\+\(ar\.height-size\)\/2\+\(phone\?10:18\)/);
  assert.match(js,/innerHeight-ar\.top\+\(phone\?8:22\)/);
- assert.match(js,/fade\.hidden=false;fade\.style\.right/);
+ assert.match(js,/fadeHost\.append\(fade\)/);
+ assert.match(js,/fade\.style\.clipPath='inset\('/);
+ assert.match(css,/\.tc-dock-fade\{position:absolute;[^}]*z-index:5199/);
+ assert.match(css,/#historyOverlay\.open,#qvContextBlank:not\(\[hidden\]\)\) :is\(\.tc-dock,\.tc-dock-fade\)\{visibility:hidden!important/);
  assert.match(css,/\.tc-dock\{z-index:110500/);
  assert.match(css,/\.tc-dock-fade\{[^\n]+pointer-events:none/);
  assert.match(css,/body:has\(#settingsPanel\.open/);

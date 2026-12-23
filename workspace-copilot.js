@@ -21,7 +21,7 @@
       '<footer><div class="tc-shortcuts" hidden><strong>Ask TEXTER</strong><button type="button" data-question="Which task should I work on next?">Suggested next task</button><button type="button" data-question="Show my workspace progress.">Workspace progress</button><button type="button" data-question="Which tasks are unfinished?">Unfinished tasks</button><small>Read-only workspace shortcuts.</small></div><form><button type="button" class="tc-plus" aria-label="Workspace shortcuts" aria-expanded="false" title="Workspace shortcuts">'+icons.plus+'</button><textarea rows="1" maxlength="350" aria-label="Ask TEXTER" placeholder="Ask TEXTER…" required></textarea><div class="tc-composer-actions"><button type="button" class="tc-wave" aria-label="Open voice mode" title="Voice mode">'+icons.wave+'</button><button type="button" class="tc-mic" aria-label="Dictate question" aria-pressed="false" title="Dictate question">'+icons.mic+'</button><button type="submit" class="tc-send" aria-label="Send question" title="Send">'+icons.send+'</button></div></form><div class="tc-footer-meta"><label title="Read responses aloud"><input type="checkbox" class="tc-voice" checked> Speak replies</label><button type="button" class="tc-stop" hidden>Stop speaking</button><details class="tc-info"><summary>About</summary><p>Read-only · session-only. Saved progress checks use no AI allowance; other questions use Fast Chat. No task, report or file changes.</p></details></div></footer>';
     document.body.append(dialog);
     const railEntry=api.chatTrigger,railRobot=railEntry?.querySelector('.tc-rail-robot');if(railRobot)railRobot.innerHTML=robot;
-    const fade=document.createElement('div');fade.className='tc-dock-fade';fade.hidden=true;fade.setAttribute('aria-hidden','true');document.body.append(fade);
+    const fade=document.createElement('div');fade.className='tc-dock-fade';fade.hidden=true;fade.setAttribute('aria-hidden','true');const fadeHost=document.getElementById('appContent')||document.body;fadeHost.append(fade);
     const dock=document.createElement('button');dock.type='button';dock.className='tc-dock';dock.hidden=true;dock.setAttribute('aria-label','Restore TEXTER');dock.title='Restore TEXTER';dock.innerHTML=robot+'<span class="tc-dock-indicator" aria-hidden="true"></span>';document.body.append(dock);
     const get=s=>dialog.querySelector(s),state=get('.tc-state'),avatar=get('.tc-avatar'),feed=get('.tc-feed'),input=get('textarea'),send=get('.tc-send'),mic=get('.tc-mic'),voiceMic=get('.tc-voice-mic'),voiceStage=get('.tc-voice-stage'),voiceReview=get('.tc-voice-review'),voiceTranscript=get('.tc-voice-transcript'),plus=get('.tc-plus'),shortcuts=get('.tc-shortcuts');
     const Speech=root.SpeechRecognition||root.webkitSpeechRecognition;
@@ -144,12 +144,20 @@
       bottom=Math.max(12,Math.min(bottom,innerHeight-top-size-12));dock.style.right=right+'px';dock.style.bottom=bottom+'px';
       const chat=document.getElementById('chatArea'),cr=chat?.getBoundingClientRect();
       if(cr?.width&&cr?.height&&getComputedStyle(chat).visibility!=='hidden'&&getComputedStyle(chat).display!=='none'){
-        fade.hidden=false;fade.style.right=Math.max(0,right-9)+'px';fade.style.bottom=Math.max(0,bottom-14)+'px';
+        fade.hidden=false;
+        const hostRect=fadeHost.getBoundingClientRect();
+        fade.style.right=Math.max(0,hostRect.right-(innerWidth-right+9))+'px';
+        fade.style.bottom=Math.max(0,hostRect.bottom-(innerHeight-bottom+14))+'px';
+        const f=fade.getBoundingClientRect();
+        // Confine the decorative effect to the visible message feed. The composer and its controls remain above this layer.
+        const cut=[Math.max(0,cr.top-f.top),Math.max(0,f.right-cr.right),Math.max(0,f.bottom-cr.bottom),Math.max(0,cr.left-f.left)];
+        fade.hidden=cut[0]+cut[2]>=f.height||cut[1]+cut[3]>=f.width;
+        fade.style.clipPath='inset('+cut.map(n=>n+'px').join(' ')+')';
       }
     }
     function resize(){const v=root.visualViewport;const h=v?.height||innerHeight;dialog.style.setProperty('--tc-vh',h+'px');dialog.style.setProperty('--tc-vtop',(v?.offsetTop||0)+'px');dialog.style.setProperty('--tc-vbottom',Math.max(0,innerHeight-h-(v?.offsetTop||0))+'px');resizeInput();resizeDock();}
     root.visualViewport?.addEventListener('resize',resize);root.visualViewport?.addEventListener('scroll',resize);root.addEventListener('resize',resize);root.addEventListener('scroll',resizeDock,{passive:true});
-    const observer=typeof ResizeObserver==='function'&&document.getElementById('inputArea')?new ResizeObserver(resizeDock):null;observer?.observe(document.getElementById('inputArea'));
+    const observer=typeof ResizeObserver==='function'&&document.getElementById('inputArea')?new ResizeObserver(resizeDock):null;observer?.observe(document.getElementById('inputArea'));const feedArea=document.getElementById('chatArea');if(feedArea)observer?.observe(feedArea);
     resize();controls();get('.tc-voice-stop').disabled=true;
     return {open,openVoice:trigger=>open('voice',trigger),openChat:trigger=>open('chat',trigger),suppress(){if(dialog.open){if(owner&&owner===api.uid())minimize();else close();}},close,destroy(){close();clearInterval(check);observer?.disconnect();root.removeEventListener('qovark-copilot-speech-state',playback);root.visualViewport?.removeEventListener('resize',resize);root.visualViewport?.removeEventListener('scroll',resize);root.removeEventListener('resize',resize);root.removeEventListener('scroll',resizeDock);railEntry?.classList.remove('tc-rail-docked');fade.remove();dock.remove();dialog.remove();}};
   };
