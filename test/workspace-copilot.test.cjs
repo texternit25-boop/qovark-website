@@ -26,7 +26,7 @@ test('resilient boot runs before imports without referencing module-only binding
  assert.ok(boot);
  assert.doesNotMatch(boot,/workspaceCopilot\s*=|mountWorkspaceCopilot\?\./);
  assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
- assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261224\.model-pilot"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
+ assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261224\.model-handoff"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
 });
 test('live states follow observed speech and request lifecycle, not a simulated timer',()=>{
  const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');new vm.Script(js);
@@ -377,4 +377,13 @@ test('navigation respects session and existing control guards without model disp
  assert.match(html,/uid!==auth.currentUser\?\.uid\|\|organizerLocked\(\)/);assert.match(html,/button\.classList\.contains\('disabled'\)\|\|button\.closest\('\[inert\]'\)/);
  assert.match(html,/button\.click\(\);return true;/);assert.doesNotMatch(js,/Ready · Qwen/);
  assert.match(js,/getComputedStyle\(dock\)\.visibility==='visible'/);assert.match(css,/#appContent #scrollToBottomBtn\.tc-scroll-centered\{right:var\(--tc-scroll-right,50%\)!important\}/);
+});
+
+
+test('unmatched local questions use one visible consent handoff; known replies and approval stay local',()=>{
+ const js=read('workspace-copilot.js');
+ assert.match(js,/if\(await offerUnderstanding\(question,uid,version\)\)return;[\s\S]*?append\('assistant',result\.answer\)/);
+ assert.match(js,/renderModelResult\(result,offer\.uid,offer\.version,offer\.card\)/);
+ assert.match(js,/replaces\.replaceWith\(card\)/);
+ assert.match(js,/offer\.button\.hidden=true/);
 });
