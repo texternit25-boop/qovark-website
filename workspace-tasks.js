@@ -214,7 +214,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       label.append(radio,name);
       get('fieldset').append(label);
     }
-    let owner=false, tasks=[], expanded=new Set(), editing, requestId, generation=0, busy=false, taskIndexReady=false;
+    let owner=false, tasks=[], expanded=new Set(), editing, requestId, generation=0, busy=false, taskIndexReady=false, assistantTask=null;
     const app=document.getElementById('appContent'), history=document.getElementById('historyOverlay');
     const rootNav=document.createElement('div');
     rootNav.className='qv-context-root';
@@ -400,6 +400,62 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     this.ownerUid=()=>owner===api.uid()?owner:null;
     this.openOrganizerTask=async(id,uid)=>{if(!uid||owner!==uid||api.uid()!==uid||busy)return false;await refresh();if(owner!==uid||api.uid()!==uid||busy)return false;const task=tasks.find(t=>t.id===id);if(!task)return false;await api.open(task,uid);return owner===uid&&api.uid()===uid&&api.active()===task.chat_id;};
     this.ownsTask=(id,uid)=>owner===uid&&uid===api.uid()&&tasks.some(t=>t.id===id);
+    // Navigation resolves only the signed-in workspace's current records. No mutations
+    // or inference requests are performed; all views use existing guarded controls.
+    this.navigateAssistantTarget=async(target,uid,isCurrent)=>{
+      const current=()=>uid&&uid===owner&&uid===api.uid()&&isCurrent?.()===true&&!busy&&!orgBusy&&!api.busy();
+      const fail=message=>({ok:false,message});
+      if(!current()||!target||typeof target.name!=='string'||target.name.length>100)return fail('Finish the current workspace action, then try again.');
+      const key=value=>String(value||'').trim().normalize('NFKC').toLowerCase();
+      const rowsFor=(items,name)=>items.filter(item=>key(item.name)===key(name));
+      if(target.kind==='form'){
+        if(target.name==='project'){if(!await api.refreshAssistantProjects?.(uid)||!current())return fail('Projects are not synced. Try again when ready.');enterMode('projects');organize(null);return projectDialog.open?{ok:true,message:'Opened the new project form. Fill it in and save only when ready.'}:fail('Could not open the project form.');}
+        if(target.name==='task'){enterMode('tasks');edit(null);return modal.open?{ok:true,message:'Opened the new task form. Fill it in and continue only when ready.'}:fail('Could not open the task form.');}
+        return fail('That form is not supported.');
+      }
+      if(target.kind==='project'){
+        if(!await api.refreshAssistantProjects?.(uid)||!current()||!projectLoaded)return fail('Projects could not be refreshed. No change was made.');
+        const matches=rowsFor(projects,target.name);if(matches.length!==1)return fail(matches.length?'More than one project has that name. Open Projects and choose one.':'No saved project has that exact name.');
+        const project=matches[0];enterMode('projects');expandedProjects.add(project.id);render();
+        const group=Array.from(projectList.querySelectorAll('.qt-project')).find(row=>row.dataset.projectId===project.id);if(!group)return fail('Project could not be displayed.');
+        group.open=true;group.scrollIntoView({block:'nearest'});return {ok:true,message:'Opened project “'+project.name+'”.'};
+      }
+      if(target.kind==='conversation'){
+        await api.refreshConversations?.();if(!current())return fail('Conversation navigation stopped because the workspace changed.');
+        const matches=Array.from(archive?.querySelectorAll('.history-chat-entry')||[]).filter(row=>key(row.querySelector('.history-chat-item strong')?.textContent)===key(target.name));
+        if(matches.length!==1)return fail(matches.length?'More than one conversation has that name. Choose it in Conversations.':'No standalone conversation has that exact name.');
+        const id=matches[0].dataset.chatKey;if(!id||this.hasChat(id,uid)||typeof api.openAssistantConversation!=='function')return fail('This conversation is not available as standalone work.');
+        return await api.openAssistantConversation(id,uid)===true&&current()?{ok:true,message:'Opened the saved conversation.'}:fail('The conversation could not be opened.');
+      }
+      if(target.kind!=='task-stage'||!['scope','analysis','draft','final','recheck'].includes(target.stage))return fail('That workspace view is not supported.');
+      if(await refresh()!==true||!current())return fail('Could not refresh the saved task list.');
+      const matches=key(target.name)==='current task'&&activeTask?[activeTask]:rowsFor(tasks,target.name);
+      if(matches.length!==1)return fail(matches.length?'More than one task has that name. Open Tasks and choose one.':'No accessible task has that exact name.');
+      const task=matches[0],stage=target.stage;
+      if(stage==='scope'&&(!task.scope_brief||!scope))return fail('That task does not have a saved Scope Brief yet.');
+      if(stage==='analysis'&&(!task.scope_brief||!task.scope_confirmed_at||!api.analysis))return fail('Confirm that task’s Scope Brief before opening Analysis.');
+      if(stage==='draft'&&(!api.reports||!(task.draft_count||task.analysis_pending)))return fail('There is no saved or processing draft for that task.');
+      if(stage==='final'&&(!api.reports||!task.final_count))return fail('There is no approved final report for that task.');
+      if(stage==='recheck'&&(!api.texter||!(task.has_checks||task.check_count)))return fail('There is no saved Smart Recheck for that task.');
+      const opened=await api.open(task,uid);if(opened===false||!current()||api.active()!==task.chat_id)return fail('Could not open that owned task.');
+      railMode=modeFor(task);browsing=false;mobileOpen=false;syncTitle();paintRail();
+      let displayed;
+      if(stage==='scope'){scope.open(task,uid);displayed=()=>document.getElementById('taskScope')?.open;}
+      else if(stage==='analysis'){await api.analysis.open(task,{review:Boolean(task.draft_count||task.analysis_pending||task.final_count||task.completed)});displayed=()=>api.analysis.taskId?.()===task.id&&document.getElementById('taskAnalysisPage')?.classList.contains('active');}
+      else if(stage==='draft'||stage==='final'){await api.reports.open(task,stage,null,true);displayed=()=>document.getElementById('pagesView')?.dataset.reportTask===task.id&&(document.getElementById('pagesView')?.classList.contains('active')||document.getElementById('reportReaderModal')?.classList.contains('active'));}
+      else {api.texter.history(task);displayed=()=>document.getElementById('appContent')?.hasAttribute('data-smart-recheck');}
+      // Existing tab handlers may finish asynchronously or require the user's PIN.
+      // Do not restore the assistant over a security handoff.
+      const labels={scope:'saved Scope Brief',analysis:'Analysis view',draft:'draft reports',final:'final reports',recheck:'Smart Recheck history'};
+      for(let attempt=0;attempt<18;attempt++){
+        if(uid!==api.uid()||uid!==owner||isCurrent?.()!==true)return fail('Workspace changed during navigation.');
+        const pin=document.getElementById('texterPinOverlay');
+        if(pin?.getClientRects().length&&getComputedStyle(pin).display!=='none')return {ok:true,pin:true,message:'The protected '+labels[stage]+' requires your Security PIN. Complete the existing PIN prompt to continue. No processing was started.'};
+        if(displayed())return {ok:true,message:'Opened '+labels[stage]+' for “'+task.name+'”. No processing was started.'};
+        await new Promise(resolve=>setTimeout(resolve,100));
+      }
+      return fail('Could not verify that the requested view opened. Check the workspace and try again.');
+    };
     this.hasChat=(id,uid)=>owner===uid && owner===api.uid() && [...tasks,...trashed].some(task=>task.chat_id===id);
     this.setConversations=(uid,items)=>{
       if(uid!==owner || uid!==api.uid())return;
@@ -791,9 +847,28 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         const first=!taskIndexReady;taskIndexReady=true;
         if(JSON.stringify([next,deleted,result.trashReady])!==JSON.stringify([tasks,trashed,trashReady])){tasks=next;trashed=deleted;trashReady=Boolean(result.trashReady);render();api.historyChanged?.();}else if(first)api.historyChanged?.();
         refreshCheckStatus(owner);refreshAnalysisStatus(owner);
-        status.textContent=tasks.some(t=>!projectFor(t))?'':'No unassigned tasks';
+        status.textContent=tasks.some(t=>!projectFor(t))?'':'No unassigned tasks';return true;
       }catch{if(ticket===generation) status.textContent='Tasks unavailable · Reopen to retry'}
     }
+    function clearAssistantTask(cancel=true){
+      const action=assistantTask;assistantTask=null;input.readOnly=false;form.querySelectorAll('input[type=radio]').forEach(r=>r.disabled=false);taskProject.disabled=false;modal.removeAttribute('data-assistant-task');if(cancel)action?.cancel();
+    }
+    modal.addEventListener('close',()=>{if(!modal.open)clearAssistantTask();});
+    this.presentAssistantTask=async action=>{
+      const categories=['Education','Business','Engineering','Work & Operations','Other'];
+      if(!action||typeof action.name!=='string'||!action.name.trim()||action.name.length>100||!categories.includes(action.category)||action.uid!==owner||owner!==api.uid()||busy||orgBusy||modal.open||projectDialog.open||api.busy())return false;
+      enterMode('tasks');const instant=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if(!instant)await new Promise(resolve=>setTimeout(resolve,700));
+      if(action.isCurrent?.()!==true||action.uid!==owner||owner!==api.uid()||railMode!=='tasks'||busy||orgBusy||modal.open||projectDialog.open||api.busy())return false;
+      edit(null);if(!modal.open)return false;
+      assistantTask=action;modal.dataset.assistantTask='true';input.readOnly=true;taskProject.disabled=true;taskProject.parentElement.hidden=true;
+      form.querySelectorAll('input[type=radio]').forEach(r=>{r.checked=r.value===action.category;r.disabled=true;});
+      submit.disabled=true;submit.textContent='Approve & save';
+      const notice=form.querySelector('[role=alert]');notice.textContent='TEXTER is preparing this task. Nothing is saved until you approve.';
+      const chars=Array.from(action.name);let i=0;
+      const fill=()=>{if(assistantTask!==action||!modal.open||owner!==action.uid||api.uid()!==action.uid)return;input.value=chars.slice(0,instant?chars.length:++i).join('');if(input.value!==action.name){setTimeout(fill,Math.max(45,Math.min(150,3200/chars.length)));return;}submit.disabled=false;notice.textContent='Review the name and category, then approve to save.';submit.focus({preventScroll:true});};
+      if(instant)fill();else setTimeout(fill,400);return true;
+    };
     function edit(task,projectId=""){
       if(busy)return;
       if(!owner || owner!==api.uid()){
@@ -805,7 +880,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         });
         return;
       }
-      editing=task;
+      clearAssistantTask();editing=task;
       requestId=crypto.randomUUID();
       form.reset();
       input.value=task?.name || '';
@@ -824,6 +899,16 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       const name=input.value.trim(), uid=owner;
       if(!name){input.focus();return}
       if(busy || !uid || uid!==api.uid())return;
+      if(assistantTask){
+        const action=assistantTask;if(name!==action.name||uid!==action.uid)return;
+        busy=submit.disabled=get('form header button').disabled=true;let navigation=null;
+        try{const result=await action.confirm();if(assistantTask!==action||uid!==owner||uid!==api.uid())return;
+          if(!result?.saved){form.querySelector('[role=alert]').textContent=result?.message||'Task save not confirmed. Return to TEXTER and ask again.';return;}
+          navigation=result.navigation;clearAssistantTask(false);modal.close();
+        }catch{if(uid===api.uid()&&uid===owner)form.querySelector('[role=alert]').textContent='Save not confirmed. Refresh before trying again.';}
+        finally{busy=submit.disabled=get('form header button').disabled=false;if(uid===owner&&uid===api.uid()){if(navigation?.taskId)await this.openOrganizerTask(navigation.taskId,uid);else await refresh();}}
+        return;
+      }
       const body=editing?{name,id:editing.id,revision:editing.revision}:{name,category:form.elements.category.value,requestId};
       generation++;
       busy=submit.disabled=get('form header button').disabled=true;
@@ -858,7 +943,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         api.analysis?.close?.();
         api.reports?.close?.(false);
         api.texter?.reset?.();
-        form.reset();
+        clearAssistantTask();form.reset();
         form.querySelector('[role=alert]').textContent='';
         modal.close();
         get('.qt-add').disabled=!owner;
