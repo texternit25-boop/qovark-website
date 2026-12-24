@@ -10,7 +10,7 @@ test('waveform opens TEXTER, existing settings retain automatic read-aloud',()=>
 test('copilot module uses only explicit POST to the gated route, never task mutations',()=>{
  const js=read('workspace-copilot.js');new vm.Script(js);
  assert.equal((js.match(/method:'POST'/g)||[]).length,1);
- assert.match(js,/if\(!enabled\|\|busy\|\|!question\|\|!valid\(uid,version\)\)return/);
+ assert.match(js,/if\(busy\|\|!question\|\|!valid\(uid,version\)\)return/); assert.match(js,/if\(!enabled\)return/);
  assert.match(js,/api.request\('\/api\/workspace\/copilot'/);
  assert.match(js,/controller\?\.abort\(\)/);
  assert.match(js,/feed.replaceChildren\(\)/);
@@ -23,7 +23,7 @@ test('resilient boot runs before imports without referencing module-only binding
  assert.ok(boot);
  assert.doesNotMatch(boot,/workspaceCopilot\s*=|mountWorkspaceCopilot\?\./);
  assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
- assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261223\.feed-fade"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
+ assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261224\.texter-navigation"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
 });
 test('live states follow observed speech and request lifecycle, not a simulated timer',()=>{
  const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');new vm.Script(js);
@@ -363,4 +363,13 @@ test('phone context drawers use a separate header, blurred remainder and full-he
  assert.match(css,/\[data-qv-context="tasks"\],\[data-qv-context="projects"\]\) :is\(\.bottom-nav,#qvTaskMobileNav\)\{display:none!important/);
  assert.match(css,/\[data-qv-context="tasks"\],\[data-qv-context="projects"\]\)>#inputArea\{bottom:calc\(8px \+ env\(safe-area-inset-bottom,0px\)\)!important/);
  assert.match(css,/#appContent :is\(\.tx-panel\[open\],#taskScope\[open\]\)\{visibility:hidden!important;pointer-events:none!important\}/);
+});
+
+test('navigation respects session and existing control guards without model dispatch',()=>{
+ const js=read('workspace-copilot.js'),html=read('qovark-workspace.html'),css=read('workspace-copilot.css');
+ assert.match(js,/function navigationTarget\(text\)/);assert.match(js,/if\(target\)\{navigate\(target\);return;\}/);assert.match(js,/if\(!enabled\)return;/);
+ assert.match(js,/owner&&owner===api.uid\(\)&&typeof api.navigate==='function'/);
+ assert.match(html,/uid!==auth.currentUser\?\.uid\|\|organizerLocked\(\)/);assert.match(html,/button\.classList\.contains\('disabled'\)\|\|button\.closest\('\[inert\]'\)/);
+ assert.match(html,/button\.click\(\);return true;/);assert.doesNotMatch(js,/Ready · Qwen/);
+ assert.match(js,/getComputedStyle\(dock\)\.visibility==='visible'/);assert.match(css,/#appContent #scrollToBottomBtn\.tc-scroll-centered\{right:var\(--tc-scroll-right,50%\)!important\}/);
 });
