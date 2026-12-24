@@ -666,7 +666,7 @@ body #appContent[data-scope-dock] :is(#qvContextRail,#qvTaskMobileNav,.bottom-na
  .tc-panel[open][data-mode="voice"] .tc-voice-stage:not([hidden]){flex:1;min-height:0;justify-content:safe center;overflow:auto;padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}
  .tc-dock{width:64px;height:64px}
  body #appContent :is(#qvContextRail,#qvTaskMobileNav) #navTexterDesktop{display:none!important;visibility:hidden!important}
- body:has(#historyOverlay.open,#qvContextRail:not([hidden]),#qvContextBlank:not([hidden])) :is(.tc-dock,.tc-dock-fade){visibility:hidden!important;pointer-events:none!important}
+ body:has(#historyOverlay.open,#qvContextShade:not([hidden])) :is(.tc-dock,.tc-dock-fade){visibility:hidden!important;pointer-events:none!important}
 }
 
 

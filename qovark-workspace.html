@@ -8491,13 +8491,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./workspace-reports.css?v=20261223.manual-edit">
 <link rel="stylesheet" href="./texter.css?v=20261223.smart-recheck">
 <script src="./texter.js?v=20261223.phone-overlays"></script>
-<link rel="stylesheet" href="./workspace-copilot.css?v=20261224.live-organizer">
-<script src="./workspace-copilot.js?v=20261224.live-organizer"></script>
+<link rel="stylesheet" href="./workspace-copilot.css?v=20261224.bottom-pace">
+<script src="./workspace-copilot.js?v=20261224.bottom-pace"></script>
 <script src="./workspace-reports.js?v=20261223.manual-edit"></script>
-<script src="./workspace-tasks.js?v=20261224.live-organizer"></script>
-<link rel="stylesheet" href="./workspace-tasks.css?v=20261224.live-organizer">
-<link rel="stylesheet" href="./workspace-final-polish.css?v=20261224.live-organizer">
-<link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261224.live-organizer">
+<script src="./workspace-tasks.js?v=20261224.bottom-pace"></script>
+<link rel="stylesheet" href="./workspace-tasks.css?v=20261224.bottom-pace">
+<link rel="stylesheet" href="./workspace-final-polish.css?v=20261224.bottom-pace">
+<link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261224.bottom-pace">
 <script src="./workspace-viewport.js?v=20261224.measured-inset"></script>
 <link rel="stylesheet" href="./workspace-beta-usage.css?v=20261224.locked-ledger">
 <script src="./workspace-beta-usage.js?v=20261224.locked-ledger"></script>
@@ -19019,6 +19019,25 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       editWork(w,{['link:workspace-task:'+id]:project||null});
       refreshWork(w);await syncWork(w);
     },
+    confirmRemoveProject:project=>confirmInApp('Delete “'+project.name+'”? Its tasks, conversations, reports, files and credit history stay saved. Assigned work returns to standalone Tasks or Conversations.',{title:'Delete project',confirmText:'Delete project',danger:true}),
+    removeProject:async(id,name,uid)=>{
+      const w=workspaceFor(uid);
+      const allowed=()=>currentWork(w)&&taskSidebar?.ownerUid?.()===uid&&(!texterSecurityScopes.deepWork||!!texterSecurityPin);
+      if(!allowed()||w.busy)return false;
+      if(Object.keys(w.changes).length)await syncWork(w);
+      if(!allowed()||w.busy||Object.keys(w.changes).length)return false;
+      // Read the current revision, remove only the folder and its links, and use the
+      // existing owner/PIN-protected compare-and-set. Do not queue or retry a deletion.
+      w.busy=true;
+      try{
+        const remote=await pxxlRequest('/api/workspace/organizer');
+        if(!allowed()||Object.keys(w.changes).length||!Number.isSafeInteger(remote?.revision)||remote.revision<1)return false;
+        const entries=qovarkProjectRemoval(remote.entries,id,name);if(!entries)return false;
+        const result=await pxxlRequest('/api/workspace/organizer',{method:'POST',body:JSON.stringify({revision:remote.revision,entries})});
+        if(!allowed()||result?.revision!==remote.revision+1)return false;
+        w.base=entries;w.status='Projects synced';rememberWork(w);return true;
+      }finally{w.busy=false;if(allowed())refreshWork(w);}
+    },
     confirmTrash:task=>confirmInApp('Move “'+task.name+'” to Trash? Its conversation, reports, files and credit history stay saved. You can restore the task at any time. Running analysis will not be cancelled.',{title:'Delete task',confirmText:'Move to Trash',danger:true}),
     onTrash:(task,uid)=>{
       if(uid!==auth.currentUser?.uid)return;
@@ -19098,7 +19117,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     presentProject:action=>{
       if(!action?.uid||action.uid!==auth.currentUser?.uid||organizerLocked()||(texterSecurityScopes.deepWork&&!texterSecurityPin))return false;
       const app=document.getElementById('appContent');if(app?.matches('[data-smart-recheck],[data-scope-dock]'))return false;
-      return taskSidebar?.presentAssistantProject?.(action)===true;
+      return taskSidebar?.presentAssistantProject?.(action)??false;
     },
     openTask:async(id,uid)=>{
       if(!uid||uid!==auth.currentUser?.uid||organizerLocked()||(texterSecurityScopes.deepWork&&!texterSecurityPin))return false;

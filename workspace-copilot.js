@@ -27,8 +27,6 @@
     document.body.append(dialog);
     const railEntry=api.chatTrigger,railRobot=railEntry?.querySelector('.tc-rail-robot');if(railRobot)railRobot.innerHTML=robot;
     const mobileEntry=api.mobileChatTrigger,mobileRobot=mobileEntry?.querySelector('.tc-rail-robot');if(mobileRobot)mobileRobot.innerHTML=robot;
-    const compactEntry=document.createElement('button');compactEntry.type='button';compactEntry.id='navTexterCompact';compactEntry.className='icon';compactEntry.setAttribute('aria-label','Open TEXTER assistant');compactEntry.title='TEXTER assistant';compactEntry.innerHTML=robot;document.querySelector('#appContent .top-icons')?.prepend(compactEntry);compactEntry.onclick=()=>openChatFromCompact();
-    function openChatFromCompact(){open('chat',compactEntry);}
     const phoneLayout=()=>typeof root.matchMedia==='function'?root.matchMedia('(max-width:767px)').matches:innerWidth<=767;
     function focusWorkspaceLauncher(){
       const header=document.getElementById('openChatHistoryBtn');
@@ -42,7 +40,7 @@
     let owner=null,epoch=0,enabled=false,busy=false,checking=false,controller=null,recognition=null,speechRequested=false,minimized=false,readyLabel='Ready',voiceMode=false,returnFocus=api.trigger,availabilityOwner=null,organizerMode=false,pendingProposal=null;
     const valid=(uid,e)=>(dialog.open||minimized)&&uid===api.uid()&&owner===uid&&e===epoch;
     function status(text,phase='ready'){state.textContent=text;get('.tc-voice-state').textContent=text;dialog.dataset.state=phase;dock.dataset.state=phase;}
-    function railAvailability(value,uid=null){availabilityOwner=uid;for(const entry of [railEntry,mobileEntry,compactEntry])if(entry){entry.dataset.availability=value;entry.title=value==='live'?'TEXTER available':value==='unavailable'?'TEXTER unavailable':'TEXTER';}}
+    function railAvailability(value,uid=null){availabilityOwner=uid;for(const entry of [railEntry,mobileEntry])if(entry){entry.dataset.availability=value;entry.title=value==='live'?'TEXTER available':value==='unavailable'?'TEXTER unavailable':'TEXTER';}}
     function syncRailIdentity(){if(availabilityOwner&&availabilityOwner!==api.uid())railAvailability('unknown');}
     function stopVoice(){const was=speechRequested;speechRequested=false;if(was)api.stop();get('.tc-stop').hidden=true;get('.tc-voice-stop').disabled=true;}
     function playback(event){
@@ -131,12 +129,12 @@
     }
     function close(){const focus=returnFocus;minimized=false;dock.hidden=true;if(dialog.open)dialog.close();clear();resizeDock();if(mobileEntry&&focus===mobileEntry&&!focus.getClientRects?.().length)focusWorkspaceLauncher();else focus?.focus();}
     function minimize(){if(!dialog.open)return;if(!owner||owner!==api.uid()){close();return;}hideShortcuts();haltRecognition();const hadVoice=speechRequested;stopVoice();if(hadVoice||dialog.dataset.state==='listening')status(busy?'Thinking…':readyLabel,busy?'thinking':'ready');minimized=true;dialog.close();dock.hidden=false;resizeDock();if(dock.hidden)focusWorkspaceLauncher();else dock.focus();}
-    get('.tc-close').onclick=close;get('.tc-minimize').onclick=minimize;dock.onclick=()=>open(null);
+    get('.tc-close').onclick=close;get('.tc-minimize').onclick=minimize;dock.onclick=()=>minimized?open(null):open('chat',dock);
     dialog.addEventListener('cancel',e=>{e.preventDefault();if(matchMedia('(max-width:767px)').matches)minimize();else close();});
     dialog.addEventListener('close',()=>{if(!dialog.open&&!minimized&&owner!==null)clear();});
     dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}else if(!e.target.closest('.tc-shortcuts,.tc-plus'))hideShortcuts();});
     api.observeIdentity(()=>{syncRailIdentity();if((dialog.open||minimized)&&owner!==api.uid())close();});
-    const check=setInterval(()=>{syncRailIdentity();if((dialog.open||minimized)&&owner!==api.uid())close();if(minimized)resizeDock();},500);
+    const check=setInterval(()=>{syncRailIdentity();if((dialog.open||minimized)&&owner!==api.uid())close();resizeDock();},500);
     function stopSpeaking(){stopVoice();status(busy?'Thinking…':readyLabel,busy?'thinking':'ready');}
     get('.tc-stop').onclick=stopSpeaking;get('.tc-voice-stop').onclick=stopSpeaking;
     plus.onclick=()=>{get('.tc-info').open=false;shortcuts.hidden=!shortcuts.hidden;plus.setAttribute('aria-expanded',String(!shortcuts.hidden));};
@@ -226,16 +224,17 @@
       }finally{if(valid(p.uid,p.epoch)){busy=false;controller=null;controls();if(!saved&&dialog.dataset.state==='thinking')status(readyLabel,'ready');}}
       return saved;
     }
-    function presentProjectProposal(p,proposal){
+    async function presentProjectProposal(p,proposal){
       if(!p||proposal.kind!=='create_project'||typeof api.presentProject!=='function'||!dialog.open)return;
       // The server provides an exact signed proposal and display summary. No arbitrary UI selectors.
       const match=proposal.summary.match(/^Create project “([\s\S]{1,100})”\.$/);
       if(!match)return;
-      p.inProjectForm=true;minimize();
+      p.inProjectForm=true;status('Opening Projects…','thinking');minimize();
       const confirm=async()=>({saved:await confirmProposal(p)===true,message:p.notice.textContent});
-      const cancel=()=>{p.inProjectForm=false;if(pendingProposal===p)discardProposal('Cancelled · no change made.');};
-      try{if(api.presentProject({name:match[1],uid:p.uid,confirm,cancel})===true){append('assistant','Opened Projects and prepared the project name. Select Save to approve it.');return;}}catch{}
-      p.inProjectForm=false;open(null);
+      const cancel=()=>{p.inProjectForm=false;if(pendingProposal===p){discardProposal('Cancelled · no change made.');status(readyLabel,'ready');}};
+      const isCurrent=()=>valid(p.uid,p.epoch)&&minimized&&pendingProposal===p&&p.inProjectForm;
+      try{if(await api.presentProject({name:match[1],uid:p.uid,confirm,cancel,isCurrent})===true){if(isCurrent()){status('Review the project name · approval needed','ready');append('assistant','Opened Projects. Review the name in the actual form and approve to save.');}return;}}catch{}
+      p.inProjectForm=false;if(valid(p.uid,p.epoch)&&pendingProposal===p&&minimized){status('Project form unavailable · review proposal','ready');open(null);}
     }
     async function submit(){
       const question=input.value.trim(),uid=owner,version=epoch;
@@ -252,7 +251,7 @@
         if(!valid(uid,version))return;
         if(typeof result?.answer!=='string'||!result.answer.trim())throw Error('Empty reply');
         append('assistant',result.answer);readyLabel=organizerMode?'Organizer ready · saved workspace':result.source==='workspace'?'Ready · saved workspace data':'Ready · AI reply';status(readyLabel,'ready');
-        if(organizerMode&&result.proposal){renderProposal(result.proposal);const p=pendingProposal;if(p&&result.proposal.kind==='create_project')setTimeout(()=>{if(valid(uid,version)&&pendingProposal===p&&!busy)presentProjectProposal(p,result.proposal);},0);}
+        if(organizerMode&&result.proposal){renderProposal(result.proposal);const p=pendingProposal;if(p&&result.proposal.kind==='create_project')setTimeout(()=>{if(valid(uid,version)&&pendingProposal===p&&!busy)presentProjectProposal(p,result.proposal);},matchMedia('(prefers-reduced-motion: reduce)').matches?0:480);}
         if(organizerMode&&result.navigation){if(voiceMode)setMode(false);const button=renderNavigation(result.navigation);if(button&&/^open task\s+/i.test(normalized))setTimeout(()=>{if(valid(uid,version)&&!busy&&dialog.open)button.click();},0);}
         if(dialog.open&&!result.proposal&&(voiceMode||get('.tc-voice').checked))await speak(result.answer,uid,version);
       }catch(error){if(valid(uid,version)){status(['daily_limit','shared_capacity','model_capacity'].includes(error?.code)?'Reply allowance limited. Check Usage.':'Answer unavailable. No automatic retry.','unavailable');input.value=question;}}
@@ -262,34 +261,43 @@
     function positionChatScroll(){
       const button=document.getElementById('scrollToBottomBtn'),chat=document.getElementById('chatArea');if(!button||!chat)return;
       const cr=chat.getBoundingClientRect(),dr=dock.getBoundingClientRect(),parent=button.offsetParent,pr=parent?.getBoundingClientRect();
-      const visible=minimized&&!dock.hidden&&dr.width>0&&dr.height>0&&getComputedStyle(dock).visibility==='visible'&&getComputedStyle(dock).display!=='none'&&cr.width>0&&cr.height>0&&getComputedStyle(chat).display!=='none'&&getComputedStyle(chat).visibility==='visible'&&!!pr;
+      const visible=!dock.hidden&&dr.width>0&&dr.height>0&&getComputedStyle(dock).visibility==='visible'&&getComputedStyle(dock).display!=='none'&&cr.width>0&&cr.height>0&&getComputedStyle(chat).display!=='none'&&getComputedStyle(chat).visibility==='visible'&&!!pr;
       button.classList.toggle('tc-scroll-centered',visible);
       if(visible){const bw=button.getBoundingClientRect().width;const right=Math.max(12,pr.left+parent.clientLeft+parent.clientWidth-(cr.left+cr.width/2+bw/2));button.style.setProperty('--tc-scroll-right',right+'px');}
       else button.style.removeProperty('--tc-scroll-right');
     }
     function resizeDock(){
       railEntry?.classList.toggle('tc-rail-docked',minimized);
-      compactEntry.dataset.minimized=String(minimized);
-      compactEntry.setAttribute('aria-label',minimized?'Restore TEXTER assistant':'Open TEXTER assistant');
       if(mobileEntry){
         mobileEntry.dataset.minimized=String(minimized);
         mobileEntry.setAttribute('aria-label',minimized?'Restore TEXTER assistant':'Open TEXTER assistant');
         const caption=mobileEntry.querySelector('small');if(caption)caption.textContent=minimized?'Resume assistant':'Workspace assistant';
       }
       fade.hidden=true;
-      if(phoneLayout()){dock.hidden=true;positionChatScroll();return;}
-      if(!minimized){dock.hidden=true;positionChatScroll();return;}
-      dock.hidden=false;
-      const v=root.visualViewport,height=v?.height||innerHeight,width=v?.width||innerWidth,top=v?.offsetTop||0,left=v?.offsetLeft||0,area=document.getElementById('inputArea'),box=area?.querySelector('.input-box'),ar=area?.getBoundingClientRect(),br=box?.getBoundingClientRect(),phone=width<768,size=phone?64:76;
+      const app=document.getElementById('appContent');
+      const visibleNode=node=>!!(node?.getClientRects().length&&getComputedStyle(node).display!=='none'&&getComputedStyle(node).visibility==='visible'&&!node.closest('[hidden],[inert]'));
+      const railRect=railEntry?.getBoundingClientRect();
+      const railPoint=railRect&&document.elementFromPoint(railRect.left+railRect.width/2,railRect.top+railRect.height/2);
+      const railVisible=visibleNode(railEntry)&&!!railPoint&&railEntry.contains(railPoint);
+      const blocked=!visibleNode(app)||(!api.uid()&&!api.canUnlock?.())||dialog.open||
+        app?.matches('[data-smart-recheck],[data-scope-dock]')||
+        document.body.matches('.keyboard-open')||
+        !!document.querySelector('#settingsPanel.open,#servicesView.active,#historyOverlay.open,#qvContextShade:not([hidden]),#blurLayer.active,#securityOverlay.active,#securityScopesModal.active,#emailVerificationOverlay.active,dialog[open]');
+      const useDock=!blocked&&(minimized||!railVisible);
+      dock.hidden=!useDock;
+      dock.setAttribute('aria-label',minimized?'Restore TEXTER':'Open TEXTER assistant');dock.title=minimized?'Restore TEXTER':'TEXTER assistant';
+      if(!minimized)dock.dataset.state=availabilityOwner===api.uid()&&availabilityOwner?(railEntry?.dataset.availability==='live'||mobileEntry?.dataset.availability==='live'?'ready':'unavailable'):'idle';
+      if(!useDock){positionChatScroll();return;}
+      const v=root.visualViewport,height=v?.height||innerHeight,width=v?.width||innerWidth,top=v?.offsetTop||0,left=v?.offsetLeft||0,area=document.getElementById('inputArea'),box=area?.querySelector('.input-box'),ar=visibleNode(area)?area.getBoundingClientRect():null,br=visibleNode(box)?box.getBoundingClientRect():null,phone=width<768,size=phone?52:76;
       const right=Math.max(12,innerWidth-(left+width)+12);
       const nav=[document.querySelector('.bottom-nav'),document.getElementById('qvTaskMobileNav')].filter(el=>el&&!el.hidden&&getComputedStyle(el).display!=='none').map(el=>el.getBoundingClientRect()).find(r=>r.height&&r.top>=top&&r.top<top+height&&r.width>width/2);
-      const baseline=phone?(nav?Math.max(12,innerHeight-nav.top+8):Math.max(12,innerHeight-top-height+8)):Math.max(96,innerHeight-(top+height)+96);let bottom=baseline;
+      const baseline=phone?(nav?Math.max(12,innerHeight-nav.top+8):Math.max(14,innerHeight-top-height+12)):Math.max(28,innerHeight-(top+height)+28);let bottom=baseline;
       if(ar&&ar.width&&ar.height&&ar.top<top+height&&ar.bottom>top){
-        const space=left+width-(br?.right||ar.right);bottom=space>=size+18?Math.max(16,innerHeight-ar.bottom+(ar.height-size)/2+(phone?10:18)):Math.max(16,innerHeight-ar.top+(phone?8:22));
+        const space=left+width-(br?.right||ar.right);bottom=Math.max(baseline,space>=size+18?Math.max(16,innerHeight-ar.bottom+(ar.height-size)/2+(phone?10:18)):Math.max(16,innerHeight-ar.top+(phone?8:22)));
       }
       bottom=Math.max(12,Math.min(bottom,innerHeight-top-size-12));dock.style.right=right+'px';dock.style.bottom=bottom+'px';
       const chat=document.getElementById('chatArea'),cr=chat?.getBoundingClientRect();
-      if(cr?.width&&cr?.height&&getComputedStyle(chat).visibility!=='hidden'&&getComputedStyle(chat).display!=='none'){
+      if(cr?.width&&cr?.height&&getComputedStyle(chat).visibility!=='hidden'&&getComputedStyle(chat).display!=='none'&&!app?.matches('[data-qv-welcome-visible],[data-qv-browsing]')&&!visibleNode(document.getElementById('welcomeCard'))&&!document.querySelector('.app-view.active,.deep-work-page.active')){
         fade.hidden=false;
         const hostRect=fadeHost.getBoundingClientRect();
         fade.style.right=Math.max(0,hostRect.right-(innerWidth-right+9))+'px';
@@ -306,6 +314,6 @@
     root.visualViewport?.addEventListener('resize',resize);root.visualViewport?.addEventListener('scroll',resize);root.navigator?.virtualKeyboard?.addEventListener?.('geometrychange',resize);root.addEventListener('resize',resize);root.addEventListener('scroll',resizeDock,{passive:true});
     const observer=typeof ResizeObserver==='function'&&document.getElementById('inputArea')?new ResizeObserver(resizeDock):null;observer?.observe(document.getElementById('inputArea'));const feedArea=document.getElementById('chatArea');if(feedArea)observer?.observe(feedArea);
     resize();controls();get('.tc-voice-stop').disabled=true;
-    return {open,openVoice:trigger=>open('voice',trigger),openChat:trigger=>open('chat',trigger),suppress(){if(dialog.open){if(owner&&owner===api.uid())minimize();else close();}},close,destroy(){close();stopUsage?.();clearInterval(check);observer?.disconnect();root.removeEventListener('qovark-copilot-speech-state',playback);root.visualViewport?.removeEventListener('resize',resize);root.visualViewport?.removeEventListener('scroll',resize);root.navigator?.virtualKeyboard?.removeEventListener?.('geometrychange',resize);root.removeEventListener('resize',resize);root.removeEventListener('scroll',resizeDock);railEntry?.classList.remove('tc-rail-docked');fade.remove();dock.remove();compactEntry.remove();dialog.remove();}};
+    return {open,openVoice:trigger=>open('voice',trigger),openChat:trigger=>open('chat',trigger),suppress(){if(dialog.open){if(owner&&owner===api.uid())minimize();else close();}},close,destroy(){close();stopUsage?.();clearInterval(check);observer?.disconnect();root.removeEventListener('qovark-copilot-speech-state',playback);root.visualViewport?.removeEventListener('resize',resize);root.visualViewport?.removeEventListener('scroll',resize);root.navigator?.virtualKeyboard?.removeEventListener?.('geometrychange',resize);root.removeEventListener('resize',resize);root.removeEventListener('scroll',resizeDock);railEntry?.classList.remove('tc-rail-docked');fade.remove();dock.remove();dialog.remove();}};
   };
 })(window);
