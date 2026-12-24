@@ -7543,8 +7543,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   <!-- AUTH OVERLAYS -->
   <div class="overlay" id="accountOverlay">
-    <button type="button" id="closeAccountOverlayBtn" style="position:absolute; top:20px; left:20px; width:40px; height:40px; border-radius:50%; border:1px solid var(--border); background:var(--surface); color:var(--primary); cursor:pointer;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m14 6-6 6 6 6"/></svg></button>
-    <div class="overlay-title" id="overlayTitle">Sign Up</div>
+    <button type="button" id="closeAccountOverlayBtn" class="qv-auth-back" aria-label="Back to workspace"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+    <div class="overlay-title" id="overlayTitle">Sign in</div>
     <button type="button" class="main-btn" id="googleSignInBtn" style="background: #ffffff; color: #0f172a; border: 1px solid rgba(15,23,42,0.12); display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 16px;">
       <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
         <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -7555,7 +7555,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <span>Continue with Google</span>
     </button>
 
-    <div class="form-group" id="usernameGroup">
+    <div class="form-group" id="usernameGroup" style="display:none">
       <input type="text" class="form-input" id="username" aria-label="Username" aria-describedby="usernameError" placeholder="Username" autocomplete="username" autocapitalize="words">
       <div class="error-text" id="usernameError">Username is required (at least 3 characters).</div>
     </div>
@@ -7571,38 +7571,52 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div class="error-text" id="passwordError">Password must be at least 8 characters and include letters, numbers, and symbols (e.g. @, #, !, $).</div>
     </div>
 
-    <div class="form-group" id="confirmPasswordGroup">
+    <div class="form-group" id="confirmPasswordGroup" style="display:none">
       <input type="password" class="form-input" id="confirmPassword" aria-label="Confirm password" aria-describedby="confirmPasswordError" placeholder="Confirm password" autocomplete="new-password">
       <button type="button" class="toggle-password" data-target="confirmPassword" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button>
       <div class="error-text" id="confirmPasswordError">Passwords do not match.</div>
     </div>
 
     <div class="error-text" id="authError" style="max-width:340px; width:100%; margin-bottom:6px;">Error</div>
-    <button type="button" class="main-btn" id="authBtn">Sign Up</button>
-    <div class="switch-text" id="switchMode">Already have account? <span>Login</span></div>
+    <button type="button" class="main-btn" id="authBtn">Sign in</button>
+    <button type="button" class="qv-closed-link" id="switchMode">New to QOVARK? Review account creation</button>
+  </div>
+
+  <div class="overlay" id="registrationPolicyOverlay" role="dialog" aria-modal="true" aria-labelledby="registrationPolicyTitle">
+    <button type="button" class="qv-auth-back" id="registrationPolicyBackBtn" aria-label="Back to sign in"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+    <div class="overlay-title" id="registrationPolicyTitle">Account creation</div>
+    <section class="qv-policy-review" aria-label="Account policy review">
+      <strong>Use QOVARK responsibly</strong>
+      <p>Keep your account secure, respect other people's rights and privacy, and review your work before sharing or relying on it. Automated results are not independent certification.</p>
+      <p>Under 13s are not eligible. Ages 13–17 require verified guardian permission and eligible services; adults 18+ may register independently when applicable requirements are met. Guardian permission cannot override provider restrictions.</p>
+      <p class="qv-policy-draft-note" id="registrationStatusText" role="status" aria-live="polite">New registration is not open. Existing accounts can sign in.</p>
+      <p>Preview the <a href="./terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>, <a href="./terms.html#acceptable-use" target="_blank" rel="noopener noreferrer">Acceptable Use Policy</a> and <a href="./privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. These are policy review drafts, not yet in force.</p>
+      <label><input type="checkbox" disabled id="registrationReviewCheckbox"><span>Agreement will be available when registration is open and approved policies are effective. This preview saves no consent.</span></label>
+    </section>
+    <button type="button" class="main-btn" id="registrationAgreeBtn" disabled>Agree &amp; continue</button>
+    <a class="qv-closed-link" href="./contact.html" target="_blank" rel="noopener noreferrer">Contact QOVARK support</a>
   </div>
 
   <!-- QOVARK email verification: code is checked server-side; restored and legacy sessions are gated too. -->
   <div class="custom-modal-overlay" id="emailVerificationOverlay" aria-hidden="true" style="z-index:76000;">
     <section class="custom-modal" role="dialog" aria-modal="true" aria-labelledby="emailVerificationTitle" style="max-width:390px;">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
-        <div style="width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--primary-soft);color:var(--accent);"><i class="fa-solid fa-envelope-circle-check"></i></div>
+        <button type="button" class="qv-auth-back" id="emailVerificationCancelBtn" aria-label="Cancel verification and return to sign in"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
         <div style="min-width:0;flex:1;">
           <h3 id="emailVerificationTitle" style="font-size:18px;color:var(--text);">Verify your email</h3>
           <p style="font-size:12px;color:var(--text-muted);margin-top:3px;">A one-time code from QOVARK Security</p>
         </div>
       </div>
       <p id="emailVerificationDescription" style="color:var(--text-muted);font-size:13px;line-height:1.55;margin-bottom:14px;">Enter the six-digit code sent to your email address.</p>
-      <input id="emailVerificationCode" class="form-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="Six-digit email verification code" style="text-align:center;letter-spacing:8px;font-size:22px;font-weight:800;">
+      <div class="qv-otp-row" id="emailVerificationDigits" role="group" aria-label="Six-digit email verification code"><input class="qv-otp-digit" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="Digit 1 of 6"><input class="qv-otp-digit" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="Digit 2 of 6"><input class="qv-otp-digit" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="Digit 3 of 6"><input class="qv-otp-digit" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="Digit 4 of 6"><input class="qv-otp-digit" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="Digit 5 of 6"><input class="qv-otp-digit" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="Digit 6 of 6"></div><input id="emailVerificationCode" type="hidden">
       <div id="emailVerificationError" class="error-text" role="alert" style="margin:8px 0 12px;"></div>
-      <button type="button" id="emailVerificationVerifyBtn" class="main-btn" style="margin-top:6px;">Verify email</button>
+      <button type="button" id="emailVerificationVerifyBtn" class="main-btn" style="margin-top:6px;" disabled>Verify email</button>
       <button type="button" id="emailVerificationResendBtn" style="width:100%;margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:12px;background:transparent;color:var(--accent);font-weight:700;cursor:pointer;">Resend code</button>
-      <button type="button" id="emailVerificationCancelBtn" style="width:100%;margin-top:8px;padding:10px;border:0;border-radius:12px;background:transparent;color:var(--text-muted);font-weight:600;cursor:pointer;">Cancel</button>
     </section>
   </div>
 
   <div class="overlay" id="agreementOverlay">
-    <div class="overlay-title">Terms &amp; Conditions</div>
+    <div class="overlay-title">Existing account setup</div>
     <div class="terms-box">
       Welcome to QOVARK.<br><br>
       By continuing you agree to our security policies, privacy rules and platform guidelines.<br><br>
@@ -8461,6 +8475,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./workspace-controls.css?v=20261223.picker">
 <script src="./workspace-controls.js?v=20261223.picker"></script>
 <script src="./workspace-capabilities.js"></script>
+<link rel="stylesheet" href="./workspace-registration.css?v=20261224.closed-registration">
+<script src="./workspace-registration.js?v=20261224.closed-registration"></script>
 <link rel="stylesheet" href="./task-scope.css">
 <script src="./scope-intake.js"></script>
 <script src="./task-scope.js?v=20261223.scope-header"></script>
@@ -8478,7 +8494,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, onAuthStateChanged, GoogleAuthProvider, EmailAuthProvider, signInWithPopup, signInWithCredential, linkWithCredential, linkWithPopup, reauthenticateWithCredential, fetchSignInMethodsForEmail, getIdToken } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+  import { getAuth, getAdditionalUserInfo, signInWithEmailAndPassword, signOut, updateProfile, onAuthStateChanged, GoogleAuthProvider, EmailAuthProvider, signInWithPopup, signInWithCredential, linkWithCredential, linkWithPopup, reauthenticateWithCredential, fetchSignInMethodsForEmail, getIdToken } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
   import { getFirestore, doc, setDoc, getDoc, collection, query, orderBy, getDocs, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
   import { getStorage, ref as storageRef, uploadString, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-storage.js";
 
@@ -8593,7 +8609,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   let chatExpanded = false;
   let lastAIError = null;
   let selectedImage = "";
-  let isLoginMode = false;
+  const isLoginMode = true; // This release is existing-account sign-in only.
   let pendingPostContinueAction = null;
 
   const PXXL_API_BASE = "https://api.qovark.com";
@@ -9166,6 +9182,28 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   const emailVerificationResendBtn = document.getElementById("emailVerificationResendBtn");
   let emailVerificationContext = null;
   let emailVerificationBusy = false;
+  let qovarkAuthActionBusy = false;
+  let rejectedRegistrationUid = null;
+  const emailVerificationDigits = window.mountQovarkVerificationCode?.(document.getElementById("emailVerificationDigits"),emailVerificationCode,()=>updateEmailVerificationButton());
+  function updateEmailVerificationButton(){
+    if(emailVerificationVerifyBtn)emailVerificationVerifyBtn.disabled=emailVerificationBusy||!emailVerificationContext||(!emailVerificationContext.verificationTicket&&!/^\d{6}$/.test(emailVerificationCode?.value||""));
+  }
+  async function openRegistrationReview(){
+    if(auth.currentUser||qovarkAuthActionBusy)return;
+    resetAuthFields();openOverlay(document.getElementById('registrationPolicyOverlay'));
+    const statusNode=document.getElementById('registrationStatusText');
+    statusNode.textContent='Registration is not open. Checking availability…';
+    const result=await window.loadQovarkRegistrationStatus?.(PXXL_API_BASE);
+    statusNode.textContent=result?.verified?'New registration is closed. Existing accounts can sign in.':'Registration is unavailable. Existing accounts can sign in.';
+    // The disabled agreement is review only; no client path creates an account or sends a new-user OTP.
+  }
+  async function rejectUnadmittedIdentity(user){
+    if(!user?.uid||rejectedRegistrationUid===user.uid)return;
+    rejectedRegistrationUid=user.uid;
+    try{if(auth.currentUser?.uid===user.uid)await signOut(auth).catch(()=>{});}
+    finally{rejectedRegistrationUid=null;}
+    if(!auth.currentUser){resetAuthFields();openOverlay(accountOverlay);hideHUD();authError.textContent="New QOVARK accounts are not being admitted. Sign in with the method of an existing account.";authError.classList.add('visible');}
+  }
 
   const usernameError = document.getElementById('usernameError');
   const emailError = document.getElementById('emailError');
@@ -9192,14 +9230,14 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   function showEmailVerification(context) {
     emailVerificationContext = { ...context, verificationTicket: context.verificationTicket || null };
-    if (emailVerificationCode) emailVerificationCode.value = "";
+    emailVerificationDigits?.clear();updateEmailVerificationButton();
     if (emailVerificationError) { emailVerificationError.textContent = ""; emailVerificationError.classList.remove("visible"); }
     if (emailVerificationDescription) {
       emailVerificationDescription.textContent = `Enter the six-digit code sent to ${context.email}. It expires in 10 minutes.`;
     }
     emailVerificationOverlay?.classList.add("active");
     emailVerificationOverlay?.setAttribute("aria-hidden", "false");
-    setTimeout(() => emailVerificationCode?.focus(), 120);
+    setTimeout(() => {if(emailVerificationOverlay?.classList.contains("active"))emailVerificationDigits?.focus();},120);
   }
 
   function setEmailVerificationError(message) {
@@ -9223,10 +9261,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     if (!qovarkIsOnline()) return true; // Preserve offline access to locally cached workspace data.
     const email = String(user.email).trim().toLowerCase();
 
-    // During a new-account verification, Firebase emits auth-state changes
-    // before the one-time ticket is completed. Do not start a second challenge.
-    if (emailVerificationContext?.purpose === "signup" &&
-        String(emailVerificationContext.email || "").toLowerCase() === email) return false;
     if (emailVerificationContext &&
         String(emailVerificationContext.email || "").toLowerCase() === email &&
         emailVerificationOverlay?.classList.contains("active")) return false;
@@ -9249,6 +9283,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   async function finishQovarkEmailVerification() {
     if (emailVerificationBusy || !emailVerificationContext) return;
     const context = emailVerificationContext;
+    const current = auth.currentUser;
+    if(!current||String(current.email||'').trim().toLowerCase()!==String(context.email||'').trim().toLowerCase()||context.purpose==='signup'||context.purpose==='signup-google'){
+      setEmailVerificationError("Sign in with an existing account before verifying your email.");return;
+    }
     const code = String(emailVerificationCode?.value || "").replace(/\D/g, "");
     if (!context.verificationTicket && !/^\d{6}$/.test(code)) {
       setEmailVerificationError("Enter all six digits from the email.");
@@ -9269,82 +9307,41 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         if (!context.verificationTicket) throw new Error("The server did not return a verification session. Please request a new code.");
       }
 
-      let user = auth.currentUser;
-      if (context.purpose === "signup") {
-        if (user && String(user.email || "").toLowerCase() === context.email) {
-          // A previous attempt may have created the account before the network failed.
-        } else {
-          const password = passwordInput.value;
-          if (!password) throw new Error("Your password field is empty. Return to sign-up and request a new code.");
-          let credential;
-          try {
-            credential = await createUserWithEmailAndPassword(auth, context.email, password);
-          } catch (createError) {
-            if (createError?.code === "auth/email-already-in-use") {
-              throw new Error("A QOVARK account already exists with this email. Cancel this verification, choose Login, and use the sign-in method you originally registered with. If that was Google, choose Continue with Google, then open Settings → Security & Privacy → Sign-in methods to add a password. Do not create another account.");
-            }
-            throw createError;
-          }
-          user = credential.user;
-          await updateProfile(user, { displayName: context.username });
-        }
-      } else {
-        if (!user || String(user.email || "").toLowerCase() !== context.email) {
-          throw new Error("Your sign-in session changed. Please sign in again and request a new code.");
-        }
+      const user=auth.currentUser;
+      if(!user||user.uid!==current.uid||String(user.email||'').trim().toLowerCase()!==String(context.email||'').trim().toLowerCase())throw new Error("Your sign-in session changed. Please sign in again.");
+      if(!context.emailCompleted){
+        await pxxlRequest("/api/auth/email-code/complete",{method:"POST",body:JSON.stringify({verificationTicket:context.verificationTicket})});
+        context.emailCompleted=true;
       }
-
-      await pxxlRequest("/api/auth/email-code/complete", {
-        method: "POST",
-        body: JSON.stringify({ verificationTicket: context.verificationTicket })
-      });
       await user.reload();
       await user.getIdToken(true);
       if (!user.emailVerified) throw new Error("Your email was checked, but Firebase has not refreshed the verified account status. Please retry once.");
 
-      emailVerificationOverlay?.classList.remove("active");
-      emailVerificationOverlay?.setAttribute("aria-hidden", "true");
-      emailVerificationContext = null;
-
-      if (context.purpose === "signup") {
-        await savePxxlProfile({ termsAccepted: false });
-        resetAuthFields();
-        hideHUD();
-        transitionOverlay("Review terms", agreementOverlay, 500);
-        showToast("Email verified. Your account is ready for setup.");
-      } else {
-        await loadPxxlProfile();
-        await refreshPxxlData();
-        resetAuthFields();
-        hideHUD();
-        if (texterProfile?.terms_accepted === false) {
-          transitionOverlay("Review terms", agreementOverlay, 350);
-        } else {
-          closeAllOverlays();
-        }
-        showToast("Email verified. Welcome back.");
-      }
+      await loadPxxlProfile();await refreshPxxlData();
+      emailVerificationOverlay?.classList.remove("active");emailVerificationOverlay?.setAttribute("aria-hidden","true");
+      emailVerificationContext=null;emailVerificationDigits?.clear();
+      resetAuthFields();hideHUD();
+      if(texterProfile?.terms_accepted===false)transitionOverlay("Review terms",agreementOverlay,350);
+      else closeAllOverlays();
+      showToast("Email verified. Welcome back.");
     } catch (error) {
       hideHUD();
       setEmailVerificationError(safeUserFacingText(error.message, "Verification failed. Please try again."));
     } finally {
       emailVerificationBusy = false;
-      if (emailVerificationVerifyBtn) { emailVerificationVerifyBtn.disabled = false; emailVerificationVerifyBtn.textContent = "Verify email"; }
-      if (emailVerificationResendBtn) emailVerificationResendBtn.disabled = false;
+      if(emailVerificationVerifyBtn)emailVerificationVerifyBtn.textContent="Verify email";updateEmailVerificationButton();
+      if(emailVerificationResendBtn)emailVerificationResendBtn.disabled=Boolean(emailVerificationContext?.emailCompleted);
     }
   }
 
-  emailVerificationCode?.addEventListener("input", () => {
-    emailVerificationCode.value = emailVerificationCode.value.replace(/\D/g, "").slice(0, 6);
-  });
   emailVerificationVerifyBtn?.addEventListener("click", finishQovarkEmailVerification);
   emailVerificationResendBtn?.addEventListener("click", async () => {
-    if (emailVerificationBusy || !emailVerificationContext) return;
+    if(emailVerificationBusy||!emailVerificationContext||emailVerificationContext.emailCompleted||!auth.currentUser)return;
     try {
       emailVerificationResendBtn.disabled = true;
       const result = await requestQovarkEmailCode(emailVerificationContext.email);
       emailVerificationContext.verificationTicket = null;
-      if (emailVerificationCode) emailVerificationCode.value = "";
+      emailVerificationDigits?.clear();updateEmailVerificationButton();emailVerificationDigits?.focus();
       if (emailVerificationError) { emailVerificationError.textContent = ""; emailVerificationError.classList.remove("visible"); }
       showToast("A new verification code has been requested.");
     } catch (error) {
@@ -9354,27 +9351,26 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
   });
   document.getElementById("emailVerificationCancelBtn")?.addEventListener("click", async () => {
-    const purpose = emailVerificationContext?.purpose;
-    const pendingEmail = emailVerificationContext?.email;
-    emailVerificationContext = null;
+    if(emailVerificationBusy)return;
+    const pendingEmail=emailVerificationContext?.email;
+    emailVerificationContext=null;emailVerificationDigits?.clear();updateEmailVerificationButton();
     emailVerificationOverlay?.classList.remove("active");
     emailVerificationOverlay?.setAttribute("aria-hidden", "true");
-    if (purpose !== "signup" && auth.currentUser &&
+    if (auth.currentUser &&
         String(auth.currentUser.email || "").toLowerCase() === String(pendingEmail || "").toLowerCase()) {
       await unregisterQovarkPushToken();
       await signOut(auth).catch(() => {});
     }
-    resetAuthFields();
-    hideHUD();
+    resetAuthFields();hideHUD();openOverlay(accountOverlay);
   });
 
-  function syncAuthModeUI() {
-    if (overlayTitle) overlayTitle.textContent = isLoginMode ? "Login" : "Sign Up";
-    if (authBtn) authBtn.textContent = isLoginMode ? "Login" : "Sign Up";
-    if (switchMode) switchMode.innerHTML = isLoginMode ? `Don't have account? <span>Sign Up</span>` : `Already have account? <span>Login</span>`;
-    if (usernameInput?.parentElement) usernameInput.parentElement.style.display = isLoginMode ? "none" : "block";
-    if (confirmPasswordInput?.parentElement) confirmPasswordInput.parentElement.style.display = isLoginMode ? "none" : "block";
+  function syncAuthModeUI(){
+    if(overlayTitle)overlayTitle.textContent="Sign in";
+    if(authBtn)authBtn.textContent="Sign in";
+    if(usernameInput?.parentElement)usernameInput.parentElement.style.display="none";
+    if(confirmPasswordInput?.parentElement)confirmPasswordInput.parentElement.style.display="none";
   }
+  syncAuthModeUI();
 
   function setFieldValidation(inputEl, errorEl, isValid, errorMessage = "") {
     if (!inputEl || !errorEl) return isValid;
@@ -9449,11 +9445,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   });
   confirmPasswordInput?.addEventListener("input",()=>{if(authValidationAttempted)validateConfirmPasswordField();});
 
-  switchMode?.addEventListener("click", () => {
-    isLoginMode = !isLoginMode;
-    resetAuthFields();
-    syncAuthModeUI();
-  });
+  switchMode?.addEventListener("click",openRegistrationReview);
+  document.getElementById("registrationPolicyBackBtn")?.addEventListener("click",()=>{resetAuthFields();openOverlay(accountOverlay);});
 
   document.querySelectorAll(".toggle-password").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -9464,44 +9457,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     });
   });
 
-  authBtn?.addEventListener("click", async () => {
-    authValidationAttempted=true;
-    authError.classList.remove("visible");
-    const okUser = validateUsernameField();
-    const okEmail = validateEmailField();
-    const okPass = validatePasswordField();
-    const okConfirm = validateConfirmPasswordField();
-
-    if (!okUser || !okEmail || !okPass || !okConfirm) {
-      [usernameInput,emailInput,passwordInput,confirmPasswordInput].find(el=>el.classList.contains("input-error")&&el.getClientRects().length)?.focus();return;
-    }
-
-    const emailVal = emailInput.value.trim();
-    const passVal = passwordInput.value;
-    const usernameVal = usernameInput.value.trim();
-
-    try {
-      showHUD("Connecting…", true);
-      if (isLoginMode) {
-        await signInWithEmailAndPassword(auth, emailVal, passVal);
-        hideHUD();
-        transitionOverlay("Profile", profileOverlay, 650);
-      } else {
-        const userCred = await createUserWithEmailAndPassword(auth, emailVal, passVal);
-        await updateProfile(userCred.user, { displayName: usernameVal });
-        hideHUD();
-        transitionOverlay("Terms", agreementOverlay, 650);
-      }
-    } catch (err) {
-      hideHUD();
-      authError.classList.add("visible");
-      authError.innerText = err.message;
-    }
-  });
-
-  document.getElementById('agreeBtn')?.addEventListener("click", () => {
-    transitionOverlay("Signing in", profileOverlay, 750);
-  });
+  // Auth and legacy existing-account terms are handled exclusively by pxxlAuthCapture.
 
   document.getElementById("profilePhotoEditBtn")?.addEventListener("click",()=>document.getElementById("profileInput")?.click());
   document.getElementById('profileInput')?.addEventListener("change", event => {
@@ -10975,8 +10931,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (!response.ok) {
         let failure = {};
         try { failure = await response.json(); } catch {}
-        const providerBusy = [429, 502, 503, 504].includes(response.status) ||
-          ["RATE_LIMITED", "PROVIDER_BUSY"].includes(String(failure.code || ""));
+        const processingClosed = String(failure.code || "") === "BETA_PROCESSING_NOT_ENABLED";
+        const providerBusy = !processingClosed && ([429, 502, 503, 504].includes(response.status) ||
+          ["RATE_LIMITED", "PROVIDER_BUSY"].includes(String(failure.code || "")));
         if (useStreaming && providerBusy && isCurrentRequest()) {
           try {
             const fallbackAnswer = await fetchStaticChatFallback();
@@ -11127,10 +11084,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div class="error-card">
         <div class="error-icon"><i class="fa-solid fa-wifi"></i></div>
         <div class="error-content">
-          <h4>${lastAIError?.code === "AUTH_REQUIRED" ? "Sign in required" : lastAIError?.status === 429 ? "QOVARK is busy" : "Connection issue"}</h4>
+          <h4>${lastAIError?.code === "AUTH_REQUIRED" ? "Sign in required" : lastAIError?.code === "BETA_PROCESSING_NOT_ENABLED" ? "Private beta" : lastAIError?.status === 429 ? "QOVARK is busy" : "Connection issue"}</h4>
           <p>${lastAIError?.code === "AUTH_REQUIRED"
             ? "Sign in to your QOVARK account to use Fast Chat, then resend your message. Your message is still saved on this device."
-            : lastAIError?.status === 429
+            : lastAIError?.code === "BETA_PROCESSING_NOT_ENABLED"
+              ? "New AI responses are currently reserved for administrators. Your saved work is still available. No credits were used."
+              : lastAIError?.status === 429
               ? "QOVARK is busy right now. Please try again shortly."
               : "We couldn't complete your request. Please check your connection and try again."}</p>
         </div>
@@ -18145,7 +18104,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     return await signInWithPopup(auth, provider);
   }
 
-  // Profile, signup and terms: Firebase owns authentication; Pxxl owns profile data.
+  // Existing-account sign-in and legacy profile setup only. Registration remains closed on the server and client.
   document.addEventListener("click", async function pxxlAuthCapture(e) {
     const target = e.target.closest("#authBtn, #googleSignInBtn, #agreeBtn, #saveProfileBtn, #manageSecurityPinBtn");
     if (!target) return;
@@ -18156,6 +18115,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       openSecurityPinModal(hasConfiguredSecurityPin() ? "PIN_CHANGE" : "PIN_NOT_SET");
       return;
     }
+    if(qovarkAuthActionBusy)return;
     if (target.id === "authBtn") {
       authValidationAttempted=true;
       authError.classList.remove("visible");
@@ -18164,27 +18124,23 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const okPass = validatePasswordField();
       const okConfirm = validateConfirmPasswordField();
       if (!(okUser && okEmail && okPass && okConfirm)){[usernameInput,emailInput,passwordInput,confirmPasswordInput].find(el=>el.classList.contains("input-error")&&el.getClientRects().length)?.focus();return;}
-      try {
-        showHUD("Connecting…", true);
-        if (isLoginMode) {
-          const credential = await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
-          const emailVerifiedForQovark = await ensureQovarkEmailVerification(credential.user, "login");
-          if (!emailVerifiedForQovark) { hideHUD(); return; }
-          await loadPxxlProfile(); await refreshPxxlData();
-          resetAuthFields(); hideHUD(); closeAllOverlays();
-          showToast("Welcome back.");
-        } else {
-          await requestQovarkEmailCode(emailInput.value.trim());
-          hideHUD();
-          showEmailVerification({ purpose: "signup", email: emailInput.value.trim(), username: usernameInput.value.trim() });
-          return;
-        }
-      } catch (error) { hideHUD(); authError.textContent = safeUserFacingText(error.message, "Something went wrong. Please try again."); authError.classList.add("visible"); }
+      qovarkAuthActionBusy=true;
+      try{
+        showHUD("Connecting…",true);
+        const credential=await signInWithEmailAndPassword(auth,emailInput.value.trim(),passwordInput.value);
+        const emailReady=await ensureQovarkEmailVerification(credential.user,"login");
+        if(!emailReady){hideHUD();return;}
+        await loadPxxlProfile();await refreshPxxlData();
+        resetAuthFields();hideHUD();closeAllOverlays();showToast("Welcome back.");
+      }catch(error){hideHUD();if(error?.code==='REGISTRATION_CLOSED'&&auth.currentUser){await rejectUnadmittedIdentity(auth.currentUser);return;}authError.textContent=safeUserFacingText(error.message,"Something went wrong. Please try again.");authError.classList.add("visible");}
+      finally{qovarkAuthActionBusy=false;}
     } else if (target.id === "googleSignInBtn") {
+      qovarkAuthActionBusy=true;
       try {
         showHUD("Google sign-in", true);
-        const result = await signInWithQovarkGoogle();
-        const signedInUser = result?.user || auth.currentUser;
+        const result=await signInWithQovarkGoogle();
+        const signedInUser=result?.user||auth.currentUser;
+        if(getAdditionalUserInfo(result)?.isNewUser===true){await rejectUnadmittedIdentity(signedInUser);return;}
         const emailVerifiedForQovark = await ensureQovarkEmailVerification(signedInUser, "login");
         if (!emailVerifiedForQovark) { hideHUD(); return; }
         // Drive permission is requested only when a user actually selects Google Drive.
@@ -18196,13 +18152,15 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         showToast("Google account connected.");
       } catch (error) {
         hideHUD();
+        if(error?.code==="REGISTRATION_CLOSED"&&auth.currentUser){await rejectUnadmittedIdentity(auth.currentUser);return;}
         const code = String(error?.code || "");
         authError.textContent = code === "auth/account-exists-with-different-credential"
           ? "This email already has a QOVARK account using another sign-in method. Sign in with that original method first, then open Settings → Security & Privacy → Sign-in methods to connect Google. No account was merged."
           : safeUserFacingText(error.message, "Something went wrong. Please try again.");
         authError.classList.add("visible");
-      }
+      }finally{qovarkAuthActionBusy=false;}
     } else if (target.id === "agreeBtn") {
+      if(!auth.currentUser||texterProfile?.terms_accepted!==false)return;
       try {
         showHUD("Save terms", true);
         await savePxxlProfile({ termsAccepted: true });
@@ -18425,6 +18383,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         return;
       }
     } catch (verificationError) {
+      if(verificationError?.code==="REGISTRATION_CLOSED"){await rejectUnadmittedIdentity(user);return;}
       console.warn("QOVARK email verification gate:", verificationError);
       document.getElementById("historyAccountStatus").textContent = "Connect to the internet to check QOVARK account verification.";
       showToast(verificationError.message || "Could not check account verification. Please try again.");
@@ -19999,12 +19958,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         // Existing account: continue into the workspace or open its profile.
         if (accountView) accountButton.click();
       } else {
-        // No restored session: ask for sign-in. A create-account link keeps
-        // the original signup mode instead.
+        // Existing-account sign-in is the default; signup links open review only.
         accountButton.click();
-        if (intent === 'signin' || accountView) {
-          document.getElementById('switchMode')?.click();
-        }
+        if(intent==='signup')document.getElementById('switchMode')?.click();
       }
       clearIntentFromUrl();
       return;

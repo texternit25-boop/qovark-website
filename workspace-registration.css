@@ -1,0 +1,21 @@
+/* Existing-account verification and registration review, not account activation. */
+.qv-auth-back{width:44px;height:44px;display:grid;place-items:center;padding:0;background:var(--surface);color:var(--accent);border:1px solid var(--border);border-radius:12px;cursor:pointer;flex:0 0 44px;z-index:2}
+.qv-auth-back:hover,.qv-auth-back:focus-visible{border-color:var(--accent);outline:2px solid var(--primary-soft);outline-offset:2px}
+#closeAccountOverlayBtn.qv-auth-back,#registrationPolicyBackBtn.qv-auth-back{position:absolute;top:max(18px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left))}
+#accountOverlay .qv-closed-link,#registrationPolicyOverlay .qv-closed-link{background:transparent;color:var(--accent);border:0;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:650;line-height:1.4;padding:10px 12px;text-decoration:underline;text-underline-offset:3px}
+#accountOverlay .qv-closed-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#registrationPolicyOverlay.active{padding:calc(68px + env(safe-area-inset-top,0px)) clamp(15px,5vw,30px) max(28px,env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;justify-content:flex-start;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+#registrationPolicyOverlay .overlay-title{font-size:clamp(25px,6vw,34px);margin:10px 0 16px;text-align:center;max-width:420px;line-height:1.2}
+.qv-policy-review{box-sizing:border-box;width:min(100%,420px);max-width:420px;padding:15px 16px;border-radius:15px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;line-height:1.55;margin:6px 0 12px;text-align:left}
+.qv-policy-review strong{font-size:14px;line-height:1.35;color:var(--text);display:block}.qv-policy-review p{margin:8px 0;color:var(--text-muted)}
+.qv-policy-review label{display:flex;align-items:flex-start;gap:9px;margin-top:12px;color:var(--text-muted)}
+.qv-policy-review input{accent-color:var(--accent);width:18px;height:18px;flex:0 0 18px;margin-top:2px}
+.qv-policy-review a{color:var(--accent);text-underline-offset:3px;text-decoration:underline;font-weight:650}
+.qv-policy-review a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.qv-policy-draft-note{padding:10px;border:1px solid var(--border);background:var(--surface-2);border-radius:10px;font-weight:650;color:var(--text)!important}
+#registrationPolicyOverlay .main-btn{max-width:420px;width:100%}#registrationPolicyOverlay .main-btn:disabled{opacity:.46;cursor:not-allowed;pointer-events:none}
+.qv-otp-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(4px,2vw,9px);width:100%;margin:10px 0 0}
+.qv-otp-row .qv-otp-digit{box-sizing:border-box;min-width:0;width:100%;height:clamp(46px,13vw,58px);text-align:center;padding:4px 0;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:700 clamp(19px,5vw,25px)/1 system-ui,sans-serif;letter-spacing:normal;caret-color:var(--accent)}
+.qv-otp-row .qv-otp-digit:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+#emailVerificationVerifyBtn:disabled{opacity:.48;cursor:not-allowed}
+@media(max-width:350px){.qv-otp-row{gap:4px}.qv-otp-row .qv-otp-digit{border-radius:8px}.qv-policy-review{padding:12px}}
