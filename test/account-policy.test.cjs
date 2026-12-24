@@ -6,9 +6,9 @@ test('review draft gates new registration but never makes sign-in conditional on
  assert.equal(signupReviewAllowed(false,'production',true),false);
  assert.equal(signupReviewAllowed(false,'test',false),false);
  assert.equal(signupReviewAllowed(false,'test',true),true);
- const h=read('qovark-workspace.html');assert.match(h,/id="signupPolicyAccept" required/);assert.match(h,/id="agreementPolicyAccept" required/);
- assert.match(h,/getAdditionalUserInfo\(result\)\?\.isNewUser/);
- assert.match(h,/context\.policyReview!==true\|\|workspaceCapabilities\.mode!=="test"/);
+ const h=read('qovark-workspace.html');assert.doesNotMatch(h,/id="signupPolicyAccept"/);assert.match(h,/id="agreementPolicyAccept" required/);assert.equal((h.match(/class="qv-otp-digit"/g)||[]).length,6);assert.match(h,/id="agreementBackBtn" aria-label="Back to account details"/);assert.match(h,/id="emailVerificationBackBtn" aria-label="Back to policy review"/);
+ assert.match(h,/getAdditionalUserInfo\(result\)\?\.isNewUser/);assert.match(h,/if\(isNew&&\(!reviewedSignup\|\|workspaceCapabilities\.mode!=="test"\)\)/);
+ assert.match(h,/context\.policyReview !== true \|\| workspaceCapabilities\.mode !== "test"/);assert.match(h,/if\(!isLoginMode\)\{openRegistrationReview\("email"\);return;\}/);assert.match(h,/if\(!isLoginMode\)\{openRegistrationReview\("google"\);return;\}/);assert.equal((h.match(/await createUserWithEmailAndPassword\(/g)||[]).length,1);assert.match(h,/if\(newRegistration\)await savePxxlProfile\(\{termsAccepted:true\}\)/);assert.match(h,/beginQovarkProfileOnboarding\(\)/);
  assert.doesNotMatch(h,/id="(?:signupPolicyAccept|agreementPolicyAccept)"[^>]*\bchecked\b/);
 });
 test('policy pages are review drafts with correct links, age notice and contact',()=>{

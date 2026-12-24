@@ -3,20 +3,28 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const read=n=>fs.readFileSync(path.join(__dirname,'..',n),'utf8');
 const original=new JSDOM(read('qovark-workspace.html'));
 const source=original.window.document;
-const dom=new JSDOM(['accountOverlay','agreementOverlay','accountProfileOverlay'].map(id=>source.getElementById(id).outerHTML).join(''),{url:'https://fixture.invalid/',runScripts:'outside-only'});
+const dom=new JSDOM(['accountOverlay','agreementOverlay','emailVerificationOverlay','accountProfileOverlay'].map(id=>source.getElementById(id).outerHTML).join(''),{url:'https://fixture.invalid/',runScripts:'outside-only'});
 original.window.close();const w=dom.window,d=w.document;
 w.eval(read('workspace-account.js'));const policy=w.mountQovarkAccountPolicy();
 (async()=>{
- assert.equal(d.querySelector('#signupPolicyAccept').checked,false);
- assert.equal(policy.validateSignup({login:false,mode:'test'}),false);assert.equal(d.querySelector('#signupPolicyError').hidden,false);
- d.querySelector('#signupPolicyAccept').checked=true;
- assert.equal(policy.validateSignup({login:false,mode:'test'}),true);
- assert.equal(policy.validateSignup({login:false,mode:'production'}),false);
- policy.sync(true);assert.equal(d.querySelector('#signupPolicyReview').hidden,true);assert.equal(d.querySelector('#signupPolicyAccept').checked,false);
- assert.equal(policy.validateSignup({login:true,mode:'production'}),true);policy.sync(false);assert.equal(d.querySelector('#signupPolicyReview').hidden,false);
- assert.equal(d.querySelector('#agreeBtn').disabled,true);
- const agreement=d.querySelector('#agreementPolicyAccept');agreement.checked=true;agreement.dispatchEvent(new w.Event('change'));
- assert.equal(d.querySelector('#agreeBtn').disabled,false);assert.equal(policy.validateAgreement('test'),true);assert.equal(policy.validateAgreement('production'),false);policy.resetAgreement();assert.equal(d.querySelector('#agreeBtn').disabled,true);
+ assert.equal(d.querySelector('#signupPolicyAccept'),null);
+ assert.equal(policy.beginSignup('production',{method:'email',email:'test@example.invalid',username:'Test'}),false);
+ assert.equal(policy.beginSignup('test',{method:'email',email:'test@example.invalid',username:'Test'}),true);
+ const agreement=d.querySelector('#agreementPolicyAccept'),agree=d.querySelector('#agreeBtn');
+ assert.equal(agreement.checked,false);assert.equal(agree.disabled,true);assert.equal(d.querySelector('#agreementBackBtn').hidden,false);
+ assert.equal(policy.consumeSignup('test'),null);agreement.checked=true;agreement.dispatchEvent(new w.Event('change'));
+ assert.equal(agree.disabled,false);assert.equal(policy.consumeSignup('production'),null);
+ assert.equal(policy.consumeSignup('test').email,'test@example.invalid');assert.equal(policy.consumeSignup('test'),null);
+ policy.reset();assert.equal(agree.disabled,true);assert.equal(d.querySelector('#agreementBackBtn').hidden,true);
+ assert.equal(policy.beginSignup('test',{method:'google'}),true);policy.sync(true);assert.equal(policy.hasPendingSignup(),false);
+ assert.equal(agreement.checked,false);assert.equal(agree.disabled,true);
+ let code='';
+ const ctrl=w.mountQovarkVerificationCode(d.querySelector('#emailVerificationDigits'),d.querySelector('#emailVerificationCode'),v=>code=v);
+ const cells=[...d.querySelectorAll('.qv-otp-digit')];assert.equal(cells.length,6);
+ cells[0].value='1';cells[0].dispatchEvent(new w.Event('input'));assert.equal(d.activeElement,cells[1]);
+ cells[1].value='2';cells[1].dispatchEvent(new w.Event('input'));cells[2].dispatchEvent(new w.KeyboardEvent('keydown',{key:'Backspace',cancelable:true}));assert.equal(cells[1].value,'');assert.equal(d.activeElement,cells[1]);
+ const paste=new w.Event('paste',{cancelable:true});Object.defineProperty(paste,'clipboardData',{value:{getData:()=>'123 456'}});cells[4].dispatchEvent(paste);
+ assert.equal(code,'123456');assert.equal(d.querySelector('#emailVerificationCode').value,'123456');ctrl.clear();assert.equal(code,'');
  let uid='tester',callback,updated,usage={cohort:'tester',enabled:true,chat:{remaining:4,limit:4,resetsAt:'2026-12-25T00:00:00Z'},analysis:{remaining:2,limit:2,resetsAt:'2026-12-28T00:00:00Z'},wallet:{allocated:2,available:2,reserved:0,used:0,periodEndsAt:'2026-12-28T00:00:00Z'}};
  let grantRequests=[];
  let account=w.mountQovarkAccountSettings({uid:()=>uid,request:async(route,opts)=>{
@@ -38,5 +46,5 @@ w.eval(read('workspace-account.js'));const policy=w.mountQovarkAccountPolicy();
  query('grant-apply').click();await new Promise(r=>setImmediate(r));assert.equal(grantRequests.length,1);assert.equal(grantRequests[0].ownerId,'tester-1');assert.equal(grantRequests[0].kind,'analysis');assert.equal(grantRequests[0].units,1);assert.equal(Object.hasOwn(grantRequests[0],'actorId'),false);assert.match(query('grant-status').textContent,/granted/);
  // data leaves the screen upon account sign-out or switch
  uid='';callback(null);assert.equal(query('tester').hidden,true);assert.equal(query('membership').textContent,'QOVARK account');
- console.log('PASS: actual account UI, owner isolation, admin split, live debit and reservation, explicit draft policy checkboxes, existing login unaffected');w.close();
+ console.log('PASS: actual account UI, owner isolation, admin split, live debit and reservation, single draft policy review and six-digit input, existing login unaffected');w.close();
 })().catch(e=>{console.error(e);w.close();process.exitCode=1});

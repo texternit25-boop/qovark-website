@@ -6,31 +6,62 @@
  const signupReviewAllowed=(isLogin,mode,checked)=>isLogin||mode==='test'&&checked===true;
  if(typeof module!=='undefined'&&module.exports){module.exports={signupReviewAllowed,formatTime};return;}
  root.mountQovarkAccountPolicy=function(){
-  const signup=document.getElementById('signupPolicyReview'),checkbox=document.getElementById('signupPolicyAccept'),error=document.getElementById('signupPolicyError'),agreement=document.getElementById('agreementPolicyAccept'),agree=document.getElementById('agreeBtn'),agreementError=document.getElementById('agreementPolicyError');
-  if(!signup||!checkbox||!agreement||!agree)return null;
-  function reset(){
-   checkbox.checked=false;checkbox.removeAttribute('aria-invalid');error.hidden=true;
+  const agreement=document.getElementById('agreementPolicyAccept'),agree=document.getElementById('agreeBtn'),error=document.getElementById('agreementPolicyError'),back=document.getElementById('agreementBackBtn'),leave=document.getElementById('leavePolicyReviewBtn');
+  if(!agreement||!agree||!error||!back||!leave)return null;
+  let pending=null;
+  function refreshAgreement(){
+    agree.disabled=!agreement.checked;
+    agree.textContent='Agree & continue';
+    back.hidden=!pending;
+    leave.textContent=pending?'Cancel registration':'Sign out';
   }
-  function resetAgreement(){agreement.checked=false;agreement.removeAttribute('aria-invalid');agreementError.hidden=true;agree.disabled=true;}
-  function sync(login){signup.hidden=login===true;if(login)reset();}
-  checkbox.addEventListener('change',()=>{error.hidden=true;checkbox.removeAttribute('aria-invalid');});
-  agreement.addEventListener('change',()=>{agree.disabled=!agreement.checked;agreementError.hidden=true;agreement.removeAttribute('aria-invalid');});
-  function validateSignup({login,mode}={}){
-   if(login)return true;
-   if(!signupReviewAllowed(false,mode,checkbox.checked)){
-    error.textContent=mode!=='test'?'Public account registration is not open during this policy review. Existing accounts can still sign in.':'Please read the linked policies and select the checkbox before continuing.';
-    error.hidden=false;
-    if(mode==='test'){checkbox.setAttribute('aria-invalid','true');checkbox.focus();}
-    return false;
-   }
-   return true;
+  function resetAgreement(){agreement.checked=false;agreement.removeAttribute('aria-invalid');error.hidden=true;refreshAgreement();}
+  function reset(){pending=null;resetAgreement();}
+  function sync(login){if(login)reset();}
+  function beginSignup(mode,draft){
+    if(mode!=='test'||!draft||!['email','google'].includes(draft.method))return false;
+    if(draft.method==='email'&&(!draft.email||!draft.username))return false;
+    pending={method:draft.method,email:String(draft.email||''),username:String(draft.username||'')};
+    resetAgreement();return true;
   }
   function validateAgreement(mode){
-   if(mode==='test'&&agreement.checked)return true;
-   agreementError.textContent=mode!=='test'?'These policies are still under review. Contact support for account access.':'Please select the checkbox before continuing.';
-   agreementError.hidden=false;agreement.setAttribute('aria-invalid','true');agreement.focus();return false;
+    if(mode==='test'&&agreement.checked)return true;
+    error.textContent=mode!=='test'?'These policies are still under review. Contact support for account access.':'Please select the checkbox before continuing.';
+    error.hidden=false;agreement.setAttribute('aria-invalid','true');agreement.focus();return false;
   }
-  resetAgreement();return {sync,reset,resetAgreement,validateSignup,validateAgreement};
+  function consumeSignup(mode){
+    if(!pending||!validateAgreement(mode))return null;
+    const reviewed={...pending};pending=null;return reviewed;
+  }
+  agreement.addEventListener('change',()=>{error.hidden=true;agreement.removeAttribute('aria-invalid');refreshAgreement();});
+  resetAgreement();
+  return {sync,reset,resetAgreement,refreshAgreement,beginSignup,consumeSignup,validateAgreement,hasPendingSignup:()=>Boolean(pending)};
+ };
+ root.mountQovarkVerificationCode=function(group,combined,onChange){
+  const digits=Array.from(group?.querySelectorAll('.qv-otp-digit')||[]);
+  if(digits.length!==6||!combined)return null;
+  const focus=index=>{const el=digits[Math.max(0,Math.min(index,5))];el.focus();el.select();};
+  function sync(){combined.value=digits.map(el=>el.value).join('');onChange?.(combined.value);}
+  function insert(raw,index){
+    const cleaned=String(raw||'').replace(/[^0-9]/g,'');
+    if(!cleaned){digits[index].value='';sync();return;}
+    if(cleaned.length===6)index=0;
+    const values=cleaned.slice(0,6-index);
+    for(let i=0;i<values.length;i++)digits[index+i].value=values[i];
+    sync();focus(index+values.length);
+  }
+  digits.forEach((el,i)=>{
+    el.addEventListener('focus',()=>el.select());
+    el.addEventListener('input',()=>insert(el.value,i));
+    el.addEventListener('paste',event=>{event.preventDefault();insert(event.clipboardData?.getData('text')||'',i);});
+    el.addEventListener('keydown',event=>{
+      if(event.key==='Backspace'&&!el.value&&i>0){event.preventDefault();digits[i-1].value='';sync();focus(i-1);}
+      else if(event.key==='ArrowLeft'&&i>0){event.preventDefault();focus(i-1);}
+      else if(event.key==='ArrowRight'&&i<5){event.preventDefault();focus(i+1);}
+    });
+  });
+  const clear=()=>{digits.forEach(el=>el.value='');sync();};
+  return {clear,focus:()=>focus(Math.max(0,digits.findIndex(el=>!el.value)))};
  };
  root.mountQovarkAccountSettings=function(api){
   const overlay=document.getElementById('accountProfileOverlay');if(!overlay)return null;
