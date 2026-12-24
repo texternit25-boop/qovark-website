@@ -23,7 +23,7 @@
       '<section class="tc-intro"><span class="tc-intro-avatar-slot"><span class="tc-avatar">'+robot+'</span></span><div><strong>How can I help?</strong><span class="tc-intro-status-slot"><span class="tc-state" role="status">Checking availability…</span></span></div></section>'+
       '<section class="tc-content"><div class="tc-feed" role="log" aria-live="polite"></div></section>'+
       '<section class="tc-voice-stage" hidden><div class="tc-orb" aria-hidden="true"><span></span><span></span><span></span></div><span class="tc-voice-state" role="status">Ready</span><p class="tc-voice-hint">Tap the mic when you’re ready.</p><p class="tc-voice-answer" hidden></p><div class="tc-voice-review" hidden><strong>Your question</strong><p class="tc-voice-transcript"></p><button type="button" class="tc-voice-send">Send question '+icons.send+'</button></div><div class="tc-voice-controls"><button type="button" class="tc-keyboard" aria-label="Return to text chat" title="Return to text chat">'+icons.keyboard+'</button><button type="button" class="tc-voice-mic" aria-label="Start listening" aria-pressed="false" title="Tap to speak">'+icons.mic+'</button><button type="button" class="tc-voice-stop" aria-label="Stop speaking" title="Stop speaking">'+icons.sound+'</button></div></section>'+
-      '<footer><div class="tc-shortcuts" hidden><strong>Go to workspace</strong><div class="tc-nav-grid">'+Object.entries(navigationLabels).map(([key,label])=>'<button type="button" data-navigate="'+key+'">'+label+'</button>').join('')+'</div><strong>Ask TEXTER</strong><button type="button" data-question="Which task should I work on next?">Suggested next task</button><button type="button" data-question="Show my workspace progress.">Workspace progress</button><button type="button" data-question="Which tasks are unfinished?">Unfinished tasks</button><small>Saved progress and AI availability depend on your account. Navigation uses existing workspace controls.</small></div><form><button type="button" class="tc-plus" aria-label="Workspace shortcuts" aria-expanded="false" title="Workspace shortcuts">'+icons.plus+'</button><textarea rows="1" maxlength="350" aria-label="Ask TEXTER" placeholder="Ask TEXTER…" required></textarea><div class="tc-composer-actions"><button type="button" class="tc-wave" aria-label="Open voice mode" title="Voice mode">'+icons.wave+'</button><button type="button" class="tc-mic" aria-label="Dictate question" aria-pressed="false" title="Dictate question">'+icons.mic+'</button><button type="submit" class="tc-send" aria-label="Send question" title="Send">'+icons.send+'</button></div></form><div class="tc-footer-meta"><label title="Read responses aloud"><input type="checkbox" class="tc-voice" checked> Speak replies</label><button type="button" class="tc-stop" hidden>Stop speaking</button><details class="tc-info"><summary>About TEXTER</summary><div class="tc-info-card"><strong>Your workspace companion</strong><p>Open workspace sections and ask about saved work. Try “Open Tasks” or use the + menu.</p><p>Navigation does not use AI credits and respects your access. Model replies depend on availability and usage limits.</p><p>Chats stay in this session. TEXTER cannot create, delete, submit or edit your work.</p></div></details></div></footer>';
+      '<footer><div class="tc-shortcuts" hidden><strong>Go to workspace</strong><div class="tc-nav-grid">'+Object.entries(navigationLabels).map(([key,label])=>'<button type="button" data-navigate="'+key+'">'+label+'</button>').join('')+'</div><strong>Ask TEXTER</strong><button type="button" data-question="Which task should I work on next?">Suggested next task</button><button type="button" data-question="Show my workspace progress.">Workspace progress</button><button type="button" data-question="Which tasks are unfinished?">Unfinished tasks</button><small>Saved progress and AI availability depend on your account. Navigation uses existing workspace controls.</small></div><form><button type="button" class="tc-plus" aria-label="Workspace shortcuts" aria-expanded="false" title="Workspace shortcuts">'+icons.plus+'</button><textarea rows="1" maxlength="350" aria-label="Ask TEXTER" placeholder="Ask TEXTER…" required></textarea><div class="tc-composer-actions"><button type="button" class="tc-wave" aria-label="Open voice mode" title="Voice mode">'+icons.wave+'</button><button type="button" class="tc-mic" aria-label="Dictate question" aria-pressed="false" title="Dictate question">'+icons.mic+'</button><button type="submit" class="tc-send" aria-label="Send question" title="Send">'+icons.send+'</button></div></form><div class="tc-footer-meta"><button type="button" class="tc-usage" hidden>Usage</button><label title="Read responses aloud"><input type="checkbox" class="tc-voice" checked> Speak replies</label><button type="button" class="tc-stop" hidden>Stop speaking</button><details class="tc-info"><summary>About TEXTER</summary><div class="tc-info-card"><strong>Your workspace companion</strong><p>Open workspace sections and ask about saved work. Try “Open Tasks” or use the + menu.</p><p>Navigation does not use AI credits and respects your access. Model replies depend on availability and usage limits.</p><p>Chats stay in this session. TEXTER cannot create, delete, submit or edit your work.</p></div></details></div></footer>';
     document.body.append(dialog);
     const railEntry=api.chatTrigger,railRobot=railEntry?.querySelector('.tc-rail-robot');if(railRobot)railRobot.innerHTML=robot;
     const mobileEntry=api.mobileChatTrigger,mobileRobot=mobileEntry?.querySelector('.tc-rail-robot');if(mobileRobot)mobileRobot.innerHTML=robot;
@@ -58,9 +58,21 @@
       try{await api.speak(text);}catch{if(valid(uid,version)&&speechRequested){speechRequested=false;get('.tc-stop').hidden=true;get('.tc-voice-stop').disabled=true;status('Voice playback unavailable. Use the mic or text chat.','unavailable');}}
     }
     function resizeInput(){if(!dialog.open||voiceMode)return;input.style.height='auto';input.style.height=Math.min(132,Math.max(42,input.scrollHeight))+'px';}
-    function updateDraft(){resizeInput();voiceTranscript.textContent=input.value.trim();voiceReview.hidden=!input.value.trim();get('.tc-voice-send').disabled=!enabled||busy||!input.value.trim();}
+    function updateDraft(){resizeInput();voiceTranscript.textContent=input.value.trim();voiceReview.hidden=!input.value.trim();get('.tc-voice-send').disabled=busy||!input.value.trim()||!canSubmit(input.value);}
     function navigationAvailable(){return !!(owner&&owner===api.uid()&&typeof api.navigate==='function');}
-    function controls(){get('.tc-minimize').disabled=false;const local=navigationAvailable();input.disabled=busy||(!enabled&&!local);input.placeholder=enabled?'Ask TEXTER…':local?'Try “Open Tasks”…':'Ask TEXTER…';send.hidden=!input.value.trim()||!!recognition;mic.hidden=!send.hidden;send.disabled=busy||!input.value.trim()||(!enabled&&!(local&&navigationTarget(input.value)));mic.disabled=voiceMic.disabled=!enabled||busy||!Speech;plus.disabled=busy||(!enabled&&!local);get('.tc-wave').disabled=!enabled||busy;shortcuts.querySelectorAll('[data-question]').forEach(btn=>btn.disabled=!enabled||busy);shortcuts.querySelectorAll('[data-navigate]').forEach(btn=>btn.disabled=!local||busy);updateDraft();}
+    function canSubmit(q){return Boolean(navigationAvailable()&&navigationTarget(q)||enabled&&(!api.quota||api.quota.canAsk(q)));}
+    function controls(){
+      get('.tc-minimize').disabled=false;const local=navigationAvailable(),q=api.quota?.state(),limited=q?.kind==='tester'&&q.chatBlocked;
+      input.disabled=busy||(!enabled&&!local);input.placeholder=limited?'Ask about saved progress…':enabled?'Ask TEXTER…':local?'Try “Open Tasks”…':'Ask TEXTER…';
+      send.hidden=!input.value.trim()||!!recognition;mic.hidden=!send.hidden;send.disabled=busy||!input.value.trim()||!canSubmit(input.value);
+      mic.disabled=voiceMic.disabled=!enabled||busy||!Speech;plus.disabled=busy||(!enabled&&!local);get('.tc-wave').disabled=!enabled||busy;
+      shortcuts.querySelectorAll('[data-question]').forEach(btn=>btn.disabled=busy||!canSubmit(btn.dataset.question));shortcuts.querySelectorAll('[data-navigate]').forEach(btn=>btn.disabled=!local||busy);
+      const usage=get('.tc-usage');usage.hidden=!api.quota||!owner||q?.kind==='admin';
+      usage.textContent=limited?'Daily limit':q?.kind==='tester'?q.reply+' / '+q.replyLimit+' replies':q?.kind==='locked'?'Beta locked':'Usage';
+      usage.onclick=()=>api.quota?.open();usage.dataset.limit=String(limited||q?.kind==='locked');
+      updateDraft();
+    }
+    const stopUsage=api.quota?.subscribe(()=>{if(dialog.open||minimized)controls();});
     function setChatStarted(started){dialog.dataset.chatStarted=String(started);get(started?'.tc-head-avatar-slot':'.tc-intro-avatar-slot').append(avatar);get(started?'.tc-head-status-slot':'.tc-intro-status-slot').append(state);}
     function append(role,text){if(role==='user'&&dialog.dataset.chatStarted!=='true')setChatStarted(true);const item=document.createElement('article');item.className='tc-message tc-'+role;item.textContent=text;feed.append(item);if(role==='assistant'){const answer=get('.tc-voice-answer');answer.textContent=text;answer.hidden=false;}if(dialog.open&&!voiceMode)item.scrollIntoView({block:'nearest'});}
     function hideShortcuts(){shortcuts.hidden=true;plus.setAttribute('aria-expanded','false');}
@@ -92,7 +104,7 @@
       }
       clear();owner=api.uid();if(requestedVoice)enterVoice(false);dialog.showModal();resize();const uid=owner,e=epoch;
       if(!uid){status('Sign in and unlock your workspace first.','unavailable');return;}
-      checking=true;status('Checking workspace…','checking');controller=new AbortController();
+      checking=true;status('Checking workspace…','checking');controller=new AbortController();api.quota?.refresh();
       try{
         const result=await api.request('/api/workspace/copilot',{signal:controller.signal});
         if(!valid(uid,e))return;
@@ -143,16 +155,17 @@
       const target=navigationTarget(question);
       if(target){navigate(target);return;}
       if(!enabled)return;
+      if(!canSubmit(question)){api.quota?.open();return;}
       haltRecognition();stopVoice();hideShortcuts();busy=true;append('user',question);input.value='';controls();status('Thinking…','thinking');
       controller=new AbortController();
       try{
-        const result=await api.request('/api/workspace/copilot',{method:'POST',body:JSON.stringify({question}),signal:controller.signal});
+        const result=await api.request('/api/workspace/copilot',{method:'POST',body:JSON.stringify({question,clientRequestId:crypto.randomUUID()}),signal:controller.signal});
         if(!valid(uid,version))return;
         if(typeof result?.answer!=='string'||!result.answer.trim())throw Error('Empty reply');
         append('assistant',result.answer);readyLabel=result.source==='workspace'?'Ready · saved workspace data':'Ready · AI reply';status(readyLabel,'ready');
         if(dialog.open&&(voiceMode||get('.tc-voice').checked))await speak(result.answer,uid,version);
-      }catch{if(valid(uid,version)){status('Answer unavailable. No automatic retry.','unavailable');input.value=question;}}
-      finally{if(valid(uid,version)){busy=false;controller=null;controls();if(!speechRequested&&dialog.dataset.state==='thinking')status(readyLabel,'ready');}}
+      }catch(error){if(valid(uid,version)){status(['daily_limit','shared_capacity','model_capacity'].includes(error?.code)?'Reply allowance limited. Check Usage.':'Answer unavailable. No automatic retry.','unavailable');input.value=question;}}
+      finally{if(valid(uid,version)){busy=false;controller=null;api.quota?.refresh(true);controls();if(!speechRequested&&dialog.dataset.state==='thinking')status(readyLabel,'ready');}}
     }
     get('form').onsubmit=e=>{e.preventDefault();submit();};get('.tc-voice-send').onclick=submit;
     function positionChatScroll(){
@@ -200,6 +213,6 @@
     root.visualViewport?.addEventListener('resize',resize);root.visualViewport?.addEventListener('scroll',resize);root.navigator?.virtualKeyboard?.addEventListener?.('geometrychange',resize);root.addEventListener('resize',resize);root.addEventListener('scroll',resizeDock,{passive:true});
     const observer=typeof ResizeObserver==='function'&&document.getElementById('inputArea')?new ResizeObserver(resizeDock):null;observer?.observe(document.getElementById('inputArea'));const feedArea=document.getElementById('chatArea');if(feedArea)observer?.observe(feedArea);
     resize();controls();get('.tc-voice-stop').disabled=true;
-    return {open,openVoice:trigger=>open('voice',trigger),openChat:trigger=>open('chat',trigger),suppress(){if(dialog.open){if(owner&&owner===api.uid())minimize();else close();}},close,destroy(){close();clearInterval(check);observer?.disconnect();root.removeEventListener('qovark-copilot-speech-state',playback);root.visualViewport?.removeEventListener('resize',resize);root.visualViewport?.removeEventListener('scroll',resize);root.navigator?.virtualKeyboard?.removeEventListener?.('geometrychange',resize);root.removeEventListener('resize',resize);root.removeEventListener('scroll',resizeDock);railEntry?.classList.remove('tc-rail-docked');fade.remove();dock.remove();dialog.remove();}};
+    return {open,openVoice:trigger=>open('voice',trigger),openChat:trigger=>open('chat',trigger),suppress(){if(dialog.open){if(owner&&owner===api.uid())minimize();else close();}},close,destroy(){close();stopUsage?.();clearInterval(check);observer?.disconnect();root.removeEventListener('qovark-copilot-speech-state',playback);root.visualViewport?.removeEventListener('resize',resize);root.visualViewport?.removeEventListener('scroll',resize);root.navigator?.virtualKeyboard?.removeEventListener?.('geometrychange',resize);root.removeEventListener('resize',resize);root.removeEventListener('scroll',resizeDock);railEntry?.classList.remove('tc-rail-docked');fade.remove();dock.remove();dialog.remove();}};
   };
 })(window);
