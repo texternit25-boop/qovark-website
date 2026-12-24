@@ -51,7 +51,7 @@ fs.writeFileSync(preview,markup.replace('</body>',bootstrap+'</body>'));
   await ask('Create task "Quarterly plan" category Business');
   let checks=0;
   for(const theme of ['dark','light'])for(const [width,height] of [[320,620],[390,740],[768,600],[1280,850],[900,380]]){
-   await p.setViewportSize({width,height});await p.evaluate(theme=>{document.body.classList.toggle('light-theme',theme==='light');document.body.classList.toggle('dark-theme',theme==='dark')},theme);
+   await p.setViewportSize({width,height});await p.waitForTimeout(150);await p.evaluate(theme=>{document.body.classList.toggle('light-theme',theme==='light');document.body.classList.toggle('dark-theme',theme==='dark')},theme);
    const z=await p.evaluate(()=>{const d=document.querySelector('.tc-panel'),f=d.querySelector('.tc-content'),card=d.querySelector('.tc-proposal:last-child'),r=d.getBoundingClientRect(),c=card.getBoundingClientRect(),buttons=card.querySelector('.tc-proposal-actions');return {x:r.left,y:r.top,r:r.right,b:r.bottom,w:innerWidth,h:innerHeight,sw:f.scrollWidth,cw:f.clientWidth,cardSW:card.scrollWidth,cardCW:card.clientWidth,buttonsW:buttons.scrollWidth,buttonsCW:buttons.clientWidth};});
    assert(z.x>=-1&&z.y>=-1&&z.r<=z.w+1&&z.b<=z.h+1&&z.sw<=z.cw+1&&z.cardSW<=z.cardCW+1&&z.buttonsW<=z.buttonsCW+1,JSON.stringify(z));checks++;
   }

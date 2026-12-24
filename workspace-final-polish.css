@@ -690,3 +690,7 @@ body #appContent[data-scope-dock] :is(#qvContextRail,#qvTaskMobileNav,.bottom-na
  body #appContent:is([data-qv-context="tasks"],[data-qv-context="projects"]) .tx-panel[open]:not([data-minimized="true"]){bottom:0!important}
 }
 #qvContextShade[hidden]{display:none!important}
+
+/* Avatar tile and settings tile occupy the same frame; the photo covers the entire tile. */
+body #appContent .top-bar #accountBtn:has(.avatar-img){border-radius:14px!important;padding:0!important;align-self:center!important;overflow:hidden!important}
+body #appContent .top-bar #accountBtn .avatar-img{width:100%!important;height:100%!important;border-radius:inherit!important;object-fit:cover!important;display:block!important}

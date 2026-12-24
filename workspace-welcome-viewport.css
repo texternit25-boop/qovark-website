@@ -123,3 +123,14 @@ body.dark-theme #appContent .bottom-nav,body.light-theme #appContent .bottom-nav
  #historyOverlay.open{top:var(--qovark-visual-top,0px)!important;bottom:auto!important;height:var(--qovark-visual-height,100vh)!important;max-height:var(--qovark-visual-height,100vh)!important}
  #historySidebar{height:100%!important;max-height:100%!important}
 }
+
+@media(min-width:768px){
+ #historySidebar .task-sidebar-scroll{flex:1 1 auto;min-height:0;overflow-y:auto}
+ #historySidebar .qv-mobile-texter-footer{display:block;flex:0 0 auto;padding:8px 12px;border-top:1px solid var(--border)}
+ #navTexterMobile{width:100%;display:flex;gap:10px;align-items:center;text-align:left;padding:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:12px;cursor:pointer}
+ #navTexterMobile .tc-rail-robot{width:40px;height:40px;display:grid;place-items:center;flex:none}
+ #navTexterMobile .qv-mobile-texter-copy{flex:1;min-width:0}
+ #navTexterMobile small{display:block;color:var(--text-muted);font-size:11px}
+ #navTexterMobile strong{display:flex;gap:5px;align-items:center}
+ #navTexterMobile[data-availability=live] .tc-rail-live-dot{background:var(--success)}
+}

@@ -185,3 +185,18 @@ body:has(#reportReaderModal.active) .tc-dock-fade{visibility:hidden}
 body.light-theme .tc-proposal[data-state=saved] .tc-proposal-badge{color:#08775d}
 @media(max-width:480px){.tc-panel .tc-proposal{max-width:100%;padding:12px}.tc-proposal-actions button{flex:1;min-width:100px}}
 .tc-proposal-actions[hidden]{display:none!important}
+
+/* Single composer focus ring; keep visible keyboard focus on all other controls. */
+body .tc-panel form textarea:is(:focus,:focus-visible){outline:none!important;outline-offset:0!important;border:0!important;box-shadow:none!important}
+body .tc-panel form:focus-within{border-color:var(--tc-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--tc-accent) 17%,transparent)}
+#appContent #navTexterCompact{display:none!important;position:relative;padding:3px!important;flex:none;overflow:hidden}
+#appContent #navTexterCompact .tx-robot{width:100%;height:auto;transform:none}
+#appContent #navTexterCompact[data-availability=live]::after{content:"";position:absolute;right:4px;bottom:4px;width:7px;height:7px;border-radius:50%;background:var(--success,#32c99a);border:1px solid var(--surface)}
+/* Compact entry stays available if the desktop navigation or phone dock is absent. */
+@media(max-width:899px){#appContent #navTexterCompact{display:grid!important;place-items:center}}
+@media(min-width:900px){#appContent:is([data-qv-rail-collapsed],[data-qv-browsing]) #navTexterCompact{display:grid!important;place-items:center}}
+@media(min-width:900px){#appContent #navTexterCompact[data-minimized=true]{display:none!important}#appContent[data-qv-browsing] #navTexterCompact[data-minimized=true]{display:grid!important}}
+#appContent:is([data-smart-recheck],[data-scope-dock]) #navTexterCompact,
+body:has(#settingsPanel.open,#historyOverlay.open,#servicesView.active,#qvContextShade:not([hidden]),#securityOverlay.active,#privacyOverlay.active,#blurLayer.active) #appContent #navTexterCompact{visibility:hidden!important;pointer-events:none!important}
+@media(max-width:767px){#appContent .top-icons{gap:5px!important}#appContent #navTexterCompact{width:38px!important;height:38px!important;min-width:38px!important}}
+@media(max-width:350px){#appContent .top-icons{gap:3px!important}#appContent #navTexterCompact{width:32px!important;height:34px!important;min-width:32px!important}}

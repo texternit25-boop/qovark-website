@@ -27,6 +27,8 @@
     document.body.append(dialog);
     const railEntry=api.chatTrigger,railRobot=railEntry?.querySelector('.tc-rail-robot');if(railRobot)railRobot.innerHTML=robot;
     const mobileEntry=api.mobileChatTrigger,mobileRobot=mobileEntry?.querySelector('.tc-rail-robot');if(mobileRobot)mobileRobot.innerHTML=robot;
+    const compactEntry=document.createElement('button');compactEntry.type='button';compactEntry.id='navTexterCompact';compactEntry.className='icon';compactEntry.setAttribute('aria-label','Open TEXTER assistant');compactEntry.title='TEXTER assistant';compactEntry.innerHTML=robot;document.querySelector('#appContent .top-icons')?.prepend(compactEntry);compactEntry.onclick=()=>openChatFromCompact();
+    function openChatFromCompact(){open('chat',compactEntry);}
     const phoneLayout=()=>typeof root.matchMedia==='function'?root.matchMedia('(max-width:767px)').matches:innerWidth<=767;
     function focusWorkspaceLauncher(){
       const header=document.getElementById('openChatHistoryBtn');
@@ -40,7 +42,7 @@
     let owner=null,epoch=0,enabled=false,busy=false,checking=false,controller=null,recognition=null,speechRequested=false,minimized=false,readyLabel='Ready',voiceMode=false,returnFocus=api.trigger,availabilityOwner=null,organizerMode=false,pendingProposal=null;
     const valid=(uid,e)=>(dialog.open||minimized)&&uid===api.uid()&&owner===uid&&e===epoch;
     function status(text,phase='ready'){state.textContent=text;get('.tc-voice-state').textContent=text;dialog.dataset.state=phase;dock.dataset.state=phase;}
-    function railAvailability(value,uid=null){availabilityOwner=uid;for(const entry of [railEntry,mobileEntry])if(entry){entry.dataset.availability=value;entry.title=value==='live'?'TEXTER available':value==='unavailable'?'TEXTER unavailable':'TEXTER';}}
+    function railAvailability(value,uid=null){availabilityOwner=uid;for(const entry of [railEntry,mobileEntry,compactEntry])if(entry){entry.dataset.availability=value;entry.title=value==='live'?'TEXTER available':value==='unavailable'?'TEXTER unavailable':'TEXTER';}}
     function syncRailIdentity(){if(availabilityOwner&&availabilityOwner!==api.uid())railAvailability('unknown');}
     function stopVoice(){const was=speechRequested;speechRequested=false;if(was)api.stop();get('.tc-stop').hidden=true;get('.tc-voice-stop').disabled=true;}
     function playback(event){
@@ -59,6 +61,15 @@
     }
     function resizeInput(){if(!dialog.open||voiceMode)return;input.style.height='auto';input.style.height=Math.min(132,Math.max(42,input.scrollHeight))+'px';}
     function updateDraft(){resizeInput();voiceTranscript.textContent=input.value.trim();voiceReview.hidden=!input.value.trim();get('.tc-voice-send').disabled=busy||!input.value.trim()||!canSubmit(input.value);}
+    function normalizeOrganizerQuestion(q){
+      let text=q.replace(/^(?:hey[, ]+)?texter[,!: ]+/i,'').replace(/^(?:please +)?(?:could|can|would|will) you +(?:please +)?/i,'').replace(/^please +/i,'').replace(/([”"'])\?$/,'$1').trim();
+      const simple=text.replace(/[.!?]+$/,'').trim();
+      if(/^(?:what (?:have i|did i) (?:finished|complete|completed|finish)|what work is (?:done|finished|complete)|show my completed work)$/i.test(simple))return 'List completed tasks';
+      if(/^(?:what needs my attention|which work needs attention|what has failed|show tasks with errors)$/i.test(simple))return 'List failed tasks';
+      if(/^(?:how far (?:have i got|am i)|how is my work going|give me (?:a |an )?(?:workspace |work )?(?:overview|update)|summarize my workspace)$/i.test(simple))return 'Show my workspace progress';
+      if(/^(?:what is the most important task|what should i focus on|where should i start|what is my next priority)$/i.test(simple))return 'Which task should I work on next?';
+      return text;
+    }
     function navigationAvailable(){return !!(owner&&owner===api.uid()&&typeof api.navigate==='function');}
     function canSubmit(q){return Boolean(navigationAvailable()&&navigationTarget(q)||enabled&&(organizerMode||!api.quota||api.quota.canAsk(q)));}
     function controls(){
@@ -167,7 +178,7 @@
         try{if(await api.openTask(nav.taskId,uid))return;}catch{}
         if(valid(uid,version)){await open(null);status('The task could not be opened. Refresh your workspace.','unavailable');b.disabled=false;}
       };
-      if(dialog.open&&!voiceMode)b.scrollIntoView({block:'nearest'});
+      if(dialog.open&&!voiceMode)b.scrollIntoView({block:'nearest'});return b;
     }
     function renderProposal(proposal){
       if(!organizerMode||!['create_task','rename_task','create_project','rename_project','move_task'].includes(proposal?.kind)||typeof proposal.summary!=='string'||typeof proposal.token!=='string'||proposal.token.length>4096||!Number.isFinite(Date.parse(proposal.expiresAt)))return;
@@ -188,7 +199,7 @@
       if(dialog.open)card.scrollIntoView({block:'nearest'});
     }
     async function confirmProposal(p){
-      if(!organizerMode||busy||pendingProposal!==p||!dialog.open||!valid(p.uid,p.epoch))return;
+      if(!organizerMode||busy||pendingProposal!==p||(!dialog.open&&!p.inProjectForm)||!valid(p.uid,p.epoch))return false;
       if(Date.now()>=p.expires){discardProposal('Expired · ask TEXTER again for a fresh proposal.');return;}
       if(typeof api.prepareOrganizerAction!=='function'){discardProposal('Workspace controls are unavailable. No change was made.');return;}
       busy=true;haltRecognition();stopVoice();controls();p.notice.textContent='Checking the current workspace…';status('Checking approved change…','thinking');
@@ -196,7 +207,7 @@
       let requested=false,saved=false;
       try{
         if(await api.prepareOrganizerAction(p.uid)!==true){p.notice.textContent='Finish syncing your workspace, then try again.';return;}
-        if(!valid(p.uid,p.epoch)||!dialog.open||pendingProposal!==p)return;
+        if(!valid(p.uid,p.epoch)||(!dialog.open&&!p.inProjectForm)||pendingProposal!==p)return false;
         if(Date.now()>=p.expires){discardProposal('Expired · ask TEXTER again.');return;}
         requested=true;p.notice.textContent='Saving the approved change…';
         const result=await api.request('/api/workspace/copilot/confirm',{method:'POST',body:JSON.stringify({token:p.token,confirmed:true,clientVersion:'organizer-v1'}),signal:controller.signal});
@@ -213,23 +224,36 @@
         else {if(requested)p.uncertain=true;p.notice.textContent=requested?'Save not confirmed. Refresh your workspace; you may explicitly confirm the same proposal again before it expires.':'No save was attempted. Try again after syncing.';}
         status('Organizer action requires review.','unavailable');
       }finally{if(valid(p.uid,p.epoch)){busy=false;controller=null;controls();if(!saved&&dialog.dataset.state==='thinking')status(readyLabel,'ready');}}
+      return saved;
+    }
+    function presentProjectProposal(p,proposal){
+      if(!p||proposal.kind!=='create_project'||typeof api.presentProject!=='function'||!dialog.open)return;
+      // The server provides an exact signed proposal and display summary. No arbitrary UI selectors.
+      const match=proposal.summary.match(/^Create project “([\s\S]{1,100})”\.$/);
+      if(!match)return;
+      p.inProjectForm=true;minimize();
+      const confirm=async()=>({saved:await confirmProposal(p)===true,message:p.notice.textContent});
+      const cancel=()=>{p.inProjectForm=false;if(pendingProposal===p)discardProposal('Cancelled · no change made.');};
+      try{if(api.presentProject({name:match[1],uid:p.uid,confirm,cancel})===true){append('assistant','Opened Projects and prepared the project name. Select Save to approve it.');return;}}catch{}
+      p.inProjectForm=false;open(null);
     }
     async function submit(){
       const question=input.value.trim(),uid=owner,version=epoch;
       if(busy||!question||!valid(uid,version))return;
-      const target=navigationTarget(question);
+      const normalized=organizerMode?normalizeOrganizerQuestion(question):question;
+      const target=navigationTarget(normalized);
       if(target){navigate(target);return;}
       if(!enabled)return;
       if(!canSubmit(question)){api.quota?.open();return;}
       discardProposal('Superseded by the next question · no change made.');haltRecognition();stopVoice();hideShortcuts();busy=true;append('user',question);input.value='';controls();status(organizerMode?'Checking saved workspace…':'Thinking…','thinking');
       controller=new AbortController();
       try{
-        const result=await api.request('/api/workspace/copilot',{method:'POST',body:JSON.stringify({question,clientRequestId:crypto.randomUUID(),clientVersion:'organizer-v1'}),signal:controller.signal});
+        const result=await api.request('/api/workspace/copilot',{method:'POST',body:JSON.stringify({question:normalized,clientRequestId:crypto.randomUUID(),clientVersion:'organizer-v1'}),signal:controller.signal});
         if(!valid(uid,version))return;
         if(typeof result?.answer!=='string'||!result.answer.trim())throw Error('Empty reply');
         append('assistant',result.answer);readyLabel=organizerMode?'Organizer ready · saved workspace':result.source==='workspace'?'Ready · saved workspace data':'Ready · AI reply';status(readyLabel,'ready');
-        if(organizerMode&&result.proposal)renderProposal(result.proposal);
-        if(organizerMode&&result.navigation){if(voiceMode)setMode(false);renderNavigation(result.navigation);}
+        if(organizerMode&&result.proposal){renderProposal(result.proposal);const p=pendingProposal;if(p&&result.proposal.kind==='create_project')setTimeout(()=>{if(valid(uid,version)&&pendingProposal===p&&!busy)presentProjectProposal(p,result.proposal);},0);}
+        if(organizerMode&&result.navigation){if(voiceMode)setMode(false);const button=renderNavigation(result.navigation);if(button&&/^open task\s+/i.test(normalized))setTimeout(()=>{if(valid(uid,version)&&!busy&&dialog.open)button.click();},0);}
         if(dialog.open&&!result.proposal&&(voiceMode||get('.tc-voice').checked))await speak(result.answer,uid,version);
       }catch(error){if(valid(uid,version)){status(['daily_limit','shared_capacity','model_capacity'].includes(error?.code)?'Reply allowance limited. Check Usage.':'Answer unavailable. No automatic retry.','unavailable');input.value=question;}}
       finally{if(valid(uid,version)){busy=false;controller=null;api.quota?.refresh(true);controls();if(!speechRequested&&dialog.dataset.state==='thinking')status(readyLabel,'ready');}}
@@ -245,6 +269,8 @@
     }
     function resizeDock(){
       railEntry?.classList.toggle('tc-rail-docked',minimized);
+      compactEntry.dataset.minimized=String(minimized);
+      compactEntry.setAttribute('aria-label',minimized?'Restore TEXTER assistant':'Open TEXTER assistant');
       if(mobileEntry){
         mobileEntry.dataset.minimized=String(minimized);
         mobileEntry.setAttribute('aria-label',minimized?'Restore TEXTER assistant':'Open TEXTER assistant');
@@ -280,6 +306,6 @@
     root.visualViewport?.addEventListener('resize',resize);root.visualViewport?.addEventListener('scroll',resize);root.navigator?.virtualKeyboard?.addEventListener?.('geometrychange',resize);root.addEventListener('resize',resize);root.addEventListener('scroll',resizeDock,{passive:true});
     const observer=typeof ResizeObserver==='function'&&document.getElementById('inputArea')?new ResizeObserver(resizeDock):null;observer?.observe(document.getElementById('inputArea'));const feedArea=document.getElementById('chatArea');if(feedArea)observer?.observe(feedArea);
     resize();controls();get('.tc-voice-stop').disabled=true;
-    return {open,openVoice:trigger=>open('voice',trigger),openChat:trigger=>open('chat',trigger),suppress(){if(dialog.open){if(owner&&owner===api.uid())minimize();else close();}},close,destroy(){close();stopUsage?.();clearInterval(check);observer?.disconnect();root.removeEventListener('qovark-copilot-speech-state',playback);root.visualViewport?.removeEventListener('resize',resize);root.visualViewport?.removeEventListener('scroll',resize);root.navigator?.virtualKeyboard?.removeEventListener?.('geometrychange',resize);root.removeEventListener('resize',resize);root.removeEventListener('scroll',resizeDock);railEntry?.classList.remove('tc-rail-docked');fade.remove();dock.remove();dialog.remove();}};
+    return {open,openVoice:trigger=>open('voice',trigger),openChat:trigger=>open('chat',trigger),suppress(){if(dialog.open){if(owner&&owner===api.uid())minimize();else close();}},close,destroy(){close();stopUsage?.();clearInterval(check);observer?.disconnect();root.removeEventListener('qovark-copilot-speech-state',playback);root.visualViewport?.removeEventListener('resize',resize);root.visualViewport?.removeEventListener('scroll',resize);root.navigator?.virtualKeyboard?.removeEventListener?.('geometrychange',resize);root.removeEventListener('resize',resize);root.removeEventListener('scroll',resizeDock);railEntry?.classList.remove('tc-rail-docked');fade.remove();dock.remove();compactEntry.remove();dialog.remove();}};
   };
 })(window);
