@@ -70,3 +70,16 @@
 @keyframes qv-pulse{70%{box-shadow:0 0 0 8px #49d5ae00}100%{box-shadow:0 0 0 0 #49d5ae00}}
 @media (prefers-reduced-motion:reduce){.qv-live-dot{animation:none}.qv-live-text,.qv-live-bar i{transition:none}}
 @media (max-width:520px){.qv-live{max-width:none}}
+
+/* Hero backdrop: product-focused atmosphere instead of a stock photo. */
+.qv-hero.qv-hero::before{background:linear-gradient(180deg,rgba(7,12,24,0) 55%,#070c18 100%)}
+.qv-hero-aurora{position:absolute;z-index:-2;inset:0;overflow:hidden;background:radial-gradient(120% 90% at 78% 8%,#101d3a 0%,#070c18 62%)}
+.qv-hero-aurora::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(120,160,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,255,.06) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(70% 70% at 70% 35%,#000,transparent);mask-image:radial-gradient(70% 70% at 70% 35%,#000,transparent)}
+.qv-hero-aurora i{position:absolute;width:46vw;max-width:620px;aspect-ratio:1;border-radius:50%;filter:blur(90px);opacity:.34;animation:qv-drift 18s ease-in-out infinite alternate}
+.qv-hero-aurora i:nth-child(1){background:#45d9f5;left:-8%;top:-20%}
+.qv-hero-aurora i:nth-child(2){background:#a77aff;right:-6%;top:10%;animation-delay:-6s}
+.qv-hero-aurora i:nth-child(3){background:#5f8cff;left:30%;bottom:-35%;opacity:.22;animation-delay:-12s}
+@keyframes qv-drift{to{transform:translate3d(6vw,4vh,0) scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.qv-hero-aurora i{animation:none}}
+@media (max-width:700px){.qv-hero-aurora i{filter:blur(60px);opacity:.28}}
+.qv-hero .qv-hero-eyebrow{color:#9aeaf7;background:rgba(10,20,36,.55)}
