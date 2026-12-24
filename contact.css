@@ -1,0 +1,25 @@
+.qv-contact{width:min(100% - 34px,680px);margin:0 auto;padding:clamp(30px,6vw,72px) 0 48px;box-sizing:border-box}
+.qv-contact-back{display:inline-flex;text-decoration:none;color:var(--accent,#00aacc);font-size:13px;font-weight:750;margin-bottom:22px}
+.qv-contact-kicker{font-size:11px;letter-spacing:.13em;font-weight:800;color:var(--accent,#00aacc);margin:0 0 10px}
+.qv-contact h1{margin:0;font-size:clamp(34px,6vw,53px);line-height:1.13;letter-spacing:-.04em}
+.qv-contact-lead{font-size:16px;line-height:1.65;margin:12px 0 22px;max-width:610px;opacity:.85}
+.qv-contact-card{padding:clamp(15px,4vw,24px);border:1px solid var(--border,rgba(136,153,179,.28));border-radius:20px;background:var(--surface,transparent);margin:0 0 14px}
+.qv-contact-head{display:flex;align-items:center;gap:13px;margin-bottom:20px}
+.qv-contact-icon{width:49px;height:49px;border-radius:14px;display:grid;place-items:center;color:var(--accent,#00aacc);border:1px solid color-mix(in srgb,var(--accent,#00aacc) 32%,transparent);background:color-mix(in srgb,var(--accent,#00aacc) 9%,transparent);flex:none}
+.qv-contact-card h2{font-size:19px;letter-spacing:-.018em;margin:0 0 4px;line-height:1.25}
+.qv-contact-head p,.qv-contact-card>p{font-size:13px;line-height:1.55;opacity:.83;margin:0}
+.qv-contact-card label{display:block;font-size:12px;font-weight:700;margin-bottom:7px}
+.qv-contact-address{display:flex;align-items:center;gap:6px;border:1px solid var(--border,rgba(136,153,179,.3));border-radius:13px;padding:5px 6px 5px 12px;margin-bottom:13px}
+.qv-contact-address input{font:inherit;font-weight:750;color:inherit;min-width:0;flex:1;width:100%;outline:none;border:0;background:transparent;padding:8px 0;letter-spacing:-.015em;user-select:text}
+.qv-contact-address button,.qv-contact-actions a{border:1px solid var(--border,rgba(136,153,179,.3));border-radius:11px;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:700;line-height:1.25;min-height:40px;padding:10px 12px;text-decoration:none;cursor:pointer;box-sizing:border-box}
+.qv-contact-address button{flex:none}
+.qv-contact-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:14px}
+.qv-contact-actions a{display:flex;align-items:center;justify-content:space-between;gap:5px;white-space:normal}
+.qv-contact-actions .qv-contact-primary{border-color:transparent;background:linear-gradient(115deg,#36d4ed,#9e82f9);color:#09131f}
+.qv-contact-actions a:hover,.qv-contact-address button:hover{border-color:var(--accent,#00aacc)}
+.qv-contact-actions a:focus-visible,.qv-contact-address button:focus-visible,.qv-contact-address input:focus-visible{outline:2px solid var(--accent,#00aacc);outline-offset:3px}
+.qv-contact-details ul{padding:0 0 0 18px;margin:11px 0;font-size:14px;line-height:1.65;opacity:.88}
+.qv-contact-details li{margin-bottom:6px}
+.qv-contact-workspace{font-size:13px;font-weight:700;color:var(--accent,#00aacc);text-decoration:none}
+.qv-contact-foot{margin-top:21px;font-size:12px;opacity:.7}
+@media(max-width:480px){.qv-contact{width:calc(100% - 26px);padding-top:24px}.qv-contact-actions{grid-template-columns:1fr}.qv-contact-address input{font-size:14px}.qv-contact-lead{font-size:14px}.qv-contact-card{border-radius:15px}}
