@@ -127,7 +127,7 @@
         const result=await api.request('/api/workspace/copilot',{method:'POST',body:JSON.stringify(betaUsage?{question,clientRequestId:crypto.randomUUID()}:{question}),signal:controller.signal});
         if(!valid(uid,version))return;
         if(typeof result?.answer!=='string'||!result.answer.trim())throw Error('Empty reply');
-        append('assistant',result.answer);if(result?.usage?.enabled===true)betaUsage=result.usage;readyLabel=quotaLabel(betaUsage)||(result.source==='workspace'?'Ready · saved workspace data':'Ready · Qwen');status(readyLabel,'ready');
+        append('assistant',result.answer);if(result?.usage?.enabled===true)betaUsage=result.usage;readyLabel=quotaLabel(betaUsage)||(result.source==='workspace'?'Ready · saved workspace data':result.source==='groq'?'Ready · GPT-OSS':'Ready · Qwen');status(readyLabel,'ready');
         if(dialog.open&&(voiceMode||get('.tc-voice').checked))await speak(result.answer,uid,version);
       }catch{if(valid(uid,version)){status('Answer unavailable. No automatic retry.','unavailable');input.value=question;}}
       finally{if(valid(uid,version)){busy=false;controller=null;controls();if(!speechRequested&&dialog.dataset.state==='thinking')status(readyLabel,'ready');}}
