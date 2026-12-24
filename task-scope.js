@@ -106,7 +106,7 @@
       status.textContent='Saving scope…';
       try{
         const {task}=await api.request('/api/workspace/tasks/scope',{
-          method:'POST',body:JSON.stringify({id,revision,brief})
+          method:'POST',body:JSON.stringify({id,revision,brief,ready:true})
         });
         if(ticket!==epoch||!active())return;
         if(task?.id!==id||!task.scope_confirmed_at||!task.scope_brief)throw Error();
@@ -124,15 +124,15 @@
       if(!valid()||api.busy()||processing||dialog.open)return;
       if(current.scope_brief)return show(current,current.scope_brief);
       const info=inspect(api.turns()),ticket=epoch,task=current;
-      if(!info.goal||!info.complete||info.waiting)return;
+      if(!info.goal)return;
       processing=true;api.hud('Creating scope brief…');
       try{
         const result=await api.request('/api/workspace/tasks/scope/generate',{
-          method:'POST',body:JSON.stringify({id:task.id})
+          method:'POST',body:JSON.stringify({id:task.id,ready:true})
         });
         if(ticket!==epoch||!valid()||api.busy()||task.id!==current.id||dialog.open)return;
         const latest=inspect(api.turns());
-        if(!latest.complete||!latest.goal||result.id!==task.id)return;
+        if(!latest.goal||result.id!==task.id)return;
         const brief=result.source==='fallback'?draft(task,latest):result.brief;
         if(result.source==='fallback'&&result.labels?.length)brief.files=result.labels.join('\n');
         show({...task,revision:result.revision},brief,result.source);
@@ -151,12 +151,11 @@
       const info=inspect(turns);
       if(!turns.length&&!task.scope_brief){card.remove();return}
       const confirmed=!!task.scope_confirmed_at&&!!task.scope_brief;
-      create.hidden=!confirmed&&(!info.goal||!info.complete||info.waiting);
+      create.hidden=!confirmed&&!info.goal;
       create.textContent=confirmed?'View Scope Brief':'Create Scope Brief';
       ask.textContent=confirmed?'':!info.goal?questions[task.category]:
-        info.waiting?'Add any remaining details and let me know when you’re ready.':
-        info.complete?'':info.files.length?'Your files are included. Have you finished adding supporting information?':
-        'Have you finished adding supporting information?';
+        info.waiting?'Add the remaining details, then create your Scope Brief when ready.':
+        'Create a Scope Brief when your objective and supporting information are ready.';
       if(last?.sender==='ai' && /\?\s*$/.test(last.text) && (!info.goal || /anything else|finished|all (?:the )?(?:supporting|files)|more (?:information|details|files)/i.test(last.text)))ask.textContent='';
       ask.hidden=!ask.textContent;
       if(ask.hidden&&create.hidden){card.remove();return}
@@ -171,3 +170,4 @@
     }};
   };
 })(globalThis);
+

@@ -34,7 +34,7 @@
       const pending=/\b(?:not yet|not (?:quite |all |really |fully )?(?:ready|done|finished|complete)|haven't|have not|not all|not everything|not the last|isn't all|isn't everything|don't proceed|do not proceed|still (?:need|have|want)|one more|another file|more to (?:come|add|send|upload|share)|(?:one|a) (?:last|final) (?:file|document|attachment) to (?:add|send|upload|share)|(?:need|want) to (?:add|send|upload|share) (?:more|another|one more)|wait|hold on|bado|sijamaliza|todavía no|pas encore)\b/i;
       const finished=/\b(?:that(?:'s| is) (?:all|everything)|(?:i(?:'ve| have) )?finished (?:adding|providing|sending|sharing|uploading)|that(?:'s| is) it|nothing (?:more|else)(?: to (?:add|send|share))?|no (?:more|other|further) (?:files|documents|information|details|materials)|(?:shared|given|attached|provided|sent|uploaded|supplied) (?:you )?(?:everything|all\b)|(?:all|everything).{0,38}(?:provided|uploaded|sent|attached|supplied|shared)|you have everything|(?:i'm|i am|we're|we are) (?:all )?(?:done|finished|ready|set)|go ahead|ready to (?:proceed|create|move on|start)|(?:all done|all set|done) (?:with|adding) (?:the |my )?(?:supporting )?(?:files|documents|information|details|materials)|nimemaliza|hiyo ni yote|nimekupa kila kitu|hakuna kingine|ya terminé|eso es todo|c'est tout|j'ai terminé)\b/i;
       const answer=/^(?:(?:yes|yep|yeah|correct|absolutely|sure|ndiyo|ndio|sí|oui|ja)(?:[,.! ]+(?:please|thanks|thank you|that is correct))?|all good|good to go|looks good)[.! ]*$/i;
-      const explicit=/^(?:(?:yes|yep|yeah|ok(?:ay)?)[,.! ]+)?(?:done|finished|ready|all done|all set|proceed)(?:[,.! ]+(?:now|please|thanks))*[.! ]*$/i;
+      const explicit=/^(?:(?:yes|yep|yeah|ok(?:ay)?)[,.! ]+)?(?:(?:i(?:'ve| have| am|\'m)|we(?:'ve| have| are|\'re))[,.! ]+)?(?:done|finished|ready|all done|all set|proceed)(?:[,.! ]+(?:now|please|thanks))*[.! ]*$/i;
       const awaitingMore=/\b(?:except (?:for )?(?:one|another|a|the|some)|(?:proceed|start|go ahead) (?:when|once|after|if) (?:i|we)\b|(?:can't|cannot|won't|will not|didn't|did not) (?:upload|attach|send|share|finish))\b/i;
       if(awaitingMore.test(normalized)||(pending.test(normalized)&&!/(?:nothing|no) more to (?:add|send)/i.test(normalized)) ||
          /^(?:no|nope|not now|hapana)\W*$/.test(normalized) ||
@@ -52,6 +52,7 @@
         }
         continue;
       }
+      if(answer.test(normalized)||/^(?:ok(?:ay)?|alright|fine|great)[.! ]*$/.test(normalized)) { asked=false;continue; }
       asked=false;complete=false;
       notes.push(text);
     }

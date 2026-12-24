@@ -8462,17 +8462,19 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <script src="./workspace-controls.js?v=20261223.picker"></script>
 <script src="./workspace-capabilities.js"></script>
 <link rel="stylesheet" href="./task-scope.css">
-<script src="./scope-intake.js"></script>
-<script src="./task-scope.js?v=20261223.scope-header"></script>
+<script src="./scope-intake.js?v=20261224.scope-handoff"></script>
+<script src="./task-scope.js?v=20261224.scope-handoff"></script>
 <link rel="stylesheet" href="./task-analysis.css">
-<script src="./task-analysis.js?v=20261224.strict-beta"></script>
+<script src="./task-analysis.js?v=20261224.beta-wallet"></script>
+<link rel="stylesheet" href="./workspace-beta-usage.css?v=20261224.beta-wallet">
+<script src="./workspace-beta-usage.js?v=20261224.beta-wallet"></script>
 <link rel="stylesheet" href="./workspace-reports.css?v=20261223.manual-edit">
 <link rel="stylesheet" href="./texter.css?v=20261223.smart-recheck">
 <script src="./texter.js?v=20261223.phone-overlays"></script>
 <link rel="stylesheet" href="./workspace-copilot.css?v=20261223.feed-fade">
-<script src="./workspace-copilot.js?v=20261224.strict-beta"></script>
+<script src="./workspace-copilot.js?v=20261224.beta-wallet"></script>
 <script src="./workspace-reports.js?v=20261224.beta-limit"></script>
-<script src="./workspace-tasks.js?v=20261223.phone-drawers"></script>
+<script src="./workspace-tasks.js?v=20261224.scope-handoff"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261223.context-rails">
 <link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.phone-drawers">
 <script type="module">
@@ -10883,6 +10885,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   }
 
   async function getAIResponse(userMessage, imageData = null, clientRequestId = null, onDelta = null, attachedFile = null, forceStreaming = null) {
+    if(typeof window!=='undefined'&&window.qovarkBetaUsage?.chatBlocked()){window.qovarkBetaUsage.open();return null;}
     const requestUser = auth.currentUser;
     const requestUid = requestUser?.uid || null;
     const requestToken = ++activeFastChatRequestToken;
@@ -11115,6 +11118,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     } finally {
       try { await reader?.cancel(); } catch {}
       clearTimeout(timeoutId);
+      if(typeof window!=='undefined')window.qovarkBetaUsage?.refresh();
       if (activeFastChatController === controller) activeFastChatController = null;
       if (isCurrentRequest()) hideHUD();
     }
@@ -11173,6 +11177,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         updateActionButton();
         showToast('Edit your message, then tap Send to replace it and get a new response.');
       } else if (userButton.dataset.userAction === 'resend') {
+        if(window.qovarkBetaUsage?.chatBlocked()){window.qovarkBetaUsage.open();return;}
         editingUserMessageId = messageId;
         userInput.value = String(entry.text || '');
         updateActionButton();
@@ -11226,6 +11231,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         peerButtons.forEach(el => { el.disabled = false; });
       }
     } else if (button.dataset.aiAction === "retry") {
+      if(window.qovarkBetaUsage?.chatBlocked()){window.qovarkBetaUsage.open();return;}
       let meta = aiMessageMeta.get(message);
       if (!meta) {
         let prev = message.previousElementSibling;
@@ -11303,6 +11309,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       actionBtn.setAttribute('aria-label','Dictate message');actionBtn.title='Dictate message';
       actionBtn.classList.remove("send-mode", "recording-mode");
     }
+    if(typeof window!=='undefined')window.qovarkBetaUsage?.applyButtons();
   }
 
   let chatAttachmentRevision = 0;
@@ -11409,6 +11416,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   async function sendMessage() {
     if (isTyping || activeFastChatSendLock !== null) return;
+    if(typeof window!=='undefined'&&window.qovarkBetaUsage?.chatBlocked()){window.qovarkBetaUsage.open();return;}
 
     const sendingUid = auth.currentUser?.uid || null;
     const sendingChatId = activeFastChatId;
@@ -11537,6 +11545,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
           await openFastChatById(pendingId, sendingUid, { publish: false });
         }
         if (sendingUid) refreshCurrentFastChatFromSupabase(sendingUid, true).catch(() => {});
+        if(typeof window!=='undefined')window.qovarkBetaUsage?.refresh();
       }
     }
   }
@@ -17708,6 +17717,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   async function actuallySubmitDeepAnalysis() {
     if (qovarkDeepAnalysisSubmitting) return;
+    if(typeof window!=='undefined'&&window.qovarkBetaUsage?.isTester()){showToast("Use a confirmed task to start beta Deep Analysis.");window.qovarkBetaUsage.open();return;}
     const owner = auth.currentUser?.uid, generation = deepAnalysisSubmissionGeneration;
     const attempt = organizer?.draft;
     const originalFormat = selectedReportOutputFormat;
@@ -18946,7 +18956,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       switchTab(0,{onOpened,taskReports:true});
     }
   })) || null;
+  window.qovarkBetaUsage=window.mountBetaUsage?.({request:pxxlRequest,uid:()=>auth.currentUser?.uid||null,observeIdentity:callback=>onAuthStateChanged(auth,callback),busy:()=>isTyping||activeFastChatSendLock!==null});
   const taskAnalysis = (workspaceCapabilities.analysis && window.mountTaskAnalysis?.({
+    quota:window.qovarkBetaUsage,
     processing:workspaceCapabilities.processing.analysis,
     request:pxxlRequest,
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,
@@ -19063,7 +19075,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (localStorage.getItem("texter_last_workspace_tab")==="0") taskReports.restore();
   }
   workspaceCopilot=window.mountWorkspaceCopilot?.({
-    trigger:speakToggle,chatTrigger:navTexterDesktop,request:pxxlRequest,
+    trigger:speakToggle,chatTrigger:navTexterDesktop,request:pxxlRequest,quota:window.qovarkBetaUsage,
     uid:()=>organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid || null,
     observeIdentity:callback=>onAuthStateChanged(auth,callback),
     speak:text=>{if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)throw Error("Speech playback unavailable");return speakText(text);},stop:stopSpeechPlayback

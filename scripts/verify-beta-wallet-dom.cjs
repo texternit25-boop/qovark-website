@@ -1,0 +1,20 @@
+'use strict';const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require('jsdom');
+const dom=new JSDOM('<div id="appContent"><div class="top-icons"><button id="accountBtn">Account</button></div><div id="chatArea"><button data-ai-action="retry">Retry</button><button data-user-action="resend">Resend</button><button data-ai-action="copy">Copy</button></div><button id="actionBtn">Send</button><button id="runAnalysisBtn">Legacy</button><div id="taskAnalysisPage"></div></div>',{runScripts:'outside-only',url:'https://fixture.test'});
+const w=dom.window,d=w.document;w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')};w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')};w.mountWorkspaceUpload=()=>()=>{};
+w.eval(fs.readFileSync(require('node:path').join(__dirname,'../workspace-beta-usage.js'),'utf8'));w.eval(fs.readFileSync(require('node:path').join(__dirname,'../task-analysis.js'),'utf8'));
+let uid='owner',observe,usage={cohort:'tester',enabled:true,chat:{remaining:3,limit:3,resetsAt:'2026-12-25T00:00:00Z'},analysis:{remaining:1,limit:1,resetsAt:'2026-12-28T00:00:00Z'},wallet:{available:1,allocated:1,reserved:0,used:0,periodEndsAt:'2026-12-28T00:00:00Z'}};
+const q=w.mountBetaUsage({uid:()=>uid,observeIdentity:fn=>observe=fn,request:async()=>usage,busy:()=>false});
+(async()=>{
+ observe({uid});await q.refresh();assert.equal(d.querySelector('.qv-beta-badge').hidden,false);
+ q.open();assert.equal(d.querySelector('.qv-beta-modal').open,true);
+ assert.equal(d.querySelector('[data-wallet]').textContent,'1 / 1 available');assert.equal(d.querySelector('[data-used]').textContent,'0');assert.equal(d.querySelector('#actionBtn').disabled,false);
+ const task={id:'fixture',scope_brief:{objective:'Analyze CSV',output:'Text report'},category:'Other'};
+ const controller=w.mountTaskAnalysis({uid:()=>uid,quota:q,request:async()=>({files:['sample.csv'],processingAllowed:true,creditMode:'beta',creditUnits:1}),open:fn=>fn(),back(){},pages(){}});
+ await controller.open(task);const submit=d.querySelector('#taskAnalysisPage [type=submit]');assert.equal(submit.disabled,false);
+ usage={...usage,chat:{...usage.chat,remaining:0},wallet:{...usage.wallet,available:0,reserved:1,used:0}};
+ await q.refresh();assert.equal(d.querySelector('#actionBtn').disabled,true);assert.equal(d.querySelector('[data-ai-action=retry]').disabled,true);assert.equal(d.querySelector('[data-ai-action=copy]').disabled,false);assert.equal(submit.disabled,true);assert.equal(d.querySelector('[data-reserved]').textContent,'1');
+ usage={...usage,analysis:{...usage.analysis,remaining:0},wallet:{...usage.wallet,reserved:0,used:1}};await q.refresh();assert.equal(d.querySelector('[data-used]').textContent,'1');
+ usage={...usage,chat:{...usage.chat,remaining:3},analysis:{...usage.analysis,remaining:1},wallet:{...usage.wallet,available:1,reserved:0,used:0}};await q.refresh();assert.equal(d.querySelector('#actionBtn').disabled,false);assert.equal(submit.disabled,false);
+ uid='admin';usage={enabled:true,chat:{remaining:3}};observe({uid});await q.refresh();assert.equal(d.querySelector('.qv-beta-badge').hidden,true);assert.equal(d.querySelector('.qv-beta-modal').open,false);assert.equal(d.querySelector('#runAnalysisBtn').disabled,false);
+ console.log('PASS actual wallet modal transitions, regular-account disabled actions, read-only actions, reset, account isolation/admin badge exclusion.');w.close();
+})().catch(e=>{console.error(e);w.close();process.exitCode=1});

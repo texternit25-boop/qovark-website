@@ -24,7 +24,7 @@
     const uploadStatus = window.mountWorkspaceUpload(form.elements.files,'Add supporting files');
     const confirmation = form.querySelector('fieldset');
     const status = form.querySelector('[role=status]');
-    let current, owner, ticket = 0, pending = false, loaded = false, reviewOnly=false, canProcess=false, pilot=false, submissionId=null;
+    let current, owner, ticket = 0, pending = false, loaded = false, reviewOnly=false, canProcess=false, pilot=false, submissionId=null, quotaWasBlocked=false;
 
     function valid(epoch) {
       return epoch === ticket && owner && api.uid() === owner && current;
@@ -34,10 +34,11 @@
       ticket++;
       owner = current = null;
       pending = loaded = canProcess = pilot = false;
-      submissionId=null;
+      submissionId=null;quotaWasBlocked=false;
       page.classList.remove('active');
       form.reset();
       form.elements.credit.required = false;
+      form.elements.credit.disabled = false;
       panel.querySelector('dl').replaceChildren();
       panel.querySelector('ul').replaceChildren();
       status.textContent = '';
@@ -89,6 +90,8 @@
       submit.textContent = 'Submit for Deep Analysis';
       status.textContent = 'Loading supporting files…';
       try {
+        await api.quota?.refresh();
+        if(!valid(epoch))return;
         const result = await api.request('/api/workspace/tasks/'+task.id+'/analysis');
         if (!valid(epoch)) return;
         const list = panel.querySelector('ul');
@@ -125,6 +128,7 @@
           else if (review) status.textContent = 'No saved analysis is available.';
           else if(pilot) status.textContent=result.limitNotice||'Pilot: use one confirmed TXT or CSV file up to 4 KB. One internal credit is reserved before analysis.';
           submit.disabled = !canProcess || review;
+          applyQuota();
         }
       } catch(error) {
         if (!valid(epoch)) return;
@@ -135,12 +139,23 @@
       }
     }
 
+    function applyQuota(){
+      if(!current||pending||loaded!==true||reviewOnly||!api.quota?.isTester())return;
+      const blocked=api.quota.analysisBlocked(),wasBlocked=quotaWasBlocked;quotaWasBlocked=blocked;
+      if(wasBlocked&&!blocked&&!canProcess){open(current,{review:reviewOnly});return;}
+      submit.disabled=!canProcess||blocked;
+      form.elements.credit.disabled=blocked;
+      if(blocked){submit.textContent='Deep Analysis locked';status.textContent=api.quota.analysisReason();}
+      else if(canProcess&&wasBlocked){submit.textContent=confirmation.hidden?'Submit for Deep Analysis':'Confirm and submit';status.textContent='One credit will be reserved on submission.';}
+    }
+    api.quota?.subscribe(applyQuota);
     form.onsubmit = async event => {
       event.preventDefault();
       if (!valid(ticket) || pending) return;
       if (!loaded) return open(current,{review:reviewOnly});
       if (loaded !== true) return showPages(loaded);
       if (reviewOnly || !canProcess) return;
+      if(api.quota?.analysisBlocked()){api.quota.open();applyQuota();return;}
       if (confirmation.hidden) {
         confirmation.hidden = false;
         submit.textContent = 'Confirm and submit';
@@ -179,6 +194,7 @@
           pending = false;
           submit.disabled = loaded !== true && !loaded.document_id;
           form.elements.files.disabled = pilot || loaded !== true;
+          api.quota?.refresh();applyQuota();
         }
       }
     };
