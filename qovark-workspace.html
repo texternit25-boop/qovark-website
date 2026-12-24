@@ -7316,20 +7316,22 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   <!-- Protected areas chooser -->
   <div class="custom-modal-overlay" id="securityScopesModal" role="dialog" aria-modal="true" aria-labelledby="securityScopesTitle">
-    <div class="custom-modal" style="max-width:390px;">
+    <div class="custom-modal qv-security-chooser">
       <h3 id="securityScopesTitle" style="color:var(--text);font-size:18px;margin-bottom:6px;">Choose protected areas</h3>
-      <p style="color:var(--text-muted);font-size:12.5px;line-height:1.5;">Choose which workspace areas should ask for your Security PIN whenever you open them.</p>
+      <p style="color:var(--text-muted);font-size:12.5px;line-height:1.5;">Choose which areas require your account PIN. Protection follows your QOVARK account.</p>
       <div class="scope-choice-list">
-        <label class="scope-choice"><input type="checkbox" data-security-scope="deepWork"><span><strong>Deep Analysis</strong><small>Protect access to the analysis workspace.</small></span></label>
+        <label class="scope-choice"><input type="checkbox" data-security-scope="deepWork"><span><strong>Tasks, projects &amp; analysis</strong><small>Protect organized work and Deep Analysis.</small></span></label>
         <label class="scope-choice"><input type="checkbox" data-security-scope="pages"><span><strong>Pages</strong><small>Protect the Pages workspace.</small></span></label>
         <label class="scope-choice"><input type="checkbox" data-security-scope="reports"><span><strong>Reports</strong><small>Require your QOVARK Security PIN when opening Pages reports.</small></span></label>
         <label class="scope-choice"><input type="checkbox" data-security-scope="files"><span><strong>Files</strong><small>Protect your files and folders workspace.</small></span></label>
         <label class="scope-choice"><input type="checkbox" data-security-scope="alerts"><span><strong>Alerts</strong><small>Protect task and processing notifications.</small></span></label>
-        <label class="scope-choice"><input type="checkbox" data-security-scope="services"><span><strong>TEXTER Recheck</strong><small>Protect your saved checks.</small></span></label>
+        <label class="scope-choice"><input type="checkbox" data-security-scope="services"><span><strong>Smart Recheck</strong><small>Protect your saved checks.</small></span></label>
+        <label class="scope-choice"><input type="checkbox" data-security-scope="sharing"><span><strong>Shared links</strong><small>Verify before creating a chat, message or report link, or viewing your links.</small></span></label>
       </div>
-      <div style="display:flex;gap:9px;">
+      <p class="qv-security-note" id="securityScopesStatus" role="status" aria-live="polite">Existing public links remain accessible until revoked or expired.</p>
+      <div class="qv-security-chooser-actions">
         <button type="button" id="cancelSecurityScopesBtn" class="page-action-btn" style="padding:12px;">Cancel</button>
-        <button type="button" id="saveSecurityScopesBtn" class="dw-btn" style="flex:1;">Continue</button>
+        <button type="button" id="saveSecurityScopesBtn" class="dw-btn" style="flex:1;">Save protection</button>
       </div>
     </div>
   </div>
@@ -7711,8 +7713,16 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   <div class="overlay" id="securityOverlay" role="dialog" aria-modal="true" aria-labelledby="securityOverlayTitle">
     <div class="security-overlay-panel">
-    <button type="button" id="securityBackBtn"><i class="fa-solid fa-chevron-left"></i></button>
-    <div class="overlay-title" id="securityOverlayTitle">Security &amp; Privacy</div>
+    <header class="qv-security-heading">
+      <button type="button" id="securityBackBtn" aria-label="Back to Settings"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <div><span class="qv-security-kicker">QOVARK ACCOUNT</span><h2 id="securityOverlayTitle">Privacy &amp; Security</h2></div>
+    </header>
+    <section class="qv-security-summary">
+      <div class="qv-security-emblem"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v6c0 4.2 3 7.1 7.5 9 4.5-1.9 7.5-4.8 7.5-9V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+      <div><strong>You're in control</strong><p>Choose how to protect your account and workspace.</p></div>
+      <span id="qvSecurityPinBadge" class="qv-security-badge">PIN status</span>
+    </section>
+    <h3 class="qv-security-section">Account access</h3>
     <section class="security-setting-card" id="qovarkSignInMethodsCard" style="margin:14px 0;">
       <strong style="display:block;margin-bottom:6px;">Sign-in methods</strong>
       <p id="qovarkSignInMethodsStatus" style="margin:0 0 12px;color:var(--text-muted);font-size:12px;line-height:1.5;">Sign in to manage the methods connected to this account.</p>
@@ -7730,23 +7740,27 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       </div>
       <p style="margin:9px 0 0;color:var(--text-muted);font-size:11px;line-height:1.45;">Connecting a method keeps the same QOVARK account and chat history. If the method already belongs to another account, QOVARK will not merge accounts automatically.</p>
     </section>
-    <p class="security-intro">Choose one method for locking QOVARK when you return to the app: device authentication (such as fingerprint or face unlock) or your QOVARK Security PIN. When biometric unlock is enabled, QOVARK will not open a second PIN prompt for app reopening. Your account Security PIN remains available separately for protected workspace actions.</p>
+    <h3 class="qv-security-section">Workspace protection</h3>
+    <button type="button" class="security-action-btn qv-security-row" id="manageSecurityPinBtn"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="m12 12 9 9m-5-5 3-3m0 6 3-3"/></svg><span><strong>Security PIN</strong><small>Create or change your account PIN</small></span><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    <button type="button" class="security-action-btn qv-security-row" id="openSecurityScopesBtn"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span><strong>Protected areas</strong><small id="qvSecurityScopeCount">Choose which areas require your PIN</small></span><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    <section id="qvSecurityNativeDeviceSection" class="qv-security-native-device" hidden>
+    <h3 class="qv-security-section">This device</h3>
+    <p class="security-intro qv-security-device-info">Choose how the app locks when you return. Your account PIN is separate.</p>
     <div class="security-setting-card">
       <div class="security-setting-row">
-        <div><strong>Lock app when it leaves the screen</strong><small>Require authentication when you return to QOVARK after switching apps or hiding the app.</small></div>
+        <div><strong>Lock on return</strong><small>Require authentication after switching away from QOVARK.</small></div>
         <input class="security-toggle" type="checkbox" id="appLockToggle" aria-label="Lock app when it leaves the screen">
       </div>
     </div>
-    <div class="security-setting-card">
+    <div class="security-setting-card" id="qvSecurityNativeBiometricCard">
       <div class="security-setting-row">
         <div><strong>Fingerprint / face unlock</strong><small>Use device authentication as the app-reopening lock. When enabled, it replaces the QOVARK PIN prompt for app reopening. Your account PIN remains separate for protected workspace actions.</small></div>
         <input class="security-toggle" type="checkbox" id="biometricUnlockToggle" aria-label="Use fingerprint or face unlock">
       </div>
       <p id="biometricUnlockStatus" style="margin:8px 0 0;color:var(--text-muted);font-size:11px;line-height:1.45;">Enable app lock first to configure device authentication.</p>
     </div>
-    <button type="button" class="security-action-btn" id="manageSecurityPinBtn"><i class="fa-solid fa-key"></i> Manage account Security PIN</button>
-    <button type="button" class="security-action-btn" id="openSecurityScopesBtn"><i class="fa-solid fa-lock"></i> Choose protected areas</button>
-    <p class="security-intro">For stronger device protection, use this device's secure screen lock and keep its operating system and QOVARK updated. App-level controls cannot protect a compromised device.</p>
+    </section>
+    <section class="qv-security-privacy"><h3>Privacy information</h3><p>Review how QOVARK handles your information. Shared links may be accessed by anyone with the link until revoked or expired.</p><div class="qv-security-policy-links"><a href="./privacy.html" target="_blank" rel="noopener noreferrer">Privacy policy (review draft)</a><a href="./terms.html" target="_blank" rel="noopener noreferrer">Terms (review draft)</a></div><button type="button" class="security-action-btn qv-security-row" id="qvPrivacySharedLinksBtn"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 .3l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5m2.2 4.9a4 4 0 0 0-6-.3l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></svg><span><strong>Manage shared links</strong><small>Review or revoke access</small></span><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
     </div>
   </div>
 
@@ -8497,6 +8511,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <script src="./workspace-tasks.js?v=20261224.expanded-access"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261224.expanded-access">
 <link rel="stylesheet" href="./workspace-final-polish.css?v=20261224.bottom-pace">
+<link rel="stylesheet" href="./workspace-security.css?v=20261224.privacy">
 <link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261224.bottom-pace">
 <script src="./workspace-viewport.js?v=20261224.measured-inset"></script>
 <link rel="stylesheet" href="./workspace-beta-usage.css?v=20261224.locked-ledger">
@@ -8769,6 +8784,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   }
 
   function openSettingsChildOverlay(target) {
+    if (target?.id === "securityOverlay") { refreshSecuritySummary(); refreshBiometricUnlockControl(); }
     setQovarkSettingsReturnPending(true);
     setSettingsPanelOpen(false);
     openOverlay(target);
@@ -8849,6 +8865,19 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   const biometricUnlockToggle = document.getElementById("biometricUnlockToggle");
   const biometricUnlockStatus = document.getElementById("biometricUnlockStatus");
   const BIOMETRIC_UNLOCK_KEY = "qovark_biometric_unlock_enabled";
+  // The website protects selected account areas only. Never apply the legacy
+  // local app-reopening preference to a browser, including installed web apps.
+  const qovarkNativeAppLock = Boolean(window.TexterAndroid);
+  function qovarkAppLockEnabled() {
+    return qovarkNativeAppLock && localStorage.getItem("texter_app_lock_enabled") === "true";
+  }
+  if (!qovarkNativeAppLock) {
+    try {
+      localStorage.removeItem("texter_app_lock_enabled");
+      localStorage.removeItem("texter_app_was_backgrounded");
+      localStorage.removeItem(BIOMETRIC_UNLOCK_KEY);
+    } catch {}
+  }
   let pendingQovarkBiometricResolve = null;
   let qovarkResumeUnlockPromise = null;
 
@@ -8931,6 +8960,14 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   function refreshBiometricUnlockControl() {
     if (!biometricUnlockToggle) return;
+    const deviceSection = document.getElementById("qvSecurityNativeDeviceSection");
+    if (deviceSection) deviceSection.hidden = !qovarkNativeAppLock;
+    const nativeCard = document.getElementById("qvSecurityNativeBiometricCard");
+    const nativeBridge = Boolean(window.TexterAndroid && typeof window.TexterAndroid.authenticateBiometric === "function");
+    if (nativeCard) nativeCard.hidden = !nativeBridge;
+    const deviceInfo = document.querySelector(".qv-security-device-info");
+    if (deviceInfo && nativeBridge) deviceInfo.textContent = "Use one device-unlock method when returning to QOVARK. Your account PIN remains separate for protected areas.";
+
     const appLockEnabled = Boolean(appLockToggle?.checked);
     const available = qovarkNativeBiometricAvailable();
     biometricUnlockToggle.disabled = !available;
@@ -8947,11 +8984,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
   }
 
-  if (appLockToggle) appLockToggle.checked = localStorage.getItem("texter_app_lock_enabled") === "true";
+  if (appLockToggle) appLockToggle.checked = qovarkAppLockEnabled();
   if (biometricUnlockToggle) biometricUnlockToggle.checked = localStorage.getItem(BIOMETRIC_UNLOCK_KEY) === "true";
   refreshBiometricUnlockControl();
 
   biometricUnlockToggle?.addEventListener("change", async () => {
+    if (!qovarkNativeAppLock) { biometricUnlockToggle.checked = false; return; }
     if (!biometricUnlockToggle.checked) {
       localStorage.removeItem(BIOMETRIC_UNLOCK_KEY);
       showToast("Biometric app unlock disabled. App Lock will use your QOVARK Security PIN.");
@@ -8983,6 +9021,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   });
 
   appLockToggle?.addEventListener("change", () => {
+    if (!qovarkNativeAppLock) { appLockToggle.checked = false; return; }
     if (appLockToggle.checked && !auth.currentUser) {
       appLockToggle.checked = false;
       showToast("Sign in before enabling App Lock.");
@@ -9029,6 +9068,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   document.getElementById("aboutBackBtn")?.addEventListener("click", () => {
     returnFromSettingsChild(document.getElementById("aboutOverlay"));
   });
+  document.getElementById("qvPrivacySharedLinksBtn")?.addEventListener("click", () => openQovarkShareManager());
   document.getElementById("openSecurityScopesBtn")?.addEventListener("click", async () => {
     const openChoices = () => openSecurityScopesModal({ onboarding: false });
     await requestPinAccess({ reason: "open your protected-area settings", onSuccess: openChoices, alwaysVerify: true });
@@ -14247,7 +14287,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
     const protectedReport = Boolean(
       page.is_secured || page.secure_document || page.secureDocument ||
-      texterSecurityScopes?.pages || texterSecurityScopes?.files
+      texterSecurityScopes?.pages || texterSecurityScopes?.reports || texterSecurityScopes?.files
     );
     if (protectedReport && !texterSecurityPin && typeof requestPinAccess === "function") {
       requestPinAccess({
@@ -14503,12 +14543,13 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     if (qovarkShareBusy || !qovarkRequireShareAccount()) return;
 
     const title = String(page.title || "QOVARK report");
+    const shareUid = auth.currentUser?.uid;
     const createReportLink = async () => {
       const confirmed = await confirmInApp(
         "Anyone with this link can read the report for 7 days. Original uploaded files are not included. You can revoke the link later from Shared links.",
         { title: "Share this report", confirmText: "Create secure link" }
       );
-      if (!confirmed || activeReaderPage?.id !== page.id) return;
+      if (!confirmed || auth.currentUser?.uid!==shareUid || activeReaderPage?.id !== page.id) return;
 
       qovarkShareBusy = true;
       const button = document.getElementById("shareReportBtn");
@@ -14532,7 +14573,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
     const protectedReport = Boolean(
       page.is_secured || page.secure_document || page.secureDocument ||
-      texterSecurityScopes?.pages || texterSecurityScopes?.files
+      texterSecurityScopes?.pages || texterSecurityScopes?.reports || texterSecurityScopes?.files || texterSecurityScopes.sharing
     );
     if (protectedReport && typeof requestPinAccess === "function") {
       requestPinAccess({
@@ -15797,7 +15838,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   let pendingPinContinuation = null;
   let pinOnboardingFlow = false;
   let pinScopeChooserFromOnboarding = false;
-  const defaultSecurityScopes = { deepWork: false, pages: false, reports: false, files: false, alerts: false, services: false };
+  const defaultSecurityScopes = { deepWork: false, pages: false, reports: false, files: false, alerts: false, services: false, sharing: false };
+  let pendingOnboardingScopes = null;
+  let savingSecurityScopes = false;
   const securityScopesCacheKey = uid => `qovark_security_scopes_v1__${String(uid || "")}`;
   // Security scopes are account-owned. Never hydrate them from the old global cache.
   let texterSecurityScopes = { ...defaultSecurityScopes };
@@ -15816,13 +15859,12 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     // It is removed before fetch so it is never sent as an unknown RequestInit option.
     const { securityPin, onSnapshot, ...fetchOptions } = options;
     const headers = new Headers(fetchOptions.headers || {});
+    const pin = securityPin !== undefined ? String(securityPin) : texterSecurityPin;
     if (user) {
       const token = await user.getIdToken();
+      if (auth.currentUser?.uid !== user.uid) throw new Error("Your account changed. Please try again.");
       headers.set("Authorization", `Bearer ${token}`);
     }
-    const pin = securityPin !== undefined
-      ? String(securityPin)
-      : texterSecurityPin;
     if (pin) headers.set("x-security-pin", pin);
     const isForm = fetchOptions.body instanceof FormData;
     if (!isForm && fetchOptions.body !== undefined && !headers.has("Content-Type")) {
@@ -15989,9 +16031,15 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     input.select();
   }
 
-  async function createQovarkChatShare() {
+  async function createQovarkChatShare(pinAuthorized = false) {
     if (qovarkShareBusy) return;
     if (!qovarkRequireShareAccount()) return;
+    const uid = auth.currentUser?.uid, chatId = activeFastChatId;
+    if (texterSecurityScopes.sharing && pinAuthorized !== true) {
+      return requestPinAccess({reason:"create a conversation link",alwaysVerify:true,onSuccess:()=>{
+        if (auth.currentUser?.uid===uid && activeFastChatId===chatId) return createQovarkChatShare(true);
+      }});
+    }
     if (!activeFastChatId || !Array.isArray(chatHistory) || !chatHistory.length) {
       showToast("There are no messages in this chat to share.");
       return;
@@ -16000,7 +16048,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       "Create a link that lets anyone with it view the saved text in this conversation for 7 days? Attachments are excluded. You can revoke the link later from Manage shared links.",
       { title: "Share this conversation", confirmText: "Create link" }
     );
-    if (!confirmed) return;
+    if (!confirmed || auth.currentUser?.uid!==uid || activeFastChatId!==chatId) return;
     qovarkShareBusy = true;
     const button = document.getElementById("shareCurrentChatBtn");
     if (button) button.disabled = true;
@@ -16047,9 +16095,15 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     return chosen.id || null;
   }
 
-  async function createQovarkMessageShare(entry, imageData = null) {
+  async function createQovarkMessageShare(entry, imageData = null, pinAuthorized = false) {
     if (qovarkShareBusy) return;
     if (!qovarkRequireShareAccount()) return;
+    const uid = auth.currentUser?.uid, chatId = activeFastChatId;
+    if (texterSecurityScopes.sharing && pinAuthorized !== true) {
+      return requestPinAccess({reason:"create a message link",alwaysVerify:true,onSuccess:()=>{
+        if (auth.currentUser?.uid===uid && activeFastChatId===chatId) return createQovarkMessageShare(entry,imageData,true);
+      }});
+    }
     if (imageData || chatImageCache.has(String(entry?.id || entry?.timestamp || ""))) {
       showToast("This message contains an image. QOVARK currently shares text only; choose a text-only message.");
       return;
@@ -16062,7 +16116,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       "Create a link that lets anyone with it view this message for 7 days? It will contain text only and can be revoked later.",
       { title: "Share this message", confirmText: "Create link" }
     );
-    if (!confirmed) return;
+    if (!confirmed || auth.currentUser?.uid!==uid || activeFastChatId!==chatId) return;
     qovarkShareBusy = true;
     try {
       const messageId = await findQovarkSavedMessageId(entry);
@@ -16169,8 +16223,14 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     }
   }
 
-  async function openQovarkShareManager() {
+  async function openQovarkShareManager(pinAuthorized = false) {
     if (!qovarkRequireShareAccount()) return;
+    const uid = auth.currentUser?.uid;
+    if (texterSecurityScopes.sharing && pinAuthorized !== true) {
+      return requestPinAccess({reason:"manage shared links",alwaysVerify:true,onSuccess:()=>{
+        if (auth.currentUser?.uid===uid) return openQovarkShareManager(true);
+      }});
+    }
     openQovarkShareDialog("Manage shared links");
     const loading = document.createElement("p");
     loading.className = "qovark-share-note";
@@ -16178,6 +16238,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     qovarkShareBody.appendChild(loading);
     try {
       const data = await pxxlRequest("/api/share/mine");
+      if (auth.currentUser?.uid!==uid) return;
       const links = Array.isArray(data.shares) ? data.shares : [];
       qovarkShareBody.replaceChildren();
       if (!links.length) {
@@ -16212,7 +16273,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
               try {
                 await pxxlRequest(`/api/share/${encodeURIComponent(item.id)}`, { method: "DELETE" });
                 showToast("Share link revoked.");
-                await openQovarkShareManager();
+                await openQovarkShareManager(true);
               } catch (error) {
                 revoke.disabled = false;
                 showToast(error?.message || "Could not revoke this share link.");
@@ -16232,7 +16293,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
               try {
                 await pxxlRequest(`/api/share/${encodeURIComponent(item.id)}/purge`, { method: "DELETE" });
                 showToast("Inactive share link deleted.");
-                await openQovarkShareManager();
+                await openQovarkShareManager(true);
               } catch (error) {
                 purge.disabled = false;
                 showToast(error?.message || "Could not delete this link.");
@@ -16444,12 +16505,14 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     wrap.querySelector("#texterPinCancel").addEventListener("click", () => {
       wrap.style.display = "none";
       pendingPinContinuation = null;
+      pendingOnboardingScopes = null;
       pinOnboardingFlow = false;
     });
     wrap.querySelector("#texterPinSkip").addEventListener("click", () => {
       wrap.style.display = "none";
       pendingPinContinuation = null;
       pinOnboardingFlow = false;
+      pendingOnboardingScopes = null;
       finishPinOnboarding();
     });
     wrap.querySelector("#texterPinSubmit").addEventListener("click", submitSecurityPin);
@@ -16519,6 +16582,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   }
 
   async function submitSecurityPin() {
+    const pinUid = auth.currentUser?.uid;
+    if (!pinUid) return;
     const input = document.getElementById("texterPinInput");
     const pin = input?.value.trim() || "";
     const errorEl = document.getElementById("texterPinError");
@@ -16538,11 +16603,21 @@ Size: ${activeViewedFile.size || 'N/A'}`,
           method: "POST",
           body: JSON.stringify({ newPin: pin, ...(texterPinMode === "change" ? { currentPin } : {}) })
         });
+        if (auth.currentUser?.uid !== pinUid) return;
         texterProfile = { ...(texterProfile || {}), has_pin: true };
       } else {
         await pxxlRequest("/api/user/verify-pin", { method: "POST", securityPin: pin, body: JSON.stringify({ pin }) });
       }
+      if (auth.currentUser?.uid !== pinUid) return;
       texterSecurityPin = pin;
+      const chosen = pendingOnboardingScopes;
+      pendingOnboardingScopes = null;
+      if (isCreating && pinOnboardingFlow && chosen) {
+        try { await persistSecurityScopes(chosen,pinUid); }
+        catch { showToast("PIN saved, but protected areas were not confirmed. Review Privacy & Security."); }
+      }
+      if (auth.currentUser?.uid !== pinUid) return;
+      refreshSecuritySummary();
       if (currentWork(organizer)) syncWork(organizer);
       const wasOnboarding = pinOnboardingFlow;
       const continuation = pendingPinContinuation;
@@ -16551,6 +16626,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       document.getElementById("texterPinOverlay").style.display = "none";
       document.getElementById("texterPinCurrentInput").value = "";
       document.getElementById("texterPinConfirmInput").value = "";
+      input.value = "";
       showToast(texterPinMode === "change" ? "Security PIN updated." : (isCreating ? "Security PIN created." : "Security PIN verified."));
       if (continuation) await continuation();
       else if (wasOnboarding) finishPinOnboarding();
@@ -16560,47 +16636,85 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     } finally { button.disabled = false; }
   }
 
-  function persistSecurityScopes() {
-    const uid = auth.currentUser?.uid || null;
-    try {
-      if (uid) localStorage.setItem(securityScopesCacheKey(uid), JSON.stringify(texterSecurityScopes));
-      localStorage.removeItem("texter_security_scopes");
-    } catch {}
-    if (auth.currentUser) {
-      pxxlRequest("/api/user/profile", {
-        method: "POST",
-        body: JSON.stringify({ security_scopes: texterSecurityScopes })
-      }).catch(error => console.warn("Security scope sync will need profile API support:", error.message));
+  function refreshSecuritySummary() {
+    const badge = document.getElementById("qvSecurityPinBadge");
+    const count = document.getElementById("qvSecurityScopeCount");
+    if (badge) {
+      badge.textContent = !auth.currentUser ? "Sign in" : hasConfiguredSecurityPin() ? "PIN configured" : "PIN not set";
+      badge.dataset.ready = String(Boolean(auth.currentUser && hasConfiguredSecurityPin()));
     }
+    if (count) {
+      const enabled = Object.keys(defaultSecurityScopes).filter(key => texterSecurityScopes[key]).length;
+      count.textContent = enabled ? enabled + " of " + Object.keys(defaultSecurityScopes).length + " protected" : "Choose which areas require your PIN";
+    }
+  }
+  async function persistSecurityScopes(updated, uid = auth.currentUser?.uid) {
+    if (!uid || auth.currentUser?.uid !== uid || !texterSecurityPin) throw new Error("Verify your Security PIN to save protection.");
+    const data = await pxxlRequest("/api/user/profile", {
+      method: "POST", body: JSON.stringify({ security_scopes: updated })
+    });
+    if (auth.currentUser?.uid !== uid) throw new Error("Your account changed.");
+    const saved = data.profile?.security_scopes;
+    if (!saved || Object.keys(defaultSecurityScopes).some(key => Boolean(saved[key]) !== Boolean(updated[key]))) {
+      throw new Error("Protection was not confirmed by the server. Reopen settings to check.");
+    }
+    texterSecurityScopes = {...defaultSecurityScopes,...saved};
+    texterProfile = {...(texterProfile || {}), ...data.profile, security_scopes:texterSecurityScopes};
+    if (texterSecurityScopes.deepWork) clearOrganizerStorage(sessionStorage);
+    try {
+      localStorage.setItem(securityScopesCacheKey(uid), JSON.stringify(texterSecurityScopes));
+      localStorage.removeItem("texter_security_scopes");
+      writeCachedProfile(uid,texterProfile);
+    } catch {}
+    refreshSecuritySummary();
   }
 
   function openSecurityScopesModal({ onboarding = false } = {}) {
     const modal = document.getElementById("securityScopesModal");
     if (!modal) return;
     document.querySelectorAll("[data-security-scope]").forEach(input => {
-      input.checked = Boolean(texterSecurityScopes[input.dataset.securityScope]);
+      input.checked = Boolean((onboarding && pendingOnboardingScopes || texterSecurityScopes)[input.dataset.securityScope]);
     });
     modal.dataset.onboarding = onboarding ? "true" : "false";
+    document.getElementById("saveSecurityScopesBtn").textContent = onboarding ? "Continue" : "Save protection";
+    document.getElementById("securityScopesStatus").textContent = onboarding ? "Protection is saved only after you create your PIN." : "Existing public links remain accessible until revoked or expired.";
     modal.style.zIndex = onboarding ? "100600" : "";
     modal.classList.add("active");
   }
 
-  document.getElementById("saveSecurityScopesBtn")?.addEventListener("click", () => {
+  document.getElementById("saveSecurityScopesBtn")?.addEventListener("click", async () => {
+    if (savingSecurityScopes) return;
     const updated = { ...defaultSecurityScopes };
     document.querySelectorAll("[data-security-scope]").forEach(input => {
       updated[input.dataset.securityScope] = input.checked;
     });
-    texterSecurityScopes = updated;
-    if (updated.deepWork) clearOrganizerStorage(sessionStorage);
-    persistSecurityScopes();
-    const scopesModal = document.getElementById("securityScopesModal");
-    scopesModal?.classList.remove("active");
-    if (scopesModal) scopesModal.style.zIndex = "";
+    const modal = document.getElementById("securityScopesModal");
+    const status = document.getElementById("securityScopesStatus");
+    const button = document.getElementById("saveSecurityScopesBtn");
+    const cancel = document.getElementById("cancelSecurityScopesBtn");
+    const close = () => { modal?.classList.remove("active"); if (modal) modal.style.zIndex = ""; };
     if (pinScopeChooserFromOnboarding) {
+      pendingOnboardingScopes = updated;
       pinScopeChooserFromOnboarding = false;
+      close();
       showToast("Protected areas selected. Continue creating your PIN.");
-    } else {
+      return;
+    }
+    const uid = auth.currentUser?.uid;
+    savingSecurityScopes = true;
+    button.disabled = cancel.disabled = true;
+    modal.querySelectorAll("input").forEach(input => input.disabled = true);
+    status.textContent = "Saving protection…";
+    try {
+      await persistSecurityScopes(updated,uid);
+      close();
       showToast("Security preferences saved.");
+    } catch (error) {
+      status.textContent = error.message || "Could not save. No protection change was confirmed.";
+    } finally {
+      savingSecurityScopes = false;
+      button.disabled = cancel.disabled = false;
+      modal.querySelectorAll("input").forEach(input => input.disabled = false);
     }
   });
   document.getElementById("cancelSecurityScopesBtn")?.addEventListener("click", () => {
@@ -16612,7 +16726,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   async function requestAppResumeUnlock(onSuccess = null) {
     if (qovarkResumeUnlockPromise) return qovarkResumeUnlockPromise;
-    if (localStorage.getItem("texter_app_lock_enabled") !== "true") {
+    if (!qovarkAppLockEnabled()) {
       hideQovarkAppLockShield();
       if (onSuccess) await onSuccess();
       return true;
@@ -16706,7 +16820,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       texterAppWasBackgrounded = true;
-      if (localStorage.getItem("texter_app_lock_enabled") === "true") {
+      if (qovarkAppLockEnabled()) {
         try { localStorage.setItem("texter_app_was_backgrounded", "true"); } catch {}
         texterSecurityPin = null;
         showQovarkAppLockShield();
@@ -16726,7 +16840,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       return;
     }
     const marked = localStorage.getItem("texter_app_was_backgrounded") === "true";
-    const shouldLock = (texterAppWasBackgrounded || marked) && localStorage.getItem("texter_app_lock_enabled") === "true" && Boolean(auth.currentUser);
+    const shouldLock = (texterAppWasBackgrounded || marked) && qovarkAppLockEnabled() && Boolean(auth.currentUser);
     texterAppWasBackgrounded = false;
     if (marked) localStorage.removeItem("texter_app_was_backgrounded");
     if (shouldLock) requestAppResumeUnlock();
@@ -16797,6 +16911,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     writeCachedProfile(uidAtStart, { ...texterProfile, security_scopes: texterSecurityScopes });
     applyCachedProfileToUI(userAtStart, texterProfile);
     if (texterProfile.has_pin === false) texterSecurityPin = null;
+    refreshSecuritySummary();
     return texterProfile;
   }
 
@@ -17014,12 +17129,17 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     }
   }
 
-  async function shareQovarkHistoryConversation(uid, item, button) {
+  async function shareQovarkHistoryConversation(uid, item, button, pinAuthorized = false) {
     if (qovarkShareBusy || auth.currentUser?.uid !== uid) return;
     if (!qovarkRequireShareAccount()) return;
     const chatId = String(item?.chatId || "");
     if (!chatId) return;
     const title = String(item.title || "Shared conversation");
+    if (texterSecurityScopes.sharing && pinAuthorized !== true) {
+      return requestPinAccess({reason:"create a conversation link",alwaysVerify:true,onSuccess:()=>{
+        if(auth.currentUser?.uid===uid) return shareQovarkHistoryConversation(uid,item,button,true);
+      }});
+    }
     const confirmed = await confirmInApp(
       "Create a 7-day link that lets anyone with it view this saved conversation? Attachments are excluded. You can revoke the link later from Manage shared links.",
       { title: "Share this conversation", confirmText: "Create link" }
@@ -18158,8 +18278,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     e.preventDefault(); e.stopImmediatePropagation();
     if (target.id === "manageSecurityPinBtn") {
       if (!requireSignedIn()) return;
-      document.getElementById("securityOverlay")?.classList.remove("active");
-      openSecurityPinModal(hasConfiguredSecurityPin() ? "PIN_CHANGE" : "PIN_NOT_SET");
+      openSecurityPinModal(hasConfiguredSecurityPin() ? "PIN_CHANGE" : "PIN_NOT_SET", {onSuccess:refreshSecuritySummary});
       return;
     }
     if(qovarkAuthActionBusy)return;
@@ -18269,6 +18388,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   function resetDeepAnalysisDraft() {
     // Invalidate any submit/verification continuation started by the previous account.
     deepAnalysisSubmissionGeneration += 1;
+    pendingOnboardingScopes = null;
     qovarkDeepAnalysisSubmitting = false;
     pendingPinContinuation = null;
     pinOnboardingFlow = false;
@@ -18467,7 +18587,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       // Do not import the backend's legacy unscoped history into a different chat.
       if (auth.currentUser?.uid !== nextUid) return;
       window.__qovarkNotificationOpened?.();
-      const backgroundLock = localStorage.getItem("texter_app_lock_enabled") === "true" && (
+      const backgroundLock = qovarkAppLockEnabled() && (
         localStorage.getItem("texter_app_was_backgrounded") === "true" ||
         document.getElementById("qovarkAppLockShield")?.style.display === "flex"
       );
@@ -18666,7 +18786,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       } catch (error) { showToast(error.message || "Could not open report."); }
       finally { hideHUD(); }
     };
-    const requiresPin = Boolean(page.is_secured || page.secured || page.secure_document || page.secureDocument || texterSecurityScopes.pages || texterSecurityScopes.files);
+    const requiresPin = Boolean(page.is_secured || page.secured || page.secure_document || page.secureDocument || texterSecurityScopes.pages || texterSecurityScopes.reports || texterSecurityScopes.files);
     if (requiresPin) {
       requestPinAccess({ reason: `open the protected report “${page.title || "report"}”`, alwaysVerify: true, onSuccess: fetchAndOpen });
     } else fetchAndOpen();
@@ -18946,7 +19066,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       document.getElementById("closeChatHistoryBtn")?.click();
       isDeepModeActive=true;
       updateNavLockState();
-      if (texterSecurityScopes.deepWork && !texterSecurityPin && !texterSecurityScopes.pages) {
+      if ((texterSecurityScopes.deepWork || texterSecurityScopes.reports) && !texterSecurityPin && !texterSecurityScopes.pages) {
         return requestPinAccess({reason:"open task reports",onSuccess:()=>switchTab(0,{onOpened,taskReports:true})});
       }
       switchTab(0,{onOpened,taskReports:true});
