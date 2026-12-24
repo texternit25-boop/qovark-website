@@ -97,3 +97,13 @@
 
 .qv-flow-step.is-active .qv-flow-index{border-color:#45d9f5;box-shadow:0 0 0 4px rgba(69,217,245,.16)}
 @media (prefers-reduced-motion:reduce){.qv-mode,.qv-flow-step{transition:none}.js-ready .qv-mode-grid.is-visible .qv-mode{animation:none}}
+
+/* Phone header: one row (logo, theme, create account, menu) instead of wrapping. */
+@media (max-width:520px){
+  .qv-header .qv-nav{flex-wrap:nowrap;gap:8px}
+  .qv-header .qv-brand small{display:none}
+  .qv-header .qv-brand{min-width:0;flex:1 1 auto}
+  .qv-header .qv-nav-actions{flex:0 0 auto;gap:8px}
+  .qv-header .qv-nav-cta{padding:0 13px;font-size:.78rem;white-space:nowrap}
+  .qv-header .qv-nav-cta span{display:none}
+}
