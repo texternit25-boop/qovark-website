@@ -444,7 +444,8 @@
       if (!item) return;
       const active=reading() && state.kind==='draft' && item.version===state.version;
       if (active && !state.report) {
-        if (snapshot.draftSnapshot){
+        if(snapshot.status==='failed'&&/^BETA_/.test(String(snapshot.lastSafeErrorCode||''))){state.previewText='';article.replaceChildren();}
+        else if (snapshot.draftSnapshot){
           state.previewText=snapshot.draftSnapshot;
           article.innerHTML=api.markdown(snapshot.draftSnapshot);
         }

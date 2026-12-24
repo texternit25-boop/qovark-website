@@ -113,7 +113,7 @@
         } else {
           loaded = true;
           // Only the authenticated task endpoint can authorize a wallet pilot.
-          pilot=result.creditMode==='pilot' && result.processingAllowed===true && result.creditUnits===1;
+          pilot=['pilot','beta'].includes(result.creditMode) && result.processingAllowed===true && result.creditUnits===1;
           canProcess=pilot || (api.processing && result.processingAllowed!==false && result.creditMode!=='pilot');
           confirmation.querySelector('legend').textContent=pilot?'Confirm pilot credit':'Confirm simulated credits';
           confirmation.querySelector('[data-credit-label]').textContent=pilot?'Reserve 1 QOVARK credit for this one-report pilot':'Reserve 1 simulated credit for this analysis';
@@ -123,7 +123,7 @@
           if(!canProcess)submit.textContent='Deep Analysis locked';
           if (!canProcess) status.textContent = 'New analysis is unavailable. You can still review the confirmed scope.';
           else if (review) status.textContent = 'No saved analysis is available.';
-          else if(pilot) status.textContent='Pilot: use one confirmed TXT or CSV file up to 4 KB. One internal credit is reserved before analysis.';
+          else if(pilot) status.textContent=result.limitNotice||'Pilot: use one confirmed TXT or CSV file up to 4 KB. One internal credit is reserved before analysis.';
           submit.disabled = !canProcess || review;
         }
       } catch(error) {
