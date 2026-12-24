@@ -54,3 +54,9 @@
   .task-report-actions #openReportExportModalBtn span {display:none}
   .task-report-actions .page-action-btn {padding-inline:5px;font-size:11px}
 }
+
+/* Manual corrections use the existing reader surfaces and never overlay its toolbar. */
+.task-review .tr-manual-edit textarea{box-sizing:border-box;min-height:180px;max-height:min(55dvh,560px);resize:vertical;line-height:1.5}
+.task-review .tr-manual-edit p{font-size:.88rem;color:var(--text-muted,var(--text));line-height:1.45}
+.tr-manual-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tr-manual-actions .page-action-btn{min-height:44px;white-space:normal}

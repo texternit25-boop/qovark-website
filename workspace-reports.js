@@ -25,6 +25,7 @@
       return button;
     }
     const reviseButton=control('Revise','data-revise');
+    const editButton=control('Edit draft','data-manual-edit');
     const approveButton=control('Approve Final Report','data-approve');
     approveButton.classList.add('accent');
     const readButton=control('Read Aloud','data-read','volume-high');
@@ -66,6 +67,11 @@
     <label class="tr-credit"><input name="credit" type="checkbox" required> Reserve 1 simulated credit for this revision</label>
     <button class="page-action-btn" type="submit">Confirm and start revision</button>
   </form>
+  <form class="tr-manual-edit" hidden>
+    <label>Correct draft text<textarea name="content" required maxlength="320000" rows="12" spellcheck="true"></textarea></label>
+    <p>Save a new version without AI or credits. The original report remains unchanged. Review the correction before approving it.</p>
+    <div class="tr-manual-actions"><button class="page-action-btn accent" type="submit">Save as new draft</button><button class="page-action-btn" type="button" data-cancel-edit>Cancel</button></div>
+  </form>
   <p role="status" aria-live="polite"></p>
   <progress aria-label="Report preparation" hidden></progress>
 </div>`);
@@ -82,7 +88,7 @@
         exportButton.innerHTML='<i class="fa-solid fa-download" aria-hidden="true"></i><span>Export</span>';
         exportButton.setAttribute('aria-label','Export');
         tools.prepend(copyButton);
-        actions.replaceChildren(reviseButton,exportButton,more,format,tools);
+        actions.replaceChildren(editButton,reviseButton,exportButton,more,format,tools);
         article.before(actions,review);
       } else {
         actions.classList.replace('task-report-actions','report-reader-actions');
@@ -132,6 +138,9 @@
       }
     }
     const revision = get('.tr-revision');
+    const manual=get('.tr-manual-edit');
+    const manualInput=manual.elements.content;
+    let manualRequest=null,manualSaving=false;
     const uploadStatus = window.mountWorkspaceUpload(revision.elements.files,'Add supporting files');
     const time = value => value ? new Date(value).toLocaleString() : '—';
     const state = {id:null,owner:null,kind:'draft',version:null,item:null,report:null,list:null,epoch:0,selection:0};
@@ -149,6 +158,8 @@
       meter.hidden=true;
       revision.reset();
       revision.hidden=true;
+      manual.reset(); manual.hidden=true; manualRequest=null; manualSaving=false;
+      for(const el of manual.elements)el.disabled=false;
       exporting=false;
       revisionRequest=null;
       submitting=approvePending=false;
@@ -192,15 +203,21 @@
       return state.list.approvals.some(item=>String(item.version)===String(version));
     }
     function canApprove(){
-      return reading() && state.report && state.kind==='draft' && state.displayKind==='draft' &&
+      return reading() && state.report && manual.hidden && state.kind==='draft' && state.displayKind==='draft' &&
         !state.item?.approved_at && !approved(state.version);
+    }
+    function canEdit(){
+      const latest=state.list?.versions.filter(item=>item.credit_status==='settled').reduce((max,item)=>Math.max(max,Number(item.version)),0);
+      return reading()&&state.report&&state.list?.manualEdit===true&&state.kind==='draft'&&state.displayKind==='draft'&&Number(state.version)===latest&&state.item?.document?.is_secured!==true&&!state.list.versions.some(item=>item.credit_status==='reserved');
     }
     function showActions() {
       const pending=state.list.versions.some(item=>item.credit_status==='reserved');
       actions.hidden=!state.report;
-      exportButton.disabled=!state.report||exporting;
+      exportButton.disabled=!state.report||exporting||!manual.hidden;
+      editButton.hidden=state.list?.manualEdit!==true||state.kind!=='draft';
+      editButton.disabled=!canEdit()||manualSaving||!manual.hidden;
       reviseButton.hidden=!api.processing;
-      reviseButton.disabled=pending || !api.processing;
+      reviseButton.disabled=pending || !api.processing || !manual.hidden;
       approveButton.disabled=pending;
       if(canApprove()){
         if(!approveButton.isConnected) reviseButton.after(approveButton);
@@ -227,7 +244,7 @@
       for(const item of items) {
         const interrupted=item.credit_status==='released', pending=item.credit_status==='reserved';
         const card=api.card({title:(acrossTasks?item.task.name+' · ':'')+'Version '+item.version,description:dates(item),
-          durationText:final?'Approved':(acrossTasks?item.approved:approved(item.version))?'Approved copy saved':'Saved draft',
+          durationText:final?'Approved':(acrossTasks?item.approved:approved(item.version))?'Approved copy saved':item.revision_origin==='manual'?'Manually corrected draft':'Saved draft',
           outputFormat:item.document?.output_format,etaText:interrupted?'Interrupted':'Processing',
           status:interrupted?'failed':pending?'processing':'ready'});
         const open=card.querySelector('.open-page-btn');
@@ -354,7 +371,7 @@
         api.reader(report?{...view,content:report.content,status:'ready',output_format:report.output_format}:view);
         placeActions(true);
         if(keepView)readerScroll.scrollTop=scrollTop;
-        get('#readerReportMeta').textContent=dates(item);
+        get('#readerReportMeta').textContent=dates(item)+(item.revision_origin==='manual'?' · Manual correction':'');
         get('#readerOverviewSource').previousElementSibling.textContent='Task';
         if(item.credit_status==='released')get('#readerOverviewStatus').textContent='Interrupted';
         showActions();
@@ -447,7 +464,41 @@
       }
     }
 
+    editButton.onclick=()=>{
+      if(!canEdit()||manualSaving||submitting||approvePending)return;
+      expandTools(false); revision.hidden=true;
+      manualRequest=null; manualInput.value=state.report.content;
+      manual.hidden=false; showActions(); manualInput.focus();
+    };
+    manual.querySelector('[data-cancel-edit]').onclick=()=>{
+      if(manualSaving)return;
+      manual.reset(); manual.hidden=true; manualRequest=null; note(''); showActions(); editButton.focus();
+    };
+    manualInput.oninput=()=>{manualRequest=null;};
+    manual.onsubmit=async event=>{
+      event.preventDefault();
+      if(manual.hidden||manualSaving||!current(state.epoch)||!state.report)return;
+      if(!canEdit()&&!manualRequest){note('Reopen the latest draft before saving.');return;}
+      const content=manualInput.value;
+      if(content===state.report.content){note('No changes to save.');return;}
+      if(content.trim().length<40||new TextEncoder().encode(content).length>320000){note('Enter at least 40 characters and no more than 320 KB.');return;}
+      const epoch=state.epoch, selection=state.selection, number=state.version;
+      manualRequest ||= crypto.randomUUID(); manualSaving=true;
+      for(const el of manual.elements)el.disabled=true;
+      note('Saving a new draft…');
+      try{
+        const result=await api.request(endpoint()+'/'+number+'/manual-edit',{method:'POST',body:JSON.stringify({requestId:manualRequest,content})});
+        if(!current(epoch))return;
+        changed();
+        if(selection!==state.selection){await load();return;}
+        state.kind='draft'; await load(result.revision.version);
+        if(current(epoch))note('Corrected version '+result.revision.version+' saved. No credits used.');
+      }catch(error){if(current(epoch)&&selection===state.selection)note(error.message||'Save could not be confirmed. Retry the same correction.');}
+      finally{if(current(epoch)&&selection===state.selection){manualSaving=false;for(const el of manual.elements)el.disabled=false;showActions();}}
+    };
+
     reviseButton.onclick=()=>{
+      if(!manual.hidden)return;
       expandTools(false);
       revision.hidden=!revision.hidden;
       if(!revision.hidden)revision.elements.correction.focus();
@@ -479,7 +530,7 @@
 
     revision.onsubmit=async event=>{
       event.preventDefault();
-      if (!api.processing) return;
+      if (!api.processing || !manual.hidden) return;
       if (!current(state.epoch)||!state.report||submitting||!revision.elements.credit.checked) return;
       const epoch=state.epoch, selection=state.selection;
       const body=new FormData(revision);
@@ -535,7 +586,7 @@
     });
     function revise(ctx,text){
       if(!reading()||!state.report||ctx.task_id!==state.id||ctx.version!==state.version||
-        ctx.kind!==state.kind||reviseButton.disabled||submitting||approvePending)return false;
+        ctx.kind!==state.kind||reviseButton.disabled||submitting||approvePending||!manual.hidden)return false;
       const combined=[revision.elements.correction.value,text].filter(Boolean).join('\n\n');
       if(combined.length>10000)return false;
       revision.hidden=false;
@@ -562,3 +613,4 @@
     }};
   };
 })();
+
