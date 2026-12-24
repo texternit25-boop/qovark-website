@@ -118,8 +118,8 @@
           // Only the authenticated task endpoint can authorize a wallet pilot.
           pilot=['pilot','beta'].includes(result.creditMode) && result.processingAllowed===true && result.creditUnits===1;
           canProcess=pilot || (api.processing && result.processingAllowed!==false && result.creditMode!=='pilot');
-          confirmation.querySelector('legend').textContent=pilot?'Confirm pilot credit':'Confirm simulated credits';
-          confirmation.querySelector('[data-credit-label]').textContent=pilot?'Reserve 1 QOVARK credit for this one-report pilot':'Reserve 1 simulated credit for this analysis';
+          confirmation.querySelector('legend').textContent=pilot?(result.creditMode==='beta'?'Confirm analysis credit':'Confirm pilot credit'):'Confirm simulated credits';
+          confirmation.querySelector('[data-credit-label]').textContent=pilot?(result.creditMode==='beta'?'Reserve 1 QOVARK credit for this analysis':'Reserve 1 QOVARK credit for this one-report pilot'):'Reserve 1 simulated credit for this analysis';
           form.elements.files.parentElement.hidden = review || !canProcess || pilot;
           form.elements.files.disabled = review || !canProcess || pilot;
           submit.hidden = review;
