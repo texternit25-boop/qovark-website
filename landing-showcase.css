@@ -58,3 +58,15 @@
 .qv-hero-actions .qv-button,.qv-hero-actions .qv-button-quiet {flex:0 0 auto;max-width:100%;white-space:nowrap;line-height:1.25}
 .qv-hero-actions .qv-button svg,.qv-hero-actions .qv-button-quiet svg {flex:0 0 18px;width:18px;height:18px}
 @media(max-width:359px) {.qv-hero-actions .qv-button,.qv-hero-actions .qv-button-quiet {white-space:normal}}
+
+/* Illustrative sample run in the hero. Motion only; no data and no processing. */
+.qv-live{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 10px;margin-top:16px;padding:11px 14px;max-width:460px;border:1px solid rgba(197,203,211,.18);border-radius:14px;background:rgba(20,24,30,.62);backdrop-filter:blur(10px);font-size:.78rem;color:#dce6f7}
+.qv-live-dot{width:8px;height:8px;border-radius:50%;background:#49d5ae;box-shadow:0 0 0 0 #49d5ae88;animation:qv-pulse 2s ease-out infinite}
+.qv-live-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:opacity .25s ease,transform .25s ease}
+.qv-live[data-swap] .qv-live-text{opacity:0;transform:translateY(4px)}
+.qv-live-tag{font-size:.58rem;font-weight:800;letter-spacing:.12em;color:#95a3b8}
+.qv-live-bar{grid-column:1/-1;height:3px;border-radius:3px;background:rgba(197,203,211,.14);overflow:hidden}
+.qv-live-bar i{display:block;height:100%;width:var(--qv-live,25%);border-radius:inherit;background:linear-gradient(90deg,#45d9f5,#a77aff);transition:width .7s cubic-bezier(.2,.7,.2,1)}
+@keyframes qv-pulse{70%{box-shadow:0 0 0 8px #49d5ae00}100%{box-shadow:0 0 0 0 #49d5ae00}}
+@media (prefers-reduced-motion:reduce){.qv-live-dot{animation:none}.qv-live-text,.qv-live-bar i{transition:none}}
+@media (max-width:520px){.qv-live{max-width:none}}

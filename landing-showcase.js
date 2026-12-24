@@ -44,3 +44,22 @@
   reduced.addEventListener?.('change', respectMotion);
   respectMotion(); show(0);controls.hidden = false;
 })();
+
+(() => {
+  'use strict';
+  const box = document.querySelector('[data-live-run]');
+  if (!box || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const text = box.querySelector('[data-live-text]'), bar = box.querySelector('.qv-live-bar i');
+  const steps = ['Reading your file', 'Identifying claims', 'Comparing evidence', 'Preparing findings', 'Ready for your review'];
+  let i = 0;
+  setInterval(() => {
+    if (document.hidden) return;
+    i = (i + 1) % steps.length;
+    box.setAttribute('data-swap', '');
+    setTimeout(() => {
+      text.textContent = 'Sample task · ' + steps[i];
+      bar.style.setProperty('--qv-live', ((i + 1) / steps.length * 100) + '%');
+      box.removeAttribute('data-swap');
+    }, 250);
+  }, 2400);
+})();
