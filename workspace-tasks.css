@@ -560,3 +560,9 @@ body.light-theme #qvContextRail {
   body.keyboard-open #appContent[data-qv-context] > #inputArea{bottom:8px!important}
   body #appContent[data-qv-context] .task-progress{left:0!important}
 }
+
+/* Local assistant fills the existing project form, but never submits it. */
+.qt-organization-dialog[data-assistant-project] input[readonly]{color:var(--text);border-color:var(--accent);cursor:default}
+.qt-organization-dialog[data-assistant-project] [role=alert]{color:var(--text-muted);font-size:12px;line-height:1.4}
+body .qt-organization-dialog[data-assistant-project] form .qt-add{background:var(--accent)!important;color:var(--bg)!important;border:1px solid var(--accent)!important;font-weight:750}
+body .qt-organization-dialog[data-assistant-project] form .qt-add:focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px!important}

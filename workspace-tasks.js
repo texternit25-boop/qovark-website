@@ -180,7 +180,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     const taskProject=form.elements.project, destination=projectForm.elements.destination;
     const oldWorkspace=document.getElementById('legacyProjectArchive');
     if(oldWorkspace)get('.qt-legacy-slot').append(oldWorkspace);
-    let projects=[], projectLinks={}, trashed=[], trashReady=false, expandedProjects=new Set(), projectLoaded=false, orgEdit=null, orgBusy=false;
+    let projects=[], projectLinks={}, trashed=[], trashReady=false, expandedProjects=new Set(), projectLoaded=false, orgEdit=null, orgBusy=false, assistantProject=null;
     const projectFor=task=>projects.find(p=>p.id===projectLinks[task.id]);
     function projectOptions(select,value=''){
       const option=(name,value)=>{const el=document.createElement('option');el.textContent=name;el.value=value;return el;};
@@ -701,10 +701,33 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       }catch{if(uid===owner&&uid===api.uid())api.toast('Task changed or could not be saved. Refresh and try again.');}
       finally{busy=false;refresh();}
     }
+    function clearAssistantProject(cancel=true){
+      const action=assistantProject;assistantProject=null;
+      projectForm.querySelector('input').readOnly=false;
+      projectForm.querySelector('.qt-add').textContent='Save';
+      projectDialog.removeAttribute('data-assistant-project');
+      if(cancel)action?.cancel();
+    }
+    this.presentAssistantProject=action=>{
+      if(!action||typeof action.name!=='string'||!action.name.trim()||action.name.length>100||action.uid!==owner||owner!==api.uid()||!projectLoaded||orgBusy||modal.open||projectDialog.open||api.busy())return false;
+      enterMode('projects');organize(null);if(!projectDialog.open)return false;
+      assistantProject=action;projectDialog.dataset.assistantProject='true';
+      const field=projectForm.querySelector('input'),button=projectForm.querySelector('.qt-add'),notice=projectForm.querySelector('[role=alert]');
+      field.readOnly=true;button.disabled=true;button.textContent='Approve & save';
+      notice.textContent='TEXTER is preparing this project. Nothing is saved until you approve.';
+      const chars=Array.from(action.name),instant=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let i=0;
+      const fill=()=>{if(assistantProject!==action||!projectDialog.open||owner!==action.uid||api.uid()!==action.uid)return;
+        field.value=chars.slice(0,instant?chars.length:++i).join('');
+        if(field.value!==action.name){setTimeout(fill,Math.max(12,Math.min(45,650/chars.length)));return;}
+        button.disabled=false;notice.textContent='Review the name, then approve to save. Cancel to make no change.';button.focus({preventScroll:true});
+      };fill();return true;
+    };
+    projectDialog.addEventListener('close',()=>{if(!projectDialog.open)clearAssistantProject();});
     function organize(task){
       if(!owner||owner!==api.uid()){if(api.canUnlockTask?.())api.unlockTask(()=>{check();organize(task)});return;}
       if(orgBusy||!projectLoaded)return;
-      orgEdit=task||null;projectForm.reset();
+      clearAssistantProject();orgEdit=task||null;projectForm.reset();
       projectForm.querySelector('header strong').textContent=task?'Move task':'New project';
       const name=projectForm.querySelector('input');
       const move=Boolean(task);
@@ -714,14 +737,20 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       projectDialog.showModal();
     }
     get('.qt-new-project').onclick=()=>organize(null);
-    projectForm.querySelector('header button').onclick=()=>projectDialog.close();
+    projectForm.querySelector('header button').onclick=()=>{if(!orgBusy)projectDialog.close();};
     projectDialog.oncancel=e=>{if(orgBusy)e.preventDefault();};
     projectForm.onsubmit=async e=>{
       e.preventDefault();const uid=owner,task=orgEdit,name=projectForm.querySelector('input').value.trim();
       if(!uid||uid!==api.uid()||orgBusy)return;
       orgBusy=true;const button=projectForm.querySelector('.qt-add');button.disabled=true;
       try{
-        if(task)await api.moveProject(task.id,destination.value,uid);
+        if(assistantProject){
+          const action=assistantProject;if(name!==action.name||uid!==action.uid||uid!==api.uid())return;
+          const result=await action.confirm();
+          if(assistantProject!==action||uid!==owner||uid!==api.uid())return;
+          if(!result?.saved){projectForm.querySelector('[role=alert]').textContent=result?.message||'Not saved. Return to TEXTER and ask again.';return;}
+          clearAssistantProject(false);
+        }else if(task)await api.moveProject(task.id,destination.value,uid);
         else if(name)await api.createProject(name,uid);
         else return;
         if(uid!==owner||uid!==api.uid())return;
@@ -798,7 +827,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         generation++;
         tasks=[];trashed=[];projects=[];projectLinks={};projectLoaded=false;trashReady=false;taskIndexReady=false;checkRequest++;checkStates.clear();analysisRequest++;analysisStates.clear();expandedProjects.clear();
         exitContext();
-        projectDialog.close();projectForm.reset();
+        clearAssistantProject();projectDialog.close();projectForm.reset();
         conversations.clear();
         query="";
         scope?.reset();

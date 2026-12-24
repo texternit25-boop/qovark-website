@@ -8491,13 +8491,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./workspace-reports.css?v=20261223.manual-edit">
 <link rel="stylesheet" href="./texter.css?v=20261223.smart-recheck">
 <script src="./texter.js?v=20261223.phone-overlays"></script>
-<link rel="stylesheet" href="./workspace-copilot.css?v=20261224.admin-organizer">
-<script src="./workspace-copilot.js?v=20261224.admin-organizer"></script>
+<link rel="stylesheet" href="./workspace-copilot.css?v=20261224.live-organizer">
+<script src="./workspace-copilot.js?v=20261224.live-organizer"></script>
 <script src="./workspace-reports.js?v=20261223.manual-edit"></script>
-<script src="./workspace-tasks.js?v=20261224.admin-organizer"></script>
-<link rel="stylesheet" href="./workspace-tasks.css?v=20261223.context-rails">
-<link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.phone-drawers">
-<link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261224.measured-inset">
+<script src="./workspace-tasks.js?v=20261224.live-organizer"></script>
+<link rel="stylesheet" href="./workspace-tasks.css?v=20261224.live-organizer">
+<link rel="stylesheet" href="./workspace-final-polish.css?v=20261224.live-organizer">
+<link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261224.live-organizer">
 <script src="./workspace-viewport.js?v=20261224.measured-inset"></script>
 <link rel="stylesheet" href="./workspace-beta-usage.css?v=20261224.locked-ledger">
 <script src="./workspace-beta-usage.js?v=20261224.locked-ledger"></script>
@@ -11854,7 +11854,6 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   const navTexterMobile=document.getElementById('navTexterMobile');
   navTexterMobile?.addEventListener('click',()=>{
     if(!workspaceCopilot){showToast('TEXTER is loading. Try again shortly.');return;}
-    if(!window.matchMedia('(max-width:767px)').matches)return;
     setHistoryOpen(false);
     workspaceCopilot.openChat(navTexterMobile);
   });
@@ -19095,6 +19094,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if(uid!==auth.currentUser?.uid||organizerLocked()||(texterSecurityScopes.deepWork&&!texterSecurityPin))return;
       const w=workspaceFor(uid);if(currentWork(w))await syncWork(w);
       if(uid===auth.currentUser?.uid&&!organizerLocked())window.dispatchEvent(new Event('qovark-task-saved'));
+    },
+    presentProject:action=>{
+      if(!action?.uid||action.uid!==auth.currentUser?.uid||organizerLocked()||(texterSecurityScopes.deepWork&&!texterSecurityPin))return false;
+      const app=document.getElementById('appContent');if(app?.matches('[data-smart-recheck],[data-scope-dock]'))return false;
+      return taskSidebar?.presentAssistantProject?.(action)===true;
     },
     openTask:async(id,uid)=>{
       if(!uid||uid!==auth.currentUser?.uid||organizerLocked()||(texterSecurityScopes.deepWork&&!texterSecurityPin))return false;
