@@ -27,6 +27,7 @@ fs.writeFileSync(preview,markup.replace('</body>',bootstrap+'</body>'));
  try{
   const p=await b.newPage({viewport:{width:1280,height:850}});await p.route(/^https?:\/\//,r=>r.abort());const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error('Page error:',e.message)});
   await p.exposeFunction('fixtureRequest',async (route,body,role,uid)=>{
+   if(route==='/api/workspace/copilot/understanding'&&!body)return {code:200,body:{enabled:false}};
    const user=role==='admin'?admin:client;signed=role;
    if(route==='/api/user/profile')return {code:200,body:{role:user.role,firebase_uid:uid}};
    if(route==='/api/workspace/beta/usage')return {code:200,body:{enabled:false,processing_enabled:false,cohort:null,planned_chat_daily:4,planned_analysis_weekly:2}};

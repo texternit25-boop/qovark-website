@@ -198,3 +198,10 @@ body:has(#settingsPanel.open,#servicesView.active) #appContent #navTexterDesktop
   .tc-dock:not([hidden]){width:52px!important;height:52px!important;padding:5px!important}
   .tc-dock-indicator{bottom:5px;right:5px;width:7px;height:7px}
 }
+
+/* Model responses and opt-in cards are explicitly distinct from verified local actions. */
+.tc-panel .tc-model-offer,.tc-panel .tc-model-result{border-color:color-mix(in srgb,#7d79ef 48%,var(--tc-border));background:var(--tc-surface)}
+.tc-panel :is(.tc-model-offer,.tc-model-result) .tc-proposal-badge{color:color-mix(in srgb,#918df5 70%,var(--tc-text))}
+.tc-panel .tc-model-result>p{font-size:14px;color:var(--tc-text)}
+.tc-panel .tc-model-result>p:last-of-type:not(:first-of-type){font-size:12px;color:var(--tc-muted)}
+.tc-panel .tc-model-offer [role=status]{font-variant-numeric:tabular-nums}
