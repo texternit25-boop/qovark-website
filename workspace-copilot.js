@@ -49,7 +49,7 @@
     const dock=document.createElement('button');dock.type='button';dock.className='tc-dock';dock.hidden=true;dock.setAttribute('aria-label','Restore TEXTER');dock.title='Restore TEXTER';dock.innerHTML=robot+'<span class="tc-dock-indicator" aria-hidden="true"></span>';document.body.append(dock);
     const get=s=>dialog.querySelector(s),state=get('.tc-state'),avatar=get('.tc-avatar'),feed=get('.tc-feed'),input=get('textarea'),send=get('.tc-send'),mic=get('.tc-mic'),voiceMic=get('.tc-voice-mic'),voiceStage=get('.tc-voice-stage'),voiceReview=get('.tc-voice-review'),voiceTranscript=get('.tc-voice-transcript'),plus=get('.tc-plus'),shortcuts=get('.tc-shortcuts');
     const Speech=root.SpeechRecognition||root.webkitSpeechRecognition;
-    let owner=null,epoch=0,enabled=false,busy=false,checking=false,controller=null,recognition=null,speechRequested=false,minimized=false,readyLabel='Ready',voiceMode=false,returnFocus=api.trigger,availabilityOwner=null,organizerMode=false,pendingProposal=null;
+    let owner=null,epoch=0,enabled=false,busy=false,checking=false,controller=null,recognition=null,speechRequested=false,minimized=false,readyLabel='Ready',voiceMode=false,returnFocus=api.trigger,availabilityOwner=null,organizerMode=false,pendingProposal=null,modelCapability=null,modelOffer=null;
     const valid=(uid,e)=>(dialog.open||minimized)&&uid===api.uid()&&owner===uid&&e===epoch;
     function status(text,phase='ready'){state.textContent=text;get('.tc-voice-state').textContent=text;dialog.dataset.state=phase;dock.dataset.state=phase;}
     function railAvailability(value,uid=null){availabilityOwner=uid;for(const entry of [railEntry,mobileEntry])if(entry){entry.dataset.availability=value;entry.title=value==='live'?'TEXTER available':value==='unavailable'?'TEXTER unavailable':'TEXTER';}}
@@ -90,7 +90,7 @@
       shortcuts.querySelectorAll('[data-question]').forEach(btn=>btn.disabled=busy||!canSubmit(btn.dataset.question));shortcuts.querySelectorAll('[data-navigate]').forEach(btn=>btn.disabled=!local||busy);
       get('.tc-admin-mode').hidden=!organizerMode;get('.tc-admin-about').hidden=!organizerMode;get('.tc-organizer-shortcuts').hidden=!organizerMode;
       shortcuts.querySelectorAll('[data-draft]').forEach(btn=>btn.disabled=busy||!organizerMode);
-      if(pendingProposal){pendingProposal.yes.disabled=busy;pendingProposal.no.disabled=busy;}
+      if(pendingProposal){pendingProposal.yes.disabled=busy;pendingProposal.no.disabled=busy;}if(modelOffer)modelOffer.button.disabled=busy||!modelCapability?.enabled||modelCapability.remaining<=0;
       const usage=get('.tc-usage');usage.hidden=!api.quota||!owner||q?.kind==='admin';
       usage.textContent=limited?'Daily limit':q?.kind==='tester'?q.reply+' / '+q.replyLimit+' replies':q?.kind==='locked'?'Beta locked':'Usage';
       usage.onclick=()=>api.quota?.open();usage.dataset.limit=String(limited||q?.kind==='locked');
@@ -103,7 +103,7 @@
     function haltRecognition(){const r=recognition;recognition=null;try{r?.abort();}catch{}mic.setAttribute('aria-pressed','false');voiceMic.setAttribute('aria-pressed','false');}
     function setMode(isVoice){voiceMode=isVoice;dialog.dataset.mode=isVoice?'voice':'chat';voiceStage.hidden=!isVoice;hideShortcuts();resize();updateDraft();}
     function clear(){
-      ++epoch;controller?.abort();controller=null;haltRecognition();stopVoice();owner=null;enabled=busy=checking=minimized=organizerMode=false;pendingProposal=null;dock.hidden=true;readyLabel='Ready';get('.tc-info').open=false;
+      ++epoch;controller?.abort();controller=null;haltRecognition();stopVoice();owner=null;enabled=busy=checking=minimized=organizerMode=false;pendingProposal=null;modelCapability=null;modelOffer=null;dock.hidden=true;readyLabel='Ready';get('.tc-info').open=false;
       feed.replaceChildren();get('.tc-voice-answer').hidden=true;get('.tc-voice-answer').textContent='';setChatStarted(false);input.value='';setMode(false);controls();
     }
     function enterVoice(greet=true){
@@ -134,7 +134,7 @@
         const result=await api.request('/api/workspace/copilot?view=organizer-v1',{signal:controller.signal});
         if(!valid(uid,e))return;
         enabled=result?.enabled===true;organizerMode=enabled&&result?.mode==='admin-organizer'&&result?.modelEnabled===false;
-        if(enabled){railAvailability('live',uid);readyLabel=organizerMode?'Organizer ready · saved workspace':'Ready';status(readyLabel,'ready');if(dialog.open){if(voiceMode)enterVoice();else input.focus();}}
+        if(enabled){railAvailability('live',uid);if(organizerMode)refreshModelCapability(uid,e);readyLabel=organizerMode?'Organizer ready · saved workspace':'Ready';status(readyLabel,'ready');if(dialog.open){if(voiceMode)enterVoice();else input.focus();}}
         else{railAvailability('unavailable',uid);readyLabel='Navigation available · AI replies unavailable';status(navigationAvailable()?readyLabel:'AI replies are not enabled for this account.','unavailable');}
       }catch{if(valid(uid,e)){railAvailability('unavailable',uid);readyLabel='Navigation available · AI replies unavailable';status(navigationAvailable()?readyLabel:'Copilot unavailable. No AI request was made.','unavailable');}}
       finally{if(valid(uid,e)){checking=false;controller=null;controls();}}
@@ -155,7 +155,7 @@
     shortcuts.querySelectorAll('[data-draft]').forEach(btn=>btn.onclick=()=>{if(!organizerMode)return;input.value=btn.dataset.draft;hideShortcuts();controls();input.focus();});
     function navigate(target){
       if(!Object.hasOwn(navigationLabels,target)||!navigationAvailable()||busy||!dialog.open)return false;
-      const uid=owner;discardProposal('Dismissed when navigating · no change made.');hideShortcuts();get('.tc-info').open=false;minimize();
+      const uid=owner;discardModelOffer();discardProposal('Dismissed when navigating · no change made.');hideShortcuts();get('.tc-info').open=false;minimize();
       try{if(api.navigate(target,uid)===true){input.value='';controls();return true;}}catch{}
       open(null);status('This section is not available in your current workspace.','unavailable');return false;
     }
@@ -175,6 +175,57 @@
       try{r.start();}catch{recognition=null;controls();status('Microphone unavailable; type instead.','unavailable');}
     }
     mic.onclick=startRecognition;voiceMic.onclick=startRecognition;
+    async function refreshModelCapability(uid,version){
+      if(!organizerMode||!valid(uid,version))return null;
+      try{const value=await api.request('/api/workspace/copilot/understanding');if(!valid(uid,version)||!organizerMode)return null;modelCapability=value?.enabled===true&&value.testOnly===true&&value.model==='qwen/qwen3.8-27b'&&Number.isInteger(value.remaining)&&value.remaining>=0&&value.remaining<=6&&value.limit===6?value:null;return modelCapability;}
+      catch{if(valid(uid,version))modelCapability=null;return null;}
+    }
+    function discardModelOffer(message='Superseded by a newer request.'){
+      if(!modelOffer)return;
+      const previous=modelOffer;modelOffer=null;previous.button.disabled=true;previous.notice.textContent=message;
+    }
+    function renderModelResult(result,uid,version){
+      if(!valid(uid,version)||!organizerMode||result?.source!=='model'||typeof result.text!=='string'||!['command','clarify','answer'].includes(result.kind))return false;
+      const card=document.createElement('article');card.className='tc-proposal tc-model-result';
+      const badge=document.createElement('small');badge.className='tc-proposal-badge';badge.textContent=result.kind==='command'?'MODEL SUGGESTION · NOT EXECUTED':'MODEL RESPONSE · TEST TEXT ONLY';
+      const copy=document.createElement('p');copy.textContent=result.text.slice(0,1000);card.append(badge,copy);
+      if(result.kind==='command'){
+        if(typeof result.command!=='string'||!result.command.trim()||result.command.length>350||/[\r\n]/.test(result.command))return false;
+        const prompt=document.createElement('strong');prompt.textContent=result.command;
+        const note=document.createElement('p');note.textContent='Review this suggested request. It has not opened or changed anything.';
+        const row=document.createElement('div');row.className='tc-proposal-actions';
+        const use=document.createElement('button');use.type='button';use.className='tc-approve';use.textContent='Put in composer';row.append(use);card.append(prompt,note,row);
+        use.onclick=()=>{if(busy||!organizerMode||!dialog.open||!valid(uid,version))return;discardModelOffer();input.value=result.command;controls();input.focus();use.disabled=true;};
+      }
+      feed.append(card);if(dialog.open){const content=get('.tc-content');content.scrollTop=content.scrollHeight;}return true;
+    }
+    async function requestModelUnderstanding(offer){
+      if(!offer||modelOffer!==offer||busy||!dialog.open||!organizerMode||!valid(offer.uid,offer.version)||modelCapability?.enabled!==true||modelCapability.remaining<=0)return;
+      modelOffer=null;offer.button.disabled=true;offer.notice.textContent='Sending only the approved fictional question…';busy=true;haltRecognition();stopVoice();controls();status('Understanding the question…','thinking');controller=new AbortController();
+      try{
+        const result=await api.request('/api/workspace/copilot/understanding',{method:'POST',body:JSON.stringify({question:offer.question,clientVersion:'organizer-v1',clientRequestId:crypto.randomUUID(),testDataConfirmed:true}),signal:controller.signal});
+        if(!valid(offer.uid,offer.version))return;
+        if(!renderModelResult(result,offer.uid,offer.version))throw Error('Unrecognized model reply');
+        offer.notice.textContent='Model attempt completed. Workspace changes still require approval.';
+        status('Model reply ready · no changes','ready');
+      }catch(error){
+        if(valid(offer.uid,offer.version)){offer.notice.textContent=['MODEL_LIMIT','MODEL_CAPACITY'].includes(error?.code)?'Model allowance or provider capacity reached. No automatic retry.':'Model reply unavailable. No automatic retry.';status('Local organizer available · model unavailable','unavailable');}
+      }finally{if(valid(offer.uid,offer.version)){busy=false;controller=null;await refreshModelCapability(offer.uid,offer.version);controls();}}
+    }
+    async function offerUnderstanding(question,uid,version){
+      if(!organizerMode||!valid(uid,version)||!dialog.open)return;
+      const capability=await refreshModelCapability(uid,version);
+      if(!capability||!valid(uid,version)||!dialog.open)return;
+      discardModelOffer();
+      const card=document.createElement('article');card.className='tc-proposal tc-model-offer';
+      const badge=document.createElement('small');badge.className='tc-proposal-badge';badge.textContent='QWEN MODEL PILOT · FICTIONAL TEXT ONLY';
+      const text=document.createElement('p');text.textContent='Only this question is sent to Groq, not saved work, files or account details. Use fictional text without personal or confidential information.';
+      const notice=document.createElement('p');notice.setAttribute('role','status');notice.textContent=capability.remaining+' / '+capability.limit+' shared model attempts remaining in the rolling 24-hour pilot.'+(capability.resetAt?' Next reset: '+new Date(capability.resetAt).toLocaleString()+'.':'');
+      const row=document.createElement('div');row.className='tc-proposal-actions';
+      const button=document.createElement('button');button.type='button';button.className='tc-approve';button.textContent=capability.remaining>0?'Confirm fictional text & ask Qwen':'Model limit reached';button.disabled=busy||capability.remaining<=0;
+      row.append(button);card.append(badge,text,notice,row);feed.append(card);
+      const offer={question,uid,version,button,notice};modelOffer=offer;button.onclick=()=>requestModelUnderstanding(offer);if(dialog.open){const content=get('.tc-content');content.scrollTop=content.scrollHeight;}
+    }
     function discardProposal(message='Proposal dismissed · no change made.'){
       if(!pendingProposal)return;
       const p=pendingProposal;pendingProposal=null;p.yes.disabled=p.no.disabled=true;p.card.dataset.state='dismissed';p.badge.textContent='DISMISSED';p.row.hidden=true;p.note.textContent=p.uncertain?'Previous save was not confirmed. Refresh your workspace.':'Proposal closed.';p.notice.textContent=p.uncertain?'No automatic retry. Check saved workspace state.':message;
@@ -267,6 +318,7 @@
     async function submit(){
       const question=input.value.trim(),uid=owner,version=epoch;
       if(busy||!question||!valid(uid,version))return;
+      discardModelOffer();
       const normalized=organizerMode?normalizeOrganizerQuestion(question):question;
       const target=navigationTarget(normalized);
       if(target){navigate(target);return;}
@@ -282,6 +334,7 @@
         if(typeof result?.answer!=='string'||!result.answer.trim())throw Error('Empty reply');
         append('assistant',result.answer);readyLabel=organizerMode?'Organizer ready · saved workspace':result.source==='workspace'?'Ready · saved workspace data':'Ready · AI reply';status(readyLabel,'ready');
         if(organizerMode&&result.proposal){renderProposal(result.proposal);const p=pendingProposal;if(p&&['create_project','create_task'].includes(result.proposal.kind))setTimeout(()=>{if(valid(uid,version)&&pendingProposal===p&&!busy)presentNativeProposal(p,result.proposal);},matchMedia('(prefers-reduced-motion: reduce)').matches?0:480);}
+        if(organizerMode&&result.needsUnderstanding===true){if(voiceMode)setMode(false);await offerUnderstanding(question,uid,version);}
         if(organizerMode&&result.navigation){if(voiceMode)setMode(false);const button=renderNavigation(result.navigation);if(button&&/^open task\s+/i.test(normalized))setTimeout(()=>{if(valid(uid,version)&&!busy&&dialog.open)button.click();},0);}
         if(dialog.open&&!result.proposal&&(voiceMode||get('.tc-voice').checked))await speak(result.answer,uid,version);
       }catch(error){if(valid(uid,version)){status(['daily_limit','shared_capacity','model_capacity'].includes(error?.code)?'Reply allowance limited. Check Usage.':'Answer unavailable. No automatic retry.','unavailable');input.value=question;}}

@@ -26,6 +26,7 @@ fs.writeFileSync(preview,html.replace('</body>',markup+'</body>'));
 (async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM||'/tmp/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});try{
  const p=await b.newPage({viewport:{width:1280,height:820}});await p.route(/^https?:\/\//,r=>r.abort());const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
  const requests=[];await p.exposeFunction('fixtureRequest',async(route,body,role)=>{
+   if(route==='/api/workspace/copilot/understanding'&&!body)return {code:200,body:{enabled:false}};
    requests.push({route,body,role});const user=role==='admin'?admin:client;
    if(route==='/api/workspace/tasks')return {code:200,body:{tasks:f.tasks.filter(t=>t.user_id===user.id).map(t=>({...t,chat_id:'chat-'+t.id,draft_count:t.drafts?.filter(d=>d.credit_status==='settled').length||0,final_count:t.finals?.length||0,analysis_pending:t.analysis?.credit_status==='reserved',check_count:t.id===T1?1:0,has_checks:t.id===T1,scope_brief:t.id===T1||t.id===T2||t.id===T5?{category:t.category,objective:'Fictional inventory objective',requirements:'Verify counts',output:'Plain text'}:null,scope_confirmed_at:t.id===T1||t.id===T2||t.id===T5?'2026-12-24':null})),trashed:[],trashReady:true}};
    if(route==='/api/workspace/organizer'){const org=f.orgs.find(o=>o.user_id===user.id);return {code:200,body:{entries:org?.entries||{},revision:org?.revision||0}}}

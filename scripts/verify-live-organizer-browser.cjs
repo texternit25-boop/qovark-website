@@ -25,6 +25,7 @@ fs.writeFileSync(preview,markup.replace('</body>',bootstrap+'</body>'));
 (async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM||'/tmp/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});try{
  const p=await b.newPage({viewport:{width:1280,height:850}});await p.route(/^https?:\/\//,r=>r.abort());const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
  await p.exposeFunction('fixtureRequest',async(route,body,role)=>{
+   if(route==='/api/workspace/copilot/understanding'&&!body)return {code:200,body:{enabled:false}};
    if(route==='/api/workspace/organizer'){if(role!=='admin')return {code:401,body:{error:'not authorized'}};const org=f.orgs[0];if(!body)return {code:200,body:{entries:structuredClone(org.entries),revision:org.revision}};if(body.revision!==org.revision)return {code:409,body:{error:'stale'}};org.entries=structuredClone(body.entries);org.revision++;f.writes.push({table:'workspace_organizers',op:'update'});return {code:200,body:{revision:org.revision}};}
    if(route==='/api/workspace/tasks')return {code:200,body:{tasks:[],trashed:[],trashReady:true}};
    const res=f.response(),req={dbUser:role==='admin'?admin:client,query:{view:'organizer-v1'},body:body||{}};
