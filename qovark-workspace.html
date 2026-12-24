@@ -8469,8 +8469,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./workspace-reports.css?v=20261223.manual-edit">
 <link rel="stylesheet" href="./texter.css?v=20261223.smart-recheck">
 <script src="./texter.js?v=20261223.phone-overlays"></script>
-<link rel="stylesheet" href="./workspace-copilot.css?v=20261223.feed-fade">
-<script src="./workspace-copilot.js?v=20261223.feed-fade"></script>
+<link rel="stylesheet" href="./workspace-copilot.css?v=20261224.texter-navigation">
+<script src="./workspace-copilot.js?v=20261224.texter-navigation"></script>
 <script src="./workspace-reports.js?v=20261223.manual-edit"></script>
 <script src="./workspace-tasks.js?v=20261223.phone-drawers"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261223.context-rails">
@@ -19066,6 +19066,24 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     trigger:speakToggle,chatTrigger:navTexterDesktop,request:pxxlRequest,
     uid:()=>organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid || null,
     observeIdentity:callback=>onAuthStateChanged(auth,callback),
+    navigate:(target,uid)=>{
+      if(!uid||uid!==auth.currentUser?.uid||organizerLocked()||(texterSecurityScopes.deepWork&&!texterSecurityPin))return false;
+      const app=document.getElementById('appContent');
+      if(app?.matches('[data-smart-recheck],[data-scope-dock]'))return false;
+      if(['workspace','projects','tasks','conversations'].includes(target)){
+        if(target!=='workspace'&&taskSidebar?.ownerUid?.()!==uid)return false;
+        const history=document.getElementById('openChatHistoryBtn');
+        if(!history||history.disabled)return false;
+        const route=target==='workspace'?null:document.querySelector('.qv-context-root button[data-context="'+target+'"]');
+        if(target!=='workspace'&&(!route||route.disabled))return false;
+        history.click();if(route&&auth.currentUser?.uid===uid&&!organizerLocked())route.click();return true;
+      }
+      const routes={chat:navChatDesktop,analysis:centerNavBtn,pages:navPages,files:navFiles,alerts:navAlerts,services:navServices};
+      if(!Object.hasOwn(routes,target))return false;
+      const button=routes[target];if(!button||button.disabled||button.classList.contains('disabled')||button.closest('[inert]'))return false;
+      // Keep the existing tab handler, including its PIN and task-context checks.
+      button.click();return true;
+    },
     speak:text=>{if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)throw Error("Speech playback unavailable");return speakText(text);},stop:stopSpeechPlayback
   });
   window.__TEXTER_MODULE_ERROR = null;
