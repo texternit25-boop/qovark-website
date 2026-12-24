@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="robots" content="noindex,follow">
   <meta name="description" content="QOVARK private work platform sign-in and account experience.">
   <base href="/">
@@ -7935,6 +7935,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         </details>
         <div class="history-foot" id="historyAccountStatus"></div>
       </div>
+      <footer class="qv-mobile-texter-footer">
+        <button type="button" id="navTexterMobile" aria-label="Open TEXTER assistant" aria-haspopup="dialog">
+          <span class="tc-rail-robot" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="5"/><path d="M12 3v4M8 12v1m8-1v1M9 16h6"/></svg></span>
+          <span class="qv-mobile-texter-copy"><strong>TEXTER <span class="tc-rail-live-dot" aria-hidden="true"></span></strong><small>Workspace assistant</small></span>
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+      </footer>
     </aside>
   </div>
 </div>
@@ -8485,13 +8492,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./texter.css?v=20261223.smart-recheck">
 <script src="./texter.js?v=20261223.phone-overlays"></script>
 <link rel="stylesheet" href="./workspace-copilot.css?v=20261224.texter-navigation">
-<script src="./workspace-copilot.js?v=20261224.texter-navigation"></script>
+<script src="./workspace-copilot.js?v=20261224.phone-assistant"></script>
 <script src="./workspace-reports.js?v=20261223.manual-edit"></script>
 <script src="./workspace-tasks.js?v=20261223.phone-drawers"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261223.context-rails">
 <link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.phone-drawers">
-<link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261224.safe-viewport">
-<script src="./workspace-viewport.js?v=20261224.safe-viewport"></script>
+<link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261224.phone-assistant">
+<script src="./workspace-viewport.js?v=20261224.phone-assistant"></script>
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -11821,6 +11828,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     if(!workspaceCopilot){showToast('TEXTER is loading. Try again shortly.');return;}
     workspaceCopilot.openChat(navTexterDesktop);
   });
+  const navTexterMobile=document.getElementById('navTexterMobile');
+  navTexterMobile?.addEventListener('click',()=>{
+    if(!workspaceCopilot){showToast('TEXTER is loading. Try again shortly.');return;}
+    if(!window.matchMedia('(max-width:767px)').matches)return;
+    setHistoryOpen(false);
+    workspaceCopilot.openChat(navTexterMobile);
+  });
   // Keep automatic read-aloud in Voice Settings, not on the copilot entry.
   const autoSpeakOption=document.createElement('label');
   autoSpeakOption.className='qv-voice-toggle';
@@ -12493,7 +12507,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       // Drop the keyboard state as soon as the viewport recovers, even when
       // Android's Back action leaves the textarea focused.
       const recoveryThreshold = wasKeyboardOpen ? 72 : 110;
-      isKbOpen = viewport.normalScale && hasEditableFocus && keyboardViewportLoss > recoveryThreshold;
+      isKbOpen = viewport.normalScale && hasEditableFocus && (viewport.keyboardOverlay || keyboardViewportLoss > recoveryThreshold);
 
       if(qovarkViewport) qovarkViewport.publish(document, viewport, isKbOpen);
       else {
@@ -12527,13 +12541,21 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         appEl.style.removeProperty("bottom");
       }
     }
+    if(qovarkViewport) {
+      qovarkViewport.fitComposer(window,viewport,isKbOpen && isPhoneViewport);
+      if(typeof window.requestAnimationFrame==='function') window.requestAnimationFrame(()=>{
+        const current=readQovarkViewportState();
+        qovarkViewport.fitComposer(window,current,document.body.classList.contains('keyboard-open') && window.matchMedia('(max-width:899px)').matches);
+        window.__qovarkRefreshScrollBottomButton?.();
+      });
+    }
     window.__qovarkRefreshScrollBottomButton?.();
   }
 
   function scheduleQovarkKeyboardStateRefresh() {
     updateKeyboardState();
     qovarkKeyboardSettleTimers.forEach(timer => clearTimeout(timer));
-    qovarkKeyboardSettleTimers = [90, 220, 420].map(delay =>
+    qovarkKeyboardSettleTimers = [90, 220, 420, 700, 1000].map(delay =>
       setTimeout(updateKeyboardState, delay)
     );
   }
@@ -12556,6 +12578,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   window.addEventListener("resize", scheduleQovarkKeyboardStateRefresh, { passive: true });
   window.visualViewport?.addEventListener("resize", scheduleQovarkKeyboardStateRefresh, { passive: true });
   window.visualViewport?.addEventListener("scroll", scheduleQovarkKeyboardStateRefresh, { passive: true });
+  navigator.virtualKeyboard?.addEventListener?.("geometrychange", scheduleQovarkKeyboardStateRefresh);
   window.addEventListener("orientationchange", scheduleQovarkKeyboardStateRefresh);
   window.addEventListener("pageshow", scheduleQovarkKeyboardStateRefresh);
   updateKeyboardState();
@@ -19022,7 +19045,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (localStorage.getItem("texter_last_workspace_tab")==="0") taskReports.restore();
   }
   workspaceCopilot=window.mountWorkspaceCopilot?.({
-    trigger:speakToggle,chatTrigger:navTexterDesktop,request:pxxlRequest,
+    trigger:speakToggle,chatTrigger:navTexterDesktop,mobileChatTrigger:navTexterMobile,request:pxxlRequest,
     uid:()=>organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid || null,
     observeIdentity:callback=>onAuthStateChanged(auth,callback),
     navigate:(target,uid)=>{

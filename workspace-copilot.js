@@ -26,6 +26,13 @@
       '<footer><div class="tc-shortcuts" hidden><strong>Go to workspace</strong><div class="tc-nav-grid">'+Object.entries(navigationLabels).map(([key,label])=>'<button type="button" data-navigate="'+key+'">'+label+'</button>').join('')+'</div><strong>Ask TEXTER</strong><button type="button" data-question="Which task should I work on next?">Suggested next task</button><button type="button" data-question="Show my workspace progress.">Workspace progress</button><button type="button" data-question="Which tasks are unfinished?">Unfinished tasks</button><small>Saved progress and AI availability depend on your account. Navigation uses existing workspace controls.</small></div><form><button type="button" class="tc-plus" aria-label="Workspace shortcuts" aria-expanded="false" title="Workspace shortcuts">'+icons.plus+'</button><textarea rows="1" maxlength="350" aria-label="Ask TEXTER" placeholder="Ask TEXTER…" required></textarea><div class="tc-composer-actions"><button type="button" class="tc-wave" aria-label="Open voice mode" title="Voice mode">'+icons.wave+'</button><button type="button" class="tc-mic" aria-label="Dictate question" aria-pressed="false" title="Dictate question">'+icons.mic+'</button><button type="submit" class="tc-send" aria-label="Send question" title="Send">'+icons.send+'</button></div></form><div class="tc-footer-meta"><label title="Read responses aloud"><input type="checkbox" class="tc-voice" checked> Speak replies</label><button type="button" class="tc-stop" hidden>Stop speaking</button><details class="tc-info"><summary>About TEXTER</summary><div class="tc-info-card"><strong>Your workspace companion</strong><p>Open workspace sections and ask about saved work. Try “Open Tasks” or use the + menu.</p><p>Navigation does not use AI credits and respects your access. Model replies depend on availability and usage limits.</p><p>Chats stay in this session. TEXTER cannot create, delete, submit or edit your work.</p></div></details></div></footer>';
     document.body.append(dialog);
     const railEntry=api.chatTrigger,railRobot=railEntry?.querySelector('.tc-rail-robot');if(railRobot)railRobot.innerHTML=robot;
+    const mobileEntry=api.mobileChatTrigger,mobileRobot=mobileEntry?.querySelector('.tc-rail-robot');if(mobileRobot)mobileRobot.innerHTML=robot;
+    const phoneLayout=()=>typeof root.matchMedia==='function'?root.matchMedia('(max-width:767px)').matches:innerWidth<=767;
+    function focusWorkspaceLauncher(){
+      const header=document.getElementById('openChatHistoryBtn');
+      if(header?.getClientRects?.().length)header.focus();
+      else document.querySelector('[data-context-back]')?.focus();
+    }
     const fade=document.createElement('div');fade.className='tc-dock-fade';fade.hidden=true;fade.setAttribute('aria-hidden','true');const fadeHost=document.getElementById('appContent')||document.body;fadeHost.append(fade);
     const dock=document.createElement('button');dock.type='button';dock.className='tc-dock';dock.hidden=true;dock.setAttribute('aria-label','Restore TEXTER');dock.title='Restore TEXTER';dock.innerHTML=robot+'<span class="tc-dock-indicator" aria-hidden="true"></span>';document.body.append(dock);
     const get=s=>dialog.querySelector(s),state=get('.tc-state'),avatar=get('.tc-avatar'),feed=get('.tc-feed'),input=get('textarea'),send=get('.tc-send'),mic=get('.tc-mic'),voiceMic=get('.tc-voice-mic'),voiceStage=get('.tc-voice-stage'),voiceReview=get('.tc-voice-review'),voiceTranscript=get('.tc-voice-transcript'),plus=get('.tc-plus'),shortcuts=get('.tc-shortcuts');
@@ -33,7 +40,7 @@
     let owner=null,epoch=0,enabled=false,busy=false,checking=false,controller=null,recognition=null,speechRequested=false,minimized=false,readyLabel='Ready',voiceMode=false,returnFocus=api.trigger,availabilityOwner=null;
     const valid=(uid,e)=>(dialog.open||minimized)&&uid===api.uid()&&owner===uid&&e===epoch;
     function status(text,phase='ready'){state.textContent=text;get('.tc-voice-state').textContent=text;dialog.dataset.state=phase;dock.dataset.state=phase;}
-    function railAvailability(value,uid=null){availabilityOwner=uid;if(railEntry){railEntry.dataset.availability=value;railEntry.title=value==='live'?'TEXTER available':value==='unavailable'?'TEXTER unavailable':'TEXTER';}}
+    function railAvailability(value,uid=null){availabilityOwner=uid;for(const entry of [railEntry,mobileEntry])if(entry){entry.dataset.availability=value;entry.title=value==='live'?'TEXTER available':value==='unavailable'?'TEXTER unavailable':'TEXTER';}}
     function syncRailIdentity(){if(availabilityOwner&&availabilityOwner!==api.uid())railAvailability('unknown');}
     function stopVoice(){const was=speechRequested;speechRequested=false;if(was)api.stop();get('.tc-stop').hidden=true;get('.tc-voice-stop').disabled=true;}
     function playback(event){
@@ -95,8 +102,8 @@
       }catch{if(valid(uid,e)){railAvailability('unavailable',uid);readyLabel='Navigation available · AI replies unavailable';status(navigationAvailable()?readyLabel:'Copilot unavailable. No AI request was made.','unavailable');}}
       finally{if(valid(uid,e)){checking=false;controller=null;controls();}}
     }
-    function close(){const focus=returnFocus;minimized=false;dock.hidden=true;if(dialog.open)dialog.close();clear();focus?.focus();}
-    function minimize(){if(!dialog.open)return;if(!owner||owner!==api.uid()){close();return;}hideShortcuts();haltRecognition();const hadVoice=speechRequested;stopVoice();if(hadVoice||dialog.dataset.state==='listening')status(busy?'Thinking…':readyLabel,busy?'thinking':'ready');minimized=true;dialog.close();dock.hidden=false;resizeDock();dock.focus();}
+    function close(){const focus=returnFocus;minimized=false;dock.hidden=true;if(dialog.open)dialog.close();clear();resizeDock();if(mobileEntry&&focus===mobileEntry&&!focus.getClientRects?.().length)focusWorkspaceLauncher();else focus?.focus();}
+    function minimize(){if(!dialog.open)return;if(!owner||owner!==api.uid()){close();return;}hideShortcuts();haltRecognition();const hadVoice=speechRequested;stopVoice();if(hadVoice||dialog.dataset.state==='listening')status(busy?'Thinking…':readyLabel,busy?'thinking':'ready');minimized=true;dialog.close();dock.hidden=false;resizeDock();if(dock.hidden)focusWorkspaceLauncher();else dock.focus();}
     get('.tc-close').onclick=close;get('.tc-minimize').onclick=minimize;dock.onclick=()=>open(null);
     dialog.addEventListener('cancel',e=>{e.preventDefault();if(matchMedia('(max-width:767px)').matches)minimize();else close();});
     dialog.addEventListener('close',()=>{if(!dialog.open&&!minimized&&owner!==null)clear();});
@@ -158,7 +165,15 @@
     }
     function resizeDock(){
       railEntry?.classList.toggle('tc-rail-docked',minimized);
-      fade.hidden=true;if(!minimized){positionChatScroll();return;}
+      if(mobileEntry){
+        mobileEntry.dataset.minimized=String(minimized);
+        mobileEntry.setAttribute('aria-label',minimized?'Restore TEXTER assistant':'Open TEXTER assistant');
+        const caption=mobileEntry.querySelector('small');if(caption)caption.textContent=minimized?'Resume assistant':'Workspace assistant';
+      }
+      fade.hidden=true;
+      if(phoneLayout()){dock.hidden=true;positionChatScroll();return;}
+      if(!minimized){dock.hidden=true;positionChatScroll();return;}
+      dock.hidden=false;
       const v=root.visualViewport,height=v?.height||innerHeight,width=v?.width||innerWidth,top=v?.offsetTop||0,left=v?.offsetLeft||0,area=document.getElementById('inputArea'),box=area?.querySelector('.input-box'),ar=area?.getBoundingClientRect(),br=box?.getBoundingClientRect(),phone=width<768,size=phone?64:76;
       const right=Math.max(12,innerWidth-(left+width)+12);
       const nav=[document.querySelector('.bottom-nav'),document.getElementById('qvTaskMobileNav')].filter(el=>el&&!el.hidden&&getComputedStyle(el).display!=='none').map(el=>el.getBoundingClientRect()).find(r=>r.height&&r.top>=top&&r.top<top+height&&r.width>width/2);
@@ -181,10 +196,10 @@
       }
       positionChatScroll();
     }
-    function resize(){const v=root.visualViewport;const h=v?.height||innerHeight;dialog.style.setProperty('--tc-vh',h+'px');dialog.style.setProperty('--tc-vtop',(v?.offsetTop||0)+'px');dialog.style.setProperty('--tc-vbottom',Math.max(0,innerHeight-h-(v?.offsetTop||0))+'px');resizeInput();resizeDock();}
-    root.visualViewport?.addEventListener('resize',resize);root.visualViewport?.addEventListener('scroll',resize);root.addEventListener('resize',resize);root.addEventListener('scroll',resizeDock,{passive:true});
+    function resize(){const v=root.visualViewport,measured=phoneLayout()?root.QovarkViewport?.read(root):null;const h=measured?.height||v?.height||innerHeight,top=measured?.top??v?.offsetTop??0;dialog.style.setProperty('--tc-vh',h+'px');dialog.style.setProperty('--tc-vtop',top+'px');dialog.style.setProperty('--tc-vbottom',Math.max(0,innerHeight-h-top)+'px');resizeInput();resizeDock();}
+    root.visualViewport?.addEventListener('resize',resize);root.visualViewport?.addEventListener('scroll',resize);root.navigator?.virtualKeyboard?.addEventListener?.('geometrychange',resize);root.addEventListener('resize',resize);root.addEventListener('scroll',resizeDock,{passive:true});
     const observer=typeof ResizeObserver==='function'&&document.getElementById('inputArea')?new ResizeObserver(resizeDock):null;observer?.observe(document.getElementById('inputArea'));const feedArea=document.getElementById('chatArea');if(feedArea)observer?.observe(feedArea);
     resize();controls();get('.tc-voice-stop').disabled=true;
-    return {open,openVoice:trigger=>open('voice',trigger),openChat:trigger=>open('chat',trigger),suppress(){if(dialog.open){if(owner&&owner===api.uid())minimize();else close();}},close,destroy(){close();clearInterval(check);observer?.disconnect();root.removeEventListener('qovark-copilot-speech-state',playback);root.visualViewport?.removeEventListener('resize',resize);root.visualViewport?.removeEventListener('scroll',resize);root.removeEventListener('resize',resize);root.removeEventListener('scroll',resizeDock);railEntry?.classList.remove('tc-rail-docked');fade.remove();dock.remove();dialog.remove();}};
+    return {open,openVoice:trigger=>open('voice',trigger),openChat:trigger=>open('chat',trigger),suppress(){if(dialog.open){if(owner&&owner===api.uid())minimize();else close();}},close,destroy(){close();clearInterval(check);observer?.disconnect();root.removeEventListener('qovark-copilot-speech-state',playback);root.visualViewport?.removeEventListener('resize',resize);root.visualViewport?.removeEventListener('scroll',resize);root.navigator?.virtualKeyboard?.removeEventListener?.('geometrychange',resize);root.removeEventListener('resize',resize);root.removeEventListener('scroll',resizeDock);railEntry?.classList.remove('tc-rail-docked');fade.remove();dock.remove();dialog.remove();}};
   };
 })(window);
