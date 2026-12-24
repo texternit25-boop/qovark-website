@@ -46,7 +46,7 @@ const html=source.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<ba
  return r.fulfill({status:200,contentType:'text/html',body:html});
  });
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- for(const [width,height] of [[320,570],[390,740],[768,600],[1280,800]]){
+ for(const [width,height] of [[320,570],[390,740],[768,600],[1280,800],[1420,700],[1920,940]]){
   await page.setViewportSize({width,height});await page.goto('https://fictional.qovark.test/');
   await page.waitForFunction(()=>!!window.fixture);
   assert.equal(await page.locator('#qvSecurityNativeDeviceSection').isVisible(),false);
@@ -56,13 +56,19 @@ const html=source.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<ba
   assert.equal(await page.locator('#qvSecurityScopeCount').innerText(),'1 of 7 protected');
   // Actual panel keeps both width and the last action accessible.
   const panel=page.locator('#securityOverlay .security-overlay-panel'); const box=await panel.boundingBox();
+  const overlay=await page.locator('#securityOverlay').boundingBox();
+  const heading=page.locator('.qv-security-heading'),headBefore=await heading.boundingBox();
   assert(box.x>=-1 && box.x+box.width<=width+1,JSON.stringify({width,box}));
+  assert(Math.abs(overlay.x)<1&&Math.abs(overlay.y)<1&&Math.abs(overlay.width-width)<2&&Math.abs(overlay.height-height)<2,JSON.stringify(overlay));
+  assert(Math.abs(headBefore.y)<1,'Header must begin at the top of the full-page overlay');
   const fits = await page.locator('#qovarkSignInMethodsCard').evaluate(el=>el.lastElementChild.getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom + 1);
   assert(fits,'Sign-in card content must not overflow');
   if(width===390)await page.screenshot({path:path.join(root,'security-phone-preview.png')});
   if(width===1280){await page.evaluate(()=>document.body.classList.add('dark-theme'));await page.screenshot({path:path.join(root,'security-desktop-preview.png')});}
   await page.locator('#qvPrivacySharedLinksBtn').scrollIntoViewIfNeeded();
   assert(await page.locator('#qvPrivacySharedLinksBtn').isVisible());
+  const headAfter=await heading.boundingBox();assert(Math.abs(headAfter.y-headBefore.y)<1,'Header moved when body scrolled');
+  const back=await page.locator('#securityBackBtn').boundingBox();assert(back.y>=0&&back.y+back.height<=headAfter.height+1);
   await page.locator('#openSecurityScopesBtn').click();
   assert(await page.locator('#securityScopesModal').isVisible());
   const modal=await page.locator('.qv-security-chooser').boundingBox();
