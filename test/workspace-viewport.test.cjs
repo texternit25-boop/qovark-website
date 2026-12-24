@@ -5,19 +5,19 @@ test('modern gesture and three-button browsers use the measured visible space, n
  assert.deepEqual(measure({...base,visualHeight:746,visualTop:0}),{height:746,layoutHeight:780,top:0,gap:34,legacyBottom:0,normalScale:true,keyboardOverlay:false});
  assert.equal(measure({...base,visualHeight:780}).legacyBottom,0);
 });
-test('legacy touch browser with no dynamic viewport receives a conservative protected strip only when needed',()=>{
+test('legacy Android custom tabs do not reserve a second bottom bar',()=>{
  const base={innerHeight:720,clientHeight:720,width:360,touch:true,dynamicViewport:false};
- assert.equal(measure(base).height,720);assert.equal(measure(base).legacyBottom,48);
+ assert.equal(measure(base).height,720);assert.equal(measure(base).legacyBottom,0);
  assert.equal(measure({...base,visualHeight:672,visualTop:0,scale:1}).legacyBottom,0);
  assert.equal(measure({...base,touch:false}).legacyBottom,0);
  assert.equal(measure({...base,width:800}).legacyBottom,0);
 });
-test('keyboard clearance disappears; viewport and safe strip return after dismissal even without blur',()=>{
+test('keyboard clearance resets on dismissal without introducing an extra navigation strip',()=>{
  const base={innerHeight:720,clientHeight:720,width:360,touch:true,dynamicViewport:false};
  const map=new Map(),doc={documentElement:{style:{setProperty:(key,val)=>map.set(key,val)}}};
- publish(doc,measure(base),false);assert.equal(map.get('--qovark-legacy-bottom'),'48px');
+ publish(doc,measure(base),false);assert.equal(map.get('--qovark-legacy-bottom'),'0px');
  publish(doc,measure({...base,innerHeight:410,visualHeight:410}),true);assert.equal(map.get('--qovark-visual-height'),'410px');assert.equal(map.get('--qovark-legacy-bottom'),'0px');
- publish(doc,measure(base),false);assert.equal(map.get('--qovark-visual-height'),'720px');assert.equal(map.get('--qovark-legacy-bottom'),'48px');
+ publish(doc,measure(base),false);assert.equal(map.get('--qovark-visual-height'),'720px');assert.equal(map.get('--qovark-legacy-bottom'),'0px');
 });
 test('pinch zoom does not reclassify the keyboard or shrink layout; landscape can use short space',()=>{
  assert.deepEqual(measure({innerHeight:700,clientHeight:700,visualHeight:350,scale:2,width:390,touch:true,dynamicViewport:true}),{height:700,layoutHeight:700,top:0,gap:0,legacyBottom:0,normalScale:false,keyboardOverlay:false});
@@ -52,4 +52,15 @@ test('phone has one drawer assistant entry, circular original mark, and no compe
  assert.match(css,/body \.tc-dock,body \.tc-dock-fade\{display:none!important\}/);
  assert.match(copilot,/if\(phoneLayout\(\)\)\{dock.hidden=true;positionChatScroll\(\);return;\}/);
  assert.match(copilot,/mobileEntry.dataset.minimized=String\(minimized\)/);
+});
+
+test('Tecno-style measured viewport with a stale 48px compatibility strip clears it rather than doubling system navigation',()=>{
+ const values=new Map(),doc={documentElement:{style:{setProperty:(k,v)=>values.set(k,v)}}};
+ const state=measure({innerHeight:660,clientHeight:660,width:357,touch:true,dynamicViewport:false});
+ assert.equal(state.height,660);assert.equal(state.legacyBottom,0);
+ publish(doc,{...state,legacyBottom:48},false);
+ assert.equal(values.get('--qovark-legacy-bottom'),'0px');
+ const css=fs.readFileSync(path.join(__dirname,'../workspace-welcome-viewport.css'),'utf8');
+ assert.match(css,/--qovark-phone-bottom:env\(safe-area-inset-bottom,0px\)/);
+ assert.doesNotMatch(css,/--qovark-phone-bottom:max\(var\(--qovark-legacy-bottom/);
 });

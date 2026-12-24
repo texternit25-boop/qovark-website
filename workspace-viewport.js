@@ -14,34 +14,31 @@
     var keyboardOverlay=normalScale&&Number.isFinite(input.keyboardTop)&&Number.isFinite(input.keyboardHeight)&&input.keyboardHeight>0&&input.keyboardTop>top&&input.keyboardTop<top+height;
     if(keyboardOverlay)height=Math.max(1,Math.floor(input.keyboardTop-top));
     var gap=Math.max(0,layout-(height+top));
-    // Only feature-limited touch phones need a conservative protected strip.
-    // Modern safe-area/visual viewport browsers get no additional fixed margin.
-    var needsLegacy=Boolean(input.touch&&!input.dynamicViewport&&input.width<=767&&gap<16&&normalScale);
-    return {height:height,layoutHeight:Math.max(height+top,layout),top:top,gap:gap,legacyBottom:needsLegacy?48:0,normalScale:normalScale,keyboardOverlay:Boolean(keyboardOverlay)};
+    // Browser-reported viewport measurements already exclude the physical
+    // Android navigation bar in ordinary Chrome/custom-tab configurations.
+    // Never invent a second fixed inset based on browser age. CSS consumes
+    // only a real safe-area inset when the browser reports one.
+    return {height:height,layoutHeight:Math.max(height+top,layout),top:top,gap:gap,legacyBottom:0,normalScale:normalScale,keyboardOverlay:Boolean(keyboardOverlay)};
   }
   function read(win){
     var vv=win.visualViewport, doc=win.document.documentElement;
-    var fine=win.matchMedia&&win.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    var coarse=win.matchMedia&&win.matchMedia('(pointer: coarse)').matches;
-    var touch=!fine&&(coarse||(win.navigator&&win.navigator.maxTouchPoints>0));
-    var dynamicViewport=Boolean(win.CSS&&win.CSS.supports&&win.CSS.supports('height','100dvh'));
     var keyboard=win.navigator&&win.navigator.virtualKeyboard&&win.navigator.virtualKeyboard.boundingRect;
     return measure({innerHeight:win.innerHeight,clientHeight:doc.clientHeight,
       fallbackHeight:win.innerHeight||doc.clientHeight,width:win.innerWidth,
       visualHeight:vv&&vv.height,visualTop:vv&&vv.offsetTop,scale:vv&&vv.scale,
-      keyboardTop:keyboard&&(Number.isFinite(keyboard.top)?keyboard.top:keyboard.y),keyboardHeight:keyboard&&keyboard.height,
-      touch:touch,dynamicViewport:dynamicViewport});
+      keyboardTop:keyboard&&(Number.isFinite(keyboard.top)?keyboard.top:keyboard.y),keyboardHeight:keyboard&&keyboard.height});
   }
   function publish(doc, state, keyboardOpen){
     var style=doc.documentElement.style;
     style.setProperty('--qovark-visual-height', state.height+'px');
     style.setProperty('--qovark-layout-height', state.layoutHeight+'px');
     style.setProperty('--qovark-visual-top', state.top+'px');
-    var protectedBottom=keyboardOpen?0:state.legacyBottom;
-    style.setProperty('--qovark-legacy-bottom', protectedBottom+'px');
+    // Clear the previous compatibility inset even if a cached view supplied
+    // stale state. The visible viewport + CSS-reported safe area is sufficient.
+    style.setProperty('--qovark-legacy-bottom','0px');
     if(doc.documentElement.classList){
-      doc.documentElement.classList.toggle('qv-short-viewport',state.height-protectedBottom<=650);
-      doc.documentElement.classList.toggle('qv-compact-viewport',state.height-protectedBottom<=570);
+      doc.documentElement.classList.toggle('qv-short-viewport',state.height<=650);
+      doc.documentElement.classList.toggle('qv-compact-viewport',state.height<=570);
     }
   }
   function composerLift(appBottom,visibleBottom){
