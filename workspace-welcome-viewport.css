@@ -30,15 +30,15 @@
 }
 @media(prefers-reduced-motion:reduce){#appContent #welcomeCard .s-ring{animation:none!important}}
 
-/* Use measured available height on mobile, including old browsers that ignore dvh.
-   Scope the protected bottom strip to touch phones; desktop and modern phones
-   retain their original safe-area behavior. Never add it on keyboard open. */
+/* Measure available height on mobile, including browsers that ignore dvh.
+   Android may already exclude its system bar from the visible viewport. Do not
+   reserve a second fixed strip: only respect a browser-reported safe-area inset. */
 :root{
  --qovark-legacy-bottom:0px;
- --qovark-phone-bottom:var(--qovark-legacy-bottom,0px);
+ --qovark-phone-bottom:0px;
 }
-@supports (padding-bottom:max(0px,env(safe-area-inset-bottom,0px))){
- :root{--qovark-phone-bottom:max(var(--qovark-legacy-bottom,0px),env(safe-area-inset-bottom,0px))}
+@supports (padding-bottom:env(safe-area-inset-bottom,0px)){
+ :root{--qovark-phone-bottom:env(safe-area-inset-bottom,0px)}
 }
 @media(max-width:899px){
  body{height:100vh;height:var(--qovark-layout-height,100vh)!important;min-height:0!important;align-items:flex-start!important}
