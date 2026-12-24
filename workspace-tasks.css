@@ -566,3 +566,12 @@ body.light-theme #qvContextRail {
 .qt-organization-dialog[data-assistant-project] [role=alert]{color:var(--text-muted);font-size:12px;line-height:1.4}
 body .qt-organization-dialog[data-assistant-project] form .qt-add{background:var(--accent)!important;color:var(--bg)!important;border:1px solid var(--accent)!important;font-weight:750}
 body .qt-organization-dialog[data-assistant-project] form .qt-add:focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px!important}
+
+/* Project action menu opens below its row, with a distinct destructive action. */
+.qt-project-controls{display:flex;gap:7px;align-items:stretch;margin-bottom:8px}
+body :is(#historySidebar,#qvContextRail) .qt-project-controls .qt-project-task-add{flex:1;min-width:0;white-space:normal;margin:0}
+body :is(#historySidebar,#qvContextRail) .qt-project-more{flex:0 0 38px;min-height:38px;border:1px solid var(--project-line);border-radius:10px;background:var(--task-charcoal);color:var(--task-text);font-size:21px}
+.qt-project-menu{display:grid;margin-bottom:9px;padding:5px;border-radius:10px;border:1px solid var(--project-line);background:var(--task-charcoal)}
+.qt-project-menu[hidden]{display:none!important}
+body :is(#historySidebar,#qvContextRail) .qt-project-menu .qt-project-delete{min-height:38px;padding:6px 10px;text-align:left;color:var(--danger,#ff858d);background:transparent;border:0;font-weight:650}
+body :is(#historySidebar,#qvContextRail) .qt-project-menu .qt-project-delete:hover{background:color-mix(in srgb,var(--danger,#ff858d) 10%,transparent)}

@@ -1,3 +1,8 @@
+// Removing a project removes only its grouping reference and links to it.
+function qovarkProjectRemoval(entries,id,expectedName){
+  if(!entries||typeof entries!=='object'||Array.isArray(entries)||!/^project:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)||!Object.hasOwn(entries,id)||entries[id]!==expectedName||typeof expectedName!=='string')return null;
+  return Object.fromEntries(Object.entries(entries).filter(([key,value])=>key!==id&&!(key.startsWith('link:')&&value===id)));
+}
 // Conversation actions unfold in the history row; sharing and deletion still use their existing confirmation paths.
 let openConversationActions=null, conversationActionSequence=0;
 function closeConversationActions(){
@@ -541,12 +546,25 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       for(const p of projects){
         const group=document.createElement('details');group.className='qt-project';group.dataset.projectId=p.id;group.dataset.projectName=p.name;
         group.open=expandedProjects.has(p.id);
-        group.innerHTML='<summary><span class="qt-folder-mark" aria-hidden="true"><i class="fa-solid fa-folder"></i></span><strong></strong><span class="qv-state-dots"></span><small></small></summary><div class="qt-project-body"><button type="button" class="qt-project-task-add">+ New task in project</button><div class="qt-project-task-list"></div></div>';
+        group.innerHTML='<summary><span class="qt-folder-mark" aria-hidden="true"><i class="fa-solid fa-folder"></i></span><strong></strong><span class="qv-state-dots"></span><small></small></summary><div class="qt-project-body"><div class="qt-project-controls"><button type="button" class="qt-project-task-add">+ New task in project</button><button type="button" class="qt-project-more" aria-label="Project options" aria-expanded="false">⋯</button></div><div class="qt-project-menu" hidden><button type="button" class="qt-project-delete">Delete project</button></div><div class="qt-project-task-list"></div></div>';
         group.querySelector('strong').textContent=p.name;
         const count=tasks.filter(t=>projectFor(t)?.id===p.id).length;
         group.querySelector('small').textContent=count+' '+(count===1?'task':'tasks');
         group.querySelector('summary').onclick=()=>{if(query)return; if(group.open)expandedProjects.delete(p.id);else expandedProjects.add(p.id);};
-        group.querySelector('button').onclick=()=>edit(null,p.id);
+        group.querySelector('.qt-project-task-add').onclick=()=>edit(null,p.id);
+        const more=group.querySelector('.qt-project-more'),menu=group.querySelector('.qt-project-menu'),remove=group.querySelector('.qt-project-delete');
+        more.setAttribute('aria-label','Options for '+p.name);remove.setAttribute('aria-label','Delete project '+p.name);
+        more.onclick=()=>{const open=menu.hidden;for(const other of projectList.querySelectorAll('.qt-project-menu'))other.hidden=true;for(const trigger of projectList.querySelectorAll('.qt-project-more'))trigger.setAttribute('aria-expanded','false');menu.hidden=!open;more.setAttribute('aria-expanded',String(open));};
+        remove.disabled=typeof api.removeProject!=='function';remove.onclick=async()=>{
+          const uid=owner;if(!uid||uid!==api.uid()||orgBusy||!projectLoaded||api.busy())return;
+          orgBusy=true;remove.disabled=true;
+          try{
+            if(await api.confirmRemoveProject?.(p)!==true||owner!==uid||api.uid()!==uid)return;
+            if(await api.removeProject(p.id,p.name,uid)!==true)throw Error('Project removal not confirmed');
+            if(owner===uid&&api.uid()===uid){api.toast?.('Project deleted. Its work is still saved.');expandedProjects.delete(p.id);}
+          }catch{if(owner===uid&&api.uid()===uid)api.toast?.('Project removal not confirmed. Refresh before trying again.');}
+          finally{orgBusy=false;remove.disabled=false;menu.hidden=true;more.setAttribute('aria-expanded','false');}
+        };
         containers.set(p.id,group.querySelector('.qt-project-task-list'));projectList.append(group);
       }
       if(!projects.length && owner && projectLoaded){const empty=document.createElement('p');empty.className='qt-empty-projects';empty.textContent='No projects yet. Select + to create one.';projectList.append(empty);}
@@ -708,20 +726,24 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       projectDialog.removeAttribute('data-assistant-project');
       if(cancel)action?.cancel();
     }
-    this.presentAssistantProject=action=>{
+    this.presentAssistantProject=async action=>{
       if(!action||typeof action.name!=='string'||!action.name.trim()||action.name.length>100||action.uid!==owner||owner!==api.uid()||!projectLoaded||orgBusy||modal.open||projectDialog.open||api.busy())return false;
-      enterMode('projects');organize(null);if(!projectDialog.open)return false;
+      enterMode('projects');
+      const instant=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if(!instant)await new Promise(resolve=>setTimeout(resolve,700));
+      if(action.isCurrent?.()!==true||action.uid!==owner||owner!==api.uid()||railMode!=='projects'||orgBusy||modal.open||projectDialog.open||api.busy())return false;
+      organize(null);if(!projectDialog.open)return false;
       assistantProject=action;projectDialog.dataset.assistantProject='true';
       const field=projectForm.querySelector('input'),button=projectForm.querySelector('.qt-add'),notice=projectForm.querySelector('[role=alert]');
       field.readOnly=true;button.disabled=true;button.textContent='Approve & save';
       notice.textContent='TEXTER is preparing this project. Nothing is saved until you approve.';
-      const chars=Array.from(action.name),instant=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const chars=Array.from(action.name);
       let i=0;
       const fill=()=>{if(assistantProject!==action||!projectDialog.open||owner!==action.uid||api.uid()!==action.uid)return;
         field.value=chars.slice(0,instant?chars.length:++i).join('');
-        if(field.value!==action.name){setTimeout(fill,Math.max(12,Math.min(45,650/chars.length)));return;}
+        if(field.value!==action.name){setTimeout(fill,Math.max(45,Math.min(150,3200/chars.length)));return;}
         button.disabled=false;notice.textContent='Review the name, then approve to save. Cancel to make no change.';button.focus({preventScroll:true});
-      };fill();return true;
+      };if(instant)fill();else setTimeout(fill,400);return true;
     };
     projectDialog.addEventListener('close',()=>{if(!projectDialog.open)clearAssistantProject();});
     function organize(task){

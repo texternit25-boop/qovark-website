@@ -87,8 +87,8 @@
 #appContent[data-qv-welcome-visible] #qovarkChatBottomFade{visibility:hidden!important}
 body.dark-theme #appContent .bottom-nav,body.light-theme #appContent .bottom-nav{background:var(--nav-bg)!important}
 
-/* Mobile TEXTER is always reachable from the root Workspace drawer.
-   No extra robot occupies the chat composer, task drawers or bottom navigation. */
+/* Root drawer TEXTER entry; normal workspace views use the bottom dock
+   when no desktop rail launcher is available. */
 .qv-mobile-texter-footer{display:none}
 @media(max-width:767px){
  #historySidebar .task-sidebar-scroll{flex:1 1 auto;min-height:0;overflow-y:auto}
@@ -104,7 +104,7 @@ body.dark-theme #appContent .bottom-nav,body.light-theme #appContent .bottom-nav
  #navTexterMobile[data-availability=live] .tc-rail-live-dot{background:var(--success)}
  #navTexterMobile[data-minimized=true]{border-color:var(--accent)}
  #navTexterMobile>svg{flex:0 0 19px;color:var(--accent)}
- body .tc-dock,body .tc-dock-fade{display:none!important}
+ body.keyboard-open :is(.tc-dock,.tc-dock-fade){display:none!important}
  html body #appContent #navTexterDesktop,html body #appContent #qvContextRail #navTexterDesktop,html body #appContent #qvTaskMobileNav #navTexterDesktop{display:none!important}
  body.keyboard-open #historySidebar .qv-mobile-texter-footer{display:none}
 }

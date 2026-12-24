@@ -154,7 +154,7 @@
 #navTexterDesktop[data-availability=live] .tc-rail-live-dot{background:var(--success,#4fdaa7);box-shadow:0 0 6px color-mix(in srgb,var(--success,#4fdaa7) 45%,transparent)}
 #navTexterDesktop[data-availability=unavailable] .tc-rail-live-dot{background:var(--danger,#ff858d)}
 body:has(#settingsPanel.open,#voiceModalOverlay.active,#securityOverlay.active,#securityScopesModal.active,#emailVerificationOverlay.active,#servicesView.active,.qovark-confirm-overlay.active,#blurLayer.active) :is(.tc-dock,.tc-dock-fade){visibility:hidden!important;pointer-events:none!important}
-body:has(#historyOverlay.open,#qvContextBlank:not([hidden])) :is(.tc-dock,.tc-dock-fade){visibility:hidden!important;pointer-events:none!important}
+body:has(#historyOverlay.open) :is(.tc-dock,.tc-dock-fade){visibility:hidden!important;pointer-events:none!important}
 body:has(#historyOverlay.active,.custom-modal-overlay.active,.overlay.active,.bottom-sheet.active,.bottom-sheet.open,.qovark-share-overlay.active,.qovark-share-overlay.open,dialog:modal) :is(.tc-dock,.tc-dock-fade){visibility:hidden!important;pointer-events:none!important}
 body:has(#reportReaderModal.active) .tc-dock-fade{visibility:hidden}
 
@@ -189,14 +189,12 @@ body.light-theme .tc-proposal[data-state=saved] .tc-proposal-badge{color:#08775d
 /* Single composer focus ring; keep visible keyboard focus on all other controls. */
 body .tc-panel form textarea:is(:focus,:focus-visible){outline:none!important;outline-offset:0!important;border:0!important;box-shadow:none!important}
 body .tc-panel form:focus-within{border-color:var(--tc-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--tc-accent) 17%,transparent)}
-#appContent #navTexterCompact{display:none!important;position:relative;padding:3px!important;flex:none;overflow:hidden}
-#appContent #navTexterCompact .tx-robot{width:100%;height:auto;transform:none}
-#appContent #navTexterCompact[data-availability=live]::after{content:"";position:absolute;right:4px;bottom:4px;width:7px;height:7px;border-radius:50%;background:var(--success,#32c99a);border:1px solid var(--surface)}
-/* Compact entry stays available if the desktop navigation or phone dock is absent. */
-@media(max-width:899px){#appContent #navTexterCompact{display:grid!important;place-items:center}}
-@media(min-width:900px){#appContent:is([data-qv-rail-collapsed],[data-qv-browsing]) #navTexterCompact{display:grid!important;place-items:center}}
-@media(min-width:900px){#appContent #navTexterCompact[data-minimized=true]{display:none!important}#appContent[data-qv-browsing] #navTexterCompact[data-minimized=true]{display:grid!important}}
-#appContent:is([data-smart-recheck],[data-scope-dock]) #navTexterCompact,
-body:has(#settingsPanel.open,#historyOverlay.open,#servicesView.active,#qvContextShade:not([hidden]),#securityOverlay.active,#privacyOverlay.active,#blurLayer.active) #appContent #navTexterCompact{visibility:hidden!important;pointer-events:none!important}
-@media(max-width:767px){#appContent .top-icons{gap:5px!important}#appContent #navTexterCompact{width:38px!important;height:38px!important;min-width:38px!important}}
-@media(max-width:350px){#appContent .top-icons{gap:3px!important}#appContent #navTexterCompact{width:32px!important;height:34px!important;min-width:32px!important}}
+
+/* A single bottom launcher replaces the compact top-bar fallback. Pages and ordinary
+   workspaces share the same dock when the rail is unavailable. */
+.tc-dock[data-state=idle] .tc-dock-indicator{background:var(--tc-muted)}
+body:has(#settingsPanel.open,#servicesView.active) #appContent #navTexterDesktop{visibility:hidden!important;pointer-events:none!important}
+@media(max-width:767px){
+  .tc-dock:not([hidden]){width:52px!important;height:52px!important;padding:5px!important}
+  .tc-dock-indicator{bottom:5px;right:5px;width:7px;height:7px}
+}
