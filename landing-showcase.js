@@ -63,3 +63,25 @@
     }, 250);
   }, 2400);
 })();
+
+(() => {
+  'use strict';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('.qv-mode').forEach(card => {
+    card.addEventListener('pointermove', e => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    }, { passive: true });
+  });
+  const list = document.querySelector('.qv-flow-list');
+  if (!list || reduced || !('IntersectionObserver' in window)) return;
+  const steps = Array.from(list.querySelectorAll('.qv-flow-step'));
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => { if (en.isIntersecting) {
+      steps.forEach(s => s.classList.toggle('is-active', s === en.target));
+      list.classList.add('has-active');
+    } });
+  }, { rootMargin: '-40% 0px -45% 0px' });
+  steps.forEach(s => io.observe(s));
+})();

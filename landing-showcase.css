@@ -83,3 +83,17 @@
 @media (prefers-reduced-motion:reduce){.qv-hero-aurora i{animation:none}}
 @media (max-width:700px){.qv-hero-aurora i{filter:blur(60px);opacity:.28}}
 .qv-hero .qv-hero-eyebrow{color:#9aeaf7;background:rgba(10,20,36,.55)}
+
+/* Interactive polish: card spotlight, staggered cards, active workflow step. */
+.qv-mode{position:relative;overflow:hidden;transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s ease,border-color .35s ease}
+.qv-mode::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s ease;background:radial-gradient(340px circle at var(--mx,50%) var(--my,0%),rgba(69,217,245,.16),transparent 62%)}
+@media (hover:hover){.qv-mode:hover{background-color:rgba(69,217,245,.05)}.qv-mode:hover::before{opacity:1}}
+.js-ready .qv-mode-grid.is-visible .qv-mode{animation:qv-rise .6s cubic-bezier(.2,.7,.2,1) both}
+.js-ready .qv-mode-grid.is-visible .qv-mode:nth-child(2){animation-delay:.1s}
+.js-ready .qv-mode-grid.is-visible .qv-mode:nth-child(3){animation-delay:.2s}
+@keyframes qv-rise{from{opacity:0;transform:translateY(18px)}}
+.qv-flow-step{transition:opacity .4s ease,transform .4s ease}
+.js-ready .qv-flow-list.has-active .qv-flow-step:not(.is-active){opacity:.55}
+
+.qv-flow-step.is-active .qv-flow-index{border-color:#45d9f5;box-shadow:0 0 0 4px rgba(69,217,245,.16)}
+@media (prefers-reduced-motion:reduce){.qv-mode,.qv-flow-step{transition:none}.js-ready .qv-mode-grid.is-visible .qv-mode{animation:none}}
