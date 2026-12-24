@@ -28,3 +28,9 @@ test('review opens without a code, signup or account request; existing login sti
 test('new Google identities are signed out without an OTP, profile save or setup',async()=>{const h=harness(true);await h.click('googleSignInBtn');assert.deepEqual(h.calls,['google-signin','signout','open:account']);assert.equal(h.ctx.auth.currentUser,null);});
 test('legacy Google account follows existing verification; draft terms are never accepted as new registration',async()=>{const h=harness(false);await h.click('googleSignInBtn');assert.deepEqual(h.calls,['google-signin','verify-existing']);await h.click('agreeBtn');assert.equal(h.calls.includes('save-profile'),false);});
 test('OTP completion rejects signup contexts even with a session, permits existing email verification only',async()=>{const h=harness();h.ctx.auth.currentUser=h.user;h.ctx.emailVerificationContext={purpose:'signup',email:h.user.email};await h.finish();assert.equal(h.calls.filter(x=>x.startsWith('/api/')).length,0);h.ctx.emailVerificationContext={purpose:'login',email:h.user.email};await h.finish();assert.deepEqual(h.calls.filter(x=>x.startsWith('/api/')),['/api/auth/email-code/verify','/api/auth/email-code/complete']);});
+
+test('closed beta is terminal, not a network error or automatic backup request',()=>{
+ assert.match(html,/processingClosed = String\(failure.code \|\| ""\) === "BETA_PROCESSING_NOT_ENABLED"/);
+ assert.match(html,/providerBusy = !processingClosed/);
+ assert.match(html,/New AI responses are currently reserved for administrators/);
+});

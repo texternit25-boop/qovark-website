@@ -10931,8 +10931,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (!response.ok) {
         let failure = {};
         try { failure = await response.json(); } catch {}
-        const providerBusy = [429, 502, 503, 504].includes(response.status) ||
-          ["RATE_LIMITED", "PROVIDER_BUSY"].includes(String(failure.code || ""));
+        const processingClosed = String(failure.code || "") === "BETA_PROCESSING_NOT_ENABLED";
+        const providerBusy = !processingClosed && ([429, 502, 503, 504].includes(response.status) ||
+          ["RATE_LIMITED", "PROVIDER_BUSY"].includes(String(failure.code || "")));
         if (useStreaming && providerBusy && isCurrentRequest()) {
           try {
             const fallbackAnswer = await fetchStaticChatFallback();
@@ -11083,10 +11084,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div class="error-card">
         <div class="error-icon"><i class="fa-solid fa-wifi"></i></div>
         <div class="error-content">
-          <h4>${lastAIError?.code === "AUTH_REQUIRED" ? "Sign in required" : lastAIError?.status === 429 ? "QOVARK is busy" : "Connection issue"}</h4>
+          <h4>${lastAIError?.code === "AUTH_REQUIRED" ? "Sign in required" : lastAIError?.code === "BETA_PROCESSING_NOT_ENABLED" ? "Private beta" : lastAIError?.status === 429 ? "QOVARK is busy" : "Connection issue"}</h4>
           <p>${lastAIError?.code === "AUTH_REQUIRED"
             ? "Sign in to your QOVARK account to use Fast Chat, then resend your message. Your message is still saved on this device."
-            : lastAIError?.status === 429
+            : lastAIError?.code === "BETA_PROCESSING_NOT_ENABLED"
+              ? "New AI responses are currently reserved for administrators. Your saved work is still available. No credits were used."
+              : lastAIError?.status === 429
               ? "QOVARK is busy right now. Please try again shortly."
               : "We couldn't complete your request. Please check your connection and try again."}</p>
         </div>
