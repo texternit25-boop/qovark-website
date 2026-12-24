@@ -88,7 +88,9 @@
       send.hidden=!input.value.trim()||!!recognition;mic.hidden=!send.hidden;send.disabled=busy||!input.value.trim()||!canSubmit(input.value);
       mic.disabled=voiceMic.disabled=!enabled||busy||!Speech;plus.disabled=busy||(!enabled&&!local);get('.tc-wave').disabled=!enabled||busy;
       shortcuts.querySelectorAll('[data-question]').forEach(btn=>btn.disabled=busy||!canSubmit(btn.dataset.question));shortcuts.querySelectorAll('[data-navigate]').forEach(btn=>btn.disabled=!local||busy);
-      get('.tc-admin-mode').hidden=!organizerMode;get('.tc-admin-about').hidden=!organizerMode;get('.tc-organizer-shortcuts').hidden=!organizerMode;
+      get('.tc-admin-mode').hidden=!organizerMode;get('.tc-admin-mode').textContent=modelCapability?.enabled?'Admin organizer · Qwen test':'Admin organizer · local data';
+      get('.tc-admin-about').hidden=!organizerMode;
+      get('.tc-admin-about').textContent='Admin organizer opens named work and proposes changes for you to approve. '+(modelCapability?.enabled?'When a request needs interpretation, you may choose to send fictional text to the Qwen pilot. No saved work is sent.':'General model replies are not enabled for this account.');get('.tc-organizer-shortcuts').hidden=!organizerMode;
       shortcuts.querySelectorAll('[data-draft]').forEach(btn=>btn.disabled=busy||!organizerMode);
       if(pendingProposal){pendingProposal.yes.disabled=busy;pendingProposal.no.disabled=busy;}if(modelOffer)modelOffer.button.disabled=busy||!modelCapability?.enabled||modelCapability.remaining<=0;
       const usage=get('.tc-usage');usage.hidden=!api.quota||!owner||q?.kind==='admin';
@@ -177,14 +179,14 @@
     mic.onclick=startRecognition;voiceMic.onclick=startRecognition;
     async function refreshModelCapability(uid,version){
       if(!organizerMode||!valid(uid,version))return null;
-      try{const value=await api.request('/api/workspace/copilot/understanding');if(!valid(uid,version)||!organizerMode)return null;modelCapability=value?.enabled===true&&value.testOnly===true&&value.model==='qwen/qwen3.8-27b'&&Number.isInteger(value.remaining)&&value.remaining>=0&&value.remaining<=6&&value.limit===6?value:null;return modelCapability;}
-      catch{if(valid(uid,version))modelCapability=null;return null;}
+      try{const value=await api.request('/api/workspace/copilot/understanding');if(!valid(uid,version)||!organizerMode)return null;modelCapability=value?.enabled===true&&value.testOnly===true&&value.model==='qwen/qwen3.8-27b'&&Number.isInteger(value.remaining)&&value.remaining>=0&&value.remaining<=6&&value.limit===6?value:null;controls();return modelCapability;}
+      catch{if(valid(uid,version)){modelCapability=null;controls();}return null;}
     }
     function discardModelOffer(message='Superseded by a newer request.'){
       if(!modelOffer)return;
       const previous=modelOffer;modelOffer=null;previous.button.disabled=true;previous.notice.textContent=message;
     }
-    function renderModelResult(result,uid,version){
+    function renderModelResult(result,uid,version,replaces){
       if(!valid(uid,version)||!organizerMode||result?.source!=='model'||typeof result.text!=='string'||!['command','clarify','answer'].includes(result.kind))return false;
       const card=document.createElement('article');card.className='tc-proposal tc-model-result';
       const badge=document.createElement('small');badge.className='tc-proposal-badge';badge.textContent=result.kind==='command'?'MODEL SUGGESTION · NOT EXECUTED':'MODEL RESPONSE · TEST TEXT ONLY';
@@ -197,34 +199,33 @@
         const use=document.createElement('button');use.type='button';use.className='tc-approve';use.textContent='Put in composer';row.append(use);card.append(prompt,note,row);
         use.onclick=()=>{if(busy||!organizerMode||!dialog.open||!valid(uid,version))return;discardModelOffer();input.value=result.command;controls();input.focus();use.disabled=true;};
       }
-      feed.append(card);if(dialog.open){const content=get('.tc-content');content.scrollTop=content.scrollHeight;}return true;
+      if(replaces?.isConnected)replaces.replaceWith(card);else feed.append(card);if(dialog.open){const content=get('.tc-content');content.scrollTop=content.scrollHeight;}return true;
     }
     async function requestModelUnderstanding(offer){
       if(!offer||modelOffer!==offer||busy||!dialog.open||!organizerMode||!valid(offer.uid,offer.version)||modelCapability?.enabled!==true||modelCapability.remaining<=0)return;
-      modelOffer=null;offer.button.disabled=true;offer.notice.textContent='Sending only the approved fictional question…';busy=true;haltRecognition();stopVoice();controls();status('Understanding the question…','thinking');controller=new AbortController();
+      modelOffer=null;offer.button.disabled=true;offer.button.hidden=true;offer.notice.textContent='Sending only the approved fictional question…';busy=true;haltRecognition();stopVoice();controls();status('Understanding the question…','thinking');controller=new AbortController();
       try{
         const result=await api.request('/api/workspace/copilot/understanding',{method:'POST',body:JSON.stringify({question:offer.question,clientVersion:'organizer-v1',clientRequestId:crypto.randomUUID(),testDataConfirmed:true}),signal:controller.signal});
         if(!valid(offer.uid,offer.version))return;
-        if(!renderModelResult(result,offer.uid,offer.version))throw Error('Unrecognized model reply');
-        offer.notice.textContent='Model attempt completed. Workspace changes still require approval.';
+        if(!renderModelResult(result,offer.uid,offer.version,offer.card))throw Error('Unrecognized model reply');
         status('Model reply ready · no changes','ready');
       }catch(error){
         if(valid(offer.uid,offer.version)){offer.notice.textContent=['MODEL_LIMIT','MODEL_CAPACITY'].includes(error?.code)?'Model allowance or provider capacity reached. No automatic retry.':'Model reply unavailable. No automatic retry.';status('Local organizer available · model unavailable','unavailable');}
       }finally{if(valid(offer.uid,offer.version)){busy=false;controller=null;await refreshModelCapability(offer.uid,offer.version);controls();}}
     }
     async function offerUnderstanding(question,uid,version){
-      if(!organizerMode||!valid(uid,version)||!dialog.open)return;
+      if(!organizerMode||!valid(uid,version)||!dialog.open)return false;
       const capability=await refreshModelCapability(uid,version);
-      if(!capability||!valid(uid,version)||!dialog.open)return;
+      if(!capability||!valid(uid,version)||!dialog.open)return false;
       discardModelOffer();
       const card=document.createElement('article');card.className='tc-proposal tc-model-offer';
       const badge=document.createElement('small');badge.className='tc-proposal-badge';badge.textContent='QWEN MODEL PILOT · FICTIONAL TEXT ONLY';
-      const text=document.createElement('p');text.textContent='Only this question is sent to Groq, not saved work, files or account details. Use fictional text without personal or confidential information.';
+      const text=document.createElement('p');text.textContent='This question needs model interpretation. Only this fictional question will be sent to Groq, not saved work, files or account details. Do not include personal or confidential information.';
       const notice=document.createElement('p');notice.setAttribute('role','status');notice.textContent=capability.remaining+' / '+capability.limit+' shared model attempts remaining in the rolling 24-hour pilot.'+(capability.resetAt?' Next reset: '+new Date(capability.resetAt).toLocaleString()+'.':'');
       const row=document.createElement('div');row.className='tc-proposal-actions';
       const button=document.createElement('button');button.type='button';button.className='tc-approve';button.textContent=capability.remaining>0?'Confirm fictional text & ask Qwen':'Model limit reached';button.disabled=busy||capability.remaining<=0;
       row.append(button);card.append(badge,text,notice,row);feed.append(card);
-      const offer={question,uid,version,button,notice};modelOffer=offer;button.onclick=()=>requestModelUnderstanding(offer);if(dialog.open){const content=get('.tc-content');content.scrollTop=content.scrollHeight;}
+      const offer={question,uid,version,button,notice,card};modelOffer=offer;button.onclick=()=>requestModelUnderstanding(offer);status(capability.remaining>0?'Ready for model confirmation':'Model limit reached','ready');if(dialog.open){const content=get('.tc-content');content.scrollTop=content.scrollHeight;}return true;
     }
     function discardProposal(message='Proposal dismissed · no change made.'){
       if(!pendingProposal)return;
@@ -332,9 +333,15 @@
         const result=await api.request('/api/workspace/copilot',{method:'POST',body:JSON.stringify({question:normalized,clientRequestId:crypto.randomUUID(),clientVersion:'organizer-v1'}),signal:controller.signal});
         if(!valid(uid,version))return;
         if(typeof result?.answer!=='string'||!result.answer.trim())throw Error('Empty reply');
+        // A single response lane per question. The model offer replaces the generic
+        // local fallback; known commands keep their real local response.
+        if(organizerMode&&result.needsUnderstanding===true&&!result.proposal&&!result.navigation){
+          if(voiceMode)setMode(false);
+          if(await offerUnderstanding(question,uid,version))return;
+          if(!valid(uid,version))return;
+        }
         append('assistant',result.answer);readyLabel=organizerMode?'Organizer ready · saved workspace':result.source==='workspace'?'Ready · saved workspace data':'Ready · AI reply';status(readyLabel,'ready');
         if(organizerMode&&result.proposal){renderProposal(result.proposal);const p=pendingProposal;if(p&&['create_project','create_task'].includes(result.proposal.kind))setTimeout(()=>{if(valid(uid,version)&&pendingProposal===p&&!busy)presentNativeProposal(p,result.proposal);},matchMedia('(prefers-reduced-motion: reduce)').matches?0:480);}
-        if(organizerMode&&result.needsUnderstanding===true){if(voiceMode)setMode(false);await offerUnderstanding(question,uid,version);}
         if(organizerMode&&result.navigation){if(voiceMode)setMode(false);const button=renderNavigation(result.navigation);if(button&&/^open task\s+/i.test(normalized))setTimeout(()=>{if(valid(uid,version)&&!busy&&dialog.open)button.click();},0);}
         if(dialog.open&&!result.proposal&&(voiceMode||get('.tc-voice').checked))await speak(result.answer,uid,version);
       }catch(error){if(valid(uid,version)){status(['daily_limit','shared_capacity','model_capacity'].includes(error?.code)?'Reply allowance limited. Check Usage.':'Answer unavailable. No automatic retry.','unavailable');input.value=question;}}

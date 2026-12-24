@@ -7717,6 +7717,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <button type="button" id="securityBackBtn" aria-label="Back to Settings"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
       <div><span class="qv-security-kicker">QOVARK ACCOUNT</span><h2 id="securityOverlayTitle">Privacy &amp; Security</h2></div>
     </header>
+    <div class="qv-security-scroll" tabindex="0" aria-label="Privacy and security settings">
+    <div class="qv-security-body">
     <section class="qv-security-summary">
       <div class="qv-security-emblem"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v6c0 4.2 3 7.1 7.5 9 4.5-1.9 7.5-4.8 7.5-9V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
       <div><strong>You're in control</strong><p>Choose how to protect your account and workspace.</p></div>
@@ -7761,6 +7763,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </div>
     </section>
     <section class="qv-security-privacy"><h3>Privacy information</h3><p>Review how QOVARK handles your information. Shared links may be accessed by anyone with the link until revoked or expired.</p><div class="qv-security-policy-links"><a href="./privacy.html" target="_blank" rel="noopener noreferrer">Privacy policy (review draft)</a><a href="./terms.html" target="_blank" rel="noopener noreferrer">Terms (review draft)</a></div><button type="button" class="security-action-btn qv-security-row" id="qvPrivacySharedLinksBtn"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 .3l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5m2.2 4.9a4 4 0 0 0-6-.3l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></svg><span><strong>Manage shared links</strong><small>Review or revoke access</small></span><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
+    </div>
+    </div>
     </div>
   </div>
 
@@ -8505,13 +8509,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./workspace-reports.css?v=20261223.manual-edit">
 <link rel="stylesheet" href="./texter.css?v=20261223.smart-recheck">
 <script src="./texter.js?v=20261223.phone-overlays"></script>
-<link rel="stylesheet" href="./workspace-copilot.css?v=20261224.model-pilot">
-<script src="./workspace-copilot.js?v=20261224.model-pilot"></script>
+<link rel="stylesheet" href="./workspace-copilot.css?v=20261224.model-handoff">
+<script src="./workspace-copilot.js?v=20261224.model-handoff"></script>
 <script src="./workspace-reports.js?v=20261223.manual-edit"></script>
 <script src="./workspace-tasks.js?v=20261224.expanded-access"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261224.expanded-access">
 <link rel="stylesheet" href="./workspace-final-polish.css?v=20261224.bottom-pace">
-<link rel="stylesheet" href="./workspace-security.css?v=20261224.privacy">
+<link rel="stylesheet" href="./workspace-security.css?v=20261224.full-page">
 <link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261224.bottom-pace">
 <script src="./workspace-viewport.js?v=20261224.measured-inset"></script>
 <link rel="stylesheet" href="./workspace-beta-usage.css?v=20261224.locked-ledger">
@@ -8784,7 +8788,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   }
 
   function openSettingsChildOverlay(target) {
-    if (target?.id === "securityOverlay") { refreshSecuritySummary(); refreshBiometricUnlockControl(); }
+    if (target?.id === "securityOverlay") {
+      refreshSecuritySummary(); refreshBiometricUnlockControl();
+      const scroll=target.querySelector(".qv-security-scroll"); if(scroll)scroll.scrollTop=0;
+    }
     setQovarkSettingsReturnPending(true);
     setSettingsPanelOpen(false);
     openOverlay(target);

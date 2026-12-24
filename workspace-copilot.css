@@ -205,3 +205,6 @@ body:has(#settingsPanel.open,#servicesView.active) #appContent #navTexterDesktop
 .tc-panel .tc-model-result>p{font-size:14px;color:var(--tc-text)}
 .tc-panel .tc-model-result>p:last-of-type:not(:first-of-type){font-size:12px;color:var(--tc-muted)}
 .tc-panel .tc-model-offer [role=status]{font-variant-numeric:tabular-nums}
+
+/* Keep the model confirmation/result actions legible with both accent palettes. */
+body:not(.dark-theme) .tc-panel :is(.tc-model-offer,.tc-model-result) .tc-proposal-actions .tc-approve{color:#fff}
