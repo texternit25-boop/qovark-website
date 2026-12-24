@@ -33,7 +33,7 @@ function setup(cache = storage(), persistent = storage(), taskComponent = null) 
   get("historySidebar").querySelector = () => get("toolbar");
   get("taskArchive").open = true;
   const ctx = vm.createContext({
-    auth:{currentUser:{uid:"A"}}, activeFastChatId:"chat", crypto, File, FormData,
+    qovarkBetaUsage:null,auth:{currentUser:{uid:"A"}}, activeFastChatId:"chat", crypto, File, FormData,
     document:{getElementById:get,createElement:node,querySelector:s=>s==='qovark-tasks'?taskComponent:null,querySelectorAll:()=>[],
       addEventListener(name,fn){ctx.capture = fn;}},
     window:{addEventListener(){},prompt:()=>"Thesis"},Option:function(){},
@@ -302,4 +302,9 @@ test("modern context rail excludes unlinked legacy reports while retaining a lin
   const names=rows.map(row=>row.children[0].textContent);
   assert.ok(names.includes("Linked source"));
   assert.ok(!names.includes("Independent"));
+});
+
+test("closed tester cannot submit a legacy Deep Analysis request",async()=>{
+ const c=setup();let opened=0;c.qovarkBetaUsage={blocked:k=>k==="legacy",open(){opened++}};
+ await clickRun(c);assert.equal(c.posts.length,0);assert.equal(opened,1);assert.equal(c.qovarkDeepAnalysisSubmitting,false);
 });

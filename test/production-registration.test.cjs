@@ -32,5 +32,5 @@ test('OTP completion rejects signup contexts even with a session, permits existi
 test('closed beta is terminal, not a network error or automatic backup request',()=>{
  assert.match(html,/processingClosed = String\(failure.code \|\| ""\) === "BETA_PROCESSING_NOT_ENABLED"/);
  assert.match(html,/providerBusy = !processingClosed/);
- assert.match(html,/New AI responses are currently reserved for administrators/);
+ assert.match(html,/New AI responses are not available for this account\. Your saved work is still available/);
 });

@@ -11,7 +11,7 @@ The production accounting backend is already deployed and locked. This website c
 - Desktop status badge and mobile account access; compact composer indicator and acknowledgement-free custom modal; no native popup. Light/dark, narrow viewport and scroll handling.
 
 ## Validation
-`node --test test/workspace-beta-usage.test.cjs test/workspace-copilot.test.cjs test/workspace-viewport.test.cjs` — 45 passed.
+`node --test test/workspace-beta-usage.test.cjs test/workspace-copilot.test.cjs test/workspace-viewport.test.cjs` — 45 passed. An additional 24 existing request journey/registration regressions passed with the independent VM fixtures updated to inject their explicit quota state. Two new refusal tests prove that a closed client does not send a model request or submit a legacy analysis request.
 
 The optional `scripts/verify-beta-ui-browser.cjs` uses actual workspace markup, local scripted fixtures and blocks all remote network requests. Verified 22 layout checks at 320–1280 px, dark/light, short screens, account switching, quota exhaustion, admin separation, deterministic TEXTER and single-credit task gating. Screenshots are fictional; no real balances or AI usage.
 
