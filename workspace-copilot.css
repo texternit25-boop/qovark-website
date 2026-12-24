@@ -160,10 +160,11 @@ body:has(#reportReaderModal.active) .tc-dock-fade{visibility:hidden}
 
 
 /* TEXTER navigation and disclosure: theme-aware, no provider dependency. */
+.tc-info{position:static}
 .tc-info summary{list-style:none;cursor:pointer;border:1px solid var(--tc-border);border-radius:999px;padding:5px 9px;background:var(--tc-surface);white-space:nowrap}
 .tc-info summary::-webkit-details-marker{display:none}.tc-info summary::after{content:'›';display:inline-block;margin-left:6px;transform:rotate(-90deg);color:var(--tc-accent)}.tc-info[open] summary::after{transform:rotate(90deg)}
-.tc-info-card{position:absolute;right:0;bottom:calc(100% + 8px);width:min(300px,calc(100vw - 44px));padding:14px;border-radius:14px;background:var(--tc-surface);border:1px solid var(--tc-border);box-shadow:0 12px 30px #0004;z-index:4;line-height:1.45;color:var(--tc-text)}
+.tc-info-card{position:absolute;right:12px;bottom:calc(100% + 8px);width:min(300px,calc(100% - 24px));max-height:min(52dvh,280px);overflow-y:auto;scrollbar-width:thin;padding:14px;border-radius:14px;background:var(--tc-surface);border:1px solid var(--tc-border);box-shadow:0 12px 30px #0004;z-index:4;line-height:1.45;color:var(--tc-text)}
 .tc-info-card strong{display:block;color:var(--tc-accent);font-size:13px;margin-bottom:7px}.tc-info-card p{position:static;margin:6px 0 0;padding:0;border:0;box-shadow:none;background:none;min-width:0;max-width:none;font-size:12px;color:var(--tc-muted)}
-.tc-shortcuts{max-height:min(60dvh,470px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--tc-border) transparent}.tc-nav-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.tc-nav-grid button{min-height:36px;padding:6px 8px;font-size:12px;white-space:normal;text-align:left}
+.tc-shortcuts{bottom:calc(100% + 8px);max-height:min(52dvh,470px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--tc-border) transparent}.tc-nav-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.tc-nav-grid button{min-height:36px;padding:6px 8px;font-size:12px;white-space:normal;text-align:left}
 /* Center above the composer only while the actual minimized dock is visible. */
 #appContent #scrollToBottomBtn.tc-scroll-centered{right:var(--tc-scroll-right,50%)!important}
