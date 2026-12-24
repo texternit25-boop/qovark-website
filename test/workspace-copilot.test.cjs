@@ -23,7 +23,7 @@ test('resilient boot runs before imports without referencing module-only binding
  assert.ok(boot);
  assert.doesNotMatch(boot,/workspaceCopilot\s*=|mountWorkspaceCopilot\?\./);
  assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
- assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261224\.texter-navigation"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
+ assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261224\.phone-assistant"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
 });
 test('live states follow observed speech and request lifecycle, not a simulated timer',()=>{
  const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');new vm.Script(js);
@@ -234,12 +234,14 @@ test('desktop window resizing does not look like a keyboard opening; touch keybo
  assert.ok(start>=0&&end>start);
  const setup=(desktop)=>{
   const flags=new Set(),state={};const window={innerWidth:1280,innerHeight:850,visualViewport:{height:850,offsetTop:0},matchMedia:q=>({matches:q.includes('pointer')?desktop:window.innerWidth<=899})};
-  const document={activeElement:{matches:()=>true},body:{classList:{contains:v=>flags.has(v),toggle:(v,on)=>on?flags.add(v):flags.delete(v),remove:v=>flags.delete(v)}},documentElement:{style:{setProperty(){}}},getElementById:()=>({style:{removeProperty(){}}})};
-  const ctx={window,document,qovarkEditableSelector:'textarea',qovarkBaselineViewportHeight:desktop?850:740,qovarkBaselineViewportWidth:desktop?1280:390,readQovarkAvailableViewportHeight:()=>Math.min(window.innerHeight,window.visualViewport.height),syncQovarkMobileBottomNavigation(k,p){state.keyboard=k;state.phone=p}};
+  const document={activeElement:{matches:()=>true},body:{classList:{contains:v=>flags.has(v),toggle:(v,on)=>on?flags.add(v):flags.delete(v),remove:v=>flags.delete(v)}},documentElement:{get clientHeight(){return window.innerHeight},style:{setProperty(k,v){state[k]=v}}},getElementById:()=>({style:{removeProperty(){}}})};
+  Object.assign(window,{document,navigator:{maxTouchPoints:desktop?0:1},CSS:{supports:()=>true}});
+  const qovarkViewport=require('../workspace-viewport.js');
+  const ctx={window,document,qovarkViewport,qovarkEditableSelector:'textarea',qovarkBaselineViewportHeight:desktop?850:740,qovarkBaselineViewportWidth:desktop?1280:390,readQovarkViewportState:()=>qovarkViewport.read(window),syncQovarkMobileBottomNavigation(k,p){state.keyboard=k;state.phone=p}};
   vm.createContext(ctx);vm.runInContext(fn,ctx);return{window,ctx,state,flags,run:()=>vm.runInContext('updateKeyboardState()',ctx)};
  };
  const desktop=setup(true);Object.assign(desktop.window,{innerWidth:800,innerHeight:420,visualViewport:{height:420,offsetTop:0}});desktop.run();assert.equal(desktop.state.keyboard,false);assert.equal(desktop.state.phone,true);
- const touch=setup(false);Object.assign(touch.window,{innerWidth:390,innerHeight:740,visualViewport:{height:460,offsetTop:0}});touch.run();assert.equal(touch.state.keyboard,true);touch.window.visualViewport.height=740;touch.run();assert.equal(touch.state.keyboard,false);
+ const touch=setup(false);Object.assign(touch.window,{innerWidth:390,innerHeight:740,visualViewport:{height:460,offsetTop:0}});touch.run();assert.equal(touch.state.keyboard,true);assert.equal(touch.state['--qovark-visual-height'],'460px');touch.window.visualViewport.height=740;touch.run();assert.equal(touch.state.keyboard,false);assert.equal(touch.state['--qovark-visual-height'],'740px');touch.window.visualViewport={height:370,offsetTop:0,scale:2};touch.run();assert.equal(touch.state.keyboard,false);assert.equal(touch.state['--qovark-visual-height'],'740px');
  assert.match(css,/@media \(min-width:768px\) and \(max-width:899px\)\{[\s\S]*?left:calc\(88px \+ \(100% - 88px\)\/2\)!important/);
 });
 

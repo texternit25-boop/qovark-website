@@ -1,0 +1,125 @@
+/* QOVARK welcome identity: original Falcon tile, separated from all HUD rings. */
+#appContent #welcomeCard{width:min(100%,460px)!important;max-width:460px!important;margin:auto!important;padding:10px 14px 18px!important;text-align:center}
+#appContent #welcomeCard .welcome-hud-wrapper{margin:0 auto 15px;max-height:194px}
+#appContent #welcomeCard .welcome-hud-wrapper.hidden-welcome-hud{max-height:0;margin:0;overflow:hidden;pointer-events:none}
+#appContent #welcomeCard .welcome-stationary-hud{width:172px;height:172px;width:clamp(126px,35vw,172px);height:clamp(126px,35vw,172px);position:relative;transform:none!important;isolation:isolate}
+#appContent #welcomeCard .s-ring{box-sizing:border-box;box-shadow:none!important}
+#appContent #welcomeCard .s-ring1{width:100%;height:100%;border-width:3px!important;border-color:var(--accent) transparent var(--accent) transparent!important}
+#appContent #welcomeCard .s-ring2{width:78%;height:78%;border-width:3px!important;border-color:transparent #9b81f5 transparent #648de9!important}
+#appContent #welcomeCard .s-ring3{width:58%;height:58%;border-width:3px!important;border-color:#648de9 transparent #9b81f5 transparent!important}
+#appContent #welcomeCard .welcome-stationary-logo{width:46%!important;height:46%!important;flex:0 0 46%;border-radius:50%!important;overflow:hidden!important;background:transparent!important}
+#appContent #welcomeCard .welcome-stationary-logo img{width:100%!important;height:100%!important;display:block;object-fit:cover!important;border-radius:50%!important}
+#appContent #welcomeCard .welcome-badge{margin:0 0 9px;background:var(--primary-soft);color:var(--accent);border:1px solid var(--border);letter-spacing:.12em;font-size:10px}
+#appContent #welcomeCard .welcome-logo{font-size:clamp(32px,7vw,43px);line-height:1.1;letter-spacing:.09em;color:var(--text);background:none;-webkit-text-fill-color:currentColor;animation:none;margin:0 0 7px}
+#appContent #welcomeCard .welcome-logo span{color:var(--accent)}
+#appContent #welcomeCard .welcome-tagline{font-size:15px;line-height:1.5;color:var(--text-muted);margin:0 auto 13px;max-width:340px}
+#appContent #welcomeCard .welcome-divider{height:2px;width:66px;margin:0 auto 15px;background:linear-gradient(90deg,#32c6e9,#9876ef)}
+#appContent #welcomeCard .welcome-list{display:grid;max-width:352px;gap:7px;margin:0 auto;text-align:left;width:100%}
+#appContent #welcomeCard .welcome-list li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:11px;background:var(--surface);min-height:45px;line-height:1.3}
+#appContent #welcomeCard .welcome-list li i,#appContent #welcomeCard .welcome-list li svg{width:23px;height:23px;flex:0 0 23px;font-size:15px;color:var(--accent)}
+#appContent #welcomeCard .welcome-list strong{display:block;font-size:12px;color:var(--text);font-weight:700}
+#appContent #welcomeCard .welcome-list small{display:block;font-size:11px;color:var(--text-muted);margin-top:2px;overflow-wrap:anywhere}
+@media(max-height:650px){
+ #appContent #welcomeCard{padding:5px 8px 12px!important}
+ #appContent #welcomeCard .welcome-stationary-hud{width:104px;height:104px}
+ #appContent #welcomeCard .welcome-hud-wrapper{margin-bottom:9px}
+ #appContent #welcomeCard .welcome-list li{min-height:34px;padding:5px 8px}
+ #appContent #welcomeCard .welcome-badge{display:none}
+ #appContent #welcomeCard .welcome-tagline{font-size:13px;margin-bottom:8px}
+ #appContent #welcomeCard .welcome-divider{margin-bottom:8px}
+}
+@media(prefers-reduced-motion:reduce){#appContent #welcomeCard .s-ring{animation:none!important}}
+
+/* Use measured available height on mobile, including old browsers that ignore dvh.
+   Scope the protected bottom strip to touch phones; desktop and modern phones
+   retain their original safe-area behavior. Never add it on keyboard open. */
+:root{
+ --qovark-legacy-bottom:0px;
+ --qovark-phone-bottom:var(--qovark-legacy-bottom,0px);
+}
+@supports (padding-bottom:max(0px,env(safe-area-inset-bottom,0px))){
+ :root{--qovark-phone-bottom:max(var(--qovark-legacy-bottom,0px),env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:899px){
+ body{height:100vh;height:var(--qovark-layout-height,100vh)!important;min-height:0!important;align-items:flex-start!important}
+ body:not(.keyboard-open){height:100vh;height:var(--qovark-visual-height,100vh)!important}
+ body #appContent{height:100vh!important;height:var(--qovark-visual-height,100vh)!important;max-height:var(--qovark-visual-height,100vh)!important;min-height:0!important}
+}
+@media(max-width:767px){
+ body:not(.keyboard-open) #appContent .bottom-nav{top:auto!important;bottom:0!important;height:calc(74px + var(--qovark-phone-bottom))!important;min-height:calc(74px + var(--qovark-phone-bottom))!important;padding-bottom:calc(4px + var(--qovark-phone-bottom))!important}
+ body:not(.keyboard-open) #appContent > #inputArea{bottom:calc(82px + var(--qovark-phone-bottom))!important}
+ body:not(.keyboard-open) #appContent #qovarkChatBottomFade{bottom:calc(74px + var(--qovark-phone-bottom))!important}
+ body:not(.keyboard-open) #appContent .deep-work-page,
+ body:not(.keyboard-open) #appContent .app-view:not(#reportReaderModal){bottom:calc(74px + var(--qovark-phone-bottom))!important}
+ body:not(.keyboard-open) #appContent #chatArea{padding-bottom:calc(164px + var(--qovark-phone-bottom))!important;scroll-padding-bottom:calc(164px + var(--qovark-phone-bottom))!important}
+ @supports (padding-bottom:max(1px,2px)){
+  body:not(.keyboard-open) #appContent #chatArea{padding-bottom:max(calc(164px + var(--qovark-phone-bottom)),var(--qv-chat-clearance,0px))!important;scroll-padding-bottom:max(calc(164px + var(--qovark-phone-bottom)),var(--qv-chat-clearance,0px))!important}
+ }
+ body:not(.keyboard-open) #appContent[data-qv-context="tasks"] > #inputArea,body:not(.keyboard-open) #appContent[data-qv-context="projects"] > #inputArea{bottom:calc(8px + var(--qovark-phone-bottom))!important}
+ body:not(.keyboard-open) #appContent[data-qv-context="tasks"] #qovarkChatBottomFade,body:not(.keyboard-open) #appContent[data-qv-context="projects"] #qovarkChatBottomFade,body:not(.keyboard-open) #appContent[data-qv-context="tasks"] .deep-work-page,body:not(.keyboard-open) #appContent[data-qv-context="projects"] .deep-work-page,body:not(.keyboard-open) #appContent[data-qv-context="tasks"] .app-view:not(#reportReaderModal),body:not(.keyboard-open) #appContent[data-qv-context="projects"] .app-view:not(#reportReaderModal){bottom:0!important}
+ body:not(.keyboard-open) #appContent[data-qv-context="tasks"] #chatArea,body:not(.keyboard-open) #appContent[data-qv-context="projects"] #chatArea{padding-bottom:calc(100px + var(--qovark-phone-bottom))!important;scroll-padding-bottom:calc(100px + var(--qovark-phone-bottom))!important}
+ @supports (padding-bottom:max(1px,2px)){
+  body:not(.keyboard-open) #appContent[data-qv-context="tasks"] #chatArea,body:not(.keyboard-open) #appContent[data-qv-context="projects"] #chatArea{padding-bottom:max(calc(100px + var(--qovark-phone-bottom)),var(--qv-chat-clearance,0px))!important;scroll-padding-bottom:max(calc(100px + var(--qovark-phone-bottom)),var(--qv-chat-clearance,0px))!important}
+ }
+}
+
+/* Compact measured viewport also covers older phones whose CSS media query
+   does not reflect the usable height after system navigation appears. */
+@media(max-width:899px){
+ html.qv-short-viewport #appContent #welcomeCard{padding:4px 8px 10px!important}
+ html.qv-short-viewport #appContent #welcomeCard .welcome-stationary-hud{width:104px;height:104px}
+ html.qv-short-viewport #appContent #welcomeCard .welcome-hud-wrapper{margin-bottom:8px}
+ html.qv-short-viewport #appContent #welcomeCard .welcome-badge{display:none}
+ html.qv-short-viewport #appContent #welcomeCard .welcome-tagline{font-size:13px;margin-bottom:7px}
+ html.qv-short-viewport #appContent #welcomeCard .welcome-divider{margin-bottom:8px}
+ html.qv-short-viewport #appContent #welcomeCard .welcome-list li{min-height:34px;padding:5px 8px}
+ html.qv-compact-viewport #appContent #welcomeCard .welcome-stationary-hud{width:84px;height:84px}
+ html.qv-compact-viewport #appContent #welcomeCard .welcome-logo{font-size:27px;margin-bottom:4px}
+ html.qv-compact-viewport #appContent #welcomeCard .welcome-hud-wrapper{margin-bottom:5px}
+ html.qv-compact-viewport #appContent #welcomeCard .welcome-divider{display:none}
+ html.qv-compact-viewport #appContent #welcomeCard .welcome-list{gap:4px}
+ html.qv-compact-viewport #appContent #welcomeCard .welcome-list li{padding:4px 7px}
+ html.qv-compact-viewport #appContent #welcomeCard .welcome-list li strong{font-size:11px}
+ html.qv-compact-viewport #appContent #welcomeCard .welcome-list li small{font-size:10px}
+}
+
+/* The welcome is not a chat feed; only actual chat content receives the fade. */
+#appContent[data-qv-welcome-visible] #qovarkChatBottomFade{visibility:hidden!important}
+body.dark-theme #appContent .bottom-nav,body.light-theme #appContent .bottom-nav{background:var(--nav-bg)!important}
+
+/* Mobile TEXTER is always reachable from the root Workspace drawer.
+   No extra robot occupies the chat composer, task drawers or bottom navigation. */
+.qv-mobile-texter-footer{display:none}
+@media(max-width:767px){
+ #historySidebar .task-sidebar-scroll{flex:1 1 auto;min-height:0;overflow-y:auto}
+ #historySidebar .qv-mobile-texter-footer{display:block;flex:0 0 auto;padding:8px 12px var(--qovark-phone-bottom,0px);border-top:1px solid var(--border)}
+ #navTexterMobile{width:100%;display:flex;gap:9px;align-items:center;min-height:60px;text-align:left;padding:7px 8px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:12px;cursor:pointer}
+ #navTexterMobile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+ #navTexterMobile .tc-rail-robot{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:50%;overflow:hidden;border:1px solid var(--border);background:var(--surface-2);color:var(--accent);padding:3px}
+ #navTexterMobile .tc-rail-robot .tx-robot{width:100%;height:auto;transform:none}
+ #navTexterMobile .qv-mobile-texter-copy{min-width:0;flex:1}
+ #navTexterMobile .qv-mobile-texter-copy strong{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--text)}
+ #navTexterMobile .qv-mobile-texter-copy small{display:block;margin-top:3px;font-size:11px;line-height:1.2;color:var(--text-muted)}
+ #navTexterMobile .tc-rail-live-dot{background:var(--text-muted);width:6px;height:6px;border-radius:50%;flex:none}
+ #navTexterMobile[data-availability=live] .tc-rail-live-dot{background:var(--success)}
+ #navTexterMobile[data-minimized=true]{border-color:var(--accent)}
+ #navTexterMobile>svg{flex:0 0 19px;color:var(--accent)}
+ body .tc-dock,body .tc-dock-fade{display:none!important}
+ html body #appContent #navTexterDesktop,html body #appContent #qvContextRail #navTexterDesktop,html body #appContent #qvTaskMobileNav #navTexterDesktop{display:none!important}
+ body.keyboard-open #historySidebar .qv-mobile-texter-footer{display:none}
+}
+@media(max-width:899px){
+ html body.keyboard-open #appContent > #inputArea{position:absolute!important;bottom:calc(16px + var(--qovark-keyboard-lift,0px))!important}
+ html body.keyboard-open #appContent #chatArea{padding-bottom:calc(100px + var(--qovark-keyboard-lift,0px))!important;scroll-padding-bottom:calc(100px + var(--qovark-keyboard-lift,0px))!important}
+ @supports(padding-bottom:max(1px,2px)){
+  html body.keyboard-open #appContent #chatArea{padding-bottom:max(calc(100px + var(--qovark-keyboard-lift,0px)),var(--qv-chat-clearance,0px))!important;scroll-padding-bottom:max(calc(100px + var(--qovark-keyboard-lift,0px)),var(--qv-chat-clearance,0px))!important}
+ }
+}
+@media(max-width:767px){
+ body.keyboard-open .tc-panel[open]:not([data-mode=voice]){top:var(--tc-vtop,0px)!important;bottom:auto!important;height:calc(var(--tc-vh,100vh) - 8px)!important;max-height:calc(var(--tc-vh,100vh) - 8px)!important;margin:0!important}
+ body.keyboard-open .tc-panel[open] footer{padding-bottom:12px!important}
+}
+@media(max-width:767px){
+ #historyOverlay.open{top:var(--qovark-visual-top,0px)!important;bottom:auto!important;height:var(--qovark-visual-height,100vh)!important;max-height:var(--qovark-visual-height,100vh)!important}
+ #historySidebar{height:100%!important;max-height:100%!important}
+}
