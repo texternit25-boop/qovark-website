@@ -7698,7 +7698,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   </div>
 
   <div class="overlay" id="accountProfileOverlay">
-    <button type="button" id="accountProfileBackBtn"><i class="fa-solid fa-chevron-left"></i></button>
+    <button type="button" id="accountProfileBackBtn" aria-label="Back from account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
     <div class="overlay-title">My Account</div>
     <div class="account-card">
       <img id="accountProfileImage" src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 96 96%27%3E%3Crect width=%2796%27 height=%2796%27 rx=%2748%27 fill=%27%23111827%27/%3E%3Ccircle cx=%2748%27 cy=%2735%27 r=%2717%27 fill=%27%238b9bb8%27/%3E%3Cpath d=%27M17 86c3-19 15-29 31-29s28 10 31 29%27 fill=%27%238b9bb8%27/%3E%3C/svg%3E" alt="Avatar">
@@ -8487,18 +8487,20 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <script src="./scope-intake.js"></script>
 <script src="./task-scope.js?v=20261223.scope-header"></script>
 <link rel="stylesheet" href="./task-analysis.css">
-<script src="./task-analysis.js?v=20261222.ownerbeta"></script>
+<script src="./task-analysis.js?v=20261224.locked-ledger"></script>
 <link rel="stylesheet" href="./workspace-reports.css?v=20261223.manual-edit">
 <link rel="stylesheet" href="./texter.css?v=20261223.smart-recheck">
 <script src="./texter.js?v=20261223.phone-overlays"></script>
 <link rel="stylesheet" href="./workspace-copilot.css?v=20261224.texter-navigation">
-<script src="./workspace-copilot.js?v=20261224.phone-assistant"></script>
+<script src="./workspace-copilot.js?v=20261224.locked-ledger"></script>
 <script src="./workspace-reports.js?v=20261223.manual-edit"></script>
 <script src="./workspace-tasks.js?v=20261223.phone-drawers"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261223.context-rails">
 <link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.phone-drawers">
 <link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261224.measured-inset">
 <script src="./workspace-viewport.js?v=20261224.measured-inset"></script>
+<link rel="stylesheet" href="./workspace-beta-usage.css?v=20261224.locked-ledger">
+<script src="./workspace-beta-usage.js?v=20261224.locked-ledger"></script>
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -8520,6 +8522,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   };
   const firebaseApp = initializeApp(firebaseConfig);
   const auth = getAuth(firebaseApp);
+  let qovarkBetaUsage = null;
   // Wait for Firebase to restore the saved LOCAL/SESSION account before any
   // public-site sign-in intent is allowed to open the login overlay.
   window.__TEXTER_AUTH_READY = auth.authStateReady();
@@ -9129,6 +9132,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     closeAllOverlays();
     applyCachedProfileToUI(user);
     accountProfileOverlay.classList.add("active");
+    qovarkBetaUsage?.refresh();
   }
 
   document.getElementById("editProfileBtn")?.addEventListener("click", () => {
@@ -10850,7 +10854,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const requestUser = auth.currentUser;
     const requestUid = requestUser?.uid || null;
     const requestToken = ++activeFastChatRequestToken;
-    const useStreaming = typeof forceStreaming === "boolean" ? forceStreaming : shouldStreamFastChat(userMessage, imageData, attachedFile);
+    const meteredBeta = qovarkBetaUsage?.isMetered()===true;
+    const useStreaming = meteredBeta ? false : typeof forceStreaming === "boolean" ? forceStreaming : shouldStreamFastChat(userMessage, imageData, attachedFile);
     showHUD(attachedFile ? "Reading file…" : imageData ? "Reading image…" : "Thinking…", false);
     lastAIError = null;
     if (!requestUser) {
@@ -10858,6 +10863,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       openOverlay(accountOverlay);
       hideHUD();
       return null;
+    }
+    if(qovarkBetaUsage?.blocked('chat')){
+      lastAIError=Object.assign(new Error(qovarkBetaUsage.reason('chat')),{status:403,code:'BETA_PROCESSING_NOT_ENABLED'});
+      hideHUD();qovarkBetaUsage.open();return null;
     }
     const controller = new AbortController();
     activeFastChatController = controller;
@@ -10884,6 +10893,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       }
 
       const headers = { Authorization: "Bearer " + await requestUser.getIdToken() };
+      if(meteredBeta && texterSecurityPin)headers["x-security-pin"]=texterSecurityPin;
       if (!isCurrentRequest() || controller.signal.aborted) return null;
       let requestBody = JSON.stringify(body);
       if (attachedFile) {
@@ -10942,7 +10952,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         const processingClosed = String(failure.code || "") === "BETA_PROCESSING_NOT_ENABLED";
         const providerBusy = !processingClosed && ([429, 502, 503, 504].includes(response.status) ||
           ["RATE_LIMITED", "PROVIDER_BUSY"].includes(String(failure.code || "")));
-        if (useStreaming && providerBusy && isCurrentRequest()) {
+        if (!meteredBeta && useStreaming && providerBusy && isCurrentRequest()) {
           try {
             const fallbackAnswer = await fetchStaticChatFallback();
             if (fallbackAnswer) return fallbackAnswer;
@@ -11048,7 +11058,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (buffer.trim()) dispatch(buffer);
       if (!isCurrentRequest()) return null;
       if (streamFailure) {
-        const canUseStaticBackup = answer.length === 0 &&
+        const canUseStaticBackup = !meteredBeta && answer.length === 0 &&
           ["RATE_LIMITED", "PROVIDER_BUSY"].includes(String(streamFailure.code || ""));
         if (canUseStaticBackup && isCurrentRequest()) {
           try {
@@ -11081,7 +11091,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       try { await reader?.cancel(); } catch {}
       clearTimeout(timeoutId);
       if (activeFastChatController === controller) activeFastChatController = null;
-      if (isCurrentRequest()) hideHUD();
+      if (isCurrentRequest()) {hideHUD();qovarkBetaUsage?.refresh(true);}
     }
   }
 
@@ -11092,11 +11102,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div class="error-card">
         <div class="error-icon"><i class="fa-solid fa-wifi"></i></div>
         <div class="error-content">
-          <h4>${lastAIError?.code === "AUTH_REQUIRED" ? "Sign in required" : lastAIError?.code === "BETA_PROCESSING_NOT_ENABLED" ? "Private beta" : lastAIError?.status === 429 ? "QOVARK is busy" : "Connection issue"}</h4>
+          <h4>${lastAIError?.code === "AUTH_REQUIRED" ? "Sign in required" : lastAIError?.code === "BETA_PROCESSING_NOT_ENABLED" ? "Private beta" : ["daily_limit","weekly_limit","shared_capacity","model_capacity","BETA_CREDITS_REQUIRED"].includes(lastAIError?.code) ? "Usage limit" : lastAIError?.status === 429 ? "QOVARK is busy" : "Connection issue"}</h4>
           <p>${lastAIError?.code === "AUTH_REQUIRED"
             ? "Sign in to your QOVARK account to use Fast Chat, then resend your message. Your message is still saved on this device."
             : lastAIError?.code === "BETA_PROCESSING_NOT_ENABLED"
-              ? "New AI responses are currently reserved for administrators. Your saved work is still available. No credits were used."
+              ? "New AI responses are not available for this account. Your saved work is still available."
+              : ["daily_limit","weekly_limit","shared_capacity","model_capacity","BETA_CREDITS_REQUIRED"].includes(lastAIError?.code)
+              ? "Your account or shared beta allowance is currently limited. Open Usage & credits for details."
               : lastAIError?.status === 429
               ? "QOVARK is busy right now. Please try again shortly."
               : "We couldn't complete your request. Please check your connection and try again."}</p>
@@ -11193,6 +11205,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         peerButtons.forEach(el => { el.disabled = false; });
       }
     } else if (button.dataset.aiAction === "retry") {
+      if(qovarkBetaUsage?.blocked('chat')){qovarkBetaUsage.open();return;}
+      if(qovarkBetaUsage?.isMetered()){showToast('Start a new message instead.');return;}
       let meta = aiMessageMeta.get(message);
       if (!meta) {
         let prev = message.previousElementSibling;
@@ -11376,6 +11390,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   async function sendMessage() {
     if (isTyping || activeFastChatSendLock !== null) return;
+    if(qovarkBetaUsage?.blocked('chat')){qovarkBetaUsage.open();return;}
+    if(qovarkBetaUsage?.isMetered()&&editingUserMessageId){
+      showToast('Start a new message instead. Editing is unavailable in bounded beta.');return;
+    }
 
     const sendingUid = auth.currentUser?.uid || null;
     const sendingChatId = activeFastChatId;
@@ -11387,6 +11405,11 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const attachedImageName = pendingAttachment?.name || "QOVARK_Attachment.jpg";
     const attachedFile = pendingFastChatFile || null;
     if (!message && !attachedImage && !attachedFile) return;
+    if(qovarkBetaUsage?.isMetered()){
+      if(new TextEncoder().encode(message).length>1000||attachedImage||attachedFile&&(!/\.(txt|csv)$/i.test(attachedFile.name||'')||attachedFile.size>4096)){
+        showToast('Beta: use a short text request and one TXT or CSV up to 4 KB.');return;
+      }
+    }
 
     // Lock synchronously before the edit/truncate request or any other await.
     const sendToken = ++activeFastChatSendToken;
@@ -11425,7 +11448,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       addMessage(displayMessage, "user", attachedImage);
       if(attachedImage && chatHistory.at(-1)?.sender==="user") chatHistory.at(-1).imageName=attachedImageName;
       if (attachedImage || attachedFile) clearAttachment();
-      const useStreaming = shouldStreamFastChat(message, attachedImage, attachedFile);
+      const useStreaming = !qovarkBetaUsage?.isMetered() && shouldStreamFastChat(message, attachedImage, attachedFile);
       if (useStreaming) {
         streamedMessageNode = document.createElement("div");
         streamedMessageNode.classList.add("message", "ai-message", "qovark-streaming-message");
@@ -17690,6 +17713,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   async function actuallySubmitDeepAnalysis() {
     if (qovarkDeepAnalysisSubmitting) return;
+    if(qovarkBetaUsage?.blocked('legacy')){qovarkBetaUsage.open();return;}
     const owner = auth.currentUser?.uid, generation = deepAnalysisSubmissionGeneration;
     const attempt = organizer?.draft;
     const originalFormat = selectedReportOutputFormat;
@@ -17908,6 +17932,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     e.stopImmediatePropagation();
 
     if (organizerLocked()) return;
+    if(qovarkBetaUsage?.blocked("legacy")){qovarkBetaUsage.open();return;}
     if (btn.id === "runAnalysisBtn") {
       const confirmedBrief = briefSignature();
       const owner = auth.currentUser?.uid, generation = deepAnalysisSubmissionGeneration;
@@ -18928,7 +18953,12 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       switchTab(0,{onOpened,taskReports:true});
     }
   })) || null;
+  qovarkBetaUsage=window.mountQovarkBetaUsage?.({
+    uid:()=>auth.currentUser?.uid||null,request:pxxlRequest,
+    observeIdentity:callback=>onAuthStateChanged(auth,callback)
+  })||null;
   const taskAnalysis = (workspaceCapabilities.analysis && window.mountTaskAnalysis?.({
+    quota:qovarkBetaUsage,
     processing:workspaceCapabilities.processing.analysis,
     request:pxxlRequest,
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,
@@ -19045,7 +19075,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (localStorage.getItem("texter_last_workspace_tab")==="0") taskReports.restore();
   }
   workspaceCopilot=window.mountWorkspaceCopilot?.({
-    trigger:speakToggle,chatTrigger:navTexterDesktop,mobileChatTrigger:navTexterMobile,request:pxxlRequest,
+    trigger:speakToggle,chatTrigger:navTexterDesktop,mobileChatTrigger:navTexterMobile,request:pxxlRequest,quota:qovarkBetaUsage,
     uid:()=>organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid || null,
     observeIdentity:callback=>onAuthStateChanged(auth,callback),
     navigate:(target,uid)=>{

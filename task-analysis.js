@@ -13,7 +13,7 @@
         <fieldset hidden><legend>Confirm simulated credits</legend>
           <label><input type="checkbox" name="credit"> <span data-credit-label>Reserve 1 simulated credit for this analysis</span></label>
         </fieldset>
-        <div class="qa-submit-row"><p role="status" aria-live="polite"></p>
+        <div class="qa-submit-row"><p role="status" aria-live="polite"></p><button type="button" class="bu-secondary qa-meter-details" hidden>Usage &amp; credits</button>
           <button class="dw-btn primary-submit" type="submit">Submit for Deep Analysis</button>
         </div>
       </form>`;
@@ -24,7 +24,8 @@
     const uploadStatus = window.mountWorkspaceUpload(form.elements.files,'Add supporting files');
     const confirmation = form.querySelector('fieldset');
     const status = form.querySelector('[role=status]');
-    let current, owner, ticket = 0, pending = false, loaded = false, reviewOnly=false, canProcess=false, pilot=false, submissionId=null;
+    const usageButton=panel.querySelector('.qa-meter-details');usageButton.onclick=()=>api.quota?.open();
+    let current, owner, ticket = 0, pending = false, loaded = false, reviewOnly=false, canProcess=false, pilot=false, submissionId=null,quotaBlocked=false,productionBeta=false,baseNotice="";
 
     function valid(epoch) {
       return epoch === ticket && owner && api.uid() === owner && current;
@@ -34,7 +35,7 @@
       ticket++;
       owner = current = null;
       pending = loaded = canProcess = pilot = false;
-      submissionId=null;
+      submissionId=null;quotaBlocked=productionBeta=false;baseNotice="";usageButton.hidden=true;form.elements.credit.disabled=false;
       page.classList.remove('active');
       form.reset();
       form.elements.credit.required = false;
@@ -89,6 +90,7 @@
       submit.textContent = 'Submit for Deep Analysis';
       status.textContent = 'Loading supporting files…';
       try {
+        await api.quota?.refresh();if(!valid(epoch))return;
         const result = await api.request('/api/workspace/tasks/'+task.id+'/analysis');
         if (!valid(epoch)) return;
         const list = panel.querySelector('ul');
@@ -104,27 +106,30 @@
           list.append(item);
         }
         status.textContent = '';
-        if (result.analysis) {
+        const stored=Array.isArray(result.analysis)?result.analysis[0]:result.analysis;
+        if (stored) {
           submit.hidden = false;
           submit.textContent = 'Open draft in Pages';
           submit.disabled = false;
-          loaded = result.analysis;
+          loaded = stored;
           form.elements.files.parentElement.hidden = true;
         } else {
           loaded = true;
           // Only the authenticated task endpoint can authorize a wallet pilot.
-          pilot=result.creditMode==='pilot' && result.processingAllowed===true && result.creditUnits===1;
-          canProcess=pilot || (api.processing && result.processingAllowed!==false && result.creditMode!=='pilot');
-          confirmation.querySelector('legend').textContent=pilot?'Confirm pilot credit':'Confirm simulated credits';
-          confirmation.querySelector('[data-credit-label]').textContent=pilot?'Reserve 1 QOVARK credit for this one-report pilot':'Reserve 1 simulated credit for this analysis';
+          productionBeta=result.creditMode==='production-beta';
+          pilot=['pilot','production-beta'].includes(result.creditMode) && result.processingAllowed===true && result.creditUnits===1;
+          canProcess=pilot || (api.processing && result.processingAllowed!==false && !['pilot','production-beta'].includes(result.creditMode));
+          confirmation.querySelector('legend').textContent=productionBeta?'Confirm analysis credit':pilot?'Confirm pilot credit':'Confirm simulated credits';
+          confirmation.querySelector('[data-credit-label]').textContent=productionBeta?'Reserve 1 internal QOVARK credit on submission':pilot?'Reserve 1 QOVARK credit for this one-report pilot':'Reserve 1 simulated credit for this analysis';
           form.elements.files.parentElement.hidden = review || !canProcess || pilot;
           form.elements.files.disabled = review || !canProcess || pilot;
           submit.hidden = review;
           if(!canProcess)submit.textContent='Deep Analysis locked';
           if (!canProcess) status.textContent = 'New analysis is unavailable. You can still review the confirmed scope.';
           else if (review) status.textContent = 'No saved analysis is available.';
-          else if(pilot) status.textContent='Pilot: use one confirmed TXT or CSV file up to 4 KB. One internal credit is reserved before analysis.';
-          submit.disabled = !canProcess || review;
+          else if(pilot) status.textContent='Use one confirmed TXT or CSV up to 4 KB. One internal credit is reserved before analysis.';
+          baseNotice=status.textContent;submit.disabled = !canProcess || review;
+          applyQuota();
         }
       } catch(error) {
         if (!valid(epoch)) return;
@@ -135,12 +140,24 @@
       }
     }
 
+    function applyQuota(){
+      if(!current||pending||loaded!==true||reviewOnly||!api.quota)return;
+      const blocked=api.quota.blocked('analysis'),wasBlocked=quotaBlocked;quotaBlocked=blocked;
+      if(wasBlocked&&!blocked&&!canProcess){open(current,{review:reviewOnly});return;}
+      usageButton.hidden=!blocked&&!productionBeta;
+      form.elements.credit.disabled=blocked;
+      submit.disabled=!canProcess||blocked;
+      submit.textContent=submit.disabled?'Deep Analysis locked':confirmation.hidden?'Submit for Deep Analysis':'Confirm and submit';
+      status.textContent=blocked?api.quota.reason('analysis'):baseNotice;
+    }
+    api.quota?.subscribe(applyQuota);
     form.onsubmit = async event => {
       event.preventDefault();
       if (!valid(ticket) || pending) return;
       if (!loaded) return open(current,{review:reviewOnly});
       if (loaded !== true) return showPages(loaded);
       if (reviewOnly || !canProcess) return;
+      if(api.quota?.blocked('analysis')){api.quota.open();applyQuota();return;}
       if (confirmation.hidden) {
         confirmation.hidden = false;
         submit.textContent = 'Confirm and submit';
@@ -179,6 +196,7 @@
           pending = false;
           submit.disabled = loaded !== true && !loaded.document_id;
           form.elements.files.disabled = pilot || loaded !== true;
+          api.quota?.refresh(true);applyQuota();
         }
       }
     };
