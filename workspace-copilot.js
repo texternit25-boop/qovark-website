@@ -25,6 +25,8 @@
     const dock=document.createElement('button');dock.type='button';dock.className='tc-dock';dock.hidden=true;dock.setAttribute('aria-label','Restore TEXTER');dock.title='Restore TEXTER';dock.innerHTML=robot+'<span class="tc-dock-indicator" aria-hidden="true"></span>';document.body.append(dock);
     const get=s=>dialog.querySelector(s),state=get('.tc-state'),avatar=get('.tc-avatar'),feed=get('.tc-feed'),input=get('textarea'),send=get('.tc-send'),mic=get('.tc-mic'),voiceMic=get('.tc-voice-mic'),voiceStage=get('.tc-voice-stage'),voiceReview=get('.tc-voice-review'),voiceTranscript=get('.tc-voice-transcript'),plus=get('.tc-plus'),shortcuts=get('.tc-shortcuts');
     const Speech=root.SpeechRecognition||root.webkitSpeechRecognition;
+    let betaUsage=null;
+    function quotaLabel(usage){const n=usage?.chat?.remaining,limit=usage?.chat?.limit,when=Date.parse(usage?.chat?.resetsAt||'');if(!Number.isInteger(n)||!Number.isInteger(limit)||!Number.isFinite(when))return '';return n+'/'+limit+' replies · resets '+new Date(when).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});}
     let owner=null,epoch=0,enabled=false,busy=false,checking=false,controller=null,recognition=null,speechRequested=false,minimized=false,readyLabel='Ready',voiceMode=false,returnFocus=api.trigger,availabilityOwner=null;
     const valid=(uid,e)=>(dialog.open||minimized)&&uid===api.uid()&&owner===uid&&e===epoch;
     function status(text,phase='ready'){state.textContent=text;get('.tc-voice-state').textContent=text;dialog.dataset.state=phase;dock.dataset.state=phase;}
@@ -83,8 +85,8 @@
       try{
         const result=await api.request('/api/workspace/copilot',{signal:controller.signal});
         if(!valid(uid,e))return;
-        enabled=result?.enabled===true;
-        if(enabled){railAvailability('live',uid);readyLabel='Ready';status(readyLabel,'ready');if(dialog.open){if(voiceMode)enterVoice();else input.focus();}}
+        enabled=result?.enabled===true;betaUsage=result?.usage?.enabled===true?result.usage:null;
+        if(enabled){railAvailability('live',uid);readyLabel=quotaLabel(betaUsage)||'Ready';status(readyLabel,'ready');if(dialog.open){if(voiceMode)enterVoice();else input.focus();}}
         else{railAvailability('unavailable',uid);status('AI voice is not enabled for this account yet.','unavailable');}
       }catch{if(valid(uid,e)){railAvailability('unavailable',uid);status('Copilot is unavailable. No AI request was made.','unavailable');}}
       finally{if(valid(uid,e)){checking=false;controller=null;controls();}}
@@ -122,10 +124,10 @@
       haltRecognition();stopVoice();hideShortcuts();busy=true;append('user',question);input.value='';controls();status('Thinking…','thinking');
       controller=new AbortController();
       try{
-        const result=await api.request('/api/workspace/copilot',{method:'POST',body:JSON.stringify({question}),signal:controller.signal});
+        const result=await api.request('/api/workspace/copilot',{method:'POST',body:JSON.stringify(betaUsage?{question,clientRequestId:crypto.randomUUID()}:{question}),signal:controller.signal});
         if(!valid(uid,version))return;
         if(typeof result?.answer!=='string'||!result.answer.trim())throw Error('Empty reply');
-        append('assistant',result.answer);readyLabel=result.source==='workspace'?'Ready · saved workspace data':'Ready · Qwen';status(readyLabel,'ready');
+        append('assistant',result.answer);if(result?.usage?.enabled===true)betaUsage=result.usage;readyLabel=quotaLabel(betaUsage)||(result.source==='workspace'?'Ready · saved workspace data':'Ready · Qwen');status(readyLabel,'ready');
         if(dialog.open&&(voiceMode||get('.tc-voice').checked))await speak(result.answer,uid,version);
       }catch{if(valid(uid,version)){status('Answer unavailable. No automatic retry.','unavailable');input.value=question;}}
       finally{if(valid(uid,version)){busy=false;controller=null;controls();if(!speechRequested&&dialog.dataset.state==='thinking')status(readyLabel,'ready');}}
