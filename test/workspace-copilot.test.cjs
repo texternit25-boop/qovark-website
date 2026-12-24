@@ -7,9 +7,11 @@ test('waveform opens TEXTER, existing settings retain automatic read-aloud',()=>
  assert.match(html,/autoSpeakOption.innerHTML=.*Automatically read Fast Chat replies aloud/);
  assert.match(html,/uid:\(\)=>organizerLocked\(\) \|\| \(texterSecurityScopes.deepWork && !texterSecurityPin\)/);
 });
-test('copilot module uses only explicit POST to the gated route, never task mutations',()=>{
+test('copilot module uses only explicit POST to the gated ask and confirmation routes, never direct task mutations',()=>{
  const js=read('workspace-copilot.js');new vm.Script(js);
- assert.equal((js.match(/method:'POST'/g)||[]).length,1);
+ assert.equal((js.match(/method:'POST'/g)||[]).length,2);
+ assert.match(js,/\/api\/workspace\/copilot\/confirm.*confirmed:true/);
+ assert.match(js,/yes\.onclick=\(\)=>confirmProposal\(p\)/);
  assert.match(js,/if\(busy\|\|!question\|\|!valid\(uid,version\)\)return/); assert.match(js,/if\(!enabled\)return/);
  assert.match(js,/api.request\('\/api\/workspace\/copilot'/);
  assert.match(js,/controller\?\.abort\(\)/);
@@ -23,7 +25,7 @@ test('resilient boot runs before imports without referencing module-only binding
  assert.ok(boot);
  assert.doesNotMatch(boot,/workspaceCopilot\s*=|mountWorkspaceCopilot\?\./);
  assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
- assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261224\.locked-ledger"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
+ assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261224\.admin-organizer"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
 });
 test('live states follow observed speech and request lifecycle, not a simulated timer',()=>{
  const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');new vm.Script(js);

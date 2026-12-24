@@ -393,6 +393,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     let conversations=new Map();
     let openActions=null;
     this.ownerUid=()=>owner===api.uid()?owner:null;
+    this.openOrganizerTask=async(id,uid)=>{if(!uid||owner!==uid||api.uid()!==uid||busy)return false;await refresh();if(owner!==uid||api.uid()!==uid||busy)return false;const task=tasks.find(t=>t.id===id);if(!task)return false;await api.open(task,uid);return owner===uid&&api.uid()===uid&&api.active()===task.chat_id;};
     this.ownsTask=(id,uid)=>owner===uid&&uid===api.uid()&&tasks.some(t=>t.id===id);
     this.hasChat=(id,uid)=>owner===uid && owner===api.uid() && [...tasks,...trashed].some(task=>task.chat_id===id);
     this.setConversations=(uid,items)=>{
@@ -449,7 +450,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       if(!task||!uid||uid!==api.uid())return;
       if(name==='Chat')api.open(task,uid);
       else if(name==='Scope')openSavedScope(task);
-      else if(name==='Analysis')api.analysis?.open(task,{review:true});
+      else if(name==='Analysis')api.analysis?.open(task,{review:Boolean(task.draft_count||task.analysis_pending||task.final_count||task.completed)});
       else if(name==='Draft'&&api.reports)api.reports.open(task);
       else if(name==='Draft')api.analysis?.open(task);
       else if(name==='Final')api.reports?.open(task,'final');
@@ -849,3 +850,4 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     resize();
   }
 });
+

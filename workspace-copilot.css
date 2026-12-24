@@ -168,3 +168,20 @@ body:has(#reportReaderModal.active) .tc-dock-fade{visibility:hidden}
 .tc-shortcuts{bottom:calc(100% + 8px);max-height:min(52dvh,470px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--tc-border) transparent}.tc-nav-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.tc-nav-grid button{min-height:36px;padding:6px 8px;font-size:12px;white-space:normal;text-align:left}
 /* Center above the composer only while the actual minimized dock is visible. */
 #appContent #scrollToBottomBtn.tc-scroll-centered{right:var(--tc-scroll-right,50%)!important}
+
+/* Admin workspace organizer — actual saved state and confirmation, not model status. */
+.tc-panel .tc-admin-mode{display:inline-flex;align-items:center;gap:5px;width:max-content;max-width:100%;color:var(--tc-accent);font-size:10px;font-weight:650;letter-spacing:.025em;line-height:1.35}
+.tc-admin-mode[hidden],.tc-admin-about[hidden],.tc-organizer-shortcuts[hidden]{display:none!important}
+.tc-organizer-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding-top:4px}.tc-organizer-shortcuts button{white-space:normal;text-align:left;min-height:36px}
+.tc-panel .tc-proposal{align-self:flex-start;width:min(100%,480px);max-width:94%;padding:15px;border:1px solid color-mix(in srgb,var(--tc-accent) 44%,var(--tc-border));border-radius:16px;background:var(--tc-surface);display:grid;gap:9px;line-height:1.45;overflow-wrap:anywhere;color:var(--tc-text)}
+.tc-proposal-badge{color:var(--tc-accent);font-size:10px;font-weight:760;letter-spacing:.1em}
+.tc-proposal strong{font-size:15px;font-weight:680}.tc-proposal p,.tc-proposal-notice{margin:0;color:var(--tc-muted);font-size:12px;line-height:1.5}
+.tc-proposal-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.tc-panel .tc-proposal-actions button,.tc-panel .tc-open-task{min-height:38px;padding:8px 13px;border:1px solid var(--tc-border);border-radius:11px;background:var(--tc-layer);color:var(--tc-text);font-size:12px;font-weight:680;cursor:pointer;white-space:normal;text-align:center}
+.tc-panel .tc-proposal-actions .tc-approve{background:var(--tc-accent);color:#06151b;border-color:transparent}.tc-panel .tc-proposal-actions button:disabled,.tc-panel .tc-open-task:disabled{opacity:.5;cursor:not-allowed}
+.tc-proposal[data-state=saved]{border-color:#208d75}.tc-proposal[data-state=saved] .tc-proposal-badge{color:#28c89b}.tc-proposal[data-state=dismissed]{border-color:var(--tc-border)}.tc-proposal[data-state=dismissed] .tc-proposal-badge{color:var(--tc-muted)}
+.tc-panel .tc-open-task{align-self:flex-start;max-width:94%;color:var(--tc-accent);text-align:left}
+.tc-panel .tc-proposal-actions button:focus-visible,.tc-panel .tc-open-task:focus-visible{outline:2px solid var(--tc-accent);outline-offset:2px}
+body.light-theme .tc-proposal[data-state=saved] .tc-proposal-badge{color:#08775d}
+@media(max-width:480px){.tc-panel .tc-proposal{max-width:100%;padding:12px}.tc-proposal-actions button{flex:1;min-width:100px}}
+.tc-proposal-actions[hidden]{display:none!important}

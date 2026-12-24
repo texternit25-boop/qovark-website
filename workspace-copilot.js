@@ -19,11 +19,11 @@
   root.mountWorkspaceCopilot=function(api){
     const dialog=document.createElement('dialog');
     dialog.className='tc-panel';dialog.dataset.mode='chat';dialog.setAttribute('aria-labelledby','tc-title');
-    dialog.innerHTML='<header><div class="tc-header-title"><span class="tc-head-avatar-slot"></span><div class="tc-head-copy"><div class="tc-head-label"><h2 id="tc-title">TEXTER</h2></div><span class="tc-header-caption">Workspace assistant</span><span class="tc-head-status-slot"></span></div></div><div class="tc-header-actions"><button type="button" class="tc-minimize" aria-label="Minimize TEXTER" title="Minimize">'+icons.min+'</button><button type="button" class="tc-close" aria-label="Close TEXTER" title="Close">'+icons.close+'</button></div></header>'+
+    dialog.innerHTML='<header><div class="tc-header-title"><span class="tc-head-avatar-slot"></span><div class="tc-head-copy"><div class="tc-head-label"><h2 id="tc-title">TEXTER</h2></div><span class="tc-header-caption">Workspace assistant</span><span class="tc-admin-mode" hidden>Admin organizer · local data</span><span class="tc-head-status-slot"></span></div></div><div class="tc-header-actions"><button type="button" class="tc-minimize" aria-label="Minimize TEXTER" title="Minimize">'+icons.min+'</button><button type="button" class="tc-close" aria-label="Close TEXTER" title="Close">'+icons.close+'</button></div></header>'+
       '<section class="tc-intro"><span class="tc-intro-avatar-slot"><span class="tc-avatar">'+robot+'</span></span><div><strong>How can I help?</strong><span class="tc-intro-status-slot"><span class="tc-state" role="status">Checking availability…</span></span></div></section>'+
       '<section class="tc-content"><div class="tc-feed" role="log" aria-live="polite"></div></section>'+
       '<section class="tc-voice-stage" hidden><div class="tc-orb" aria-hidden="true"><span></span><span></span><span></span></div><span class="tc-voice-state" role="status">Ready</span><p class="tc-voice-hint">Tap the mic when you’re ready.</p><p class="tc-voice-answer" hidden></p><div class="tc-voice-review" hidden><strong>Your question</strong><p class="tc-voice-transcript"></p><button type="button" class="tc-voice-send">Send question '+icons.send+'</button></div><div class="tc-voice-controls"><button type="button" class="tc-keyboard" aria-label="Return to text chat" title="Return to text chat">'+icons.keyboard+'</button><button type="button" class="tc-voice-mic" aria-label="Start listening" aria-pressed="false" title="Tap to speak">'+icons.mic+'</button><button type="button" class="tc-voice-stop" aria-label="Stop speaking" title="Stop speaking">'+icons.sound+'</button></div></section>'+
-      '<footer><div class="tc-shortcuts" hidden><strong>Go to workspace</strong><div class="tc-nav-grid">'+Object.entries(navigationLabels).map(([key,label])=>'<button type="button" data-navigate="'+key+'">'+label+'</button>').join('')+'</div><strong>Ask TEXTER</strong><button type="button" data-question="Which task should I work on next?">Suggested next task</button><button type="button" data-question="Show my workspace progress.">Workspace progress</button><button type="button" data-question="Which tasks are unfinished?">Unfinished tasks</button><small>Saved progress and AI availability depend on your account. Navigation uses existing workspace controls.</small></div><form><button type="button" class="tc-plus" aria-label="Workspace shortcuts" aria-expanded="false" title="Workspace shortcuts">'+icons.plus+'</button><textarea rows="1" maxlength="350" aria-label="Ask TEXTER" placeholder="Ask TEXTER…" required></textarea><div class="tc-composer-actions"><button type="button" class="tc-wave" aria-label="Open voice mode" title="Voice mode">'+icons.wave+'</button><button type="button" class="tc-mic" aria-label="Dictate question" aria-pressed="false" title="Dictate question">'+icons.mic+'</button><button type="submit" class="tc-send" aria-label="Send question" title="Send">'+icons.send+'</button></div></form><div class="tc-footer-meta"><button type="button" class="tc-usage" hidden>Usage</button><label title="Read responses aloud"><input type="checkbox" class="tc-voice" checked> Speak replies</label><button type="button" class="tc-stop" hidden>Stop speaking</button><details class="tc-info"><summary>About TEXTER</summary><div class="tc-info-card"><strong>Your workspace companion</strong><p>Open workspace sections and ask about saved work. Try “Open Tasks” or use the + menu.</p><p>Navigation does not use AI credits and respects your access. Model replies depend on availability and usage limits.</p><p>Chats stay in this session. TEXTER cannot create, delete, submit or edit your work.</p></div></details></div></footer>';
+      '<footer><div class="tc-shortcuts" hidden><strong>Go to workspace</strong><div class="tc-nav-grid">'+Object.entries(navigationLabels).map(([key,label])=>'<button type="button" data-navigate="'+key+'">'+label+'</button>').join('')+'</div><strong>Ask TEXTER</strong><button type="button" data-question="Which task should I work on next?">Suggested next task</button><button type="button" data-question="Show my workspace progress.">Workspace progress</button><button type="button" data-question="Which tasks are unfinished?">Unfinished tasks</button><div class="tc-organizer-shortcuts" hidden><button type="button" data-question="List projects">List projects</button><button type="button" data-question="List tasks">List tasks</button><button type="button" data-question="Organize my workspace">Review organization</button><button type="button" data-draft="Create project ">Create project…</button><button type="button" data-draft="Create task ">Create task…</button><button type="button" data-draft="Move task ">Move task…</button></div><small>Navigation uses existing workspace controls. Admin organizer changes require confirmation.</small></div><form><button type="button" class="tc-plus" aria-label="Workspace shortcuts" aria-expanded="false" title="Workspace shortcuts">'+icons.plus+'</button><textarea rows="1" maxlength="350" aria-label="Ask TEXTER" placeholder="Ask TEXTER…" required></textarea><div class="tc-composer-actions"><button type="button" class="tc-wave" aria-label="Open voice mode" title="Voice mode">'+icons.wave+'</button><button type="button" class="tc-mic" aria-label="Dictate question" aria-pressed="false" title="Dictate question">'+icons.mic+'</button><button type="submit" class="tc-send" aria-label="Send question" title="Send">'+icons.send+'</button></div></form><div class="tc-footer-meta"><button type="button" class="tc-usage" hidden>Usage</button><label title="Read responses aloud"><input type="checkbox" class="tc-voice" checked> Speak replies</label><button type="button" class="tc-stop" hidden>Stop speaking</button><details class="tc-info"><summary>About TEXTER</summary><div class="tc-info-card"><strong>Your workspace companion</strong><p>Open workspace sections and ask about saved work. Try “Open Tasks” or use the + menu.</p><p>Navigation does not use AI credits and respects your access. Model replies depend on availability and usage limits.</p><p>Chats stay in this session.</p><p class="tc-admin-about" hidden>Admin organizer reads saved task and project status and can propose creates, renames or moves. Every change needs confirmation. It does not delete records, submit analysis or spend credits. General model replies are not enabled in this mode.</p></div></details></div></footer>';
     document.body.append(dialog);
     const railEntry=api.chatTrigger,railRobot=railEntry?.querySelector('.tc-rail-robot');if(railRobot)railRobot.innerHTML=robot;
     const mobileEntry=api.mobileChatTrigger,mobileRobot=mobileEntry?.querySelector('.tc-rail-robot');if(mobileRobot)mobileRobot.innerHTML=robot;
@@ -37,7 +37,7 @@
     const dock=document.createElement('button');dock.type='button';dock.className='tc-dock';dock.hidden=true;dock.setAttribute('aria-label','Restore TEXTER');dock.title='Restore TEXTER';dock.innerHTML=robot+'<span class="tc-dock-indicator" aria-hidden="true"></span>';document.body.append(dock);
     const get=s=>dialog.querySelector(s),state=get('.tc-state'),avatar=get('.tc-avatar'),feed=get('.tc-feed'),input=get('textarea'),send=get('.tc-send'),mic=get('.tc-mic'),voiceMic=get('.tc-voice-mic'),voiceStage=get('.tc-voice-stage'),voiceReview=get('.tc-voice-review'),voiceTranscript=get('.tc-voice-transcript'),plus=get('.tc-plus'),shortcuts=get('.tc-shortcuts');
     const Speech=root.SpeechRecognition||root.webkitSpeechRecognition;
-    let owner=null,epoch=0,enabled=false,busy=false,checking=false,controller=null,recognition=null,speechRequested=false,minimized=false,readyLabel='Ready',voiceMode=false,returnFocus=api.trigger,availabilityOwner=null;
+    let owner=null,epoch=0,enabled=false,busy=false,checking=false,controller=null,recognition=null,speechRequested=false,minimized=false,readyLabel='Ready',voiceMode=false,returnFocus=api.trigger,availabilityOwner=null,organizerMode=false,pendingProposal=null;
     const valid=(uid,e)=>(dialog.open||minimized)&&uid===api.uid()&&owner===uid&&e===epoch;
     function status(text,phase='ready'){state.textContent=text;get('.tc-voice-state').textContent=text;dialog.dataset.state=phase;dock.dataset.state=phase;}
     function railAvailability(value,uid=null){availabilityOwner=uid;for(const entry of [railEntry,mobileEntry])if(entry){entry.dataset.availability=value;entry.title=value==='live'?'TEXTER available':value==='unavailable'?'TEXTER unavailable':'TEXTER';}}
@@ -60,13 +60,16 @@
     function resizeInput(){if(!dialog.open||voiceMode)return;input.style.height='auto';input.style.height=Math.min(132,Math.max(42,input.scrollHeight))+'px';}
     function updateDraft(){resizeInput();voiceTranscript.textContent=input.value.trim();voiceReview.hidden=!input.value.trim();get('.tc-voice-send').disabled=busy||!input.value.trim()||!canSubmit(input.value);}
     function navigationAvailable(){return !!(owner&&owner===api.uid()&&typeof api.navigate==='function');}
-    function canSubmit(q){return Boolean(navigationAvailable()&&navigationTarget(q)||enabled&&(!api.quota||api.quota.canAsk(q)));}
+    function canSubmit(q){return Boolean(navigationAvailable()&&navigationTarget(q)||enabled&&(organizerMode||!api.quota||api.quota.canAsk(q)));}
     function controls(){
       get('.tc-minimize').disabled=false;const local=navigationAvailable(),q=api.quota?.state(),limited=q?.kind==='tester'&&q.chatBlocked;
-      input.disabled=busy||(!enabled&&!local);input.placeholder=limited?'Ask about saved progress…':enabled?'Ask TEXTER…':local?'Try “Open Tasks”…':'Ask TEXTER…';
+      input.disabled=busy||(!enabled&&!local);input.placeholder=organizerMode?'Ask TEXTER…':limited?'Ask about saved progress…':enabled?'Ask TEXTER…':local?'Try “Open Tasks”…':'Ask TEXTER…';
       send.hidden=!input.value.trim()||!!recognition;mic.hidden=!send.hidden;send.disabled=busy||!input.value.trim()||!canSubmit(input.value);
       mic.disabled=voiceMic.disabled=!enabled||busy||!Speech;plus.disabled=busy||(!enabled&&!local);get('.tc-wave').disabled=!enabled||busy;
       shortcuts.querySelectorAll('[data-question]').forEach(btn=>btn.disabled=busy||!canSubmit(btn.dataset.question));shortcuts.querySelectorAll('[data-navigate]').forEach(btn=>btn.disabled=!local||busy);
+      get('.tc-admin-mode').hidden=!organizerMode;get('.tc-admin-about').hidden=!organizerMode;get('.tc-organizer-shortcuts').hidden=!organizerMode;
+      shortcuts.querySelectorAll('[data-draft]').forEach(btn=>btn.disabled=busy||!organizerMode);
+      if(pendingProposal){pendingProposal.yes.disabled=busy;pendingProposal.no.disabled=busy;}
       const usage=get('.tc-usage');usage.hidden=!api.quota||!owner||q?.kind==='admin';
       usage.textContent=limited?'Daily limit':q?.kind==='tester'?q.reply+' / '+q.replyLimit+' replies':q?.kind==='locked'?'Beta locked':'Usage';
       usage.onclick=()=>api.quota?.open();usage.dataset.limit=String(limited||q?.kind==='locked');
@@ -74,12 +77,12 @@
     }
     const stopUsage=api.quota?.subscribe(()=>{if(dialog.open||minimized)controls();});
     function setChatStarted(started){dialog.dataset.chatStarted=String(started);get(started?'.tc-head-avatar-slot':'.tc-intro-avatar-slot').append(avatar);get(started?'.tc-head-status-slot':'.tc-intro-status-slot').append(state);}
-    function append(role,text){if(role==='user'&&dialog.dataset.chatStarted!=='true')setChatStarted(true);const item=document.createElement('article');item.className='tc-message tc-'+role;item.textContent=text;feed.append(item);if(role==='assistant'){const answer=get('.tc-voice-answer');answer.textContent=text;answer.hidden=false;}if(dialog.open&&!voiceMode)item.scrollIntoView({block:'nearest'});}
+    function append(role,text){if(role==='user'&&dialog.dataset.chatStarted!=='true')setChatStarted(true);const item=document.createElement('article');item.className='tc-message tc-'+role;item.textContent=text;feed.append(item);if(role==='assistant'){const answer=get('.tc-voice-answer');answer.textContent=text;answer.hidden=false;}if(dialog.open&&!voiceMode)item.scrollIntoView({block:'nearest'});return item;}
     function hideShortcuts(){shortcuts.hidden=true;plus.setAttribute('aria-expanded','false');}
     function haltRecognition(){const r=recognition;recognition=null;try{r?.abort();}catch{}mic.setAttribute('aria-pressed','false');voiceMic.setAttribute('aria-pressed','false');}
     function setMode(isVoice){voiceMode=isVoice;dialog.dataset.mode=isVoice?'voice':'chat';voiceStage.hidden=!isVoice;hideShortcuts();resize();updateDraft();}
     function clear(){
-      ++epoch;controller?.abort();controller=null;haltRecognition();stopVoice();owner=null;enabled=busy=checking=minimized=false;dock.hidden=true;readyLabel='Ready';get('.tc-info').open=false;
+      ++epoch;controller?.abort();controller=null;haltRecognition();stopVoice();owner=null;enabled=busy=checking=minimized=organizerMode=false;pendingProposal=null;dock.hidden=true;readyLabel='Ready';get('.tc-info').open=false;
       feed.replaceChildren();get('.tc-voice-answer').hidden=true;get('.tc-voice-answer').textContent='';setChatStarted(false);input.value='';setMode(false);controls();
     }
     function enterVoice(greet=true){
@@ -89,6 +92,7 @@
     }
     async function open(mode='chat',trigger=api.trigger){
       if(document.getElementById('appContent')?.matches('[data-smart-recheck],[data-scope-dock]'))return;
+      if(!api.uid()&&api.canUnlock?.()){api.unlock?.(()=>{if(api.uid())open(mode,trigger);});return;}
       const requestedVoice=mode==='voice';
       if(mode!==null&&trigger)returnFocus=trigger;
       if(dialog.open){
@@ -106,10 +110,10 @@
       if(!uid){status('Sign in and unlock your workspace first.','unavailable');return;}
       checking=true;status('Checking workspace…','checking');controller=new AbortController();api.quota?.refresh();
       try{
-        const result=await api.request('/api/workspace/copilot',{signal:controller.signal});
+        const result=await api.request('/api/workspace/copilot?view=organizer-v1',{signal:controller.signal});
         if(!valid(uid,e))return;
-        enabled=result?.enabled===true;
-        if(enabled){railAvailability('live',uid);readyLabel='Ready';status(readyLabel,'ready');if(dialog.open){if(voiceMode)enterVoice();else input.focus();}}
+        enabled=result?.enabled===true;organizerMode=enabled&&result?.mode==='admin-organizer'&&result?.modelEnabled===false;
+        if(enabled){railAvailability('live',uid);readyLabel=organizerMode?'Organizer ready · saved workspace':'Ready';status(readyLabel,'ready');if(dialog.open){if(voiceMode)enterVoice();else input.focus();}}
         else{railAvailability('unavailable',uid);readyLabel='Navigation available · AI replies unavailable';status(navigationAvailable()?readyLabel:'AI replies are not enabled for this account.','unavailable');}
       }catch{if(valid(uid,e)){railAvailability('unavailable',uid);readyLabel='Navigation available · AI replies unavailable';status(navigationAvailable()?readyLabel:'Copilot unavailable. No AI request was made.','unavailable');}}
       finally{if(valid(uid,e)){checking=false;controller=null;controls();}}
@@ -127,9 +131,10 @@
     plus.onclick=()=>{get('.tc-info').open=false;shortcuts.hidden=!shortcuts.hidden;plus.setAttribute('aria-expanded',String(!shortcuts.hidden));};
     get('.tc-info').addEventListener('toggle',()=>{if(get('.tc-info').open)hideShortcuts();});
     shortcuts.querySelectorAll('[data-question]').forEach(btn=>btn.onclick=()=>{input.value=btn.dataset.question;hideShortcuts();controls();input.focus();});
+    shortcuts.querySelectorAll('[data-draft]').forEach(btn=>btn.onclick=()=>{if(!organizerMode)return;input.value=btn.dataset.draft;hideShortcuts();controls();input.focus();});
     function navigate(target){
       if(!Object.hasOwn(navigationLabels,target)||!navigationAvailable()||busy||!dialog.open)return false;
-      const uid=owner;hideShortcuts();get('.tc-info').open=false;minimize();
+      const uid=owner;discardProposal('Dismissed when navigating · no change made.');hideShortcuts();get('.tc-info').open=false;minimize();
       try{if(api.navigate(target,uid)===true){input.value='';controls();return true;}}catch{}
       open(null);status('This section is not available in your current workspace.','unavailable');return false;
     }
@@ -149,6 +154,66 @@
       try{r.start();}catch{recognition=null;controls();status('Microphone unavailable; type instead.','unavailable');}
     }
     mic.onclick=startRecognition;voiceMic.onclick=startRecognition;
+    function discardProposal(message='Proposal dismissed · no change made.'){
+      if(!pendingProposal)return;
+      const p=pendingProposal;pendingProposal=null;p.yes.disabled=p.no.disabled=true;p.card.dataset.state='dismissed';p.badge.textContent='DISMISSED';p.row.hidden=true;p.note.textContent=p.uncertain?'Previous save was not confirmed. Refresh your workspace.':'Proposal closed.';p.notice.textContent=p.uncertain?'No automatic retry. Check saved workspace state.':message;
+    }
+    function renderNavigation(nav){
+      if(!organizerMode||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(nav?.taskId||'')||typeof nav.label!=='string')return;
+      const uid=owner,version=epoch,b=document.createElement('button');b.type='button';b.className='tc-open-task';b.textContent=nav.label.slice(0,120)+' ›';feed.append(b);
+      b.onclick=async()=>{
+        if(busy||!dialog.open||!valid(uid,version)||typeof api.openTask!=='function')return;
+        b.disabled=true;minimize();
+        try{if(await api.openTask(nav.taskId,uid))return;}catch{}
+        if(valid(uid,version)){await open(null);status('The task could not be opened. Refresh your workspace.','unavailable');b.disabled=false;}
+      };
+      if(dialog.open&&!voiceMode)b.scrollIntoView({block:'nearest'});
+    }
+    function renderProposal(proposal){
+      if(!organizerMode||!['create_task','rename_task','create_project','rename_project','move_task'].includes(proposal?.kind)||typeof proposal.summary!=='string'||typeof proposal.token!=='string'||proposal.token.length>4096||!Number.isFinite(Date.parse(proposal.expiresAt)))return;
+      discardProposal();
+      if(voiceMode){haltRecognition();stopVoice();setMode(false);}
+      const card=document.createElement('article');card.className='tc-proposal';card.dataset.state='pending';
+      const badge=document.createElement('small');badge.className='tc-proposal-badge';badge.textContent='APPROVAL REQUIRED';
+      const title=document.createElement('strong');title.textContent=proposal.summary.slice(0,400);
+      const note=document.createElement('p');note.textContent='No workspace change has been made. Confirm only if this is what you want.';
+      const row=document.createElement('div');row.className='tc-proposal-actions';
+      const no=document.createElement('button');no.type='button';no.textContent='Cancel';
+      const yes=document.createElement('button');yes.type='button';yes.className='tc-approve';yes.textContent='Confirm change';
+      const notice=document.createElement('div');notice.className='tc-proposal-notice';notice.setAttribute('role','status');notice.textContent='Proposal expires shortly.';
+      row.append(no,yes);card.append(badge,title,note,row,notice);feed.append(card);
+      const p={card,badge,row,note,yes,no,notice,uncertain:false,token:proposal.token,expires:Date.parse(proposal.expiresAt),uid:owner,epoch};pendingProposal=p;
+      no.onclick=()=>{if(pendingProposal===p&&!busy)discardProposal('Cancelled · no change made.');};
+      yes.onclick=()=>confirmProposal(p);
+      if(dialog.open)card.scrollIntoView({block:'nearest'});
+    }
+    async function confirmProposal(p){
+      if(!organizerMode||busy||pendingProposal!==p||!dialog.open||!valid(p.uid,p.epoch))return;
+      if(Date.now()>=p.expires){discardProposal('Expired · ask TEXTER again for a fresh proposal.');return;}
+      if(typeof api.prepareOrganizerAction!=='function'){discardProposal('Workspace controls are unavailable. No change was made.');return;}
+      busy=true;haltRecognition();stopVoice();controls();p.notice.textContent='Checking the current workspace…';status('Checking approved change…','thinking');
+      controller=new AbortController();
+      let requested=false,saved=false;
+      try{
+        if(await api.prepareOrganizerAction(p.uid)!==true){p.notice.textContent='Finish syncing your workspace, then try again.';return;}
+        if(!valid(p.uid,p.epoch)||!dialog.open||pendingProposal!==p)return;
+        if(Date.now()>=p.expires){discardProposal('Expired · ask TEXTER again.');return;}
+        requested=true;p.notice.textContent='Saving the approved change…';
+        const result=await api.request('/api/workspace/copilot/confirm',{method:'POST',body:JSON.stringify({token:p.token,confirmed:true,clientVersion:'organizer-v1'}),signal:controller.signal});
+        if(!valid(p.uid,p.epoch))return;
+        if(result?.saved!==true||typeof result.answer!=='string')throw Error('Save not confirmed');
+        saved=true;pendingProposal=null;p.card.dataset.state='saved';p.badge.textContent='SAVED';p.row.hidden=true;p.note.textContent='Confirmed and saved.';p.yes.disabled=p.no.disabled=true;
+        p.notice.textContent=result.replayed?'Already saved · no duplicate created.':'Saved to your workspace.';
+        append('assistant',result.answer);renderNavigation(result.navigation);
+        readyLabel='Organizer ready · change saved';status(readyLabel,'ready');
+        try{await api.organizerChanged?.(p.uid);}catch{if(valid(p.uid,p.epoch))p.notice.textContent='Saved. Reopen your workspace to refresh.';}
+      }catch(error){
+        if(!valid(p.uid,p.epoch))return;
+        if(['ORGANIZER_CHANGED','ORGANIZER_EXPIRED','ORGANIZER_INVALID','ADMIN_ORGANIZER_DISABLED'].includes(error?.code)){discardProposal(error.code==='ORGANIZER_CHANGED'?'Workspace changed. Ask for a fresh proposal.':'Proposal no longer valid. No automatic retry.');}
+        else {if(requested)p.uncertain=true;p.notice.textContent=requested?'Save not confirmed. Refresh your workspace; you may explicitly confirm the same proposal again before it expires.':'No save was attempted. Try again after syncing.';}
+        status('Organizer action requires review.','unavailable');
+      }finally{if(valid(p.uid,p.epoch)){busy=false;controller=null;controls();if(!saved&&dialog.dataset.state==='thinking')status(readyLabel,'ready');}}
+    }
     async function submit(){
       const question=input.value.trim(),uid=owner,version=epoch;
       if(busy||!question||!valid(uid,version))return;
@@ -156,14 +221,16 @@
       if(target){navigate(target);return;}
       if(!enabled)return;
       if(!canSubmit(question)){api.quota?.open();return;}
-      haltRecognition();stopVoice();hideShortcuts();busy=true;append('user',question);input.value='';controls();status('Thinking…','thinking');
+      discardProposal('Superseded by the next question · no change made.');haltRecognition();stopVoice();hideShortcuts();busy=true;append('user',question);input.value='';controls();status(organizerMode?'Checking saved workspace…':'Thinking…','thinking');
       controller=new AbortController();
       try{
-        const result=await api.request('/api/workspace/copilot',{method:'POST',body:JSON.stringify({question,clientRequestId:crypto.randomUUID()}),signal:controller.signal});
+        const result=await api.request('/api/workspace/copilot',{method:'POST',body:JSON.stringify({question,clientRequestId:crypto.randomUUID(),clientVersion:'organizer-v1'}),signal:controller.signal});
         if(!valid(uid,version))return;
         if(typeof result?.answer!=='string'||!result.answer.trim())throw Error('Empty reply');
-        append('assistant',result.answer);readyLabel=result.source==='workspace'?'Ready · saved workspace data':'Ready · AI reply';status(readyLabel,'ready');
-        if(dialog.open&&(voiceMode||get('.tc-voice').checked))await speak(result.answer,uid,version);
+        append('assistant',result.answer);readyLabel=organizerMode?'Organizer ready · saved workspace':result.source==='workspace'?'Ready · saved workspace data':'Ready · AI reply';status(readyLabel,'ready');
+        if(organizerMode&&result.proposal)renderProposal(result.proposal);
+        if(organizerMode&&result.navigation){if(voiceMode)setMode(false);renderNavigation(result.navigation);}
+        if(dialog.open&&!result.proposal&&(voiceMode||get('.tc-voice').checked))await speak(result.answer,uid,version);
       }catch(error){if(valid(uid,version)){status(['daily_limit','shared_capacity','model_capacity'].includes(error?.code)?'Reply allowance limited. Check Usage.':'Answer unavailable. No automatic retry.','unavailable');input.value=question;}}
       finally{if(valid(uid,version)){busy=false;controller=null;api.quota?.refresh(true);controls();if(!speechRequested&&dialog.dataset.state==='thinking')status(readyLabel,'ready');}}
     }
