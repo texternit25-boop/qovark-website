@@ -449,7 +449,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       if(!task||!uid||uid!==api.uid())return;
       if(name==='Chat')api.open(task,uid);
       else if(name==='Scope')openSavedScope(task);
-      else if(name==='Analysis')api.analysis?.open(task,{review:true});
+      else if(name==='Analysis')api.analysis?.open(task,{review:Boolean(task.draft_count||task.analysis_pending||task.final_count||task.completed)});
       else if(name==='Draft'&&api.reports)api.reports.open(task);
       else if(name==='Draft')api.analysis?.open(task);
       else if(name==='Final')api.reports?.open(task,'final');
@@ -849,3 +849,4 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     resize();
   }
 });
+

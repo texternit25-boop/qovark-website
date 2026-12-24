@@ -7577,6 +7577,14 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div class="error-text" id="confirmPasswordError">Passwords do not match.</div>
     </div>
 
+    <section class="qv-policy-review" id="signupPolicyReview" aria-label="Registration policies">
+      <strong>Before creating an account</strong>
+      <p>QOVARK helps structure and review work. Protect your account, submit only information you may use, and verify automated results before relying on them.</p>
+      <p>Under 13: not eligible. Ages 13–17 require verified parent or guardian permission and eligible services; 18+ may register independently when eligible.</p>
+      <p><strong style="font-size:11.5px">Policy review draft · controlled testing only</strong>Public registration is not yet open. This checkbox is not a substitute for verified guardian consent or final legal acceptance.</p>
+      <label><input type="checkbox" id="signupPolicyAccept" required aria-describedby="signupPolicyError"><span>I have read and agree to the <a href="./terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="./terms.html#acceptable-use" target="_blank" rel="noopener">Acceptable Use Policy</a>, and acknowledge the <a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+      <p id="signupPolicyError" class="qv-policy-error" role="alert" hidden></p>
+    </section>
     <div class="error-text" id="authError" style="max-width:340px; width:100%; margin-bottom:6px;">Error</div>
     <button type="button" class="main-btn" id="authBtn">Sign Up</button>
     <div class="switch-text" id="switchMode">Already have account? <span>Login</span></div>
@@ -7602,13 +7610,17 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   </div>
 
   <div class="overlay" id="agreementOverlay">
-    <div class="overlay-title">Terms &amp; Conditions</div>
-    <div class="terms-box">
-      Welcome to QOVARK.<br><br>
-      By continuing you agree to our security policies, privacy rules and platform guidelines.<br><br>
-      Users must avoid harmful, illegal or abusive activity.
-    </div>
-    <button type="button" class="main-btn" id="agreeBtn">Agree To Terms</button>
+    <div class="overlay-title">Review policies</div>
+    <section class="qv-policy-review" aria-label="Account policy review">
+      <strong>Use QOVARK responsibly</strong>
+      <p>Keep your account secure, respect other people's rights and privacy, and review your work before sharing or relying on it. Automated results are not independent certification.</p>
+      <p>Under 13s are not eligible. Ages 13–17 require verified guardian permission and eligible services; adults 18+ may register independently when eligible.</p>
+      <p><strong style="font-size:11.5px">Review draft · controlled testing only</strong>Legal effectiveness and public account registration remain pending review.</p>
+      <label><input type="checkbox" id="agreementPolicyAccept" required aria-describedby="agreementPolicyError"><span>I have read and agree to the <a href="./terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="./terms.html#acceptable-use" target="_blank" rel="noopener">Acceptable Use Policy</a>, and acknowledge the <a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+      <p id="agreementPolicyError" class="qv-policy-error" role="alert" hidden></p>
+    </section>
+    <button type="button" class="main-btn" id="agreeBtn" disabled>Continue setup</button>
+    <button type="button" class="main-btn" id="leavePolicyReviewBtn" style="background:transparent;color:var(--text);border:1px solid var(--border);">Sign out</button>
   </div>
 
   <div class="overlay" id="profileOverlay">
@@ -7684,16 +7696,49 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     </div>
   </div>
 
-  <div class="overlay" id="accountProfileOverlay">
-    <button type="button" id="accountProfileBackBtn"><i class="fa-solid fa-chevron-left"></i></button>
-    <div class="overlay-title">My Account</div>
-    <div class="account-card">
-      <img id="accountProfileImage" src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 96 96%27%3E%3Crect width=%2796%27 height=%2796%27 rx=%2748%27 fill=%27%23111827%27/%3E%3Ccircle cx=%2748%27 cy=%2735%27 r=%2717%27 fill=%27%238b9bb8%27/%3E%3Cpath d=%27M17 86c3-19 15-29 31-29s28 10 31 29%27 fill=%27%238b9bb8%27/%3E%3C/svg%3E" alt="Avatar">
-      <h2 id="accountProfileName">Username</h2>
-      <p id="accountProfileEmail">Email</p>
+  <div class="overlay" id="accountProfileOverlay" role="dialog" aria-modal="true" aria-labelledby="qvAccountTitle">
+    <div class="qv-account-shell">
+      <header class="qv-account-head"><button type="button" id="accountProfileBackBtn" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><div><p class="qv-account-kicker">QOVARK ACCOUNT</p><div class="overlay-title" id="qvAccountTitle">My account</div></div></header>
+      <div class="account-card">
+        <img id="accountProfileImage" src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 96 96%27%3E%3Crect width=%2796%27 height=%2796%27 rx=%2748%27 fill=%27%23111827%27/%3E%3Ccircle cx=%2748%27 cy=%2735%27 r=%2717%27 fill=%27%238b9bb8%27/%3E%3Cpath d=%27M17 86c3-19 15-29 31-29s28 10 31 29%27 fill=%27%238b9bb8%27/%3E%3C/svg%3E" alt="Avatar">
+        <div class="qv-account-identity"><h2 id="accountProfileName">Account</h2><p id="accountProfileEmail"></p><div class="qv-account-tags"><span class="qv-account-tag" data-account-membership>QOVARK account</span><span class="qv-account-tag" data-account-verified>Verification status</span></div></div>
+        <button type="button" id="editProfileBtn">Edit</button>
+      </div>
+      <section class="qv-account-section" aria-labelledby="accountUsageTitle"><div class="qv-account-section-head"><h2 id="accountUsageTitle">Usage &amp; credits</h2></div>
+        <p class="qv-account-sub" data-account-usage-unavailable>Usage and credits will appear when an eligible beta plan is active.</p>
+        <div data-account-tester hidden>
+          <p class="qv-account-sub" data-account-availability></p>
+          <div class="qv-account-grid">
+            <div class="qv-account-metric"><span>AI replies left</span><strong data-account-reply>—</strong><small>Daily reset</small><small data-account-reply-reset>—</small></div>
+            <div class="qv-account-metric"><span>Analysis left</span><strong data-account-analysis>—</strong><small>Weekly reset</small><small data-account-analysis-reset>—</small></div>
+            <div class="qv-account-metric"><span>Credits available</span><strong data-account-credit>—</strong><small data-account-credit-detail>—</small></div>
+          </div>
+          <p class="qv-account-sub" data-account-credit-end></p>
+          <p class="qv-account-sub">Successful reports use one internal credit; failed reports release their reservations. Eligible weekly beta credits renew automatically. Unused credits expire; shared capacity still applies.</p>
+          <div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" data-account-usage-btn>View usage details</button></div>
+        </div>
+      </section>
+      <section class="qv-account-section" data-account-admin hidden aria-labelledby="accountAdminTitle">
+        <div class="qv-account-section-head"><h2 id="accountAdminTitle">Beta tester allowances</h2><span class="qv-account-tag">Administrator</span></div>
+        <p class="qv-account-sub">Grant a temporary extra allowance to an eligible tester for a documented testing need. System capacity limits still apply; no paid credits or role changes.</p>
+        <button type="button" class="qv-account-unlock" data-account-admin-unlock>Unlock allowance controls</button>
+        <form class="qv-account-grant" data-account-grant-form hidden>
+          <fieldset><legend>Select an enrolled tester</legend><div class="qv-account-tester-list" data-account-admin-testers></div></fieldset>
+          <fieldset><legend>Additional allowance</legend><div class="qv-account-grant-options"><label><input type="radio" name="grant-amount" value="chat:1" required><span>+1 reply</span></label><label><input type="radio" name="grant-amount" value="chat:2"><span>+2 replies</span></label><label><input type="radio" name="grant-amount" value="analysis:1"><span>+1 analysis credit</span></label></div></fieldset>
+          <label class="qv-account-grant-reason">Reason<textarea name="grant-reason" rows="2" minlength="8" maxlength="240" placeholder="Explain the testing need" required></textarea></label>
+          <button type="submit" class="qv-account-grant-primary">Review grant</button>
+          <div class="qv-account-grant-confirm" data-account-grant-confirm hidden><p data-account-grant-summary></p><div><button type="button" data-account-grant-cancel>Cancel</button><button type="button" class="qv-account-grant-primary" data-account-grant-apply>Confirm grant</button></div></div>
+        </form><p class="qv-account-sub" data-account-grant-status role="status" aria-live="polite"></p>
+      </section>
+      <section class="qv-account-section" aria-labelledby="accountManageTitle"><h2 id="accountManageTitle">Manage account</h2>
+        <button type="button" class="qv-account-row" data-account-security><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span><strong>Security &amp; sign-in</strong><small data-account-methods>Checking sign-in methods</small></span><b aria-hidden="true">›</b></button>
+        <a class="qv-account-row" href="./terms.html" target="_blank" rel="noopener"><i class="fa-regular fa-file-lines" aria-hidden="true"></i><span><strong>Terms of Service</strong><small>Acceptable use and account eligibility · review draft</small></span><b aria-hidden="true">↗</b></a>
+        <a class="qv-account-row" href="./privacy.html" target="_blank" rel="noopener"><i class="fa-solid fa-lock" aria-hidden="true"></i><span><strong>Privacy Policy</strong><small>Information, rights and retention · review draft</small></span><b aria-hidden="true">↗</b></a>
+        <a class="qv-account-row" href="./contact.html?topic=account-support" target="_blank" rel="noopener"><i class="fa-regular fa-envelope" aria-hidden="true"></i><span><strong>Account support</strong><small>contact@qovark.com</small></span><b aria-hidden="true">↗</b></a>
+        <a class="qv-account-row" href="./privacy.html#account-deletion" target="_blank" rel="noopener"><i class="fa-solid fa-user-slash" aria-hidden="true"></i><span><strong>Request account deletion</strong><small>Read the process and export work you want to keep first.</small></span><b aria-hidden="true">↗</b></a>
+      </section>
+      <button type="button" id="logoutBtn2">Sign out</button>
     </div>
-    <button type="button" id="editProfileBtn">Edit Profile</button>
-    <button type="button" id="logoutBtn2">Logout</button>
   </div>
 
   <div class="overlay" id="securityOverlay" role="dialog" aria-modal="true" aria-labelledby="securityOverlayTitle">
@@ -7836,7 +7881,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         <p id="qovarkFeedbackStatus" class="qovark-feedback-status" role="status" aria-live="polite"></p>
         <button type="submit" id="qovarkFeedbackSubmit" class="qovark-feedback-submit">Send feedback</button>
       </form>
-      <p class="qovark-feedback-contact">Need direct support? <a href="mailto:contact@qovark.com">contact@qovark.com</a></p>
+      <p class="qovark-feedback-contact">Need direct support? <a href="./contact.html" target="_blank" rel="noopener">contact@qovark.com</a></p>
     </div>
   </div>
 
@@ -7977,6 +8022,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     });
     ["usernameError", "emailError", "passwordError", "confirmPasswordError", "authError"].forEach(id => $(id)?.classList.remove("visible"));
     if ($("authError")) $("authError").textContent = "";
+    if ($("signupPolicyAccept")) $("signupPolicyAccept").checked=false;
+    if ($("signupPolicyError")) $("signupPolicyError").hidden=true;
   }
   // The resilient shell uses the last locally authenticated UID only to select
   // that account's already-saved, device-local chat cache while Firebase loads.
@@ -8462,23 +8509,27 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <script src="./workspace-controls.js?v=20261223.picker"></script>
 <script src="./workspace-capabilities.js"></script>
 <link rel="stylesheet" href="./task-scope.css">
-<script src="./scope-intake.js"></script>
-<script src="./task-scope.js?v=20261223.scope-header"></script>
+<script src="./scope-intake.js?v=20261224.scope-handoff"></script>
+<script src="./task-scope.js?v=20261224.scope-handoff"></script>
 <link rel="stylesheet" href="./task-analysis.css">
-<script src="./task-analysis.js?v=20261222.ownerbeta"></script>
+<script src="./task-analysis.js?v=20261224.account"></script>
+<link rel="stylesheet" href="./workspace-beta-usage.css?v=20261224.beta-wallet">
+<script src="./workspace-beta-usage.js?v=20261224.account"></script>
+<link rel="stylesheet" href="./workspace-account.css?v=20261224.account">
+<script src="./workspace-account.js?v=20261224.account"></script>
 <link rel="stylesheet" href="./workspace-reports.css?v=20261223.manual-edit">
 <link rel="stylesheet" href="./texter.css?v=20261223.smart-recheck">
 <script src="./texter.js?v=20261223.phone-overlays"></script>
 <link rel="stylesheet" href="./workspace-copilot.css?v=20261223.feed-fade">
-<script src="./workspace-copilot.js?v=20261223.feed-fade"></script>
-<script src="./workspace-reports.js?v=20261223.manual-edit"></script>
-<script src="./workspace-tasks.js?v=20261223.phone-drawers"></script>
+<script src="./workspace-copilot.js?v=20261224.beta-wallet"></script>
+<script src="./workspace-reports.js?v=20261224.beta-limit"></script>
+<script src="./workspace-tasks.js?v=20261224.scope-handoff"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261223.context-rails">
 <link rel="stylesheet" href="./workspace-final-polish.css?v=20261223.phone-drawers">
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, onAuthStateChanged, GoogleAuthProvider, EmailAuthProvider, signInWithPopup, signInWithCredential, linkWithCredential, linkWithPopup, reauthenticateWithCredential, fetchSignInMethodsForEmail, getIdToken } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, onAuthStateChanged, GoogleAuthProvider, EmailAuthProvider, signInWithPopup, signInWithCredential, linkWithCredential, linkWithPopup, reauthenticateWithCredential, fetchSignInMethodsForEmail, getIdToken, getAdditionalUserInfo } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
   import { getFirestore, doc, setDoc, getDoc, collection, query, orderBy, getDocs, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
   import { getStorage, ref as storageRef, uploadString, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-storage.js";
 
@@ -8703,6 +8754,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   function openOverlay(target) {
     closeAllOverlays();
     target?.classList.add("active");
+    if(target?.id==="agreementOverlay")window.qovarkAccountPolicy?.resetAgreement();
   }
   function transitionOverlay(hudMessage, nextOverlay, delay = 800) {
     showHUD(hudMessage, true);
@@ -9105,6 +9157,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     closeAllOverlays();
     applyCachedProfileToUI(user);
     accountProfileOverlay.classList.add("active");
+    window.qovarkAccountSettings?.open(user);
   }
 
   document.getElementById("editProfileBtn")?.addEventListener("click", () => {
@@ -9172,8 +9225,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   const passwordError = document.getElementById('passwordError');
   const confirmPasswordError = document.getElementById('confirmPasswordError');
 
+  window.qovarkAccountPolicy=window.mountQovarkAccountPolicy?.();
   let authValidationAttempted=false;
   function resetAuthFields() {
+    window.qovarkAccountPolicy?.reset();
     authValidationAttempted=false;
     [usernameInput, emailInput, passwordInput, confirmPasswordInput].forEach(input => {
       if (!input) return;
@@ -9271,6 +9326,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
       let user = auth.currentUser;
       if (context.purpose === "signup") {
+        if(context.policyReview!==true||workspaceCapabilities.mode!=="test")throw new Error("Return to account creation and review the policies before continuing.");
         if (user && String(user.email || "").toLowerCase() === context.email) {
           // A previous attempt may have created the account before the network failed.
         } else {
@@ -9374,6 +9430,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     if (switchMode) switchMode.innerHTML = isLoginMode ? `Don't have account? <span>Sign Up</span>` : `Already have account? <span>Login</span>`;
     if (usernameInput?.parentElement) usernameInput.parentElement.style.display = isLoginMode ? "none" : "block";
     if (confirmPasswordInput?.parentElement) confirmPasswordInput.parentElement.style.display = isLoginMode ? "none" : "block";
+    window.qovarkAccountPolicy?.sync(isLoginMode);
   }
 
   function setFieldValidation(inputEl, errorEl, isValid, errorMessage = "") {
@@ -9465,6 +9522,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   });
 
   authBtn?.addEventListener("click", async () => {
+    if(!isLoginMode && window.qovarkAccountPolicy?.validateSignup({login:false,mode:workspaceCapabilities.mode})!==true)return;
     authValidationAttempted=true;
     authError.classList.remove("visible");
     const okUser = validateUsernameField();
@@ -9500,6 +9558,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   });
 
   document.getElementById('agreeBtn')?.addEventListener("click", () => {
+    if(window.qovarkAccountPolicy?.validateAgreement(workspaceCapabilities.mode)!==true)return;
     transitionOverlay("Signing in", profileOverlay, 750);
   });
 
@@ -9562,6 +9621,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   };
   document.getElementById('logoutBtn')?.addEventListener("click", handleLogout);
   document.getElementById('logoutBtn2')?.addEventListener("click", handleLogout);
+  document.getElementById("leavePolicyReviewBtn")?.addEventListener("click", handleLogout);
 
   document.getElementById('continueBtn')?.addEventListener("click", () => {
     showHUD("Home", true);
@@ -10883,6 +10943,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   }
 
   async function getAIResponse(userMessage, imageData = null, clientRequestId = null, onDelta = null, attachedFile = null, forceStreaming = null) {
+    if(typeof window!=='undefined'&&window.qovarkBetaUsage?.chatBlocked()){window.qovarkBetaUsage.open();return null;}
     const requestUser = auth.currentUser;
     const requestUid = requestUser?.uid || null;
     const requestToken = ++activeFastChatRequestToken;
@@ -11115,6 +11176,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     } finally {
       try { await reader?.cancel(); } catch {}
       clearTimeout(timeoutId);
+      if(typeof window!=='undefined')window.qovarkBetaUsage?.refresh();
       if (activeFastChatController === controller) activeFastChatController = null;
       if (isCurrentRequest()) hideHUD();
     }
@@ -11173,6 +11235,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         updateActionButton();
         showToast('Edit your message, then tap Send to replace it and get a new response.');
       } else if (userButton.dataset.userAction === 'resend') {
+        if(window.qovarkBetaUsage?.chatBlocked()){window.qovarkBetaUsage.open();return;}
         editingUserMessageId = messageId;
         userInput.value = String(entry.text || '');
         updateActionButton();
@@ -11226,6 +11289,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         peerButtons.forEach(el => { el.disabled = false; });
       }
     } else if (button.dataset.aiAction === "retry") {
+      if(window.qovarkBetaUsage?.chatBlocked()){window.qovarkBetaUsage.open();return;}
       let meta = aiMessageMeta.get(message);
       if (!meta) {
         let prev = message.previousElementSibling;
@@ -11303,6 +11367,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       actionBtn.setAttribute('aria-label','Dictate message');actionBtn.title='Dictate message';
       actionBtn.classList.remove("send-mode", "recording-mode");
     }
+    if(typeof window!=='undefined')window.qovarkBetaUsage?.applyButtons();
   }
 
   let chatAttachmentRevision = 0;
@@ -11409,6 +11474,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   async function sendMessage() {
     if (isTyping || activeFastChatSendLock !== null) return;
+    if(typeof window!=='undefined'&&window.qovarkBetaUsage?.chatBlocked()){window.qovarkBetaUsage.open();return;}
 
     const sendingUid = auth.currentUser?.uid || null;
     const sendingChatId = activeFastChatId;
@@ -11537,6 +11603,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
           await openFastChatById(pendingId, sendingUid, { publish: false });
         }
         if (sendingUid) refreshCurrentFastChatFromSupabase(sendingUid, true).catch(() => {});
+        if(typeof window!=='undefined')window.qovarkBetaUsage?.refresh();
       }
     }
   }
@@ -17708,6 +17775,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   async function actuallySubmitDeepAnalysis() {
     if (qovarkDeepAnalysisSubmitting) return;
+    if(typeof window!=='undefined'&&window.qovarkBetaUsage?.isTester()){showToast("Use a confirmed task to start beta Deep Analysis.");window.qovarkBetaUsage.open();return;}
     const owner = auth.currentUser?.uid, generation = deepAnalysisSubmissionGeneration;
     const attempt = organizer?.draft;
     const originalFormat = selectedReportOutputFormat;
@@ -18157,6 +18225,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       return;
     }
     if (target.id === "authBtn") {
+      if(!isLoginMode && window.qovarkAccountPolicy?.validateSignup({login:false,mode:workspaceCapabilities.mode})!==true)return;
       authValidationAttempted=true;
       authError.classList.remove("visible");
       const okUser = validateUsernameField();
@@ -18176,14 +18245,20 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         } else {
           await requestQovarkEmailCode(emailInput.value.trim());
           hideHUD();
-          showEmailVerification({ purpose: "signup", email: emailInput.value.trim(), username: usernameInput.value.trim() });
+          showEmailVerification({ purpose: "signup", email: emailInput.value.trim(), username: usernameInput.value.trim(), policyReview: true });
           return;
         }
       } catch (error) { hideHUD(); authError.textContent = safeUserFacingText(error.message, "Something went wrong. Please try again."); authError.classList.add("visible"); }
     } else if (target.id === "googleSignInBtn") {
+      if(!isLoginMode && window.qovarkAccountPolicy?.validateSignup({login:false,mode:workspaceCapabilities.mode})!==true)return;
       try {
         showHUD("Google sign-in", true);
         const result = await signInWithQovarkGoogle();
+        // Google may create a Firebase identity during a first-time login. Do not
+        // proceed into QOVARK setup from the login route or a non-isolated draft.
+        if(getAdditionalUserInfo(result)?.isNewUser && (isLoginMode||workspaceCapabilities.mode!=="test")){
+          await signOut(auth);hideHUD();authError.textContent="New accounts need registration and policy review first. Public registration is not open.";authError.classList.add("visible");return;
+        }
         const signedInUser = result?.user || auth.currentUser;
         const emailVerifiedForQovark = await ensureQovarkEmailVerification(signedInUser, "login");
         if (!emailVerifiedForQovark) { hideHUD(); return; }
@@ -18203,6 +18278,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         authError.classList.add("visible");
       }
     } else if (target.id === "agreeBtn") {
+      if(window.qovarkAccountPolicy?.validateAgreement(workspaceCapabilities.mode)!==true)return;
       try {
         showHUD("Save terms", true);
         await savePxxlProfile({ termsAccepted: true });
@@ -18946,7 +19022,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       switchTab(0,{onOpened,taskReports:true});
     }
   })) || null;
+  window.qovarkBetaUsage=window.mountBetaUsage?.({request:pxxlRequest,uid:()=>auth.currentUser?.uid||null,observeIdentity:callback=>onAuthStateChanged(auth,callback),busy:()=>isTyping||activeFastChatSendLock!==null});
+  window.qovarkAccountSettings=window.mountQovarkAccountSettings?.({request:pxxlRequest,quota:window.qovarkBetaUsage,uid:()=>auth.currentUser?.uid||null,observeIdentity:callback=>onAuthStateChanged(auth,callback),openSecurity:()=>{document.getElementById("securitySettingsBtn")?.click();},adminCandidate:workspaceCapabilities.mode==="test",unlockAdmin:onSuccess=>requestPinAccess({reason:"manage beta tester allowances",alwaysVerify:true,allowSet:false,onSuccess})});
   const taskAnalysis = (workspaceCapabilities.analysis && window.mountTaskAnalysis?.({
+    quota:window.qovarkBetaUsage,
     processing:workspaceCapabilities.processing.analysis,
     request:pxxlRequest,
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,
@@ -19063,7 +19142,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (localStorage.getItem("texter_last_workspace_tab")==="0") taskReports.restore();
   }
   workspaceCopilot=window.mountWorkspaceCopilot?.({
-    trigger:speakToggle,chatTrigger:navTexterDesktop,request:pxxlRequest,
+    trigger:speakToggle,chatTrigger:navTexterDesktop,request:pxxlRequest,quota:window.qovarkBetaUsage,
     uid:()=>organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid || null,
     observeIdentity:callback=>onAuthStateChanged(auth,callback),
     speak:text=>{if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)throw Error("Speech playback unavailable");return speakText(text);},stop:stopSpeechPlayback

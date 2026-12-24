@@ -25,6 +25,8 @@
     const dock=document.createElement('button');dock.type='button';dock.className='tc-dock';dock.hidden=true;dock.setAttribute('aria-label','Restore TEXTER');dock.title='Restore TEXTER';dock.innerHTML=robot+'<span class="tc-dock-indicator" aria-hidden="true"></span>';document.body.append(dock);
     const get=s=>dialog.querySelector(s),state=get('.tc-state'),avatar=get('.tc-avatar'),feed=get('.tc-feed'),input=get('textarea'),send=get('.tc-send'),mic=get('.tc-mic'),voiceMic=get('.tc-voice-mic'),voiceStage=get('.tc-voice-stage'),voiceReview=get('.tc-voice-review'),voiceTranscript=get('.tc-voice-transcript'),plus=get('.tc-plus'),shortcuts=get('.tc-shortcuts');
     const Speech=root.SpeechRecognition||root.webkitSpeechRecognition;
+    let betaUsage=null;
+    function quotaLabel(usage){const n=usage?.chat?.remaining,limit=usage?.chat?.limit,when=Date.parse(usage?.chat?.resetsAt||'');if(!Number.isInteger(n)||!Number.isInteger(limit)||!Number.isFinite(when))return '';return n+'/'+limit+' replies · resets '+new Date(when).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});}
     let owner=null,epoch=0,enabled=false,busy=false,checking=false,controller=null,recognition=null,speechRequested=false,minimized=false,readyLabel='Ready',voiceMode=false,returnFocus=api.trigger,availabilityOwner=null;
     const valid=(uid,e)=>(dialog.open||minimized)&&uid===api.uid()&&owner===uid&&e===epoch;
     function status(text,phase='ready'){state.textContent=text;get('.tc-voice-state').textContent=text;dialog.dataset.state=phase;dock.dataset.state=phase;}
@@ -46,8 +48,9 @@
       try{await api.speak(text);}catch{if(valid(uid,version)&&speechRequested){speechRequested=false;get('.tc-stop').hidden=true;get('.tc-voice-stop').disabled=true;status('Voice playback unavailable. Use the mic or text chat.','unavailable');}}
     }
     function resizeInput(){if(!dialog.open||voiceMode)return;input.style.height='auto';input.style.height=Math.min(132,Math.max(42,input.scrollHeight))+'px';}
-    function updateDraft(){resizeInput();voiceTranscript.textContent=input.value.trim();voiceReview.hidden=!input.value.trim();get('.tc-voice-send').disabled=!enabled||busy||!input.value.trim();}
-    function controls(){get('.tc-minimize').disabled=false;input.disabled=!enabled||busy;send.hidden=!input.value.trim()||!!recognition;mic.hidden=!send.hidden;send.disabled=!enabled||busy||!input.value.trim();mic.disabled=voiceMic.disabled=!enabled||busy||!Speech;plus.disabled=!enabled||busy;get('.tc-wave').disabled=!enabled||busy;updateDraft();}
+    const quotaBlocked=()=>api.quota?.canAskCopilot(input.value)===false;
+    function updateDraft(){resizeInput();voiceTranscript.textContent=input.value.trim();voiceReview.hidden=!input.value.trim();get('.tc-voice-send').disabled=!enabled||busy||!input.value.trim()||quotaBlocked();}
+    function controls(){get('.tc-minimize').disabled=false;input.disabled=!enabled||busy;send.hidden=!input.value.trim()||!!recognition;mic.hidden=!send.hidden;send.disabled=!enabled||busy||!input.value.trim()||quotaBlocked();mic.disabled=voiceMic.disabled=!enabled||busy||!Speech||api.quota?.chatBlocked()===true;plus.disabled=!enabled||busy;get('.tc-wave').disabled=!enabled||busy;updateDraft();}
     function setChatStarted(started){dialog.dataset.chatStarted=String(started);get(started?'.tc-head-avatar-slot':'.tc-intro-avatar-slot').append(avatar);get(started?'.tc-head-status-slot':'.tc-intro-status-slot').append(state);}
     function append(role,text){if(role==='user'&&dialog.dataset.chatStarted!=='true')setChatStarted(true);const item=document.createElement('article');item.className='tc-message tc-'+role;item.textContent=text;feed.append(item);if(role==='assistant'){const answer=get('.tc-voice-answer');answer.textContent=text;answer.hidden=false;}if(dialog.open&&!voiceMode)item.scrollIntoView({block:'nearest'});}
     function hideShortcuts(){shortcuts.hidden=true;plus.setAttribute('aria-expanded','false');}
@@ -83,8 +86,8 @@
       try{
         const result=await api.request('/api/workspace/copilot',{signal:controller.signal});
         if(!valid(uid,e))return;
-        enabled=result?.enabled===true;
-        if(enabled){railAvailability('live',uid);readyLabel='Ready';status(readyLabel,'ready');if(dialog.open){if(voiceMode)enterVoice();else input.focus();}}
+        enabled=result?.enabled===true;betaUsage=result?.usage?.enabled===true?result.usage:null;
+        if(enabled){railAvailability('live',uid);readyLabel=quotaLabel(betaUsage)||'Ready';status(readyLabel,'ready');if(dialog.open){if(voiceMode)enterVoice();else input.focus();}}
         else{railAvailability('unavailable',uid);status('AI voice is not enabled for this account yet.','unavailable');}
       }catch{if(valid(uid,e)){railAvailability('unavailable',uid);status('Copilot is unavailable. No AI request was made.','unavailable');}}
       finally{if(valid(uid,e)){checking=false;controller=null;controls();}}
@@ -119,16 +122,17 @@
     async function submit(){
       const question=input.value.trim(),uid=owner,version=epoch;
       if(!enabled||busy||!question||!valid(uid,version))return;
+      if(quotaBlocked()){api.quota.open();return;}
       haltRecognition();stopVoice();hideShortcuts();busy=true;append('user',question);input.value='';controls();status('Thinking…','thinking');
       controller=new AbortController();
       try{
-        const result=await api.request('/api/workspace/copilot',{method:'POST',body:JSON.stringify({question}),signal:controller.signal});
+        const result=await api.request('/api/workspace/copilot',{method:'POST',body:JSON.stringify(betaUsage?{question,clientRequestId:crypto.randomUUID()}:{question}),signal:controller.signal});
         if(!valid(uid,version))return;
         if(typeof result?.answer!=='string'||!result.answer.trim())throw Error('Empty reply');
-        append('assistant',result.answer);readyLabel=result.source==='workspace'?'Ready · saved workspace data':'Ready · Qwen';status(readyLabel,'ready');
+        append('assistant',result.answer);if(result?.usage?.enabled===true)betaUsage=result.usage;readyLabel=quotaLabel(betaUsage)||(result.source==='workspace'?'Ready · saved workspace data':result.source==='groq'?'Ready · GPT-OSS':'Ready · Qwen');status(readyLabel,'ready');
         if(dialog.open&&(voiceMode||get('.tc-voice').checked))await speak(result.answer,uid,version);
       }catch{if(valid(uid,version)){status('Answer unavailable. No automatic retry.','unavailable');input.value=question;}}
-      finally{if(valid(uid,version)){busy=false;controller=null;controls();if(!speechRequested&&dialog.dataset.state==='thinking')status(readyLabel,'ready');}}
+      finally{api.quota?.refresh();if(valid(uid,version)){busy=false;controller=null;controls();if(!speechRequested&&dialog.dataset.state==='thinking')status(readyLabel,'ready');}}
     }
     get('form').onsubmit=e=>{e.preventDefault();submit();};get('.tc-voice-send').onclick=submit;
     function resizeDock(){
@@ -158,7 +162,8 @@
     function resize(){const v=root.visualViewport;const h=v?.height||innerHeight;dialog.style.setProperty('--tc-vh',h+'px');dialog.style.setProperty('--tc-vtop',(v?.offsetTop||0)+'px');dialog.style.setProperty('--tc-vbottom',Math.max(0,innerHeight-h-(v?.offsetTop||0))+'px');resizeInput();resizeDock();}
     root.visualViewport?.addEventListener('resize',resize);root.visualViewport?.addEventListener('scroll',resize);root.addEventListener('resize',resize);root.addEventListener('scroll',resizeDock,{passive:true});
     const observer=typeof ResizeObserver==='function'&&document.getElementById('inputArea')?new ResizeObserver(resizeDock):null;observer?.observe(document.getElementById('inputArea'));const feedArea=document.getElementById('chatArea');if(feedArea)observer?.observe(feedArea);
+    const unsubscribeQuota=api.quota?.subscribe(()=>{controls();const label=api.quota.chatText();if(label&&enabled&&!busy&&dialog.dataset.state==='ready'){readyLabel=label;status(label,'ready');}});
     resize();controls();get('.tc-voice-stop').disabled=true;
-    return {open,openVoice:trigger=>open('voice',trigger),openChat:trigger=>open('chat',trigger),suppress(){if(dialog.open){if(owner&&owner===api.uid())minimize();else close();}},close,destroy(){close();clearInterval(check);observer?.disconnect();root.removeEventListener('qovark-copilot-speech-state',playback);root.visualViewport?.removeEventListener('resize',resize);root.visualViewport?.removeEventListener('scroll',resize);root.removeEventListener('resize',resize);root.removeEventListener('scroll',resizeDock);railEntry?.classList.remove('tc-rail-docked');fade.remove();dock.remove();dialog.remove();}};
+    return {open,openVoice:trigger=>open('voice',trigger),openChat:trigger=>open('chat',trigger),suppress(){if(dialog.open){if(owner&&owner===api.uid())minimize();else close();}},close,destroy(){unsubscribeQuota?.();close();clearInterval(check);observer?.disconnect();root.removeEventListener('qovark-copilot-speech-state',playback);root.visualViewport?.removeEventListener('resize',resize);root.visualViewport?.removeEventListener('scroll',resize);root.removeEventListener('resize',resize);root.removeEventListener('scroll',resizeDock);railEntry?.classList.remove('tc-rail-docked');fade.remove();dock.remove();dialog.remove();}};
   };
 })(window);
