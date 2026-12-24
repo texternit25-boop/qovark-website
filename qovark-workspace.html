@@ -8492,10 +8492,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./texter.css?v=20261223.smart-recheck">
 <script src="./texter.js?v=20261223.phone-overlays"></script>
 <link rel="stylesheet" href="./workspace-copilot.css?v=20261224.bottom-pace">
-<script src="./workspace-copilot.js?v=20261224.bottom-pace"></script>
+<script src="./workspace-copilot.js?v=20261224.expanded-access"></script>
 <script src="./workspace-reports.js?v=20261223.manual-edit"></script>
-<script src="./workspace-tasks.js?v=20261224.bottom-pace"></script>
-<link rel="stylesheet" href="./workspace-tasks.css?v=20261224.bottom-pace">
+<script src="./workspace-tasks.js?v=20261224.expanded-access"></script>
+<link rel="stylesheet" href="./workspace-tasks.css?v=20261224.expanded-access">
 <link rel="stylesheet" href="./workspace-final-polish.css?v=20261224.bottom-pace">
 <link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261224.bottom-pace">
 <script src="./workspace-viewport.js?v=20261224.measured-inset"></script>
@@ -19006,6 +19006,20 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     refreshProjects:uid=>{
       const w=workspaceFor(uid);if(currentWork(w)){refreshWork(w);syncWork(w);}
     },
+    refreshAssistantProjects:async uid=>{
+      const w=workspaceFor(uid);
+      if(!currentWork(w)||w.busy||(texterSecurityScopes.deepWork&&!texterSecurityPin))return false;
+      await syncWork(w);return currentWork(w)&&!w.busy&&w.status==='Projects synced'&&!Object.keys(w.changes).length;
+    },
+    openAssistantConversation:async(id,uid)=>{
+      const w=workspaceFor(uid);
+      if(!currentWork(w)||uid!==taskSidebar?.ownerUid?.()||taskSidebar?.hasChat?.(id,uid)||(texterSecurityScopes.deepWork&&!texterSecurityPin)||isTyping||activeFastChatSendLock!==null)return false;
+      const ownedRow=Array.from(document.querySelectorAll('#chatHistoryList .history-chat-entry')).find(row=>row.dataset.chatKey===id);
+      if(!ownedRow)return false;
+      await openFastChatById(id,uid);
+      if(!currentWork(w)||auth.currentUser?.uid!==uid||activeFastChatId!==id)return false;
+      document.getElementById('dwBackBtn')?.click();taskSidebar?.openStandaloneConversation?.();return true;
+    },
     createProject:async(name,uid)=>{
       const w=workspaceFor(uid);
       if(!currentWork(w)||taskSidebar?.ownerUid?.()!==uid||!name.trim()||name.length>100)throw Error('Workspace not available');
@@ -19118,6 +19132,16 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if(!action?.uid||action.uid!==auth.currentUser?.uid||organizerLocked()||(texterSecurityScopes.deepWork&&!texterSecurityPin))return false;
       const app=document.getElementById('appContent');if(app?.matches('[data-smart-recheck],[data-scope-dock]'))return false;
       return taskSidebar?.presentAssistantProject?.(action)??false;
+    },
+    presentTask:action=>{
+      if(!action?.uid||action.uid!==auth.currentUser?.uid||organizerLocked()||(texterSecurityScopes.deepWork&&!texterSecurityPin))return false;
+      const app=document.getElementById('appContent');if(app?.matches('[data-smart-recheck],[data-scope-dock]'))return false;
+      return taskSidebar?.presentAssistantTask?.(action)??false;
+    },
+    navigateNamed:async(target,uid,isCurrent)=>{
+      if(!uid||uid!==auth.currentUser?.uid||organizerLocked()||(texterSecurityScopes.deepWork&&!texterSecurityPin))return {ok:false,message:'Unlock your workspace first.'};
+      const app=document.getElementById('appContent');if(app?.matches('[data-smart-recheck],[data-scope-dock]'))return {ok:false,message:'Close the current review first.'};
+      return await taskSidebar?.navigateAssistantTarget?.(target,uid,isCurrent);
     },
     openTask:async(id,uid)=>{
       if(!uid||uid!==auth.currentUser?.uid||organizerLocked()||(texterSecurityScopes.deepWork&&!texterSecurityPin))return false;
