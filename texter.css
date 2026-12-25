@@ -13,6 +13,7 @@
 .tx-panel [hidden] {display:none!important}
 .tx-entry .tx-intro {
   display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;margin:0;
+  width:100%;min-width:0;box-sizing:border-box;
   padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface);
 }
 .tx-entry .tx-intro button {grid-column:2;justify-self:start;min-height:44px}
@@ -63,10 +64,23 @@
 /* TEXTER is the primary Services surface even while processing is locked. */
 .tx-entry .tx-intro {grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px 16px;padding:20px}
 .tx-intro .tx-robot {grid-row:1 / span 2}
-.tx-intro-copy {min-width:0}
+.tx-intro-copy {min-width:0;max-width:100%;overflow-wrap:anywhere}
 .tx-eyebrow {display:block;font-size:10px;letter-spacing:.1em;font-weight:700;color:var(--accent);margin-bottom:6px}
 .tx-intro h2 {font-size:clamp(17px,2.6vw,22px);line-height:1.25;margin:0 0 8px}
-.tx-intro-actions {grid-column:2;min-width:0}
+/* Keep the action and its usage notice in separate rows at every viewport.
+   The notice is a flex item, not inline text sharing the button's line box. */
+#servicesView[data-texter] .tx-intro-actions {
+  grid-column:2;min-width:0;max-width:100%;width:100%;box-sizing:border-box;
+  display:flex;flex-direction:column;align-items:flex-start;gap:10px;
+}
+#servicesView[data-texter] .tx-intro-actions > button {
+  flex:none;min-width:0;max-width:100%;height:auto;margin:0;
+  box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;
+}
+#servicesView[data-texter] .tx-intro-actions > .tx-availability {
+  display:block;flex:none;max-width:100%;min-width:0;box-sizing:border-box;
+  margin:0;white-space:normal;overflow-wrap:anywhere;
+}
 .tx-intro .tx-availability {font-size:12px;line-height:1.5;padding:8px 10px;border:1px solid var(--border);border-radius:10px}
 .tx-check-types {display:flex;flex-wrap:wrap;gap:8px}
 .tx-check-types span {padding:6px 10px;border-radius:999px;border:1px solid var(--border);font-size:12px;color:var(--text-muted)}
@@ -137,7 +151,7 @@
     line-height:1.55;
     color:var(--text-muted);
   }
-  #servicesView[data-texter] .tx-intro-actions {grid-area:actions;width:100%;min-width:0}
+  #servicesView[data-texter] .tx-intro-actions {grid-area:actions;width:100%;min-width:0;align-items:stretch}
   #servicesView[data-texter] .tx-intro-actions button {
     display:flex;
     align-items:center;
@@ -149,7 +163,7 @@
     margin:0;
   }
   #servicesView[data-texter] .tx-intro-actions .tx-availability {
-    margin:0;
+    width:100%;margin:0;
     padding:10px 12px;
     font-size:12px;
     line-height:1.5;

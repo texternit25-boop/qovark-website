@@ -22,3 +22,12 @@ test('TEXTER phone intro keeps robot, title, description and action in explicit 
  assert.ok(css.includes("background:url('./texter.webp')")&&js.includes('tx-intro-copy')&&js.includes('tx-intro-actions'));
  assert.match(html,/texter\.css\?v=[^"\s]+/);assert.match(html,/workspace-tasks\.css\?v=[^"\s]+/);
 });
+
+test('Smart Recheck action and availability notice never share an inline row',()=>{
+ const css=read('texter.css');
+ assert.match(css,/#servicesView\[data-texter\] \.tx-intro-actions\s*\{[^}]*display:flex;flex-direction:column;[^}]*gap:10px/s);
+ assert.match(css,/#servicesView\[data-texter\] \.tx-intro-actions > button\s*\{[^}]*flex:none;[^}]*max-width:100%;[^}]*margin:0;[^}]*white-space:normal/s);
+ assert.match(css,/#servicesView\[data-texter\] \.tx-intro-actions > \.tx-availability\s*\{[^}]*display:block;[^}]*max-width:100%;[^}]*margin:0;[^}]*overflow-wrap:anywhere/s);
+ assert.match(css,/\.tx-intro-actions \{grid-area:actions;width:100%;min-width:0;align-items:stretch\}/);
+ assert.match(read('qovark-workspace.html'),/texter\.css\?v=20261225\.recheck-spacing/);
+});
