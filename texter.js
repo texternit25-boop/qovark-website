@@ -33,11 +33,21 @@
     entry.className='tx-entry';
     entry.innerHTML=`<section class="tx-intro">
       ${robotMarkup}
-      <div class="tx-intro-copy"><span class="tx-eyebrow">EVIDENCE REVIEW</span>
+      <div class="tx-intro-copy"><span class="tx-eyebrow">GUIDED EVIDENCE REVIEW</span>
       <h2>Review before you rely on it.</h2>
-      <p>Check statements, calculations and source material. Keep the evidence with your findings.</p><a class="tx-methodology" href="/trust.html" target="_blank" rel="noopener noreferrer">Trust &amp; evidence methodology</a></div>
-      <div class="tx-intro-actions"><button class="page-action-btn accent" type="button">New document check</button></div>
+      <p>Choose the document type, approve exactly what should be checked, then review numbered findings with their supporting evidence.</p><a class="tx-methodology" href="/trust.html" target="_blank" rel="noopener noreferrer">Trust &amp; evidence methodology</a></div>
+      <div class="tx-intro-actions">
+        <button class="page-action-btn accent tx-guided-placeholder" type="button" disabled>Start guided review</button>
+        <p class="tx-availability" data-guided-notice role="status">New guided reviews are restricted. Saved document checks remain accessible.</p>
+      </div>
       </section>
+      <ol class="tx-guided-steps" aria-label="How guided review works">
+        <li><span class="tx-step-num">1</span><span><strong>Category</strong><small>Choose a review type</small></span></li>
+        <li><span class="tx-step-num">2</span><span><strong>Materials</strong><small>Document and evidence</small></span></li>
+        <li><span class="tx-step-num">3</span><span><strong>Checklist</strong><small>Approve the scope</small></span></li>
+        <li><span class="tx-step-num">4</span><span><strong>Verify</strong><small>Check selected items</small></span></li>
+        <li><span class="tx-step-num">5</span><span><strong>Findings</strong><small>Results and sources</small></span></li>
+      </ol>
       <div class="tx-review-modes" role="group" aria-label="Review areas">
         <button type="button" class="tx-mode" data-review-mode="documents" aria-pressed="true" aria-controls="tx-document-workspace">
           <span class="tx-mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 3h8l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M9 13l2 2 4-4M9 18h6"/></svg></span>
@@ -54,19 +64,12 @@
       </section>
       <section id="tx-document-workspace" class="tx-mode-panel" aria-label="Document checks workspace">
         <div class="tx-library">
-          <div class="tx-library-top"><div><span class="tx-eyebrow">YOUR REVIEWS</span><h3>Saved document checks</h3><p>Reopen a check to inspect findings and supporting material.</p></div><span class="tx-library-count" role="status" hidden></span></div>
+          <div class="tx-library-top"><div><span class="tx-eyebrow">YOUR REVIEWS</span><h3>Saved document checks</h3><p>Reopen earlier checks to inspect findings and supporting material.</p></div><span class="tx-library-count" role="status" hidden></span></div>
+          <div class="tx-direct-actions" hidden></div>
           <div class="tx-library-controls" hidden><label class="tx-library-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" aria-label="Search saved checks" placeholder="Search reviews"></label><label class="tx-library-filter"><span class="tx-visually-hidden">Filter review status</span><select aria-label="Filter review status"><option value="all">All statuses</option><option value="completed">Completed</option><option value="active">In progress</option><option value="attention">Needs attention</option></select></label></div>
           <div class="tx-history tx-main-history"></div>
         </div>
       </section>`;
-    if (!api.processing) {
-      const button=entry.querySelector('.tx-intro-actions > button');
-      button.disabled=true;
-      const notice=document.createElement('p');
-      notice.className='tx-availability';
-      notice.textContent=api.available===false?'New checks are not yet available on this website.':'New checks are currently restricted. Saved checks remain accessible.';
-      entry.querySelector('.tx-intro-actions').append(notice);
-    }
     pane.replaceChildren(entry);
     const root=document.createElement('dialog');
     root.className='tx-panel';
@@ -86,7 +89,7 @@
       <div class="tx-cancel" hidden><p>Stop checking and release the simulated credit? Saved findings will remain available.</p>
       <button type="button" class="page-action-btn" data-keep>Keep checking</button>
       <button type="button" class="page-action-btn" data-stop>Stop and release credit</button></div>
-      <div class="tx-findings"></div>
+      <div class="tx-report-brand" hidden><img src="./assets/qovark-report-mark.png" alt="QOVARK falcon logo"><div><strong>QOVARK</strong><small>Smart Recheck · Evidence review</small></div></div><div class="tx-findings"></div>
       <footer hidden><label>Correction instructions<textarea rows="3" maxlength="3000"></textarea></label>
       <button type="button" class="page-action-btn accent">Review selected corrections</button></footer></section>`;
     app.append(root);
@@ -95,7 +98,17 @@
     const guidedEntry=document.createElement('button');
     guidedEntry.className='page-action-btn accent tx-guided-entry';
     guidedEntry.type='button';guidedEntry.hidden=true;guidedEntry.textContent='Guided Smart Recheck';
-    entry.querySelector('.tx-intro').after(guidedEntry);
+    const guidedActions=entry.querySelector('.tx-intro-actions');
+    const guidedPlaceholder=guidedActions.querySelector('.tx-guided-placeholder'),guidedNotice=guidedActions.querySelector('[data-guided-notice]');
+    guidedActions.insertBefore(guidedEntry,guidedPlaceholder);
+    function paintGuidedEntry(){
+      const state=guidedState,session=state?.session;
+      guidedEntry.hidden=!state||(!state.available&&!session);
+      guidedPlaceholder.hidden=!guidedEntry.hidden;
+      const saved=session?.state==='complete',planned=session?.state==='planned';
+      guidedEntry.textContent=saved?'View guided review':planned?'Continue guided review':session?'Open guided review':'Start guided review';
+      guidedNotice.textContent=saved?'Saved sample review · reopen numbered findings and evidence.':planned?'Your checklist is saved. Continue when ready.':session?'Open the saved review status.':state?.available?'Guided sample review · review scope before verification.':'New guided reviews are restricted. Saved document checks remain accessible.';
+    }
     const guidedDialog=document.createElement('dialog');guidedDialog.className='tx-guided-dialog';
     guidedDialog.setAttribute('aria-label','Guided Smart Recheck');
     const guidedHeader=document.createElement('header'),guidedTitle=document.createElement('strong'),guidedClose=document.createElement('button');
@@ -106,7 +119,7 @@
     const guidedValid=(ticket,uid)=>ticket===guidedEpoch&&uid&&uid===api.uid()&&api.allowed?.()!==false;
     function clearGuided(){
       ++guidedEpoch;guidedBusy=false;guidedOwner=null;guidedState=null;guidedToken=null;guidedEntry.hidden=true;
-      guidedFrame?.remove();guidedFrame=null;if(guidedDialog.open)guidedDialog.close();
+      guidedFrame?.remove();guidedFrame=null;if(guidedDialog.open)guidedDialog.close();paintGuidedEntry();
     }
     function closeGuided(){guidedFrame?.remove();guidedFrame=null;guidedToken=null;guidedBusy=false;if(guidedDialog.open)guidedDialog.close();}
     guidedClose.onclick=closeGuided;guidedDialog.oncancel=e=>{e.preventDefault();closeGuided();};
@@ -119,9 +132,8 @@
         const state=await api.request(guidedPath);
         if(!guidedValid(ticket,uid))return;
         guidedState=state?.authorized?state:null;
-        guidedEntry.hidden=!guidedState||(!guidedState.available&&!guidedState.session);
-        guidedEntry.textContent=guidedState?.session?.state==='complete'?'View guided review':'Guided Smart Recheck';
-      }catch{if(guidedValid(ticket,uid))guidedEntry.hidden=true;}
+        paintGuidedEntry();
+      }catch{if(guidedValid(ticket,uid)){guidedState=null;paintGuidedEntry();}}
     }
     guidedEntry.onclick=()=>api.unlock(async()=>{
       const uid=api.uid(),ticket=guidedEpoch;
@@ -132,7 +144,7 @@
         guidedState=state;guidedToken=crypto.randomUUID();
         guidedFrame=document.createElement('iframe');guidedFrame.title='Guided Smart Recheck workflow';
         guidedFrame.setAttribute('sandbox','allow-scripts allow-modals');
-        guidedFrame.src='./qovark-guided-recheck.html?v=20261225.guided-owner';
+        guidedFrame.src='./qovark-guided-recheck.html?v=20261225.guided-services';
         guidedDialog.append(guidedFrame);api.suppressAssistant?.();guidedDialog.showModal();
       }catch{}
     });
@@ -147,7 +159,7 @@
       try{
         const state=await api.request(guidedPath+'/'+m.action,{method:'POST',body:JSON.stringify(m.body)});
         if(!guidedValid(ticket,uid)||guidedFrame!==frame||guidedToken!==token)return;
-        guidedState=state;guidedEntry.textContent=state?.session?.state==='complete'?'View guided review':'Guided Smart Recheck';
+        guidedState=state;paintGuidedEntry();
         frame.contentWindow.postMessage({type:'qovark-guided-response',token,requestId:m.requestId,state},'*');
       }catch(err){
         if(guidedValid(ticket,uid)&&guidedFrame===frame&&guidedToken===token)frame.contentWindow.postMessage({type:'qovark-guided-response',token,requestId:m.requestId,error:err?.message||'Request not confirmed.'},'*');
@@ -183,21 +195,17 @@
     let betaOwner=null,beta=false,betaAI=false,pilotAI=false,pilotFormats=false,betaFormats=false,pilotOcr=false,betaOcr=false,availabilityEpoch=0;
     const canProcess=()=>api.processing||beta;
     function showBetaEntry(allowed){
-      if(api.processing)return;
-      const actions=entry.querySelector('.tx-intro-actions');
+      const actions=entry.querySelector('.tx-direct-actions');
       actions.replaceChildren();
-      documentModeState.textContent=allowed?'Ready to review':'Saved checks';
-      if(allowed){
-        const button=document.createElement('button');button.type='button';button.className='page-action-btn accent';
-        button.textContent='Start limited Recheck test';button.onclick=()=>api.unlock(()=>open());
-        actions.append(button);
-        if(pilotAI){const info=document.createElement('small');info.className='tx-availability';info.textContent='One AI-assisted check · supplied fictional files only';actions.append(info);}
-      }else{
-        const button=document.createElement('button');button.type='button';button.className='page-action-btn accent';button.textContent='New document check';button.disabled=true;
-        const notice=document.createElement('p');notice.className='tx-availability';
-        notice.textContent=api.available===false?'New checks are not yet available.':'New checks are restricted. Saved findings remain accessible.';
-        actions.append(button,notice);
-      }
+      const enabled=Boolean(api.processing||allowed);
+      actions.hidden=!enabled;
+      documentModeState.textContent=enabled?'Ready to review':'Saved checks';
+      if(!enabled)return;
+      const button=document.createElement('button');button.type='button';button.className='page-action-btn';
+      button.textContent=api.processing?'Direct document check':'Start limited Recheck test';
+      button.onclick=()=>api.unlock(()=>open());
+      actions.append(button);
+      if(!api.processing&&pilotAI){const info=document.createElement('small');info.className='tx-availability';info.textContent='One AI-assisted check · supplied fictional files only';actions.append(info);}
     }
     async function refreshBeta(){
       if(api.processing||api.available===false)return;
@@ -500,7 +508,7 @@
       form.reset();
       submit.disabled=false;
       q('textarea').value=note.textContent=q('h3').textContent='';
-      q('footer').hidden=true;
+      q('footer').hidden=true;q('.tx-report-brand').hidden=true;
       for(const node of [results,q('ol'),q('.tx-history')])node.replaceChildren();
       owner=context=job=request=null;beta=false;
     }
@@ -550,6 +558,7 @@
       q('h3').textContent=title(c);
       form.hidden=true;
       const done=c.status==='completed',cancelled=c.status==='cancelled',failed=c.status==='failed';
+      q('.tx-report-brand').hidden=!done&&!c.findings.length;
       const stage=c.events.at(-1);
       root.dataset.state=done?'complete':failed||cancelled?'stopped':(stage||'queued');
       if(root.dataset.minimized==='true')q('[data-dock-status]').textContent=done?'Check saved':failed||cancelled?'Check stopped':'Check in progress';
@@ -744,7 +753,7 @@
       if(id){note.textContent='Opening saved check…';refresh(id,epoch);}
       else if(scope?.version)history(q('.tx-history'),scope.task_id,scope);
     }
-    if(api.processing){documentModeState.textContent='Ready to review';entry.querySelector('.tx-intro-actions > button').onclick=()=>api.unlock(()=>open());}
+    showBetaEntry(false);
     form.onchange=()=>{request=null;};
     form.onsubmit=async e=>{
       e.preventDefault();
