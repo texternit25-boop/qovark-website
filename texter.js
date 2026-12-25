@@ -35,7 +35,7 @@
       ${robotMarkup}
       <div class="tx-intro-copy"><span class="tx-eyebrow">SMART RECHECK</span>
       <h2>Review before you rely on it.</h2>
-      <p>Check claims and calculations against supporting evidence. Review findings before changing a report.</p></div>
+      <p>Check claims and calculations against supporting evidence. Review findings before changing a report.</p><a class="tx-methodology" href="/trust.html" target="_blank" rel="noopener noreferrer">Trust &amp; evidence methodology</a></div>
       <div class="tx-intro-actions"><button class="page-action-btn accent" type="button">New check</button></div>
       </section><div class="tx-check-types"><span>Claims</span><span>Calculations</span><span>Source evidence</span><span class="tx-search-chip" title="Web research is not enabled"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg> Web evidence · not enabled</span></div>
       <section class="tx-web-pilot" hidden aria-label="Public web evidence"></section><h3>Saved checks</h3><div class="tx-history"></div>`;

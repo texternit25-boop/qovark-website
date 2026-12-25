@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trust &amp; Evidence | QOVARK Documentation</title>
+  <meta name="description" content="QOVARK's evidence-review methodology, source records, limitations, and guidance for responsible research use.">
+  <link rel="canonical" href="https://qovark.com/trust.html">
+  <meta name="theme-color" content="#0b0c0d">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="QOVARK">
+  <meta property="og:title" content="Trust &amp; Evidence | QOVARK Documentation">
+  <meta property="og:description" content="Understand how QOVARK checks claims, records evidence and communicates uncertainty.">
+  <meta property="og:url" content="https://qovark.com/trust.html">
+  <meta property="og:image" content="https://qovark.com/qovark-logo-256.png">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <script>
+    try { const theme=localStorage.getItem('qovark-site-theme');if(theme==='light'||theme==='dark')document.documentElement.dataset.theme=theme; } catch {}
+  </script>
+  <link rel="stylesheet" href="/site-v4.css?v=20261222.launch">
+  <link rel="stylesheet" href="/trust.css?v=20261225.1">
+</head>
+<body class="qv-trust">
+<a class="qv-skip" href="#main">Skip to content</a>
+<header class="qv-header">
+  <div class="qv-shell qv-nav">
+    <a class="qv-brand" href="/" aria-label="QOVARK home">
+      <img src="/qovark-logo.png" width="512" height="512" alt="">
+      <span><strong>QOVARK</strong><small>DOCUMENTATION</small></span>
+    </a>
+    <nav class="qv-nav-links" id="qv-navigation" aria-label="Main navigation">
+      <a href="/">Home</a><a href="/texter-recheck.html">Smart Recheck</a><a href="/security.html">Security</a><a href="/trust.html" aria-current="page">Trust &amp; Evidence</a>
+    </nav>
+    <div class="qv-nav-actions">
+      <button class="qv-theme" type="button" data-qv-theme aria-label="Switch colour theme" title="Switch colour theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2"/></svg></button>
+      <a class="qv-signin" href="/qovark-workspace.html?auth=signin">Sign in</a>
+    </div>
+    <button class="qv-menu" type="button" data-qv-menu aria-expanded="false" aria-controls="qv-navigation" aria-label="Open navigation">☰</button>
+  </div>
+</header>
+<main id="main">
+  <section class="trust-hero">
+    <div class="qv-shell trust-hero-grid">
+      <div>
+        <nav aria-label="Breadcrumb" class="trust-breadcrumb"><a href="/">QOVARK</a><span aria-hidden="true">/</span><span>Product documentation</span></nav>
+        <p class="trust-kicker">Trust &amp; evidence</p>
+        <h1>Evidence you can <span>inspect.</span></h1>
+        <p class="trust-lead">A transparent guide to how QOVARK checks information, records its basis, and leaves the final judgment with you.</p>
+        <div class="trust-meta"><span>Methodology v1.0</span><span>Published 25 December 2026</span><span class="trust-status"><i aria-hidden="true"></i> Controlled validation</span></div>
+        <div class="trust-actions"><a class="trust-button primary" href="#methodology">Read the methodology</a><a class="trust-button secondary" href="/docs/QOVARK-Trust-and-Evidence-v1.0.pdf" download>Download PDF</a><button type="button" class="trust-button secondary" id="print-doc" hidden>Print</button></div>
+      </div>
+      <aside class="trust-principle" aria-label="Core principle">
+        <div class="trust-principle-top"><span class="trust-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M12 3l8 4v5c0 5-3 8-8 9-5-1-8-4-8-9V7l8-4z"/><path d="m8.5 12 2.4 2.4 4.6-5"/></svg></span><span class="trust-kicker">Review principle</span></div>
+        <h2>Trace the finding.<br>Trust the evidence, not the label alone.</h2>
+        <p>Search discovery is different from verification. Source agreement is different from truth. An automated finding is not independent peer review.</p>
+        <div class="trust-chain" aria-label="Claim, evidence, finding, decision"><span>Claim</span><i></i><span>Evidence</span><i></i><span>Finding</span><i></i><span>Decision</span></div>
+      </aside>
+    </div>
+  </section>
+  <div class="qv-shell trust-layout">
+    <aside class="trust-toc">
+      <div class="trust-toc-inner">
+        <p class="trust-kicker">On this page</p>
+        <nav aria-label="Documentation contents">
+          <a href="#overview">01 <span>Scope &amp; status</span></a>
+          <a href="#methodology">02 <span>Review methodology</span></a>
+          <a href="#findings">03 <span>Finding classifications</span></a>
+          <a href="#records">04 <span>Evidence records</span></a>
+          <a href="#validation">05 <span>Live validation case</span></a>
+          <a href="#research">06 <span>Research use</span></a>
+          <a href="#limits">07 <span>Limitations &amp; safeguards</span></a>
+          <a href="#reference">08 <span>Reference &amp; contact</span></a>
+        </nav>
+        <div class="trust-toc-note"><strong>Publication status</strong><p>QOVARK product documentation, not an external certification or regulatory approval.</p></div>
+      </div>
+    </aside>
+    <article class="trust-document" aria-label="Trust and evidence documentation">
+      <section id="overview" class="trust-section">
+        <p class="trust-kicker">01 / Scope &amp; status</p>
+        <h2>Designed for accountable work</h2>
+        <p>QOVARK is a private workspace for structured analysis and verified review. <a href="/texter-recheck.html">Smart Recheck</a> helps examine report claims and calculations against relevant source material. Its role is to identify supporting evidence, potential discrepancies, and missing context for a person to review before approving work.</p>
+        <div class="trust-status-grid">
+          <div class="trust-card"><span class="trust-pill good">Controlled tests passed</span><h3>Supplied evidence</h3><p>Document and image-based source checks, including numerical comparison and limited OCR, have been demonstrated on controlled test data.</p></div>
+          <div class="trust-card"><span class="trust-pill caution">Owner-only validation</span><h3>Public web evidence</h3><p>A fixed, public-information web claim has been checked against an original source. General-purpose web verification and ordinary-account processing are not yet enabled.</p></div>
+        </div>
+      </section>
+      <section id="methodology" class="trust-section">
+        <p class="trust-kicker">02 / Review methodology</p>
+        <h2>How a review establishes its basis</h2>
+        <p>Smart Recheck separates the material being reviewed from the material offered as evidence. It does not turn a search result or confident AI response into proof.</p>
+        <ol class="trust-steps">
+          <li><span class="trust-step-num">01</span><div><h3>Identify the claim</h3><p>Isolate the statement or calculation that needs review. Preserve its original wording and relevant report context.</p></div></li>
+          <li><span class="trust-step-num">02</span><div><h3>Locate relevant evidence</h3><p>Examine supplied supporting material. In the restricted web pilot, discover candidate pages, prioritize relevant factual articles, and read approved source pages. Search snippets are discovery leads, not evidence.</p></div></li>
+          <li><span class="trust-step-num">03</span><div><h3>Compare and calculate</h3><p>Compare the claim with retrieved text or relevant source rows. Where the data permits, recompute numerical totals and identify conflicting values. Automated review does not replace the original source.</p></div></li>
+          <li><span class="trust-step-num">04</span><div><h3>Classify and record</h3><p>Present a finding, source passage, location, and retrieval information where available. If an adequate matching passage cannot be established, the result remains unconfirmed.</p></div></li>
+          <li><span class="trust-step-num">05</span><div><h3>Review before approving</h3><p>Inspect evidence in its original context. A proposed correction is not an automatic report change or approval.</p></div></li>
+        </ol>
+      </section>
+      <section id="findings" class="trust-section">
+        <p class="trust-kicker">03 / Finding classifications</p>
+        <h2>Understand the outcome</h2>
+        <div class="trust-findings">
+          <div class="trust-card finding"><span class="trust-pill good">Supported / source match</span><p>Retrieved evidence agrees with the claim in the checked context. This does not establish that the source itself is correct.</p></div>
+          <div class="trust-card finding"><span class="trust-pill mismatch">Discrepancy</span><p>Supplied evidence or a supported recalculation reveals a mismatch. Inspect the underlying values and scope before correcting the report.</p></div>
+          <div class="trust-card finding"><span class="trust-pill caution">Unconfirmed</span><p>Evidence is missing, inaccessible, ambiguous or insufficient to establish agreement. This is not a finding that the claim is false.</p></div>
+        </div>
+        <p class="trust-small">These are evidence-review classifications, not probabilities, reliability scores, or formal scientific conclusions. The current web pilot distinguishes a source match from an unconfirmed claim; it does not adjudicate every type of contradiction.</p>
+      </section>
+      <section id="records" class="trust-section">
+        <p class="trust-kicker">04 / Evidence records</p>
+        <h2>Make a finding traceable</h2>
+        <p>The review interface presents the basis of a finding. Different source types have different locators, and the restricted web pilot records additional retrieval information.</p>
+        <dl class="trust-records">
+          <div><dt>Statement</dt><dd>Original claim or value examined.</dd></div>
+          <div><dt>Finding</dt><dd>Classification and an explanation of the comparison.</dd></div>
+          <div><dt>Source</dt><dd>Supporting file or identified public page, publisher and source link where applicable.</dd></div>
+          <div><dt>Passage and location</dt><dd>Relevant excerpt, source row, page, OCR line, or extracted paragraph where available.</dd></div>
+          <div><dt>Retrieval context</dt><dd>For web evidence, retrieval time and method; approved redirects are recorded if used.</dd></div>
+          <div><dt>Integrity information</dt><dd>The web pilot stores hashes of retrieved content and the excerpt. These can identify the captured representation; they do not authenticate the publisher or prove a claim true.</dd></div>
+        </dl>
+        <p class="trust-small">The displayed finding and the recorded retrieval metadata serve different purposes. Not every receipt field is currently available for export. Never present a QOVARK evidence record as a digital signature from the cited publisher.</p>
+      </section>
+      <section id="validation" class="trust-section">
+        <p class="trust-kicker">05 / Live validation case</p>
+        <h2>A real web evidence check</h2>
+        <p>This controlled QOVARK pilot used a predetermined public astronomy statement, not a private document. On 25 December 2026, its search discovered the NASA Science article and retrieved a matching sentence from the original page.</p>
+        <div class="trust-case">
+          <div class="trust-case-top"><div><p class="trust-kicker">Validation case / Web 01</p><h3>Earth's natural satellite</h3></div><span class="trust-pill good">Source match</span></div>
+          <dl class="trust-case-stats"><div><dt>1</dt><dd>Search attempt</dd></div><div><dt>2</dt><dd>Original pages read</dd></div><div><dt>1</dt><dd>Supporting source</dd></div></dl>
+          <div class="trust-case-quote"><small>Retrieved passage</small><blockquote cite="https://science.nasa.gov/moon/facts/">The Moon is Earth's only natural satellite.</blockquote></div>
+          <div class="trust-case-source"><div><strong>NASA Science · Moon Facts</strong><a class="trust-source-url" href="https://science.nasa.gov/moon/facts/">science.nasa.gov/moon/facts/</a><span>Direct retrieval · Exact sentence · Extracted paragraph 3</span><span>25 Dec 2026, 14:56:21 UTC</span></div><a class="trust-button secondary" href="https://science.nasa.gov/moon/facts/" target="_blank" rel="noopener noreferrer">Inspect original source</a></div>
+          <div class="trust-case-end"><strong>What this demonstrates:</strong> source discovery, original-page retrieval, source matching and a saved finding. It does not validate all topics, establish an accuracy percentage, or imply NASA endorsement of QOVARK.</div>
+        </div>
+      </section>
+      <section id="research" class="trust-section">
+        <p class="trust-kicker">06 / Research use</p>
+        <h2>Use findings in a defensible workflow</h2>
+        <ol class="trust-research-list">
+          <li><strong>Define the question and scope.</strong> State the claim, units, dates, population, and relevant conditions.</li>
+          <li><strong>Inspect the original material.</strong> Read the source passage in context; assess methodology, date, author, and authority.</li>
+          <li><strong>Cross-check important results.</strong> Seek independent sources and recompute material calculations. A single agreement is not consensus.</li>
+          <li><strong>Keep a reproducible record.</strong> Preserve the report version, source reference, excerpt or page, retrieval date, and your reason for accepting or rejecting a finding.</li>
+          <li><strong>Disclose automated support.</strong> Follow your institution or publisher's rules for AI use, authorship and citations. Cite the primary source for factual claims, not QOVARK in its place.</li>
+        </ol>
+      </section>
+      <section id="limits" class="trust-section">
+        <p class="trust-kicker">07 / Limitations &amp; safeguards</p>
+        <h2>Be clear about what trust means</h2>
+        <div class="trust-limit-grid">
+          <div class="trust-card"><h3>Incomplete evidence</h3><p>Search coverage may miss relevant sources. Paywalls, changing pages, unavailable documents and conflicting information can prevent a conclusion.</p></div>
+          <div class="trust-card"><h3>Extraction and reasoning</h3><p>OCR, document extraction, calculations and AI-assisted interpretation can make errors. Check original values and context, especially for high-impact decisions.</p></div>
+          <div class="trust-card"><h3>Restricted availability</h3><p>New public processing remains locked while capabilities are validated. The current web pilot sends only a fixed public claim for search, not saved private workspace documents.</p></div>
+          <div class="trust-card"><h3>Privacy and control</h3><p>Account access and evidence accuracy are separate matters. Review the <a href="/security.html">security explanation</a> and current <a href="/privacy.html">privacy information</a> before using sensitive material.</p></div>
+        </div>
+        <aside class="trust-callout"><strong>Not independent certification.</strong> This is QOVARK's own product methodology and validation documentation. It does not constitute peer review, an external audit, a guarantee of correctness, or legal or regulatory approval. No general accuracy percentage is asserted.</aside>
+      </section>
+      <section id="reference" class="trust-section">
+        <p class="trust-kicker">08 / Reference &amp; contact</p>
+        <h2>Reference this methodology</h2>
+        <p>Use this page as a product-methodology reference when describing QOVARK's review process. For factual claims, cite the original evidence separately.</p>
+        <div class="trust-citation"><strong>Suggested methodology citation</strong><p>QOVARK. (2026, December 25). <em>Trust &amp; Evidence: Smart Recheck methodology</em> (v1.0). <a href="https://qovark.com/trust.html">https://qovark.com/trust.html</a></p></div>
+        <div class="trust-contact"><div><h3>Questions or corrections?</h3><p>Report an unclear finding, documentation issue or missing information through QOVARK's contact page.</p></div><a class="trust-button primary" href="/contact.html">Contact QOVARK</a></div>
+        <div class="trust-revision"><span>DOCUMENT HISTORY</span><p><strong>v1.0</strong> · 25 Dec 2026 · Initial methodology and controlled validation disclosure.</p></div>
+      </section>
+    </article>
+  </div>
+</main>
+<footer class="qv-footer"><div class="qv-shell"><div class="qv-footer-main">
+  <a class="qv-brand" href="/" aria-label="QOVARK home"><img src="/qovark-logo.png" width="512" height="512" alt=""><span><strong>QOVARK</strong><small>DOCUMENTATION</small></span></a>
+  <nav class="qv-footer-links" aria-label="Footer navigation"><div><strong>WORKSPACE</strong><a href="/fast-chat.html">Fast Chat</a><a href="/deep-analysis.html">Deep Analysis</a><a href="/texter-recheck.html">Smart Recheck</a></div><div><strong>TRUST</strong><a href="/trust.html" aria-current="page">Trust &amp; Evidence</a><a href="/security.html">Security</a><a href="/privacy.html">Privacy information</a><a href="/terms.html">Terms</a></div><div><strong>QOVARK</strong><a href="/about.html">About</a><a href="/faq.html">FAQ</a><a href="/contact.html">Contact</a></div></nav>
+</div><div class="qv-footer-bottom"><span>© <span data-qv-year>2026</span> QOVARK.</span><span>From a question to considered work.</span></div></div></footer>
+<script src="/site-v4.js?v=20261223.smart-recheck" defer></script>
+<script>
+  const printButton=document.getElementById('print-doc');
+  if(printButton){printButton.hidden=false;printButton.addEventListener('click',()=>window.print());}
+</script>
+</body>
+</html>
