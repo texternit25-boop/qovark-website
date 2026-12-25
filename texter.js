@@ -152,15 +152,15 @@
       if(s.available){
         const consent=add(webPanel,'label','');consent.className='tx-web-consent';
         const box=document.createElement('input');box.type='checkbox';consent.append(box);
-        add(consent,'span','Search the public claim above only. No private workspace data is sent.');
+        add(consent,'span','Search the public claim above and retrieve approved public source pages if needed. No private workspace data is sent.');
         const button=add(webPanel,'button','Search public sources');button.type='button';button.className='page-action-btn accent';button.disabled=true;
         box.onchange=()=>button.disabled=!box.checked||webBusy;
-        const status=add(webPanel,'p','One search attempt available. No analysis credit or AI attempt used.');status.setAttribute('role','status');
+        const status=add(webPanel,'p','One search and, if needed, one web extraction request. No analysis credit or AI attempt used.');status.setAttribute('role','status');
         button.onclick=async()=>{
           if(!validWeb(n,uid)||!box.checked||webBusy)return;
           webBusy=true;box.disabled=button.disabled=true;status.textContent='Searching public sources and reading original pages…';
           try{
-            const response=await api.request(webPath,{method:'POST',body:JSON.stringify({fixture:'earth-moon',confirmPublicSearch:true})});
+            const response=await api.request(webPath,{method:'POST',body:JSON.stringify({fixture:'earth-moon',confirmPublicSearch:true,confirmPublicExtract:true})});
             if(validWeb(n,uid))paintWeb(response,n,uid);
           }catch{
             if(validWeb(n,uid)){
@@ -178,11 +178,22 @@
           const card=add(webPanel,'div','');card.className='tx-source-card';
           const link=add(card,'a',source.title||source.publisher||'Public source');link.href=href;link.target='_blank';link.rel='noopener noreferrer';
           add(card,'small',(source.publisher||'Source')+' · '+new URL(href).hostname+' · '+(source.location||'Extracted text'));
+          add(card,'small',source.retrieved_via==='web-extract'?'Retrieved using web extraction service':'Retrieved directly from original page');
           add(card,'blockquote',source.excerpt||'');
           const date=new Date(source.retrieved_at);
           if(Number.isFinite(date.getTime()))add(card,'small','Retrieved '+date.toLocaleString());
         }
-        add(webPanel,'small',(s.result.opened||0)+' original pages read · '+(s.result.searches||0)+' search attempt');
+        add(webPanel,'small',(s.result.opened||0)+' direct pages read · '+(s.result.extracted||0)+' extracted sources · '+(s.result.searches||0)+' search attempt');
+        if(s.result.classification==='unconfirmed'&&Array.isArray(s.result.leads)){
+          const validLeads=s.result.leads.filter(lead=>publicSourceUrl(lead.url)).slice(0,2);
+          if(validLeads.length){
+            add(webPanel,'small','Search leads · not verified as evidence');
+            for(const lead of validLeads){
+              const a=add(webPanel,'a',new URL(lead.url).hostname+' · '+(lead.extraction==='no-match'||lead.direct==='no-match'?'No exact source match':'Source unavailable')+' ↗');
+              a.href=publicSourceUrl(lead.url);a.target='_blank';a.rel='noopener noreferrer';
+            }
+          }
+        }
       }
     }
     async function refreshWeb(){

@@ -5,7 +5,7 @@ test('public web evidence is a separate opt-in card, never an automatic upload o
  assert.match(src,/class="tx-web-pilot" hidden/);
  assert.match(src,/if\(!uid\|\|api.available===false\|\|api.allowed\?\.\(\)===false\)\{clearWeb\(\);return;\}/);
  assert.match(src,/if\(!validWeb\(n,uid\)\|\|!box.checked\|\|webBusy\)return/);
- assert.match(src,/body:JSON.stringify\(\{fixture:'earth-moon',confirmPublicSearch:true\}\)/);
+ assert.match(src,/body:JSON.stringify\(\{fixture:'earth-moon',confirmPublicSearch:true,confirmPublicExtract:true\}\)/);
  assert.match(src,/No private workspace data is sent/);
  assert.match(src,/\!s\?\.available\&\&\!s\?\.state/);
  assert.match(src,/link.target='_blank';link.rel='noopener noreferrer'/);
