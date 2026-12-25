@@ -57,7 +57,7 @@
       research:'Simulating evidence research','model-reviewed':'AI review verified against source evidence',preparing:'Preparing findings',limited:'Preview limited to the first 60 claims',
       duplicate:'A copy of the document was excluded as evidence',unreadable:'Some attached files could not be read and were excluded'};
     let epoch=0,owner=null,context=null,job=null,poll=null,request=null,historyEpoch=0,stream=null,historyTimer;
-    let betaOwner=null,beta=false,betaAI=false,pilotAI=false,pilotFormats=false,betaFormats=false,availabilityEpoch=0;
+    let betaOwner=null,beta=false,betaAI=false,pilotAI=false,pilotFormats=false,betaFormats=false,pilotOcr=false,betaOcr=false,availabilityEpoch=0;
     const canProcess=()=>api.processing||beta;
     function showBetaEntry(allowed){
       if(api.processing)return;
@@ -77,12 +77,12 @@
     async function refreshBeta(){
       if(api.processing||api.available===false)return;
       const uid=api.uid(),n=++availabilityEpoch;
-      betaOwner=null;pilotAI=false;pilotFormats=false;showBetaEntry(false);
+      betaOwner=null;pilotAI=false;pilotFormats=false;pilotOcr=false;showBetaEntry(false);
       if(!uid)return;
       try{
         const c=await api.request(path+'/pilot');
         if(n!==availabilityEpoch||uid!==api.uid())return;
-        if(c?.processingAllowed&&c.creditMode==='owner-beta'){betaOwner=uid;pilotAI=c.aiAssisted===true;pilotFormats=c.multiFileFormats===true;showBetaEntry(true);}
+        if(c?.processingAllowed&&c.creditMode==='owner-beta'){betaOwner=uid;pilotAI=c.aiAssisted===true;pilotFormats=c.multiFileFormats===true;pilotOcr=pilotFormats&&c.localOcr===true;showBetaEntry(true);}
       }catch{}
     }
 
@@ -257,13 +257,13 @@
       owner=api.uid();
       if(!owner)return;
       context=scope;
-      beta=!!(!scope&&betaOwner===owner);betaAI=beta&&pilotAI;betaFormats=betaAI&&pilotFormats;
+      beta=!!(!scope&&betaOwner===owner);betaAI=beta&&pilotAI;betaFormats=betaAI&&pilotFormats;betaOcr=betaFormats&&pilotOcr;
       form.hidden=!!id||!canProcess();
-      q('.tx-identity small').textContent=betaFormats?'AI-assisted owner test · Supplied fictional content only. Report: TXT, Word, searchable PDF or Excel. Evidence: CSV, TXT, Word, searchable PDF or Excel. Max 256 KiB per file. One credit and one existing assistant attempt; fictional extracted content is sent to an external AI service. No external research.':betaAI?'AI-assisted owner test · Use the two supplied fictional files only. Their contents will be processed by an external AI service. One internal test credit and one existing assistant attempt; no external research.':beta?'Restricted test · source verification only. One internal test credit; no paid AI or external research.':api.processing?'Simulated credits · No live external research. Source matches show agreement with supplied text only.':'Source matches show agreement with supplied text only.';
+      q('.tx-identity small').textContent=betaOcr?'Owner test · PNG, JPEG, scanned or searchable PDF, Word, Excel and existing TXT/CSV formats. Max 256 KiB per file, three PDF pages. Scans are read on the server before credit reservation. Only the supplied fictional text is sent to an external AI service. One credit and one existing assistant attempt.':betaFormats?'AI-assisted owner test · Supplied fictional content only. Report: TXT, Word, searchable PDF or Excel. Evidence: CSV, TXT, Word, searchable PDF or Excel. Max 256 KiB per file. One credit and one existing assistant attempt; fictional extracted content is sent to an external AI service. No external research.':betaAI?'AI-assisted owner test · Use the two supplied fictional files only. Their contents will be processed by an external AI service. One internal test credit and one existing assistant attempt; no external research.':beta?'Restricted test · source verification only. One internal test credit; no paid AI or external research.':api.processing?'Simulated credits · No live external research. Source matches show agreement with supplied text only.':'Source matches show agreement with supplied text only.';
       q('.tx-confirm').lastChild.textContent=betaAI?' Confirm fictional files and reserve 1 internal test credit':beta?' Reserve 1 internal test credit':' Reserve 1 simulated credit';
       q('.tx-cancel p').textContent=beta?'Stop checking and release the internal test credit? Saved findings will remain available.':'Stop checking and release the simulated credit? Saved findings will remain available.';
-      form.elements.document.accept=betaFormats?'.txt,.docx,.pdf,.xlsx':beta?'.txt':'';
-      form.elements.sources.accept=betaFormats?'.csv,.txt,.docx,.pdf,.xlsx':beta?'.csv':'';form.elements.sources.multiple=!beta;
+      form.elements.document.accept=betaFormats?('.txt,.docx,.pdf,.xlsx'+(betaOcr?',.png,.jpg,.jpeg':'')):beta?'.txt':'';
+      form.elements.sources.accept=betaFormats?('.csv,.txt,.docx,.pdf,.xlsx'+(betaOcr?',.png,.jpg,.jpeg':'')):beta?'.csv':'';form.elements.sources.multiple=!beta;
       form.elements.document.parentElement.hidden=!!scope;
       form.elements.document.disabled=!!scope;
       form.elements.document.required=!scope;
@@ -283,7 +283,7 @@
       if(!canProcess()||!valid(n)||!form.elements.credit.checked||submit.disabled)return;
       if(betaFormats){
         const document=form.elements.document.files[0],sources=Array.from(form.elements.sources.files);
-        if(!document||sources.length!==1||!/\.(txt|docx|pdf|xlsx)$/i.test(document.name)||!/\.(csv|txt|docx|pdf|xlsx)$/i.test(sources[0].name)||
+        if(!document||sources.length!==1||!form.elements.document.accept.split(',').includes('.'+document.name.split('.').pop().toLowerCase())||!form.elements.sources.accept.split(',').includes('.'+sources[0].name.split('.').pop().toLowerCase())||
            [document,...sources].some(f=>f.size>256*1024||f.size<1)){note.textContent='Choose one supported fictional report and one supporting file, each 256 KiB or smaller.';return;}
       }
       const data=new FormData();
@@ -294,7 +294,7 @@
       else data.set('document',form.elements.document.files[0]);
       for(const f of form.elements.sources.files)data.append('sources',f);
       submit.disabled=true;
-      note.textContent='Submitting document…';
+      note.textContent=betaOcr?'Reading the supplied document and evidence…':'Submitting document…';
       documentStatus('Uploading document…');
       sourceStatus('Uploading supporting files…');
       try {
@@ -305,7 +305,7 @@
         open(context,check.id,root.dataset.minimized==='true');
       } catch(error){
         if(valid(n)){
-          const formatErrors={RECHECK_FORMAT_LIMIT:'Use one supported report and one source, each 256 KiB or smaller; PDFs must have at most three pages.',RECHECK_SEARCHABLE_PDF_REQUIRED:'This PDF contains a page without selectable text. Use a searchable PDF; scanned pages need OCR.',RECHECK_FORMAT_UNREADABLE:'The file could not be read as a supported document or complete two-column inventory table.',RECHECK_FIXTURE_REQUIRED:'Use the supplied fictional demo content and confirm external AI processing.'};
+          const formatErrors={RECHECK_FORMAT_LIMIT:'Use one supported report and one source, each 256 KiB or smaller; PDFs must have at most three pages.',RECHECK_SEARCHABLE_PDF_REQUIRED:'This PDF contains a page without selectable text. Use a searchable PDF; scanned pages need OCR.',RECHECK_FORMAT_UNREADABLE:'The file could not be read as a supported document or complete two-column inventory table.',RECHECK_OCR_UNREADABLE:'Some text or numbers could not be read clearly. Upload a sharper copy. No credit reserved.',RECHECK_OCR_UNAVAILABLE:'Scan reading is currently unavailable. Use a searchable document. No credit reserved.',RECHECK_OCR_BUSY:'Scan reading is busy. Try again shortly. No credit reserved.',RECHECK_OCR_LIMIT:'Scan reading exceeded the safe time or complexity limit. Use a smaller, clearer document. No credit reserved.',RECHECK_FIXTURE_REQUIRED:'Use the supplied fictional demo content and confirm external AI processing.'};
           note.textContent=formatErrors[error.code]||error.message;
           documentStatus('Upload could not be confirmed.');
           sourceStatus('Upload could not be confirmed.');
@@ -323,7 +323,7 @@
       if(api.revise(context,text)){close();api.focus();}
       else note.textContent='Reopen this report version when its current revision finishes.';
     };
-    return {open,close,servicesHistory,minimize(){if(valid(epoch))setMinimized(true);},reset(){close();historyEpoch++;availabilityEpoch++;betaOwner=null;pilotAI=false;pilotFormats=false;showBetaEntry(false);clearTimeout(historyTimer);entry.lastElementChild.replaceChildren();},
+    return {open,close,servicesHistory,minimize(){if(valid(epoch))setMinimized(true);},reset(){close();historyEpoch++;availabilityEpoch++;betaOwner=null;pilotAI=false;pilotFormats=false;pilotOcr=false;showBetaEntry(false);clearTimeout(historyTimer);entry.lastElementChild.replaceChildren();},
       history(task){
         api.unlock(()=>{
           open({task_id:task.id,title:task.name});
