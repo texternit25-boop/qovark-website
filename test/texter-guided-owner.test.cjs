@@ -18,5 +18,5 @@ test('static frame cannot call provider or API; uses server plan and server rece
  assert.match(html,/event\.source!==parent/);
  assert.match(html,/rpc\('plan'/);assert.match(html,/rpc\('run'/);assert.match(html,/results=receipt\.results/);
  assert.doesNotMatch(html,/checks\.map\(evaluate\)|fetch\(/);
- assert.match(html,/no automatic resend/i);assert.match(html,/No AI or document credit used/);
+ assert.match(html,/no automatic resend/i);assert.match(html,/No additional AI or document credit used/);
 });
