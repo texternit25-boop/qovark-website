@@ -3,13 +3,13 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const read=f=>fs.readFileSync(require.resolve('../'+f),'utf8');
 test('owner-only guided UI uses authenticated allowlisted parent actions and destroys frame on identity/PIN change',()=>{
  const main=read('texter.js');
- assert.match(main,/guidedEntry\.hidden=true/);assert.match(main,/guidedState=state\?\.authorized\?state:null/);
- assert.match(main,/guidedFrame\.setAttribute\('sandbox','allow-scripts allow-modals'\)/);
+ assert.match(main,/guidedEntry\.hidden=true/);assert.match(main,/sampleState=sample\?\.authorized\?sample:null/);assert.match(main,/uploadState=upload\?\.authorized\?upload:null/);
+ assert.match(main,/guidedFrame\.setAttribute\('sandbox','allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox'\)/);
  assert.match(main,/e\.source!==guidedFrame\.contentWindow\|\|e\.origin!=='null'/);
- assert.match(main,/m\.token!==guidedToken/);assert.match(main,/!\['plan','run'\]\.includes\(m\.action\)/);
+ assert.match(main,/m\.token!==guidedToken/);assert.match(main,/guidedRoute===uploadPath\?\['prepare','plan','run','web'\]:\['plan','run'\]/);
  assert.match(main,/guidedOwner&&\(guidedOwner!==uid\|\|locked\)\)clearGuided\(\)/);
  assert.match(main,/guidedFrame\?\.remove\(\)/);
- assert.match(main,/api\.request\(guidedPath\+'\/'\+m\.action/);
+ assert.match(main,/api\.request\(route\+'\/'\+m\.action/);
 });
 test('static frame cannot call provider or API; uses server plan and server receipt',()=>{
  const html=read('qovark-guided-recheck.html');
