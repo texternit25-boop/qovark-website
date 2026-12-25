@@ -6853,6 +6853,10 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 #qvBoot img{width:52px;height:52px;border-radius:14px;object-fit:contain}
 #qvBoot .qb-text{min-height:1.4em;letter-spacing:.04em;color:#b8c2d9;transition:opacity .22s ease}
 #qvBoot .qb-text.qb-swap{opacity:0}
+#qvBoot .qb-bar{width:150px;height:3px;border-radius:3px;background:rgba(184,194,217,.18);overflow:hidden}
+#qvBoot .qb-bar i{display:block;height:100%;width:var(--qb-progress,25%);border-radius:inherit;background:linear-gradient(90deg,#00d9ff,#a77aff);transition:width .7s cubic-bezier(.2,.7,.2,1)}
+#qvBoot .qb-skip{position:absolute;bottom:max(28px,env(safe-area-inset-bottom));padding:8px 18px;border:1px solid rgba(184,194,217,.25);border-radius:999px;background:transparent;color:#b8c2d9;font:inherit;font-size:.78rem;opacity:0;pointer-events:none;transition:opacity .3s ease}
+#qvBoot.qb-can-skip .qb-skip{opacity:1;pointer-events:auto}
 @keyframes qb-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#qvBoot .qb-ring{animation-duration:6s}}
 </style>
@@ -6861,33 +6865,46 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <div id="qvBoot" role="status" aria-live="polite" aria-label="QOVARK is starting">
   <div class="qb-hud" aria-hidden="true"><i class="qb-ring qb-r1"></i><i class="qb-ring qb-r2"></i><i class="qb-ring qb-r3"></i><img src="qovark-logo-128.png" alt="" width="52" height="52"></div>
   <div class="qb-text" id="qvBootText">Starting QOVARK…</div>
+  <div class="qb-bar" aria-hidden="true"><i></i></div>
+  <button type="button" class="qb-skip">Skip</button>
 </div>
 <script id="qv-boot-script">
 (() => {
   "use strict";
   const box = document.getElementById("qvBoot"), text = document.getElementById("qvBootText");
   if (!box) return;
-  const steps = ["Starting QOVARK…", "Restoring your workspace…", "Loading your tasks…", "Almost ready…"];
+  // First open of a session shows the full 3.4 s sequence; later opens in the same tab are brief.
+  let seen = false;
+  try { seen = sessionStorage.getItem("qv_boot_seen") === "1"; sessionStorage.setItem("qv_boot_seen", "1"); } catch (_) {}
+  const STEP_MS = seen ? 350 : 850, steps = [
+    ["Starting QOVARK…", () => true],
+    ["Checking your session…", () => document.readyState !== "loading"],
+    ["Scanning your workspace…", () => window.__TEXTER_MODULE_READY === true],
+    ["Ready", () => document.readyState === "complete"]
+  ];
   const started = Date.now();
-  let i = 0, done = false;
-  const swap = setInterval(() => {
-    if (done || i >= steps.length - 1) return;
-    i += 1;
+  let i = 0, stepAt = started, done = false;
+  function show(n) {
     text.classList.add("qb-swap");
-    setTimeout(() => { text.textContent = steps[i]; text.classList.remove("qb-swap"); }, 200);
-  }, 1100);
+    setTimeout(() => { text.textContent = steps[n][0]; text.classList.remove("qb-swap"); }, 160);
+    box.style.setProperty("--qb-progress", ((n + 1) / steps.length * 100) + "%");
+  }
   function finish() {
     if (done) return;
-    done = true; clearInterval(swap); clearInterval(poll);
+    done = true; clearInterval(poll);
     box.classList.add("qv-boot-done");
     setTimeout(() => box.remove(), 700);
   }
-  // Leave once the app module is ready and the page has loaded, after a short minimum so it never flashes.
+  // Each step waits for its real condition and a minimum time, so the text is readable and honest.
   const poll = setInterval(() => {
-    const age = Date.now() - started;
-    if ((window.__TEXTER_MODULE_READY === true && document.readyState === "complete" && age > 700) || age > 9000) finish();
-  }, 120);
-  if (window.__TEXTER_MODULE_ERROR) finish();
+    const now = Date.now();
+    if (now - started > 9000 || window.__TEXTER_MODULE_ERROR) return finish();
+    if (i < steps.length - 1 && now - stepAt >= STEP_MS && steps[i + 1][1]()) { i += 1; stepAt = now; show(i); }
+    else if (i === steps.length - 1 && now - stepAt >= STEP_MS) finish();
+  }, 100);
+  box.querySelector(".qb-skip")?.addEventListener("click", finish);
+  setTimeout(() => box.classList.add("qb-can-skip"), 1500);
+  show(0);
 })();
 </script>
 
