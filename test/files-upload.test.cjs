@@ -21,6 +21,7 @@ function setup({ signedIn = true, response, reject, folderId = null } = {}) {
     pxxlRequest: async (route, options) => { log.requests.push({ route, options }); if (reject) throw reject; return response; },
     loadPxxlWorkspace: async () => { log.reloads++; },
     renderFiles: () => { log.renders++; },
+    feedbackMessage:(error,context,fallback)=>require("../workspace-feedback").describe(error,{context,fallback,offline:false}),
     showToast: m => log.toasts.push(m), showHUD: () => log.hud++, hideHUD: () => log.hud--
   });
   vm.runInContext(part("  // Signed-in Files uploads must be stored", "  // TEXTER uses the dedicated workspace verification API."), ctx);

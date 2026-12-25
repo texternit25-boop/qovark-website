@@ -6842,10 +6842,18 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 #projectList select {max-width:62%;margin-right:6px}
 #chatHistoryList > .work-editor {height:auto!important;display:flex!important;flex:0 0 auto!important}
 </style>
+<script src="./workspace-feedback.js?v=20261225.clear-feedback"></script>
+<style id="qovark-connection-feedback">
+#qovarkConnectionStatus{position:absolute;z-index:12500;top:72px;left:50%;transform:translateX(-50%);pointer-events:none;max-width:min(90%,300px);box-sizing:border-box;padding:5px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text-muted);font-size:11px;line-height:1.3;text-align:center;white-space:normal;box-shadow:0 3px 12px rgba(0,0,0,.12)}
+#qovarkConnectionStatus[hidden]{display:none!important}
+body.keyboard-open #qovarkConnectionStatus{display:none!important}
+@media(min-width:768px){#qovarkConnectionStatus{top:78px;left:calc(50% + 30px)}}
+</style>
 </head>
 <body>
 
 <div class="app" id="appContent">
+  <div id="qovarkConnectionStatus" role="status" aria-live="polite" hidden></div>
   <input type="file" id="globalFileInput" accept="*/*" style="display:none;">
   <!-- Retained hidden compatibility input; camera actions now use an in-app live preview. -->
   <input type="file" id="nativePhoneCameraInput" accept="image/*" style="display:none;">
@@ -7578,7 +7586,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div class="error-text" id="confirmPasswordError">Passwords do not match.</div>
     </div>
 
-    <div class="error-text" id="authError" style="max-width:340px; width:100%; margin-bottom:6px;">Error</div>
+    <div class="error-text" id="authError" role="alert" aria-live="polite" style="max-width:340px; width:100%; margin-bottom:6px;"></div>
     <button type="button" class="main-btn" id="authBtn">Sign in</button>
     <button type="button" class="qv-closed-link" id="switchMode">New to QOVARK? Account creation</button>
   </div>
@@ -8034,20 +8042,11 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     if (Array.isArray(cached)) appState.messages = cached.slice(-100);
   } catch { appState.messages = []; }
 
-  function safeUserMessage(message, fallback = "Something went wrong. Please try again.") {
-    const value = String(message || "").trim();
-    if (!value) return fallback;
-    const technical = /(?:TypeError|ReferenceError|SyntaxError|InternalServerError|FirebaseError|PostgrestError|SQLSTATE|stack trace|traceback|node_modules|\/api\/|https?:\/\/|ECONN[A-Z]+|ETIMEDOUT|ENOTFOUND|JWT|service[_ -]?role|column .* does not exist|relation .* does not exist|request failed|server returned\s+[45]\d\d|\bfailed\b|\b(?:error|failure|exception)\b|\b(?:could not|unable to)\b|at\s+[^\n]+\([^\n]+:\d+:\d+\))/i.test(value);
-    return technical ? fallback : value.slice(0, 420);
-  }
+  function safeUserMessage(message, fallback="This action could not be completed. Please try again.") {return window.QovarkFeedback?.safeText(message,fallback)??fallback;}
   function toast(message) {
-    const node = $("customToast"), label = $("toastMessage");
-    if (node && label) {
-      label.textContent = safeUserMessage(message);
-      node.classList.add("show");
-      clearTimeout(window.__texterBootToastTimer);
-      window.__texterBootToastTimer = setTimeout(() => node.classList.remove("show"), 3500);
-    }
+    const node=$("customToast"),label=$("toastMessage");
+    const clean=window.QovarkFeedback?.notice(message,{offline:window.QovarkFeedback?.isOffline()});
+    if(node&&label&&clean){label.textContent=clean;node.classList.add("show");clearTimeout(window.__texterBootToastTimer);window.__texterBootToastTimer=setTimeout(()=>node.classList.remove("show"),3500);}
   }
   function stop(event) {
     event.preventDefault();
@@ -8230,6 +8229,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     if (appState.busy) return;
     const input = $("userInput"), action = $("actionBtn"), text = String(input?.value || "").trim();
     if (!text) return;
+    if(window.QovarkFeedback?.isOffline()){window.QovarkFeedback.setConnectionState("offline");return;}
     appState.busy = true;
     if (input) { input.value = ""; input.style.height = "auto"; }
     if (action) action.disabled = true;
@@ -8330,6 +8330,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         openOverlay("accountProfileOverlay");
       } else openOverlay("accountOverlay");
     });
+    else if(hit("#authBtn,#googleSignInBtn"))doHandle(()=>{const error=$("authError");if(error){error.textContent=window.QovarkFeedback?.isOffline()?"You’re offline. Reconnect to sign in.":"Account services are still connecting. Wait a moment and retry.";error.classList.add("visible");error.setAttribute("role","alert");error.setAttribute("aria-live","polite");}if(window.QovarkFeedback?.isOffline())window.QovarkFeedback.setConnectionState("offline");});
     else if (hit("#closeAccountOverlayBtn")) doHandle(() => {
       clearEarlyAuthFields(); closeOverlays();
       const shouldReturn = earlySettingsReturnPending;
@@ -8445,8 +8446,8 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     // Do not silently swallow controls that need Firebase or the full app module.
     const button = hit("button, [role='button'], .nav-item, .center-nav, .sheet-item");
     if (button && !button.matches("[disabled], .disabled")) {
-      const id = button.id || button.textContent?.trim().slice(0, 42) || "control";
-      toast(`${id}: this feature needs the QOVARK app services to finish loading. Check the connection and reload if it persists.`);
+      if(window.QovarkFeedback?.isOffline())window.QovarkFeedback.setConnectionState("offline");
+      else {const unavailable=Boolean(window.__TEXTER_MODULE_ERROR);window.QovarkFeedback?.setConnectionState(unavailable?"unavailable":"loading");toast(unavailable?"Online services are unavailable. Reload the workspace to retry.":"This feature is still connecting. Wait a moment and retry.");}
     }
   }, true);
 
@@ -8484,7 +8485,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   setTimeout(() => {
     if (!window.__TEXTER_MODULE_READY) {
       window.__TEXTER_MODULE_ERROR = window.__TEXTER_MODULE_ERROR || "Firebase modules did not finish loading.";
-      toast("Offline-safe interface active. Local chat history and navigation remain available; AI and cloud sync need QOVARK account services.");
+      window.QovarkFeedback?.setConnectionState(window.QovarkFeedback?.isOffline()?"offline":"unavailable");
     }
   }, 7000);
   window.addEventListener("error", event => {
@@ -8689,20 +8690,22 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   // The offline boot layer has its own private text sanitizer; the full app
   // needs a module-scoped version for alerts and customer-facing notifications.
-  function safeUserFacingText(message, fallback = "Something went wrong. Please try again.") {
-    const value = String(message || "").trim();
-    if (!value) return fallback;
-    const technical = /(?:TypeError|ReferenceError|SyntaxError|InternalServerError|FirebaseError|PostgrestError|SQLSTATE|stack trace|traceback|node_modules|\/api\/|https?:\/\/|ECONN[A-Z]+|ETIMEDOUT|ENOTFOUND|JWT|service[_ -]?role|column .* does not exist|relation .* does not exist|request failed|server returned\s+[45]\d\d|\bfailed\b|\b(?:error|failure|exception)\b|\b(?:could not|unable to)\b|at\s+[^\n]+\([^\n]+:\d+:\d+\))/i.test(value);
-    return technical ? fallback : value.slice(0, 420);
+  function safeUserFacingText(message, fallback = "This action could not be completed. Please try again.") {
+    return window.QovarkFeedback?.safeText(message,fallback) ?? fallback;
   }
+
+  function feedbackMessage(error,context="general",fallback){return window.QovarkFeedback?.describe(error,{context,fallback,offline:!qovarkIsOnline()})||fallback||"This action could not be completed. Please try again.";}
+  function setAuthFeedback(error,context="auth"){if(!authError)return;authError.textContent=feedbackMessage(error,context);authError.classList.add("visible");authError.setAttribute("role","alert");authError.setAttribute("aria-live","polite");}
+  function inlineActionFeedback(button,error,context){if(!button)return;let target=document.getElementById("qv-inline-"+button.id);if(!target){target=document.createElement("div");target.id="qv-inline-"+button.id;target.className="error-text";target.setAttribute("role","alert");button.before(target);}target.textContent=error?feedbackMessage(error,context):"";target.classList.toggle("visible",Boolean(error));}
 
   let qovarkToastTimer = null;
   function showToast(message) {
     const toast = document.getElementById('customToast');
     const toastMsg = document.getElementById('toastMessage');
     if (!toast || !toastMsg) return;
-    const clean = safeUserFacingText(message);
-    toastMsg.textContent = clean.length > 150 ? `${clean.slice(0, 147).trimEnd()}…` : clean;
+    const clean=window.QovarkFeedback?.notice(message,{offline:!qovarkIsOnline()});
+    if(!clean)return;
+    toastMsg.textContent=clean;
     toast.classList.add('show');
     clearTimeout(qovarkToastTimer);
     qovarkToastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
@@ -9308,7 +9311,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   function setEmailVerificationError(message) {
     if (!emailVerificationError) return;
-    emailVerificationError.textContent = String(message || "Could not verify this code.");
+    emailVerificationError.textContent = feedbackMessage(message,"verification","Could not verify this code. Please try again.");
     emailVerificationError.classList.add("visible");
   }
 
@@ -9392,7 +9395,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       showToast("Email verified. Welcome back.");
     } catch (error) {
       hideHUD();
-      setEmailVerificationError(safeUserFacingText(error.message, "Verification failed. Please try again."));
+      setEmailVerificationError(error);
     } finally {
       emailVerificationBusy = false;
       if(emailVerificationVerifyBtn)emailVerificationVerifyBtn.textContent="Verify email";updateEmailVerificationButton();
@@ -9411,7 +9414,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       if (emailVerificationError) { emailVerificationError.textContent = ""; emailVerificationError.classList.remove("visible"); }
       showToast("A new verification code has been requested.");
     } catch (error) {
-      setEmailVerificationError(error.message || "Could not resend the code yet.");
+      setEmailVerificationError(error);
     } finally {
       emailVerificationResendBtn.disabled = false;
     }
@@ -10291,7 +10294,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
           }
           await triggerAndroidAppChooser(null, "QOVARK_Response", answerText, format, "", "chat");
         } catch (error) {
-          showToast(error.message || "QOVARK could not verify or prepare this file.");
+          showToast(feedbackMessage(error,"general","QOVARK could not verify or prepare this file."));
         } finally { button.disabled = false; }
       });
       card.appendChild(button);
@@ -11139,38 +11142,23 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       chatContainer.classList.add("expanded");
       return finalAnswer.trim();
     } catch (error) {
-      if (isCurrentRequest()) lastAIError = error;
+      if (isCurrentRequest()) lastAIError=window.QovarkFeedback?.asError(error,{context:"chat",offline:!qovarkIsOnline(),remote:Boolean(error?.status||error?.code)})||error;
       return null;
     } finally {
       try { await reader?.cancel(); } catch {}
       clearTimeout(timeoutId);
       if (activeFastChatController === controller) activeFastChatController = null;
-      if (isCurrentRequest()) {hideHUD();qovarkBetaUsage?.refresh(true);}
+      if (isCurrentRequest()) {hideHUD();if(qovarkIsOnline())qovarkBetaUsage?.refresh(true);}
     }
   }
 
     function showConnectionError() {
-    const msgDiv = document.createElement("div");
-    msgDiv.classList.add("message", "ai-message", "error-message");
-    msgDiv.innerHTML = `
-      <div class="error-card">
-        <div class="error-icon"><i class="fa-solid fa-wifi"></i></div>
-        <div class="error-content">
-          <h4>${lastAIError?.code === "AUTH_REQUIRED" ? "Sign in required" : lastAIError?.code === "BETA_PROCESSING_NOT_ENABLED" ? "Processing unavailable" : ["daily_limit","weekly_limit","shared_capacity","model_capacity","BETA_CREDITS_REQUIRED"].includes(lastAIError?.code) ? "Usage limit" : lastAIError?.status === 429 ? "QOVARK is busy" : "Connection issue"}</h4>
-          <p>${lastAIError?.code === "AUTH_REQUIRED"
-            ? "Sign in to your QOVARK account to use Fast Chat, then resend your message. Your message is still saved on this device."
-            : lastAIError?.code === "BETA_PROCESSING_NOT_ENABLED"
-              ? "New AI responses are not available for this account. Your saved work is still available."
-              : ["daily_limit","weekly_limit","shared_capacity","model_capacity","BETA_CREDITS_REQUIRED"].includes(lastAIError?.code)
-              ? "Your account allowance or shared capacity is currently limited. Open Usage & credits for details."
-              : lastAIError?.status === 429
-              ? "QOVARK is busy right now. Please try again shortly."
-              : "We couldn't complete your request. Please check your connection and try again."}</p>
-        </div>
-      </div>`;
-    chatContainer.appendChild(msgDiv);
-    chatContainer.scrollTop = chatContainer.scrollHeight;
-    updateScrollBottomButton();
+    const error=lastAIError,code=error?.code;
+    const title=code==="AUTH_REQUIRED"?"Sign in required":code==="BETA_PROCESSING_NOT_ENABLED"?"Processing unavailable":["daily_limit","weekly_limit","shared_capacity","model_capacity","BETA_CREDITS_REQUIRED","FEATURE_QUOTA_EXCEEDED","PLAN_OR_CREDIT_REQUIRED"].includes(code)?"Usage limit":["FAST_CHAT_FILE_TOO_LARGE","FAST_CHAT_PDF_PAGE_LIMIT","FAST_CHAT_FILE_NO_TEXT"].includes(code)?"Attachment issue":code==="CHAT_HISTORY_SAVE_FAILED"?"Conversation not confirmed":!qovarkIsOnline()?"You are offline":error?.status===429?"QOVARK is busy":"Reply unavailable";
+    const detail=code==="AUTH_REQUIRED"?"Sign in to your QOVARK account, then resend your message. It is still saved on this device.":feedbackMessage(error,"chat","QOVARK could not complete your response. Please try again.");
+    const msgDiv=document.createElement("div");msgDiv.classList.add("message","ai-message","error-message");
+    msgDiv.innerHTML=`<div class="error-card"><div class="error-icon"><i class="fa-solid fa-circle-info"></i></div><div class="error-content"><h4>${escapeHTML(title)}</h4><p>${escapeHTML(detail)}</p></div></div>`;
+    chatContainer.appendChild(msgDiv);chatContainer.scrollTop=chatContainer.scrollHeight;updateScrollBottomButton();
   }
 
   chatContainer.addEventListener("click", async event => {
@@ -11455,6 +11443,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
   async function sendMessage() {
     if (isTyping || activeFastChatSendLock !== null) return;
+    if(!qovarkIsOnline()){window.QovarkFeedback?.setConnectionState("offline");return;}
     if(qovarkBetaUsage?.blocked('chat')){qovarkBetaUsage.open();return;}
     if(qovarkBetaUsage?.isMetered()&&editingUserMessageId){
       showToast('Start a new message instead. Editing is not available with the current allowance.');return;
@@ -11574,7 +11563,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       }
     } catch (error) {
       if ((auth.currentUser?.uid || null) === sendingUid && activeFastChatId === sendingChatId && sendToken === activeFastChatSendToken) {
-        showToast(error?.message || "Could not send this message. Please try again.");
+        showToast(feedbackMessage(error,"general","Could not send this message. Please try again."));
       }
     } finally {
       if (activeFastChatSendLock === sendToken) activeFastChatSendLock = null;
@@ -12890,7 +12879,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       updateNavLockState();
     }
     if (index === 2 && auth.currentUser && !texterProfile) {
-      loadPxxlProfile().then(() => switchTab(index, options)).catch(error => showToast(error.message || "Could not load your security profile."));
+      loadPxxlProfile().then(() => switchTab(index, options)).catch(error => showToast(feedbackMessage(error,"general","Could not load your security profile.")));
       return;
     }
     const scope = scopeForTab(index);
@@ -13429,7 +13418,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
   let pagesLiveRefreshBusy = false;
   setInterval(async () => {
-    if (!auth.currentUser || document.hidden || pagesLiveRefreshBusy) return;
+    if (!auth.currentUser || document.hidden || pagesLiveRefreshBusy || !qovarkIsOnline()) return;
     pagesLiveRefreshBusy = true;
     try {
       await Promise.allSettled([loadPxxlWorkspace({ quiet: true }), loadPxxlAlerts()]);
@@ -13485,7 +13474,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
             </div>
           </div>
         </div>
-        <div class="page-card-description">${escapeHTML(String(page.prompt || page.description || (page.status === 'failed' ? 'Something went wrong. Please try again.' : (isReady ? 'Your report is ready to review.' : 'Your report is still being prepared.'))).trim().slice(0, 150))}</div>
+        <div class="page-card-description">${escapeHTML(String(page.prompt || page.description || (page.status === 'failed' ? 'Report not completed. Review the task before retrying.' : (isReady ? 'Your report is ready to review.' : 'Your report is still being prepared.'))).trim().slice(0, 150))}</div>
         <div class="page-card-actions">
           <button type="button" class="page-action-btn open-page-btn"><i class="fa-solid fa-book-open"></i> Open</button>
           <button type="button" class="page-action-btn reload-page-btn"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
@@ -13533,7 +13522,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
           if (activeReaderPage?.id === page.id) document.getElementById('reportReaderModal')?.classList.remove('active');
           await loadPxxlWorkspace();
           showToast('Report deleted.');
-        } catch { showToast('Something went wrong. Please try again.'); }
+        } catch(error) { showToast(feedbackMessage(error,'report','Report could not be deleted. No deletion was confirmed.')); }
       });
       pagesList.appendChild(card);
     });
@@ -13922,7 +13911,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       sheet.classList.add("open");
       sheet.setAttribute("aria-hidden", "false");
     } catch (error) {
-      showToast(error.message || "Could not prepare this file.");
+      showToast(feedbackMessage(error,"general","Could not prepare this file."));
     }
   }
 
@@ -14064,7 +14053,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       }
       document.getElementById("reportExportModal")?.classList.add("active");
     } catch (error) {
-      showToast(error.message || "QOVARK could not verify the export options.");
+      showToast(feedbackMessage(error,"general","QOVARK could not verify the export options."));
     }
   });
   document.getElementById("reportExportModalOptions")?.addEventListener("click", event => {
@@ -14114,7 +14103,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       syncQovarkReportExportUI(requestedFormat);
     }
     const content = page.status === 'failed' || page.sourceStatus === 'failed'
-      ? 'Something went wrong while preparing this report. Please try again from Pages.'
+      ? 'This report was not completed. Review its task in Pages before retrying.'
       : String(page.content ?? page.final_report ?? "This report is still being prepared. Its status will update automatically when it is ready.");
     const reportBody = document.getElementById('readerReportContent');
     reportBody.innerHTML = formatAIText(content);
@@ -14414,7 +14403,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       updateQovarkExportHud("error");
       await new Promise(resolve => window.setTimeout(resolve, 700));
       closeQovarkExportHud();
-      showToast(error?.message || "Could not download this report.");
+      showToast(feedbackMessage(error,"general","Could not download this report."));
       return false;
     } finally {
       closeQovarkExportHud();
@@ -14570,7 +14559,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       requestPinAccess({
         reason: 'share the protected file "' + String(item.name || "workspace file") + '"',
         alwaysVerify: true,
-        onSuccess: () => { qovarkShareWorkspaceFile(item).catch(error => showToast(error?.message || "Could not share this file.")); }
+        onSuccess: () => { qovarkShareWorkspaceFile(item).catch(error => showToast(feedbackMessage(error,"general","Could not share this file."))); }
       });
       return false;
     }
@@ -14578,7 +14567,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       const file = await qovarkResolveWorkspaceShareFile(item);
       return await qovarkSharePreparedFile(file, item.name || "QOVARK file", "Shared from QOVARK.");
     } catch (error) {
-      showToast(error?.message || "Could not prepare this file for sharing.");
+      showToast(feedbackMessage(error,"general","Could not prepare this file for sharing."));
       return false;
     }
   }
@@ -14625,7 +14614,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         }
         showQovarkCreatedShare(data, "report");
       } catch (error) {
-        showToast(error?.message || "Could not create a report share link.");
+        showToast(feedbackMessage(error,"general","Could not create a report share link."));
       } finally {
         qovarkShareBusy = false;
         if (button) button.disabled = false;
@@ -15271,7 +15260,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const card = document.createElement('div');
       card.className = `alert-card ${alert.unread ? 'unread' : ''} ${alertIsFailure ? 'failed' : ''}`;
       const safeTitle = alertIsFailure ? 'Work failed' : safeUserFacingText(alert.title || 'Workspace update', 'Workspace update');
-      const safeDescription = alertIsFailure ? 'Something went wrong. Please try again from Pages.' : safeUserFacingText(alert.desc || 'Your workspace has an update.', 'Your workspace has an update.');
+      const safeDescription = alertIsFailure ? 'The report did not complete. Open its task in Pages for its latest status.' : safeUserFacingText(alert.desc || 'Your workspace has an update.', 'Your workspace has an update.');
       card.innerHTML = `
         <div class="alert-icon"><i class="fa-solid fa-bolt"></i></div>
         <div class="alert-content">
@@ -15290,7 +15279,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
           myAlertsData = myAlertsData.filter(item => item !== alert);
           renderAlerts();
           showToast('Alert deleted.');
-        } catch { showToast('Something went wrong. Please try again.'); }
+        } catch(error) { showToast(feedbackMessage(error,'general','Alert could not be deleted. No deletion was confirmed.')); }
       });
       card.addEventListener('click', () => {
         alert.unread = false;
@@ -15922,7 +15911,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const headers = new Headers(fetchOptions.headers || {});
     const pin = securityPin !== undefined ? String(securityPin) : texterSecurityPin;
     if (user) {
-      const token = await user.getIdToken();
+      let token;try{token=await user.getIdToken();}catch(error){throw window.QovarkFeedback?.asError(error,{context:"account",offline:!qovarkIsOnline()})||error;}
       if (auth.currentUser?.uid !== user.uid) throw new Error("Your account changed. Please try again.");
       headers.set("Authorization", `Bearer ${token}`);
     }
@@ -15931,16 +15920,18 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (!isForm && fetchOptions.body !== undefined && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
-    const response = await fetch(`${PXXL_BASE}${path}`, { ...fetchOptions, headers });
+    const context=window.QovarkFeedback?.contextFor(path)||"general";
+    let response;
+    try{response=await fetch(`${PXXL_BASE}${path}`,{...fetchOptions,headers});}
+    catch(error){if(error?.name==="AbortError")throw error;throw window.QovarkFeedback?.asError(error,{context,network:true,offline:!qovarkIsOnline()})||error;}
     const type = response.headers.get("content-type") || "";
     if (response.ok && onSnapshot && type.includes("text/event-stream")) {
       return readDeepAnalysisSse(response,(event,value)=>{
         if(event==="snapshot")onSnapshot(value);
       },fetchOptions.signal);
     }
-    const data = type.includes("application/json")
-      ? await response.json()
-      : { message: await response.text() };
+    let data={};
+    try{data=type.includes("application/json")?await response.json():{message:await response.text()};}catch(error){if(response.ok)throw window.QovarkFeedback?.asError({code:"QOVARK_RESPONSE_INVALID"},{context})||new Error("The response could not be verified.");}
 
     if (!response.ok) {
       if (data?.code === "PIN_INVALID") {
@@ -15961,11 +15952,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
                 ? "PIN_INVALID"
                 : undefined
       );
-      const error = new Error(message);
-      error.status = response.status;
-      error.code = inferredPinCode;
-      error.payload = data;
-      throw error;
+      const info={message,status:response.status,code:inferredPinCode,payload:data};
+      const error=window.QovarkFeedback?.asError(info,{context,remote:true,offline:!qovarkIsOnline()})||new Error("This online action could not be completed.");
+      error.status=response.status;error.code=inferredPinCode;error.payload=data;throw error;
     }
     return data;
   }
@@ -16121,7 +16110,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if (!data?.success || !data.url || !data.shareId) throw new Error("The sharing service did not return a valid link.");
       showQovarkCreatedShare(data, "chat");
     } catch (error) {
-      showToast(error?.message || "Could not create a share link. Check your connection and saved chat history.");
+      showToast(feedbackMessage(error,"general","Could not create a share link. Check your connection and saved chat history."));
     } finally {
       qovarkShareBusy = false;
       if (button) button.disabled = false;
@@ -16189,7 +16178,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if (!data?.success || !data.url || !data.shareId) throw new Error("The sharing service did not return a valid link.");
       showQovarkCreatedShare(data, "message");
     } catch (error) {
-      showToast(error?.message || "Could not create a message link.");
+      showToast(feedbackMessage(error,"general","Could not create a message link."));
     } finally {
       qovarkShareBusy = false;
     }
@@ -16337,7 +16326,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
                 await openQovarkShareManager(true);
               } catch (error) {
                 revoke.disabled = false;
-                showToast(error?.message || "Could not revoke this share link.");
+                showToast(feedbackMessage(error,"general","Could not revoke this share link."));
               }
             });
             row.appendChild(revoke);
@@ -16357,7 +16346,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
                 await openQovarkShareManager(true);
               } catch (error) {
                 purge.disabled = false;
-                showToast(error?.message || "Could not delete this link.");
+                showToast(feedbackMessage(error,"general","Could not delete this link."));
               }
             });
             row.appendChild(purge);
@@ -16692,7 +16681,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if (continuation) await continuation();
       else if (wasOnboarding) finishPinOnboarding();
     } catch (error) {
-      errorEl.textContent = error.message || "Could not save or verify PIN.";
+      errorEl.textContent = feedbackMessage(error,"pin","Could not save or verify the Security PIN.");
       if (error.status === 423) texterSecurityPin = null;
     } finally { button.disabled = false; }
   }
@@ -16771,7 +16760,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       close();
       showToast("Security preferences saved.");
     } catch (error) {
-      status.textContent = error.message || "Could not save. No protection change was confirmed.";
+      status.textContent = feedbackMessage(error,"pin","No protection change was confirmed. Please retry.");
     } finally {
       savingSecurityScopes = false;
       button.disabled = cancel.disabled = false;
@@ -16839,7 +16828,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       return false;
     }
     if (!texterProfile) {
-      try { await loadPxxlProfile(); } catch (error) { showToast(error.message || "Could not load your security profile."); return false; }
+      try { await loadPxxlProfile(); } catch (error) { showToast(feedbackMessage(error,"general","Could not load your security profile.")); return false; }
     }
     const hasPin = hasConfiguredSecurityPin();
     if (!hasPin && !allowSet) { showToast("Create a Security PIN in Security & Privacy first."); return false; }
@@ -17143,7 +17132,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
           reportTaskId:a.report_task_id, reportVersion:a.report_version,
           checkId:a.texter_check_id, checkKind:a.texter_check_kind,
           title: a.texter_check_id ? 'Your Smart Recheck is ready' : isReadyNotice ? 'Your work is ready' : (isProblemNotice ? 'Work failed' : safeUserFacingText(sourceTitle || 'Workspace update', 'Workspace update')),
-          desc: a.texter_check_id ? 'Open the saved findings in Smart Recheck.' : isReadyNotice ? 'Your Deep Analysis report is ready. Open Pages to review it.' : (isProblemNotice ? 'Something went wrong. Please try again from Pages.' : 'Your workspace has an update.'),
+          desc: a.texter_check_id ? 'Open the saved findings in Smart Recheck.' : isReadyNotice ? 'Your Deep Analysis report is ready. Open Pages to review it.' : (isProblemNotice ? 'The report did not complete. Open its task in Pages for its latest status.' : 'Your workspace has an update.'),
           duration: safeUserFacingText(a.duration_text || '', ''), unread: !a.is_read,
           createdAt: a.created_at ? new Date(a.created_at).getTime() : Date.now(), documentId: a.document_id
         };
@@ -17160,6 +17149,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   }
 
   async function refreshPxxlData() {
+    if(!qovarkIsOnline())return;
     await Promise.allSettled([loadPxxlWorkspace(), loadPxxlAlerts()]);
   }
 
@@ -17221,7 +17211,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
       showQovarkCreatedShare(data, "chat");
     } catch (error) {
-      showToast(error?.message || "Could not create a share link for this conversation.");
+      showToast(feedbackMessage(error,"general","Could not create a share link for this conversation."));
     } finally {
       qovarkShareBusy = false;
       if (button) button.disabled = false;
@@ -17268,7 +17258,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       await renderFastChatHistory();
     } catch (error) {
       if (button) button.disabled = false;
-      showToast(error?.message || "Could not delete this conversation. Your saved history was not changed.");
+      showToast(feedbackMessage(error,"general","Could not delete this conversation. Your saved history was not changed."));
     }
   }
 
@@ -17909,7 +17899,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       liveCapabilities = await loadQovarkExportCapabilities(true);
     } catch (error) {
       qovarkDeepAnalysisSubmitting = false;
-      showToast(error.message || "QOVARK could not verify the active export formats. No task was submitted.");
+      showToast(feedbackMessage(error,"general","QOVARK could not verify the active export formats. No task was submitted."));
       return;
     }
     if (generation !== deepAnalysisSubmissionGeneration || owner !== auth.currentUser?.uid) return;
@@ -18091,7 +18081,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         }
         return;
       }
-      showToast(error.message || "Could not submit the analysis task.");
+      showToast(feedbackMessage(error,"general","Could not submit the analysis task."));
     } finally {
       if (submissionGeneration === deepAnalysisSubmissionGeneration && auth.currentUser?.uid === submittingUid) {
         qovarkDeepAnalysisSubmitting = false;
@@ -18148,7 +18138,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       let capabilities;
       try { capabilities = await loadQovarkExportCapabilities(true); }
       catch (error) {
-        showToast(error.message || "QOVARK could not verify which file formats are available.");
+        showToast(feedbackMessage(error,"general","QOVARK could not verify which file formats are available."));
         return;
       }
       if (owner !== auth.currentUser?.uid || generation !== deepAnalysisSubmissionGeneration ||
@@ -18278,7 +18268,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     }
     if (code === "auth/requires-recent-login") return "For security, sign out and sign back in to this same account, then try connecting the method again.";
     if (code === "auth/weak-password") return "Choose a stronger password with at least 8 characters.";
-    return safeUserFacingText(error?.message, "The sign-in method could not be connected. Please try again.");
+    return feedbackMessage(error,"auth","The sign-in method could not be connected. Please try again.");
   }
   async function qovarkConnectGoogleToCurrentAccount() {
     const user = auth.currentUser;
@@ -18351,6 +18341,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const okPass = validatePasswordField();
       const okConfirm = validateConfirmPasswordField();
       if (!(okUser && okEmail && okPass && okConfirm)){[usernameInput,emailInput,passwordInput,confirmPasswordInput].find(el=>el.classList.contains("input-error")&&el.getClientRects().length)?.focus();return;}
+      if(!qovarkIsOnline()){setAuthFeedback({code:"QOVARK_OFFLINE"});return;}
       qovarkAuthActionBusy=true;
       try{
         showHUD("Connecting…",true);
@@ -18359,9 +18350,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         if(!emailReady){hideHUD();return;}
         await loadPxxlProfile();await refreshPxxlData();
         resetAuthFields();hideHUD();closeAllOverlays();showToast("Welcome back.");
-      }catch(error){hideHUD();if(error?.code==='REGISTRATION_CLOSED'&&auth.currentUser){await rejectUnadmittedIdentity(auth.currentUser);return;}authError.textContent=safeUserFacingText(error.message,"Something went wrong. Please try again.");authError.classList.add("visible");}
+      }catch(error){hideHUD();if(error?.code==='REGISTRATION_CLOSED'&&auth.currentUser){await rejectUnadmittedIdentity(auth.currentUser);return;}setAuthFeedback(error);}
       finally{qovarkAuthActionBusy=false;}
     } else if (target.id === "googleSignInBtn") {
+      authError.classList.remove("visible");
+      if(!qovarkIsOnline()){setAuthFeedback({code:"QOVARK_OFFLINE"});return;}
       qovarkAuthActionBusy=true;
       try {
         showHUD("Google sign-in", true);
@@ -18380,14 +18373,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       } catch (error) {
         hideHUD();
         if(error?.code==="REGISTRATION_CLOSED"&&auth.currentUser){await rejectUnadmittedIdentity(auth.currentUser);return;}
-        const code = String(error?.code || "");
-        authError.textContent = code === "auth/account-exists-with-different-credential"
-          ? "This email already has a QOVARK account using another sign-in method. Sign in with that original method first, then open Settings → Security & Privacy → Sign-in methods to connect Google. No account was merged."
-          : safeUserFacingText(error.message, "Something went wrong. Please try again.");
-        authError.classList.add("visible");
+        setAuthFeedback(error);
       }finally{qovarkAuthActionBusy=false;}
     } else if (target.id === "agreeBtn") {
       if(!auth.currentUser||texterProfile?.terms_accepted!==false)return;
+      inlineActionFeedback(target,null,"account");
       try {
         showHUD("Save terms", true);
         await savePxxlProfile({ termsAccepted: true });
@@ -18397,15 +18387,16 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         } else {
           transitionOverlay("Profile setup", profileOverlay, 450);
         }
-      } catch (error) { hideHUD(); showToast(error.message); }
+      } catch (error) { hideHUD(); inlineActionFeedback(target,error,"account"); }
     } else if (target.id === "saveProfileBtn") {
+      inlineActionFeedback(target,null,"account");
       try {
         showHUD("Save profile", true);
         const imageFile = document.getElementById("profileInput")?.files?.[0];
         await savePxxlProfile({ termsAccepted: Boolean(texterProfile?.terms_accepted) });
         if (imageFile) await uploadPxxlAvatar(imageFile);
         await loadPxxlProfile(); hideHUD(); transitionOverlay("Profile saved", finishOverlay, 450);
-      } catch (error) { hideHUD(); showToast(error.message || "Profile could not be saved."); }
+      } catch (error) { hideHUD(); inlineActionFeedback(target,error,"account"); }
     }
   }, true);
 
@@ -18614,7 +18605,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if(verificationError?.code==="REGISTRATION_CLOSED"){await rejectUnadmittedIdentity(user);return;}
       console.warn("QOVARK email verification gate:", verificationError);
       document.getElementById("historyAccountStatus").textContent = "Connect to the internet to check QOVARK account verification.";
-      showToast(verificationError.message || "Could not check account verification. Please try again.");
+      if(accountOverlay?.classList.contains("active"))setAuthFeedback(verificationError,"verification");else if(qovarkIsOnline() && !qovarkAuthActionBusy)showToast(feedbackMessage(verificationError,"verification","Could not check account verification. Please try again."));
       return;
     }
     if (!user.emailVerified) {
@@ -18721,9 +18712,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
     } else if (previousState !== nextState) {
       window.dispatchEvent(new Event(nextState ? "online" : "offline"));
-    } else if (nextState && previousType !== "unknown" && previousType !== nextType) {
-      showToast("Connection switched to " + qovarkNetworkTypeLabel(nextType) + ".");
     }
+    window.QovarkFeedback?.setConnectionState(nextState?"online":"offline");
   };
   try {
     if (window.TexterAndroid && typeof window.TexterAndroid.isNetworkOnline === "function") {
@@ -18737,14 +18727,12 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     console.warn("Native network status is not available yet.", error);
   }
 
-  window.addEventListener("offline", () => {
-    showToast("You're offline. Saved chats, profile and workspace lists remain available; cloud actions need internet.");
-  });
+  window.addEventListener("offline", () => {window.QovarkFeedback?.setConnectionState("offline");});
   window.addEventListener("online", () => {
     const routeLabel = qovarkNativeNetworkType && qovarkNativeNetworkType !== "unknown"
       ? " via " + qovarkNetworkTypeLabel(qovarkNativeNetworkType)
       : "";
-    showToast("Internet connection restored" + routeLabel + ".");
+    window.QovarkFeedback?.setConnectionState(qovarkIsOnline()?"online":"offline");
     if (!auth.currentUser) return;
     requestQovarkPushToken();
     loadPxxlProfile().catch(() => {});
@@ -18755,7 +18743,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   let qovarkWorkspaceRefreshInFlight = false;
   let qovarkLastWorkspaceRefreshAt = 0;
   async function refreshQovarkWorkspaceWhenVisible(force = false) {
-    if (!auth.currentUser || document.hidden || qovarkWorkspaceRefreshInFlight) return;
+    if (!auth.currentUser || document.hidden || qovarkWorkspaceRefreshInFlight || !qovarkIsOnline()) return;
     const now = Date.now();
     if (!force && now - qovarkLastWorkspaceRefreshAt < 15000) return;
     qovarkLastWorkspaceRefreshAt = now;
@@ -18819,7 +18807,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (!requireSignedIn()) return;
     showHUD("Refresh report", true);
     try { await loadPxxlWorkspace(); showToast("Pages refreshed."); }
-    catch (error) { showToast(error.message); }
+    catch (error) { showToast(feedbackMessage(error)); }
     finally { hideHUD(); }
   }, true);
 
@@ -18844,7 +18832,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
           is_secured: Boolean(page.is_secured || page.secured || remote.is_secured || remote.secured),
           outputFormat: remote.output_format || remote.outputFormat || page.outputFormat };
         showReportReader(merged);
-      } catch (error) { showToast(error.message || "Could not open report."); }
+      } catch (error) { showToast(feedbackMessage(error,"general","Could not open report.")); }
       finally { hideHUD(); }
     };
     const requiresPin = Boolean(page.is_secured || page.secured || page.secure_document || page.secureDocument || texterSecurityScopes.pages || texterSecurityScopes.reports || texterSecurityScopes.files);
@@ -18867,7 +18855,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       document.getElementById("newFolderNameInput").value = "";
       document.getElementById("folderModalOverlay").classList.remove("active");
       await loadPxxlWorkspace(); showToast(data.message || "Folder created.");
-    } catch (error) { showToast(error.message); }
+    } catch (error) { showToast(feedbackMessage(error)); }
   }, true);
 
   // Signed-in Files uploads must be stored in the same owner-scoped workspace as Android.
@@ -18909,7 +18897,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       return true;
     } catch (error) {
       if (auth.currentUser?.uid === ownerUid) {
-        showToast(error?.message || "QOVARK could not save the selected files.");
+        showToast(feedbackMessage(error,"general","QOVARK could not save the selected files."));
       }
       return false;
     } finally {
@@ -18952,8 +18940,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
       await loadPxxlWorkspace();
       showToast(isFolder ? "Folder and its contents deleted." : "Document deleted.");
-    } catch {
-      showToast("Something went wrong. Please try again.");
+    } catch(error) {
+      showToast(feedbackMessage(error,"files","File or folder could not be deleted. No deletion was confirmed."));
     }
   }, true);
 
@@ -19065,6 +19053,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   if (!currentUser) window.__qovarkReleaseComposer?.();
   window.__TEXTER_AUTH_RESTORED = true;
   window.__TEXTER_MODULE_READY = true;
+  window.QovarkFeedback?.setConnectionState(qovarkIsOnline()?"online":"offline");
   function watchTaskReport(documentId,title,version) {
     const user = auth.currentUser;
     if (!user || organizerLocked()) return;
@@ -19854,7 +19843,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     "We couldn't complete your request. Please check your connection and try again.":"Hatukuweza kukamilisha ombi lako. Tafadhali angalia muunganisho wako kisha ujaribu tena.",
     "Firebase modules did not finish loading.":"Moduli za Firebase hazikumaliza kupakia.",
     "Offline-safe interface active. Sign-in and cloud sync require Firebase connectivity; chat and navigation remain available.":"Kiolesura cha matumizi bila mtandao kimewashwa. Kuingia na usawazishaji wa wingu vinahitaji muunganisho wa Firebase; gumzo na urambazaji vinaendelea kupatikana.",
-    "Module loading failed":"Upakiaji wa moduli umeshindwa", "Something went wrong. Please try again from Pages.":"Hitilafu imetokea. Tafadhali jaribu tena kutoka kwenye Kurasa.",
+    "Module loading failed":"Upakiaji wa moduli umeshindwa", "The report did not complete. Open its task in Pages for its latest status.":"Hitilafu imetokea. Tafadhali jaribu tena kutoka kwenye Kurasa.",
     "Your workspace has an update.":"Nafasi yako ya kazi ina sasisho.", "Report access will appear here when the secure relay returns it.":"Ufikiaji wa ripoti utaonekana hapa mfumo salama wa kati utakapoirudisha.",
     "The generated export could not be downloaded.":"Faili iliyotengenezwa haikuweza kupakuliwa.", "No valid file was prepared for this format.":"Hakuna faili halali iliyoandaliwa kwa muundo huu.",
     "Could not prepare this file.":"Imeshindikana kuandaa faili hii.", "Workspace file":"Faili ya Nafasi ya Kazi", "Loading file contents…":"Inapakia maudhui ya faili…",
