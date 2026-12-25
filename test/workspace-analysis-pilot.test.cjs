@@ -35,7 +35,7 @@ test('public production task shows locked disabled action and never posts withou
 test('owner-only pilot uses the real credit label, requires confirmation and keeps retries idempotent',async()=>{
  const c=setup(false,{processingAllowed:true,creditMode:'pilot',creditUnits:1});
  await c.open();assert.equal(c.submit.hidden,false);assert.equal(c.input.hidden,false);assert.equal(c.input.parentElement.hidden,true);
- assert.equal(c.legend.textContent,'Confirm pilot credit');
+ assert.equal(c.legend.textContent,'Confirm limited test credit');
  await c.click();assert.equal(c.confirmation.hidden,false);assert.equal(c.posts.length,0);
  await c.click();assert.equal(c.posts.length,0);
  c.credit.checked=true;c.setFail(true);await c.click();

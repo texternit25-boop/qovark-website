@@ -119,15 +119,16 @@
           productionBeta=result.creditMode==='production-beta';
           pilot=['pilot','production-beta'].includes(result.creditMode) && result.processingAllowed===true && result.creditUnits===1;
           canProcess=pilot || (api.processing && result.processingAllowed!==false && !['pilot','production-beta'].includes(result.creditMode));
-          confirmation.querySelector('legend').textContent=productionBeta?'Confirm analysis credit':pilot?'Confirm pilot credit':'Confirm simulated credits';
-          confirmation.querySelector('[data-credit-label]').textContent=productionBeta?'Reserve 1 internal QOVARK credit on submission':pilot?'Reserve 1 QOVARK credit for this one-report pilot':'Reserve 1 simulated credit for this analysis';
+          confirmation.querySelector('legend').textContent=productionBeta?'Confirm analysis credit':pilot?'Confirm limited test credit':'Confirm simulated credits';
+          confirmation.querySelector('[data-credit-label]').textContent=productionBeta?'Reserve 1 analysis credit on submission':pilot?'Reserve 1 QOVARK credit for this one-report test':'Reserve 1 simulated credit for this analysis';
           form.elements.files.parentElement.hidden = review || !canProcess || pilot;
           form.elements.files.disabled = review || !canProcess || pilot;
           submit.hidden = review;
-          if(!canProcess)submit.textContent='Deep Analysis locked';
+          if(!canProcess)submit.textContent='Analysis unavailable';
           if (!canProcess) status.textContent = 'New analysis is unavailable. You can still review the confirmed scope.';
           else if (review) status.textContent = 'No saved analysis is available.';
-          else if(pilot) status.textContent='Use one confirmed TXT or CSV up to 4 KB. One internal credit is reserved before analysis.';
+          else if(productionBeta) status.textContent='Limited beta: one confirmed TXT or CSV up to 4 KB, with a plain-text inventory or evidence scope. One credit is reserved before analysis.';
+          else if(pilot) status.textContent='Limited one-report test: use one confirmed TXT or CSV up to 4 KB. One internal credit is reserved before analysis.';
           baseNotice=status.textContent;submit.disabled = !canProcess || review;
           applyQuota();
         }
@@ -147,7 +148,7 @@
       usageButton.hidden=!blocked&&!productionBeta;
       form.elements.credit.disabled=blocked;
       submit.disabled=!canProcess||blocked;
-      submit.textContent=submit.disabled?'Deep Analysis locked':confirmation.hidden?'Submit for Deep Analysis':'Confirm and submit';
+      submit.textContent=submit.disabled?'Analysis unavailable':confirmation.hidden?'Submit for Deep Analysis':'Confirm and submit';
       status.textContent=blocked?api.quota.reason('analysis'):baseNotice;
     }
     api.quota?.subscribe(applyQuota);

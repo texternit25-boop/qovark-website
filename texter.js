@@ -54,7 +54,7 @@
     const sourceStatus=window.mountWorkspaceUpload(form.elements.sources,'Add supporting files');
     const submit=form.querySelector('[type=submit]');
     const names={reading:'Reading document',claims:'Identifying claims',comparing:'Comparing supporting information',
-      research:'Researching evidence · mock only',preparing:'Preparing findings',limited:'Preview limited to the first 60 claims',
+      research:'Simulating evidence research',preparing:'Preparing findings',limited:'Preview limited to the first 60 claims',
       duplicate:'A copy of the document was excluded as evidence',unreadable:'Some attached files could not be read and were excluded'};
     let epoch=0,owner=null,context=null,job=null,poll=null,request=null,historyEpoch=0,stream=null,historyTimer;
     let betaOwner=null,beta=false,availabilityEpoch=0;
@@ -65,7 +65,7 @@
       actions.replaceChildren();
       if(allowed){
         const button=document.createElement('button');button.type='button';button.className='page-action-btn accent';
-        button.textContent='Start owner Recheck test';button.onclick=()=>api.unlock(()=>open());
+        button.textContent='Start limited Recheck test';button.onclick=()=>api.unlock(()=>open());
         actions.append(button);
       }else{
         const notice=document.createElement('p');notice.className='tx-availability';
@@ -241,7 +241,7 @@
         },5000);
       } catch (error) {
         if(!current())return;
-        add(container,'small',error.status===404?'Saved checks are unavailable on this test backend.':'Could not load saved checks.');
+        add(container,'small',error.status===404?'Saved checks are currently unavailable.':'Could not load saved checks.');
         const retry=add(container,'button','Retry');
         retry.type='button';
         retry.className='page-action-btn';
@@ -257,7 +257,7 @@
       context=scope;
       beta=!!(!scope&&betaOwner===owner);
       form.hidden=!!id||!canProcess();
-      q('.tx-identity small').textContent=beta?'Owner-only source verification · one internal test credit; no paid AI or external research.':api.processing?'Simulated credits · No live external research. Source matches show agreement with supplied text only.':'Source matches show agreement with supplied text only.';
+      q('.tx-identity small').textContent=beta?'Restricted test · source verification only. One internal test credit; no paid AI or external research.':api.processing?'Simulated credits · No live external research. Source matches show agreement with supplied text only.':'Source matches show agreement with supplied text only.';
       q('.tx-confirm').lastChild.textContent=beta?' Reserve 1 internal test credit':' Reserve 1 simulated credit';
       q('.tx-cancel p').textContent=beta?'Stop checking and release the internal test credit? Saved findings will remain available.':'Stop checking and release the simulated credit? Saved findings will remain available.';
       form.elements.document.accept=beta?'.txt':'';form.elements.sources.accept=beta?'.csv':'';form.elements.sources.multiple=!beta;

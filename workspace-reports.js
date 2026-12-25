@@ -1,4 +1,12 @@
 (function () {
+  // Presentation only: retain the server's credit-release and retry statements.
+  function reportProgressLabel(snapshot) {
+    const message=String(snapshot.message || '');
+    if(message==='Local beta analysis stopped without a complete report. Reserved credit released; no automatic retry.')
+      return 'Analysis stopped before a complete report was ready. Reserved credit released; no automatic retry.';
+    return message || String(snapshot.stage || '').replaceAll('_',' ');
+  }
+
   window.mountWorkspaceReports = function (api) {
     const pages=document.getElementById('pagesView');
     const root=document.getElementById('reportReaderModal');
@@ -444,7 +452,8 @@
       if (!item) return;
       const active=reading() && state.kind==='draft' && item.version===state.version;
       if (active && !state.report) {
-        if (snapshot.draftSnapshot){
+        if(snapshot.status==='failed'&&/^BETA_/.test(String(snapshot.lastSafeErrorCode||''))){state.previewText='';article.replaceChildren();}
+        else if (snapshot.draftSnapshot){
           state.previewText=snapshot.draftSnapshot;
           article.innerHTML=api.markdown(snapshot.draftSnapshot);
         }
@@ -454,7 +463,7 @@
           meter.value=Math.min(total,Math.max(0,complete));
         } else meter.removeAttribute('value');
         meter.hidden=snapshot.status==='completed'||snapshot.status==='failed'||item.credit_status==='released';
-        note(snapshot.message || String(snapshot.stage || '').replaceAll('_',' '));
+        note(reportProgressLabel(snapshot));
       }
       if (item.credit_status==='reserved' && ['completed','failed'].includes(snapshot.status)) {
         const epoch=state.epoch;

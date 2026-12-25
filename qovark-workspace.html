@@ -7580,7 +7580,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 
     <div class="error-text" id="authError" style="max-width:340px; width:100%; margin-bottom:6px;">Error</div>
     <button type="button" class="main-btn" id="authBtn">Sign in</button>
-    <button type="button" class="qv-closed-link" id="switchMode">New to QOVARK? Review account creation</button>
+    <button type="button" class="qv-closed-link" id="switchMode">New to QOVARK? Account creation</button>
   </div>
 
   <div class="overlay" id="registrationPolicyOverlay" role="dialog" aria-modal="true" aria-labelledby="registrationPolicyTitle">
@@ -8497,29 +8497,32 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 </script>
 
 <link rel="stylesheet" href="./workspace-controls.css?v=20261223.picker">
-<script src="./workspace-controls.js?v=20261223.picker"></script>
+<script src="./workspace-controls.js?v=20261225.tiles"></script>
 <script src="./workspace-capabilities.js"></script>
 <link rel="stylesheet" href="./workspace-registration.css?v=20261224.closed-registration">
 <script src="./workspace-registration.js?v=20261224.closed-registration"></script>
 <link rel="stylesheet" href="./task-scope.css">
 <script src="./scope-intake.js"></script>
-<script src="./task-scope.js?v=20261223.scope-header"></script>
+<script src="./task-scope.js?v=20261225.customer-copy"></script>
 <link rel="stylesheet" href="./task-analysis.css">
-<script src="./task-analysis.js?v=20261224.locked-ledger"></script>
+<script src="./task-analysis.js?v=20261225.customer-copy"></script>
 <link rel="stylesheet" href="./workspace-reports.css?v=20261223.manual-edit">
 <link rel="stylesheet" href="./texter.css?v=20261223.smart-recheck">
-<script src="./texter.js?v=20261223.phone-overlays"></script>
+<script src="./texter.js?v=20261225.customer-copy"></script>
 <link rel="stylesheet" href="./workspace-copilot.css?v=20261225.list-fallback">
-<script src="./workspace-copilot.js?v=20261225.workspace-knowledge"></script>
-<script src="./workspace-reports.js?v=20261223.manual-edit"></script>
+<script src="./workspace-copilot.js?v=20261225.assisted-controls"></script>
+<script src="./workspace-reports.js?v=20261225.customer-copy"></script>
 <script src="./workspace-tasks.js?v=20261225.workspace-knowledge"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261224.expanded-access">
 <link rel="stylesheet" href="./workspace-final-polish.css?v=20261224.bottom-pace">
+<link rel="stylesheet" href="./workspace-attachments.css?v=20261225.tiles">
 <link rel="stylesheet" href="./workspace-security.css?v=20261224.full-page">
 <link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261224.bottom-pace">
 <script src="./workspace-viewport.js?v=20261224.measured-inset"></script>
 <link rel="stylesheet" href="./workspace-beta-usage.css?v=20261224.locked-ledger">
-<script src="./workspace-beta-usage.js?v=20261224.locked-ledger"></script>
+<script src="./workspace-beta-usage.js?v=20261225.customer-copy"></script>
+<link rel="stylesheet" href="./workspace-interaction-polish.css?v=20261225.outline-hints">
+<script src="./workspace-interaction-polish.js?v=20261225.outline-hints"></script>
 <script type="module">
 
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -9265,7 +9268,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     rejectedRegistrationUid=user.uid;
     try{if(auth.currentUser?.uid===user.uid)await signOut(auth).catch(()=>{});}
     finally{rejectedRegistrationUid=null;}
-    if(!auth.currentUser){resetAuthFields();openOverlay(accountOverlay);hideHUD();authError.textContent="New QOVARK accounts are not being admitted. Sign in with the method of an existing account.";authError.classList.add('visible');}
+    if(!auth.currentUser){resetAuthFields();openOverlay(accountOverlay);hideHUD();authError.textContent="New account registration is unavailable. Sign in with the method of an existing account.";authError.classList.add('visible');}
   }
 
   const usernameError = document.getElementById('usernameError');
@@ -11153,13 +11156,13 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
       <div class="error-card">
         <div class="error-icon"><i class="fa-solid fa-wifi"></i></div>
         <div class="error-content">
-          <h4>${lastAIError?.code === "AUTH_REQUIRED" ? "Sign in required" : lastAIError?.code === "BETA_PROCESSING_NOT_ENABLED" ? "Private beta" : ["daily_limit","weekly_limit","shared_capacity","model_capacity","BETA_CREDITS_REQUIRED"].includes(lastAIError?.code) ? "Usage limit" : lastAIError?.status === 429 ? "QOVARK is busy" : "Connection issue"}</h4>
+          <h4>${lastAIError?.code === "AUTH_REQUIRED" ? "Sign in required" : lastAIError?.code === "BETA_PROCESSING_NOT_ENABLED" ? "Processing unavailable" : ["daily_limit","weekly_limit","shared_capacity","model_capacity","BETA_CREDITS_REQUIRED"].includes(lastAIError?.code) ? "Usage limit" : lastAIError?.status === 429 ? "QOVARK is busy" : "Connection issue"}</h4>
           <p>${lastAIError?.code === "AUTH_REQUIRED"
             ? "Sign in to your QOVARK account to use Fast Chat, then resend your message. Your message is still saved on this device."
             : lastAIError?.code === "BETA_PROCESSING_NOT_ENABLED"
               ? "New AI responses are not available for this account. Your saved work is still available."
               : ["daily_limit","weekly_limit","shared_capacity","model_capacity","BETA_CREDITS_REQUIRED"].includes(lastAIError?.code)
-              ? "Your account or shared beta allowance is currently limited. Open Usage & credits for details."
+              ? "Your account allowance or shared capacity is currently limited. Open Usage & credits for details."
               : lastAIError?.status === 429
               ? "QOVARK is busy right now. Please try again shortly."
               : "We couldn't complete your request. Please check your connection and try again."}</p>
@@ -11338,28 +11341,46 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   }
 
   let chatAttachmentRevision = 0;
+  // The tray keeps one compact tile for the currently pending Fast Chat
+  // attachment. Selection/removal still updates the existing request state.
+  function showFastChatAttachmentTile(tile, removeLabel) {
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.id = "removeAttachmentBtn";
+    remove.className = "remove-attachment";
+    remove.setAttribute("aria-label", removeLabel);
+    remove.title = removeLabel;
+    remove.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+    remove.addEventListener("click", clearAttachment);
+    tile.append(remove);
+    attachmentPreviewDiv.replaceChildren(tile);
+    attachmentPreviewDiv.style.display = "flex";
+    updateActionButton();
+  }
   function setAttachment(dataUrl, fileName) {
     ++chatAttachmentRevision;
     pendingFastChatFile = null;
     pendingAttachment = { dataUrl, name: fileName };
-    attachmentPreviewDiv.style.display = 'flex';
-    attachmentPreviewDiv.innerHTML = `
-      <img class="attachment-thumb" src="${dataUrl}" alt="Attachment">
-      <button type="button" id="removeAttachmentBtn" class="remove-attachment" aria-label="Remove attached image"><i class="fa-solid fa-times"></i></button>`;
-    document.getElementById('removeAttachmentBtn')?.addEventListener('click', clearAttachment);
-    updateActionButton();
+    const tile = document.createElement("div");
+    tile.className = "qovark-attachment-tile qovark-image-attachment-tile";
+    const image = document.createElement("img");
+    image.className = "attachment-thumb";
+    image.src = dataUrl;
+    image.alt = String(fileName || "Attached image");
+    tile.append(image);
+    showFastChatAttachmentTile(tile, "Remove attached image");
   }
 
   function setFileAttachment(file) {
     ++chatAttachmentRevision;
     pendingFastChatFile = file;
     pendingAttachment = null;
-    attachmentPreviewDiv.style.display = "flex";
-    attachmentPreviewDiv.replaceChildren();
     const chip = document.createElement("div");
-    chip.className = "qovark-file-attachment-chip";
-    const icon = document.createElement("i");
-    icon.className = "fa-solid fa-file-lines";
+    chip.className = "qovark-attachment-tile qovark-file-attachment-chip";
+    const icon = document.createElement("span");
+    icon.className = "qovark-attachment-file-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Z"/><path d="M13 3v7h7M8 14h8M8 17h6"/></svg>';
     const info = document.createElement("div");
     info.className = "qovark-file-attachment-info";
     const title = document.createElement("strong");
@@ -11367,19 +11388,12 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const subtitle = document.createElement("small");
     const bytes = Number(file?.size || 0);
     subtitle.textContent = bytes >= 1024 * 1024
-      ? (bytes / (1024 * 1024)).toFixed(1) + " MB · Ready for Fast Chat"
-      : Math.max(1, Math.round(bytes / 1024)) + " KB · Ready for Fast Chat";
+      ? (bytes / (1024 * 1024)).toFixed(1) + " MB"
+      : Math.max(1, Math.round(bytes / 1024)) + " KB";
+    subtitle.setAttribute("aria-label", subtitle.textContent + " · Ready for Fast Chat");
     info.append(title, subtitle);
     chip.append(icon, info);
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.id = "removeAttachmentBtn";
-    remove.className = "remove-attachment";
-    remove.setAttribute("aria-label", "Remove attached file");
-    remove.innerHTML = '<i class="fa-solid fa-times"></i>';
-    remove.addEventListener("click", clearAttachment);
-    attachmentPreviewDiv.append(chip, remove);
-    updateActionButton();
+    showFastChatAttachmentTile(chip, "Remove attached file");
   }
 
 
@@ -11443,7 +11457,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     if (isTyping || activeFastChatSendLock !== null) return;
     if(qovarkBetaUsage?.blocked('chat')){qovarkBetaUsage.open();return;}
     if(qovarkBetaUsage?.isMetered()&&editingUserMessageId){
-      showToast('Start a new message instead. Editing is unavailable in bounded beta.');return;
+      showToast('Start a new message instead. Editing is not available with the current allowance.');return;
     }
 
     const sendingUid = auth.currentUser?.uid || null;
@@ -11458,7 +11472,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     if (!message && !attachedImage && !attachedFile) return;
     if(qovarkBetaUsage?.isMetered()){
       if(new TextEncoder().encode(message).length>1000||attachedImage||attachedFile&&(!/\.(txt|csv)$/i.test(attachedFile.name||'')||attachedFile.size>4096)){
-        showToast('Beta: use a short text request and one TXT or CSV up to 4 KB.');return;
+        showToast('Use a request up to 1,000 UTF-8 bytes and one TXT or CSV up to 4 KB. Images are not supported with the current allowance.');return;
       }
     }
 
@@ -11686,7 +11700,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   }
 
   actionBtn.addEventListener("click", () => {
-    if (userInput.value.trim() !== "" || pendingAttachment) {
+    if (userInput.value.trim() !== "" || pendingAttachment || pendingFastChatFile) {
       sendMessage();
       return;
     }
@@ -12485,33 +12499,69 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     openPicker('image/*', true);
   });
 
+  // Clipboard files and the picker share one intake path. Only the selected
+  // file is staged; all limits and authorization checks remain in sendMessage.
+  let fastChatFileReadRevision = null;
+  function stageFastChatFile(file, crop = false) {
+    if (!file) return;
+    const isImage = file.type.startsWith('image/');
+    const isSmall = file.size < 5 * 1024 * 1024;
+    const revision = ++chatAttachmentRevision;
+    const owner = auth.currentUser, chat = activeFastChatId;
+    const current = () => revision === chatAttachmentRevision && owner === auth.currentUser && chat === activeFastChatId;
+    if (isImage && (crop || isSmall)) {
+      const reader = new FileReader();
+      fastChatFileReadRevision = revision;
+      const finishRead = () => {
+        if (fastChatFileReadRevision === revision) fastChatFileReadRevision = null;
+      };
+      reader.onload = ev => {
+        finishRead();
+        if (!current()) return;
+        if (crop) openQovarkScanCropper(ev.target.result, file.name);
+        else setAttachment(ev.target.result, file.name);
+      };
+      reader.onerror = () => { finishRead(); if (current()) showToast(crop ? "Could not read that photo." : "Could not read that image."); };
+      reader.onabort = finishRead;
+      try { reader.readAsDataURL(file); }
+      catch (_) { finishRead(); if (current()) showToast("Could not read that attachment."); }
+    } else {
+      setFileAttachment(file);
+    }
+  }
+
   globalFileInput?.addEventListener('cancel', () => { qovarkCropNextGalleryImage = false; });
   globalFileInput?.addEventListener('change', e => {
     const crop = qovarkCropNextGalleryImage;
     qovarkCropNextGalleryImage = false;
     const file = e.target.files[0];
-    if (!file) return;
-
-    const isImage = file.type.startsWith('image/');
-    const isSmall = file.size < 5 * 1024 * 1024;
-
-    const revision = ++chatAttachmentRevision;
-    const owner = auth.currentUser, chat = activeFastChatId;
-    const current = () => revision === chatAttachmentRevision && owner === auth.currentUser && chat === activeFastChatId;
-    if (isImage && crop) {
-      const reader = new FileReader();
-      reader.onload = ev => current() && openQovarkScanCropper(ev.target.result, file.name);
-      reader.onerror = () => showToast("Could not read that photo.");
-      reader.readAsDataURL(file);
-    } else if (isImage && isSmall) {
-      const reader = new FileReader();
-      reader.onload = ev => current() && setAttachment(ev.target.result, file.name);
-      reader.onerror = () => showToast("Could not read that image.");
-      reader.readAsDataURL(file);
-    } else {
-      setFileAttachment(file);
-    }
+    if (file) stageFastChatFile(file, crop);
     globalFileInput.value = '';
+  });
+  userInput?.addEventListener('paste', event => {
+    if (userInput.disabled || userInput.readOnly || composerArea?.inert) return;
+    const clipboard = event.clipboardData;
+    if (!clipboard) return;
+    let files = Array.from(clipboard.files || []);
+    if (!files.length) {
+      files = Array.from(clipboard.items || []).filter(item => item.kind === 'file')
+        .map(item => item.getAsFile()).filter(Boolean);
+    }
+    if (!files.length) return; // Plain text keeps the browser's normal paste behavior.
+    event.preventDefault();
+    if (files.length > 1) {
+      showToast("Fast Chat accepts one attachment at a time. Paste one file.");
+      return;
+    }
+    if (pendingAttachment || pendingFastChatFile) {
+      showToast("Remove the current attachment before pasting another file.");
+      return;
+    }
+    if (fastChatFileReadRevision === chatAttachmentRevision) {
+      showToast("Wait for the current attachment to finish loading.");
+      return;
+    }
+    stageFastChatFile(files[0]);
   });
 
   document.getElementById('cancelRedirectBtn')?.addEventListener('click', () => {

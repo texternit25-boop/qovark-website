@@ -22,14 +22,24 @@
       list.replaceChildren();
       for (const [index, file] of files.entries()) {
         const row = document.createElement('li');
-        const label = document.createElement('span');
+        const icon = document.createElement('span');
+        icon.className = 'qovark-attachment-file-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Z"/><path d="M13 3v7h7M8 14h8M8 17h6"/></svg>';
+        const label = document.createElement('div');
+        label.className = 'qv-upload-file-info';
+        const name = document.createElement('strong');
+        name.textContent = file.name;
         const size = file.size < 1024 ? file.size + ' B' : file.size < 1048576 ?
           (file.size / 1024).toFixed(1) + ' KB' : (file.size / 1048576).toFixed(1) + ' MB';
-        label.textContent = file.name + ' · ' + size;
+        const caption = document.createElement('small');
+        caption.textContent = size;
+        label.append(name, caption);
         const remove = document.createElement('button');
         remove.type = 'button';
-        remove.className = 'page-action-btn';
-        remove.textContent = 'Remove';
+        remove.className = 'page-action-btn qv-upload-remove';
+        remove.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+        remove.title = 'Remove ' + file.name;
         remove.setAttribute('aria-label', 'Remove ' + file.name);
         remove.disabled = input.disabled;
         remove.onclick = () => {
@@ -39,7 +49,7 @@
           input.dispatchEvent(new Event('change', {bubbles:true}));
           (list.children[index]?.lastElementChild || choose).focus();
         };
-        row.append(label, remove);
+        row.append(icon, label, remove);
         list.append(row);
       }
     }
