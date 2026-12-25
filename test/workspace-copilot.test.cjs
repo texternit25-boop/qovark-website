@@ -26,7 +26,7 @@ test('resilient boot runs before imports without referencing module-only binding
  assert.ok(boot);
  assert.doesNotMatch(boot,/workspaceCopilot\s*=|mountWorkspaceCopilot\?\./);
  assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
- assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261225\.assisted-flow"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
+ assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261225\.test-allowance"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
 });
 test('live states follow observed speech and request lifecycle, not a simulated timer',()=>{
  const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');new vm.Script(js);
@@ -405,3 +405,5 @@ test('optional voice wake stays after module initialization and keeps model auto
  assert.match(html,/That area requires your Security PIN\. Open it manually\./);
 });
 
+
+test('TEXTER displays capped server allowance instead of a fixed six',()=>{const js=read('workspace-copilot.js');assert.ok(js.includes('value.limit>=6&&value.limit<=15&&value.remaining<=value.limit'));});
