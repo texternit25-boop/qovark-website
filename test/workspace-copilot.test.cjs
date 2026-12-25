@@ -26,7 +26,7 @@ test('resilient boot runs before imports without referencing module-only binding
  assert.ok(boot);
  assert.doesNotMatch(boot,/workspaceCopilot\s*=|mountWorkspaceCopilot\?\./);
  assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
- assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261225\.voice-session"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
+ assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261225\.assisted-flow"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
 });
 test('live states follow observed speech and request lifecycle, not a simulated timer',()=>{
  const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');new vm.Script(js);
@@ -380,12 +380,16 @@ test('navigation respects session and existing control guards without model disp
 });
 
 
-test('unmatched local questions use one visible consent handoff; known replies and approval stay local',()=>{
- const js=read('workspace-copilot.js');
- assert.match(js,/if\(await offerUnderstanding\(question,uid,version\)\)\{[\s\S]*?return;[\s\S]*?append\('assistant',result\.answer\)/);
- assert.match(js,/renderModelResult\(result,offer\.uid,offer\.version,offer\.card\)/);
- assert.match(js,/replaces\.replaceWith\(card\)/);
- assert.match(js,/offer\.button\.hidden=true/);
+test('unmatched requests use one consent, then one background interpretation and local dispatch',()=>{
+ const js=read('workspace-copilot.js'),css=read('workspace-copilot.css');
+ assert.match(js,/if\(await offerUnderstanding\(question,uid,version,automaticAllowed\)\)/);
+ assert.match(js,/if\(allowAutomatic&&autoFictional\)\{await requestModelUnderstanding/);
+ assert.match(js,/await applyUnderstanding\(result,offer\)/);
+ assert.match(js,/const local=await askWorkspace\(command,controller.signal\)/);
+ assert.match(js,/offer.card\?\.remove\(\)/);
+ assert.match(js,/sessionStorage.getItem\(consentKey\(uid\)\)/);
+ assert.match(css,/\.tc-working-orbit/);
+ assert.doesNotMatch(js,/Put in composer|QWEN MODEL PILOT|MODEL RESPONSE · TEST TEXT ONLY/);
 });
 
 
@@ -394,8 +398,8 @@ test('optional voice wake stays after module initialization and keeps model auto
  const boot=html.match(/<script id="texter-resilient-boot">([\s\S]*?)<\/script>/)?.[1];
  assert.doesNotMatch(boot,/mountQovarkVoiceWake|qovarkVoiceWakeControl/);
  assert.ok(html.indexOf('qovarkVoiceWakeControl=window.mountQovarkVoiceWake')>html.indexOf('workspaceCopilot=window.mountWorkspaceCopilot'));
- assert.match(js,/const automaticAllowed=autoFictional&&!voiceMode&&!voiceDraft/);
- assert.match(js,/if\(automaticAllowed&&autoFictional&&modelOffer&&modelCapability\?\.remaining>0\)/);
+ assert.match(js,/const automaticAllowed=!voiceMode&&!voiceDraft/);
+ assert.match(js,/if\(allowAutomatic&&autoFictional\)/);
  assert.match(js,/autoFictional=false;voiceDraft=false/);
  assert.match(wake,/processLocally=true/);
  assert.match(html,/That area requires your Security PIN\. Open it manually\./);
