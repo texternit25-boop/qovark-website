@@ -39,6 +39,7 @@ function setup(cache = storage(), persistent = storage(), taskComponent = null) 
     window:{addEventListener(){},prompt:()=>"Thesis"},Option:function(){},
     sessionStorage:cache, localStorage:persistent,
     setTimeout(){},clearTimeout(){},texterSecurityScopes:{},texterSecurityPin:null,
+    feedbackMessage:(error,context,fallback)=>require("../workspace-feedback").describe(error,{context,fallback,offline:false}),
     showToast(){},chatHistory:[{id:"1",sender:"user",text:"Use my references"},{sender:"ai",text:"Mock"},
       {id:"2",sender:"user",text:"Audit my draft"},{sender:"ai",text:"Mock response"}],
     selectedTaskCategory:null,taskCategoriesList:[{id:"Research & Docs",label:"Research"}],
