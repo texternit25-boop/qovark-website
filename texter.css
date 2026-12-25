@@ -413,3 +413,6 @@
 @media(max-width:350px){.tx-web-stats{grid-template-columns:1fr}.tx-web-stat{grid-template-columns:auto 1fr;align-items:center;gap:10px}}
 .tx-web-review-grid {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;align-items:start;min-width:0}
 @media(max-width:850px){.tx-web-review-grid{grid-template-columns:1fr}}
+
+.tx-methodology {display:inline-flex;max-width:100%;margin-top:7px;color:var(--accent);font-size:12px;font-weight:650;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+@media(max-width:899px){#servicesView[data-texter] .tx-intro-copy .tx-methodology {grid-area:methodology} #servicesView[data-texter] .tx-intro {grid-template-areas:"eyebrow robot" "headline robot" "description description" "methodology methodology" "actions actions"}}
