@@ -1,4 +1,24 @@
 (function(){
+  // Links found in supplied text are citations, not independently retrieved
+  // evidence. Never prefetch a link, send document text to search, or load a
+  // remote favicon. Visitors choose whether to open a cited website.
+  function citedLinks(text){
+    const seen=new Set(),links=[];
+    const matches=String(text||'').match(/https:\/\/[^\s<>"'\x00-\x1f]+/gi)||[];
+    for(const raw of matches.slice(0,12)){
+      try{
+        const url=new URL(raw.replace(/[.,;:!?\])}]+$/,''));
+        const host=url.hostname.toLowerCase();
+        if(url.protocol!=='https:'||url.username||url.password||url.port||
+           !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z](?:[a-z0-9-]*[a-z0-9])$/i.test(host)||
+           /\.(?:local|localhost|internal|invalid|test|example|onion|lan|home)$/i.test(host)||seen.has(url.href))continue;
+        seen.add(url.href);links.push({href:url.href,host});
+        if(links.length===4)break;
+      }catch{}
+    }
+    return links;
+  }
+  if(typeof module==='object'&&module?.exports){module.exports={citedLinks};return;}
   window.mountTexter=function(api){
     const path='/api/workspace/texter';
     const services=document.querySelector('#servicesView');
@@ -17,7 +37,7 @@
       <h2>Review before you rely on it.</h2>
       <p>Check claims and calculations against supporting evidence. Review findings before changing a report.</p></div>
       <div class="tx-intro-actions"><button class="page-action-btn accent" type="button">New check</button></div>
-      </section><div class="tx-check-types"><span>Claims</span><span>Calculations</span><span>Source evidence</span></div>
+      </section><div class="tx-check-types"><span>Claims</span><span>Calculations</span><span>Source evidence</span><span class="tx-search-chip" title="Web research is not enabled"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg> Web evidence · not enabled</span></div>
       <h3>Saved checks</h3><div class="tx-history"></div>`;
     if (!api.processing) {
       const notice=document.createElement('p');
@@ -54,7 +74,7 @@
     const sourceStatus=window.mountWorkspaceUpload(form.elements.sources,'Add supporting files');
     const submit=form.querySelector('[type=submit]');
     const names={reading:'Reading document',claims:'Identifying claims',comparing:'Comparing supporting information',
-      research:'Simulating evidence research','model-reviewed':'AI review verified against source evidence',preparing:'Preparing findings',limited:'Preview limited to the first 60 claims',
+      research:'Identifying claims that need external evidence','model-reviewed':'AI review verified against source evidence',preparing:'Preparing findings',limited:'Preview limited to the first 60 claims',
       duplicate:'A copy of the document was excluded as evidence',unreadable:'Some attached files could not be read and were excluded'};
     let epoch=0,owner=null,context=null,job=null,poll=null,request=null,historyEpoch=0,stream=null,historyTimer;
     let betaOwner=null,beta=false,betaAI=false,pilotAI=false,pilotFormats=false,betaFormats=false,pilotOcr=false,betaOcr=false,availabilityEpoch=0;
@@ -91,6 +111,17 @@
     const valid=n=>n===epoch && owner && owner===api.uid() && api.allowed?.()!==false && root.open;
     function add(parent,tag,text){
       const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
+    }
+    function addCitedLinks(parent,excerpt){
+      const links=citedLinks(excerpt);
+      if(!links.length)return;
+      const group=add(parent,'div','');group.className='tx-cited-links';
+      add(group,'small','Links cited in supplied text · not retrieved or verified');
+      for(const ref of links){
+        const a=add(group,'a',ref.host+' ↗');a.href=ref.href;
+        a.target='_blank';a.rel='noopener noreferrer';a.title=ref.href;
+        a.setAttribute('aria-label','Open unverified cited link: '+ref.href);
+      }
     }
     function clear(){
       ++epoch;
@@ -163,10 +194,16 @@
         add(label,'strong',f.classification+' · '+f.type);
         add(card,'blockquote',f.claim.excerpt);
         add(card,'small','Document · '+(f.claim.location||('line '+f.claim.line+(f.claim.sentence?' · sentence '+f.claim.sentence:''))));
+        addCitedLinks(card,f.claim.excerpt);
         add(card,'p',f.explanation);
+        if(f.type==='external research'){
+          const badge=add(card,'span','Web evidence needed · not searched');badge.className='tx-web-needed';
+        }
         for(const ref of f.evidence){
-          add(card,'small',(ref.source?'Source '+ref.source+' · ':'Document · ')+ref.name+' · '+(ref.location||('line '+ref.line)));
-          add(card,'blockquote',ref.excerpt);
+          const provenance=add(card,'div','');provenance.className='tx-source-card';
+          add(provenance,'small',(ref.source?'Source '+ref.source+' · ':'Document · ')+ref.name+' · '+(ref.location||('line '+ref.line)));
+          add(provenance,'blockquote',ref.excerpt);
+          addCitedLinks(provenance,ref.excerpt);
         }
         if(f.suggestion)add(card,'p','Suggested correction: '+f.suggestion);
       }
