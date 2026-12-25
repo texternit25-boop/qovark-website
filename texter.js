@@ -38,7 +38,7 @@
       <p>Check claims and calculations against supporting evidence. Review findings before changing a report.</p></div>
       <div class="tx-intro-actions"><button class="page-action-btn accent" type="button">New check</button></div>
       </section><div class="tx-check-types"><span>Claims</span><span>Calculations</span><span>Source evidence</span><span class="tx-search-chip" title="Web research is not enabled"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg> Web evidence · not enabled</span></div>
-      <h3>Saved checks</h3><div class="tx-history"></div>`;
+      <section class="tx-web-pilot" hidden aria-label="Public web evidence"></section><h3>Saved checks</h3><div class="tx-history"></div>`;
     if (!api.processing) {
       const notice=document.createElement('p');
       notice.className='tx-availability';
@@ -69,6 +69,7 @@
       <button type="button" class="page-action-btn accent">Review selected corrections</button></footer></section>`;
     app.append(root);
     const q=s=>root.querySelector(s),form=q('form'),note=q('[role=status]'),results=q('.tx-findings');
+    const webPanel=entry.querySelector('.tx-web-pilot'),webChip=entry.querySelector('.tx-search-chip');
     if (!api.processing) q('.tx-identity small').textContent='Source matches show agreement with supplied text only.';
     const documentStatus=window.mountWorkspaceUpload(form.elements.document,'Choose document');
     const sourceStatus=window.mountWorkspaceUpload(form.elements.sources,'Add supporting files');
@@ -123,6 +124,75 @@
         a.setAttribute('aria-label','Open unverified cited link: '+ref.href);
       }
     }
+    let webEpoch=0,webOwner=null,webBusy=false;
+    const webPath=path+'/web-pilot';
+    function clearWeb(){
+      ++webEpoch;webOwner=null;webBusy=false;webPanel.hidden=true;webPanel.replaceChildren();
+      webChip.lastChild.textContent=' Web evidence · not enabled';
+      webChip.title='Web research is not enabled';
+    }
+    function validWeb(n,uid){return webEpoch===n&&webOwner===uid&&api.uid()===uid&&api.allowed?.()!==false;}
+    function publicSourceUrl(raw){
+      try{
+        const u=new URL(raw);
+        if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.search&&['science.nasa.gov','www.nasa.gov'].includes(u.hostname))return u.href;
+      }catch{}return null;
+    }
+    function paintWeb(s,n,uid){
+      if(!validWeb(n,uid))return;
+      webPanel.replaceChildren();
+      webPanel.hidden=!s?.available&&!s?.state;
+      if(webPanel.hidden){webChip.lastChild.textContent=' Web evidence · not enabled';webChip.title='Web research is not enabled';return;}
+      webChip.lastChild.textContent=' Web evidence';
+      webChip.title='Restricted public-source test';
+      const heading=add(webPanel,'h3','Public web evidence');
+      heading.className='tx-web-title';
+      add(webPanel,'small','Owner test · public information only · no document upload');
+      add(webPanel,'blockquote',s.claim||s.result?.claim||'');
+      if(s.available){
+        const consent=add(webPanel,'label','');consent.className='tx-web-consent';
+        const box=document.createElement('input');box.type='checkbox';consent.append(box);
+        add(consent,'span','Search the public claim above only. No private workspace data is sent.');
+        const button=add(webPanel,'button','Search public sources');button.type='button';button.className='page-action-btn accent';button.disabled=true;
+        box.onchange=()=>button.disabled=!box.checked||webBusy;
+        const status=add(webPanel,'p','One search attempt available. No analysis credit or AI attempt used.');status.setAttribute('role','status');
+        button.onclick=async()=>{
+          if(!validWeb(n,uid)||!box.checked||webBusy)return;
+          webBusy=true;box.disabled=button.disabled=true;status.textContent='Searching public sources and reading original pages…';
+          try{
+            const response=await api.request(webPath,{method:'POST',body:JSON.stringify({fixture:'earth-moon',confirmPublicSearch:true})});
+            if(validWeb(n,uid))paintWeb(response,n,uid);
+          }catch{
+            if(validWeb(n,uid)){
+              status.textContent='Search could not be confirmed. Reopen Smart Recheck to check its saved status; no automatic retry.';
+            }
+          }finally{if(validWeb(n,uid))webBusy=false;}
+        };
+      }else if(s.state==='running'){
+        add(webPanel,'p','Search attempt recorded. Reopen this page to see its saved result. No automatic retry.');
+      }else if(s.result){
+        add(webPanel,'strong',s.result.classification==='supported'?'Exact source match':'Unconfirmed');
+        add(webPanel,'p',s.result.explanation||'');
+        for(const source of Array.isArray(s.result.sources)?s.result.sources:[]){
+          const href=publicSourceUrl(source.url);if(!href)continue;
+          const card=add(webPanel,'div','');card.className='tx-source-card';
+          const link=add(card,'a',source.title||source.publisher||'Public source');link.href=href;link.target='_blank';link.rel='noopener noreferrer';
+          add(card,'small',(source.publisher||'Source')+' · '+new URL(href).hostname+' · '+(source.location||'Extracted text'));
+          add(card,'blockquote',source.excerpt||'');
+          const date=new Date(source.retrieved_at);
+          if(Number.isFinite(date.getTime()))add(card,'small','Retrieved '+date.toLocaleString());
+        }
+        add(webPanel,'small',(s.result.opened||0)+' original pages read · '+(s.result.searches||0)+' search attempt');
+      }
+    }
+    async function refreshWeb(){
+      const uid=api.uid();
+      if(!uid||api.available===false||api.allowed?.()===false){clearWeb();return;}
+      if(webBusy&&webOwner===uid)return;
+      clearWeb();webOwner=uid;const n=webEpoch;
+      try{const response=await api.request(webPath);if(validWeb(n,uid))paintWeb(response,n,uid);}
+      catch{if(validWeb(n,uid))clearWeb();}
+    }
     function clear(){
       ++epoch;
       clearTimeout(poll);
@@ -160,7 +230,7 @@
     q('[data-minimize]').hidden=phoneMode.matches;
     phoneMode.addEventListener('change',()=>{q('[data-minimize]').hidden=phoneMode.matches;if(root.open&&phoneMode.matches&&root.dataset.minimized==='true')setMinimized(false);});
     root.oncancel=e=>{e.preventDefault();close();};
-    const protect=()=>{if(root.open&&(!owner||owner!==api.uid()||api.allowed?.()===false))close();};
+    const protect=()=>{if(root.open&&(!owner||owner!==api.uid()||api.allowed?.()===false))close();if(webOwner&&(webOwner!==api.uid()||api.allowed?.()===false))clearWeb();};
     api.observeIdentity?.(protect);
     const lock=document.getElementById('qovarkAppLockShield');
     if(lock)new MutationObserver(protect).observe(lock,{attributes:true,attributeFilter:['style','class']});
@@ -287,7 +357,7 @@
         retry.onclick=()=>api.unlock(()=>history(container,task,scope));
       }
     }
-    function servicesHistory(){clearTimeout(historyTimer);refreshBeta();return history(entry.lastElementChild);}
+    function servicesHistory(){clearTimeout(historyTimer);refreshBeta();refreshWeb();return history(entry.lastElementChild);}
     function open(scope=null,id=null,preserveMinimized=false){
       if(!api.uid()||api.allowed?.()===false){if(api.uid())api.unlock(()=>{if(api.allowed?.()!==false)open(scope,id,preserveMinimized);});return;}
       clear();
@@ -360,7 +430,7 @@
       if(api.revise(context,text)){close();api.focus();}
       else note.textContent='Reopen this report version when its current revision finishes.';
     };
-    return {open,close,servicesHistory,minimize(){if(valid(epoch))setMinimized(true);},reset(){close();historyEpoch++;availabilityEpoch++;betaOwner=null;pilotAI=false;pilotFormats=false;pilotOcr=false;showBetaEntry(false);clearTimeout(historyTimer);entry.lastElementChild.replaceChildren();},
+    return {open,close,servicesHistory,minimize(){if(valid(epoch))setMinimized(true);},reset(){close();clearWeb();historyEpoch++;availabilityEpoch++;betaOwner=null;pilotAI=false;pilotFormats=false;pilotOcr=false;showBetaEntry(false);clearTimeout(historyTimer);entry.lastElementChild.replaceChildren();},
       history(task){
         api.unlock(()=>{
           open({task_id:task.id,title:task.name});
