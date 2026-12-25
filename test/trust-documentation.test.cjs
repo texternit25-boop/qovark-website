@@ -20,5 +20,5 @@ test('trust documentation is accessible from home, security, Smart Recheck, and 
  for(const f of ['index.html','texter-recheck.html','security.html','faq.html','about.html'])assert.match(read(f),/href="\/trust.html"/);
  assert.match(read('texter.js'),/class="tx-methodology" href="\/trust.html" target="_blank" rel="noopener noreferrer"/);
  assert.match(read('sitemap.xml'),/https:\/\/qovark.com\/trust.html/);
- assert.match(read('qovark-workspace.html'),/texter.js\?v=20261225.guided-upload/);
+ assert.match(read('qovark-workspace.html'),/texter.js\?v=20261226.recheck-final/);
 });

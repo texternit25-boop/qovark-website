@@ -5,8 +5,9 @@ test('review mode navigation uses accessible actual buttons and restricted statu
  assert.match(js,/data-review-mode="documents" aria-pressed="true"/);
  assert.match(js,/data-review-mode="web" aria-pressed="false"/);
  assert.match(js,/modeDocs.hidden=chosenMode!==\'documents\';modeWeb.hidden=chosenMode!==\'web\'/);
- assert.match(js,/if\(!modePicked\)selectReviewMode\(\'web\'\)/);
- assert.match(js,/button.disabled=true/);
+ assert.doesNotMatch(js,/if\(!modePicked\)selectReviewMode\(\'web\'\)/);
+ assert.match(js,/Web evidence history/);
+ assert.match(js,/guidedPlaceholder.hidden=!guidedEntry.hidden/);
  assert.match(css,/\.tx-mode\[aria-pressed=true\].*border:2px solid var\(--accent\)/);
 });
 test('review history is filtered locally with owner and PIN checks before opening',()=>{

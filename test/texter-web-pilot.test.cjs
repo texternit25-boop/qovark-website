@@ -1,13 +1,12 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const src=fs.readFileSync(require.resolve('../texter.js'),'utf8');
-test('public web evidence is a separate opt-in card, never an automatic upload or model request',()=>{
+test('legacy web evidence is a read-only history, not an independent search control',()=>{
  assert.match(src,/class="tx-web-pilot" hidden/);
  assert.match(src,/if\(!uid\|\|api.available===false\|\|api.allowed\?\.\(\)===false\)\{clearWeb\(\);return;\}/);
- assert.match(src,/if\(!validWeb\(n,uid\)\|\|!box.checked\|\|webBusy\)return/);
- assert.match(src,/submitWeb\(\{fixture:'earth-moon',confirmPublicSearch:true,confirmPublicExtract:true\}/);
- assert.match(src,/No private workspace data is sent/);
- assert.match(src,/\!s\?\.available\&\&\!s\?\.state/);
+ assert.match(src,/webPanel.hidden=!s\?\.state/);
+ assert.doesNotMatch(src,/submitWeb\(\{fixture:'earth-moon'/);
+ assert.doesNotMatch(src,/api.request\(webPath,\{method:'POST'/);
  assert.match(src,/link.target='_blank';link.rel='noopener noreferrer'/);
 });
 test('owner status results are cleared when account changes or PIN is locked',()=>{
@@ -16,13 +15,11 @@ test('owner status results are cleared when account changes or PIN is locked',()
  assert.match(src,/reset\(\)\{close\(\);clearWeb\(\)/);
 });
 
-test('separate cited-source option shows public link and never triggers search or Extract',()=>{
- assert.match(src,/const citedHref=publicSourceUrl\(s.citedUrl\)/);
- assert.match(src,/submitWeb\(\{fixture:'earth-moon',confirmPublicSource:true\}/);
- assert.match(src,/No search or extraction service needed/);
- assert.match(src,/s.searchAvailable===false/);
+test('previous public source receipts preserve trusted source links and retrieval provenance',()=>{
+ assert.match(src,/publicSourceUrl\(raw\)/);
  assert.match(src,/Original page opened through an approved redirect/);
  assert.match(src,/Matches the same explicit relationship in different wording/);
+ assert.match(src,/if\(s.result\)\{\s*webResult\(webPanel,s\)/);
 });
 test('web review advances only on server state or a saved receipt; progress poll never repeats POST',()=>{
  assert.match(src,/phase=p.phase/);

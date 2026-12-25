@@ -35,10 +35,10 @@
       ${robotMarkup}
       <div class="tx-intro-copy"><span class="tx-eyebrow">GUIDED EVIDENCE REVIEW</span>
       <h2>Review before you rely on it.</h2>
-      <p>Choose the document type, approve exactly what should be checked, then review numbered findings with their supporting evidence.</p><a class="tx-methodology" href="/trust.html" target="_blank" rel="noopener noreferrer">Trust &amp; evidence methodology</a></div>
+      <p>Choose what to check. Review every finding with its evidence.</p><a class="tx-methodology" href="/trust.html" target="_blank" rel="noopener noreferrer">How verification works</a></div>
       <div class="tx-intro-actions">
         <button class="page-action-btn accent tx-guided-placeholder" type="button" disabled>Start guided review</button>
-        <p class="tx-availability" data-guided-notice role="status">New guided reviews are restricted. Saved document checks remain accessible.</p>
+        <p class="tx-availability" data-guided-notice role="status">New reviews are currently restricted. Saved reviews are available.</p>
       </div>
       </section>
       <ol class="tx-guided-steps" aria-label="How guided review works">
@@ -55,16 +55,16 @@
         </button>
         <button type="button" class="tx-mode tx-search-chip" data-review-mode="web" aria-pressed="false" aria-controls="tx-web-workspace">
           <span class="tx-mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4M7.5 10.5l2 2 4-4"/></svg></span>
-          <span class="tx-mode-copy"><strong>Web evidence</strong><small>Public sources &amp; citations</small></span><span class="tx-mode-state" data-web-state>Restricted</span>
+          <span class="tx-mode-copy"><strong>Web evidence history</strong><small>Saved public sources</small></span><span class="tx-mode-state" data-web-state>Restricted</span>
         </button>
       </div>
       <section id="tx-web-workspace" class="tx-mode-panel" hidden aria-label="Web evidence workspace">
         <section class="tx-web-pilot" hidden aria-label="Public web evidence"></section>
-        <section class="tx-web-unavailable" hidden><span class="tx-section-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="9" width="18" height="12" rx="3"/><path d="M7 9V6a5 5 0 0 1 10 0v3m-5 5v3"/></svg></span><div><h3>Public web review is restricted</h3><p>New web checks are being validated before wider access. You can still read the methodology and its verified example.</p><a class="tx-methodology" href="/trust.html" target="_blank" rel="noopener noreferrer">Read the evidence documentation</a></div></section>
+        <section class="tx-web-unavailable" hidden><span class="tx-section-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="9" width="18" height="12" rx="3"/><path d="M7 9V6a5 5 0 0 1 10 0v3m-5 5v3"/></svg></span><div><h3>Research from a review</h3><p>Search only eligible public claims from your findings. Saved web evidence appears here.</p><a class="tx-methodology" href="/trust.html" target="_blank" rel="noopener noreferrer">Read the evidence documentation</a></div></section>
       </section>
       <section id="tx-document-workspace" class="tx-mode-panel" aria-label="Document checks workspace">
         <div class="tx-library">
-          <div class="tx-library-top"><div><span class="tx-eyebrow">YOUR REVIEWS</span><h3>Saved document checks</h3><p>Reopen earlier checks to inspect findings and supporting material.</p></div><span class="tx-library-count" role="status" hidden></span></div>
+          <div class="tx-library-top"><div><span class="tx-eyebrow">YOUR REVIEWS</span><h3>Saved document checks</h3><p>Open a saved review.</p></div><span class="tx-library-count" role="status" hidden></span></div>
           <div class="tx-direct-actions" hidden></div>
           <div class="tx-library-controls" hidden><label class="tx-library-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" aria-label="Search saved checks" placeholder="Search reviews"></label><label class="tx-library-filter"><span class="tx-visually-hidden">Filter review status</span><select aria-label="Filter review status"><option value="all">All statuses</option><option value="completed">Completed</option><option value="active">In progress</option><option value="attention">Needs attention</option></select></label></div>
           <div class="tx-history tx-main-history"></div>
@@ -106,15 +106,15 @@
       guidedEntry.hidden=!state||(!state.available&&!session);
       guidedPlaceholder.hidden=!guidedEntry.hidden;
       const saved=session?.state==='complete',planned=session?.state==='planned';
-      guidedEntry.textContent=saved?'View guided review':planned?'Continue guided review':session?'Open guided review':'Start guided review';
-      guidedNotice.textContent=saved?(state.mode==='upload'?'Saved document review · reopen numbered findings and evidence.':'Saved sample review · reopen numbered findings and evidence.'):planned?'Your checklist is saved. Continue when ready.':session?'Open the saved review status.':state?.available?(state.mode==='upload'?'Upload a non-confidential document and choose exactly what to verify.':'Guided sample review · review scope before verification.'):'New guided reviews are restricted. Saved document checks remain accessible.';
+      guidedEntry.textContent=saved?'View guided review':planned?'Continue review':session?'Open review':'Start guided review';
+      guidedNotice.textContent=saved?'Review saved.':planned?'Checklist ready.':session?'Saved review status.':state?.available?'Choose your document and evidence.':'New reviews are currently restricted.';
       savedSampleEntry.hidden=!(state?.mode==='upload'&&sampleState?.session);
     }
     const guidedDialog=document.createElement('dialog');guidedDialog.className='tx-guided-dialog';
     guidedDialog.setAttribute('aria-label','Guided Smart Recheck');
     const guidedHeader=document.createElement('header'),guidedTitle=document.createElement('strong'),guidedClose=document.createElement('button');
-    guidedTitle.textContent='Smart Recheck · Guided review';guidedClose.className='reader-back-btn';guidedClose.type='button';
-    guidedClose.textContent='×';guidedClose.setAttribute('aria-label','Close guided review');guidedHeader.append(guidedTitle,guidedClose);guidedDialog.append(guidedHeader);app.append(guidedDialog);
+    guidedTitle.textContent='Smart Recheck';guidedClose.className='tx-guided-back reader-back-btn';guidedClose.type='button';
+    guidedClose.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';guidedClose.setAttribute('aria-label','Close guided review');guidedClose.title='Back to Smart Recheck';guidedHeader.append(guidedClose,guidedTitle);guidedDialog.append(guidedHeader);services.append(guidedDialog);
     const guidedPath=path+'/guided',uploadPath=path+'/guided-upload';
     const savedSampleEntry=document.createElement('button');savedSampleEntry.type='button';savedSampleEntry.className='page-action-btn tx-saved-sample';savedSampleEntry.hidden=true;savedSampleEntry.textContent='View previous guided sample';
     entry.querySelector('.tx-library-top').after(savedSampleEntry);
@@ -122,10 +122,13 @@
     const guidedValid=(ticket,uid)=>ticket===guidedEpoch&&uid&&uid===api.uid()&&api.allowed?.()!==false;
     function clearGuided(){
       ++guidedEpoch;guidedBusy=false;guidedOwner=null;guidedState=null;sampleState=null;uploadState=null;guidedToken=null;guidedEntry.hidden=true;savedSampleEntry.hidden=true;
-      guidedFrame?.remove();guidedFrame=null;if(guidedDialog.open)guidedDialog.close();paintGuidedEntry();
+      guidedFrame?.remove();guidedFrame=null;if(guidedDialog.open)guidedDialog.close();delete services.dataset.guidedOpen;delete app.dataset.guidedRecheck;paintGuidedEntry();
     }
-    function closeGuided(){guidedFrame?.remove();guidedFrame=null;guidedToken=null;guidedBusy=false;if(guidedDialog.open)guidedDialog.close();guidedState=uploadState&&(uploadState.available||uploadState.session)?uploadState:sampleState;paintGuidedEntry();}
+    function closeGuided(){guidedFrame?.remove();guidedFrame=null;guidedToken=null;guidedBusy=false;if(guidedDialog.open)guidedDialog.close();delete services.dataset.guidedOpen;delete app.dataset.guidedRecheck;guidedState=uploadState&&(uploadState.available||uploadState.session)?uploadState:sampleState;paintGuidedEntry();if(services.classList.contains('active')&&!guidedEntry.hidden)guidedEntry.focus({preventScroll:true});}
     guidedClose.onclick=closeGuided;guidedDialog.oncancel=e=>{e.preventDefault();closeGuided();};
+    guidedDialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeGuided();}});
+    new MutationObserver(()=>{if(guidedDialog.open&&!services.classList.contains('active'))closeGuided();}).observe(services,{attributes:true,attributeFilter:['class']});
+    new MutationObserver(()=>{if(guidedFrame&&guidedToken&&guidedDialog.open)guidedFrame.contentWindow.postMessage({type:'qovark-guided-theme',token:guidedToken,theme:document.body.classList.contains('dark-theme')?'dark':'light'},'*');}).observe(document.body,{attributes:true,attributeFilter:['class']});
     async function refreshGuided(){
       const uid=api.uid();if(!uid||api.available===false||api.allowed?.()===false){clearGuided();return;}
       if(guidedOwner!==uid){clearGuided();guidedOwner=uid;}
@@ -144,12 +147,14 @@
       if(!guidedValid(ticket,uid)||(route===guidedPath&&guidedEntry.hidden&&savedSampleEntry.hidden))return;
       try{
         const state=await api.request(route);
-        if(!guidedValid(ticket,uid)||!state?.authorized||(!state.available&&!state.session))return;
+        if(!guidedValid(ticket,uid)||!services.classList.contains('active')||guidedDialog.open||!state?.authorized||(!state.available&&!state.session))return;
         guidedRoute=route;if(route===uploadPath)uploadState=state;else sampleState=state;guidedState=state;guidedToken=crypto.randomUUID();
         guidedFrame=document.createElement('iframe');guidedFrame.title='Guided Smart Recheck workflow';
         guidedFrame.setAttribute('sandbox','allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox');
-        guidedFrame.src='./qovark-guided-recheck.html?v=20261225.guided-upload';
-        guidedDialog.append(guidedFrame);api.suppressAssistant?.();guidedDialog.showModal();
+        guidedFrame.src='./qovark-guided-recheck.html?v=20261226.recheck-final';
+        if(guidedDialog.open)return;
+        if(root.open)close();
+        guidedDialog.append(guidedFrame);api.suppressAssistant?.();services.scrollTop=0;services.dataset.guidedOpen='true';app.dataset.guidedRecheck='true';guidedDialog.show();guidedClose.focus({preventScroll:true});
       }catch{}
     });
     guidedEntry.onclick=()=>openGuided(guidedState?.mode==='upload'?uploadPath:guidedPath);
@@ -158,8 +163,9 @@
       if(!guidedFrame||e.source!==guidedFrame.contentWindow||e.origin!=='null'||!guidedDialog.open||!guidedValid(guidedEpoch,guidedOwner))return;
       const m=e.data||{};
       if(m.type==='qovark-guided-ready'){
-        guidedFrame.contentWindow.postMessage({type:'qovark-guided-init',token:guidedToken,state:guidedState},'*');return;
+        guidedFrame.contentWindow.postMessage({type:'qovark-guided-init',token:guidedToken,state:guidedState,theme:document.body.classList.contains('dark-theme')?'dark':'light'},'*');return;
       }
+      if(m.type==='qovark-guided-close'&&m.token===guidedToken){closeGuided();return;}
       if(m.type!=='qovark-guided-request'||m.token!==guidedToken||!Number.isSafeInteger(m.requestId)||guidedBusy||!(guidedRoute===uploadPath?['prepare','plan','run','web']:['plan','run']).includes(m.action))return;
       const uid=guidedOwner,ticket=guidedEpoch,frame=guidedFrame,token=guidedToken,route=guidedRoute;guidedBusy=true;
       try{
@@ -250,8 +256,8 @@
     function clearWeb(){
       ++webEpoch;stopWebPolling();webOwner=null;webBusy=false;webPanel.hidden=true;webPanel.replaceChildren();
       setWebModeStatus('Restricted');
-      webUnavailable.querySelector('h3').textContent='Public web review is restricted';
-      webUnavailable.querySelector('p').textContent='New web checks are being validated before wider access. You can still read the methodology and its verified example.';
+      webUnavailable.querySelector('h3').textContent='Research from a review';
+      webUnavailable.querySelector('p').textContent='Search eligible public claims from your findings. Saved web evidence appears here.';
     }
     function validWeb(n,uid){return webEpoch===n&&webOwner===uid&&api.uid()===uid&&api.allowed?.()!==false;}
     function publicSourceUrl(raw){
@@ -367,7 +373,7 @@
     function paintWeb(s,n,uid){
       if(!validWeb(n,uid))return;
       webPanel.replaceChildren();
-      webPanel.hidden=!s?.available&&!s?.state;
+      webPanel.hidden=!s?.state;
       if(webPanel.hidden){
         setWebModeStatus(s?.linkedReview?'Linked from document':'Restricted');
         if(s?.linkedReview){
@@ -377,54 +383,14 @@
         return;
       }
       setWebModeStatus(s.state==='complete'||s.state==='failed'?'Saved result':s.state==='running'?'In progress':'Owner test ready');
-      if(!modePicked)selectReviewMode('web');
+      // Do not redirect the user from saved document reviews into web research.
       const head=block(webPanel,'tx-web-head');
       const headWords=block(head,'tx-web-head-copy');add(headWords,'span','EVIDENCE REVIEW').className='tx-web-eyebrow';
       const heading=add(headWords,'h3','Public web evidence');heading.className='tx-web-title';
       add(headWords,'p','Check a statement against retrieved, identifiable sources.');
       add(head,'span','Owner only').className='tx-web-state owner';
       const claim=block(webPanel,'tx-web-claim');add(claim,'small','STATEMENT UNDER REVIEW');add(claim,'blockquote',s.claim||s.result?.claim||'');
-      if(s.available){
-        const options=block(webPanel,'tx-web-options');
-        const searchCard=block(options,'tx-web-option');
-        add(searchCard,'h4','Find supporting evidence');
-        add(searchCard,'p','Search for relevant public articles, read the source and compare the statement without sending private workspace data.');
-        const consent=add(searchCard,'label','');consent.className='tx-web-consent';
-        const box=document.createElement('input');box.type='checkbox';consent.append(box);
-        add(consent,'span','I confirm this is public information. No private workspace data is sent.');
-        const button=add(searchCard,'button','Search public sources');button.type='button';button.className='page-action-btn accent';button.disabled=true;
-        box.disabled=s.searchAvailable===false;
-        box.onchange=()=>button.disabled=!box.checked||webBusy||s.searchAvailable===false;
-        const citedHref=publicSourceUrl(s.citedUrl);
-        let citedButton=null;
-        if(citedHref){
-          const direct=block(options,'tx-web-option');
-          add(direct,'h4','Verify a known source');
-          const citation=add(direct,'a','NASA Moon Facts ↗');citation.href=citedHref;citation.target='_blank';citation.rel='noopener noreferrer';
-          add(direct,'p','Read this original page directly. No search or extraction service needed.');
-          citedButton=add(direct,'button','Check cited source');citedButton.type='button';citedButton.className='page-action-btn';
-        }
-        const status=add(webPanel,'p',s.searchAvailable===false?'Search is unavailable. The cited source can still be checked.':'One owner-only check. No analysis credit or AI attempt used.');status.className='tx-web-disclosure';status.setAttribute('role','status');
-        async function submitWeb(payload,message){
-          if(!validWeb(n,uid)||webBusy)return;
-          webBusy=true;box.disabled=button.disabled=true;if(citedButton)citedButton.disabled=true;status.textContent=message;
-          startWebPolling(n,uid);
-          try{
-            const response=await api.request(webPath,{method:'POST',body:JSON.stringify(payload)});
-            if(validWeb(n,uid)){stopWebPolling();paintWeb(response,n,uid);}
-          }catch{
-            if(validWeb(n,uid)){
-              if(status.isConnected)status.textContent='Request not confirmed. Checking saved status; no automatic retry.';
-            }
-          }finally{if(validWeb(n,uid))webBusy=false;}
-        }
-        button.onclick=()=>{
-          if(!validWeb(n,uid)||!box.checked||webBusy)return;
-          if(s.searchAvailable===false)return;
-          submitWeb({fixture:'earth-moon',confirmPublicSearch:true,confirmPublicExtract:true},'Requesting your evidence check…');
-        };
-        if(citedButton)citedButton.onclick=()=>submitWeb({fixture:'earth-moon',confirmPublicSource:true},'Requesting your cited-source review…');
-      }else if(s.state==='running'){
+      if(s.state==='running'){
         webProgress(webPanel,s);
         add(webPanel,'small','Check recorded. Progress reflects the server; no automatic retry.');
       }else if(s.result){
@@ -547,6 +513,7 @@
       const uid=api.uid(),locked=api.allowed?.()===false;
       if(root.open&&(!owner||owner!==api.uid()||api.allowed?.()===false))close();
       if(guidedOwner&&(guidedOwner!==uid||locked))clearGuided();
+      else if(guidedDialog.open&&!services.classList.contains('active'))closeGuided();
       if(webOwner&&(webOwner!==api.uid()||api.allowed?.()===false))clearWeb();
       if(historyOwner&&(historyOwner!==uid||locked)){
         clearMainHistory();modePicked=false;selectReviewMode('documents');
