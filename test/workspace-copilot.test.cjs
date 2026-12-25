@@ -26,7 +26,7 @@ test('resilient boot runs before imports without referencing module-only binding
  assert.ok(boot);
  assert.doesNotMatch(boot,/workspaceCopilot\s*=|mountWorkspaceCopilot\?\./);
  assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
- assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261225\.list-fallback"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
+ assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261225\.workspace-knowledge"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
 });
 test('live states follow observed speech and request lifecycle, not a simulated timer',()=>{
  const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');new vm.Script(js);
@@ -416,4 +416,28 @@ test('unmatched named navigation opens the appropriate real sidebar without gues
  assert.match(tasks,/railSearch.value='';this.search\(''\);enterMode\(mode\)/);
  assert.match(tasks,/if\(!current\(\)\|\|rail.hidden\|\|railMode!==mode\)return fail/);
  assert.match(tasks,/if\(target.kind==='task'\)\{\s*const opened=await api.open\(task,uid\)/);
+});
+
+
+test('curated workspace knowledge recognizes settings questions and safe explicit appearance requests',()=>{
+ const context=vm.createContext({});const source=read('workspace-copilot.js');vm.runInContext(source.slice(source.indexOf('function workspaceKnowledge('),source.indexOf('  root.mountWorkspaceCopilot='))+';globalThis.resolve=workspaceKnowledge;',context);
+ const resolve=context.resolve;
+ const cases=[
+ ['Where do I change appearance?','appearance'],['How do I change the theme?','appearance'],['Open Appearance','appearance'],
+ ['Open settings','settings'],['Go to preferences','settings'],['Open my account','account'],['Where can I find my profile?','account'],
+ ['Edit my profile','profile'],['Change my username','profile'],['Where do I change my profile photo?','profile'],
+ ['How many credits do I have?','usage'],['When will my credits reset?','usage'],['Open usage details','usage'],['Show remaining credits','usage'],
+ ['Where do I change my voice?','voice'],['Open voice settings','voice'],['Open app language','language'],['Where can I change the interface language?','language'],
+ ['Open Privacy & Security','security'],['Where do I change my password?','security'],['Open protected areas','security'],['Manage shared links','security'],
+ ['Open feedback','feedback'],['Report a bug','feedback'],['Open help center','help'],['About QOVARK','about'],
+ ['Open projects','projects'],['Open tasks','tasks'],['Show chat history','conversations'],['Open saved reports','pages'],
+ ['Where do I find my uploaded files?','files'],['Open alerts','alerts'],['Open Smart Recheck','services'],['Open Fast Chat','chat'],['Open Deep Analysis','analysis']
+ ];
+ for(const [q,route] of cases)assert.equal(resolve(q)?.route,route,q);
+ for(const [q,value] of [['Set theme to dark','dark'],['Switch to light mode','light'],['Make it dark','dark'],['Use system default','system'],['Change appearance to light','light'],['Set my theme to system','system']])assert.equal(resolve(q)?.value,value,q);
+ for(const q of ['How do I create a task?','What is a Scope Brief?','How do I upload a file?','How do I approve a report?','How do credits work?'])assert.equal(resolve(q)?.kind,'help',q);
+ assert.equal(resolve('Delete task named "Sample"').target.kind,'task-delete');
+ assert.equal(resolve('Delete project named "Sample"').target.kind,'project-delete');
+ assert.equal(resolve('Delete account').route,'account');
+ for(const q of ['Set theme to purple','Automatically approve the deletion','Send my password to a server','Open task named Owner test','Create task named Example'])assert.equal(resolve(q),null,q);
 });

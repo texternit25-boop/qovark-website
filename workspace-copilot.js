@@ -28,6 +28,69 @@
     if(m)return {kind:'form',name:m[1].toLowerCase()};
     return null;
   }
+  // Curated product knowledge: explicit local commands, not user-history training.
+  // Only known destinations and three reversible appearance values are executable.
+  function workspaceKnowledge(text){
+    const raw=String(text||'').trim().replace(/[.?!]+$/,'').trim();
+    const normalized=raw.replace(/^(?:please\s+)?(?:could|can|would|will) you\s+(?:please\s+)?/i,'').replace(/^please\s+/i,'').trim();
+    const q=normalized.toLowerCase();
+    const theme=q.match(/^(?:set|change|switch|turn on|enable|use|make)(?:\s+(?:my|the|qovark|workspace))?(?:\s+(?:appearance|theme|mode|look))?(?:\s+to)?\s+(dark|light|system(?: default)?|device default|automatic)(?:\s+(?:theme|mode|appearance))?$/);
+    if(theme)return {kind:'theme',value:/^(?:system|device|automatic)/.test(theme[1])?'system':theme[1]};
+    const directMode=q.match(/^(?:(?:make it|switch to|turn on|enable) )(dark|light)(?: mode)?$/);if(directMode)return {kind:'theme',value:directMode[1]};
+    const deletion=normalized.match(/^(?:delete|remove|move to trash)\s+(?:the\s+)?(task|project)\s+(.+)$/i);
+    if(deletion){
+      const name=deletion[2].trim().replace(/^(?:named|called)\s+/i,'').replace(/^["“']|["”']$/g,'').trim();
+      if(name&&name.length<=100&&!/[\u0000-\u001f\u007f]/.test(name))return {kind:'review-delete',target:{kind:deletion[1].toLowerCase()+'-delete',name}};
+    }
+    if(/^(?:how many (?:ai )?(?:replies|credits)(?: do i have| are left| left)?|when (?:do|will) (?:my )?(?:credits|allowances|replies) reset)$/.test(q))return {kind:'route',route:'usage',message:'Here are your current allowances and reset times.'};
+    if(/^(?:(?:where|how) (?:do|can) i )?(?:edit|change|update) (?:my |the )?(?:profile|profile photo|profile picture|username|display name|avatar)$/.test(q))return {kind:'route',route:'profile',message:'Review your profile here. You decide whether to save changes.'};
+    const topic=q.replace(/^(?:(?:where (?:do|can|should) i|how (?:do|can|should) i|where is|where are|where to|how to|i want to)\s+)?(?:(?:open|find|access|go to|take me to|show(?: me)?|view|check|change|edit|manage|adjust|set|switch|see|configure|review|submit|give|send)\s+)?(?:(?:my|the|a|qovark)\s+)?/,'');
+    if(/^(?:delete|remove) (?:a |my |the )?(?:task|project|conversation|chat)s?$/.test(topic)){
+      const route=/project/.test(topic)?'projects':/conversation|chat/.test(topic)?'conversations':'tasks';
+      return {kind:'route',route,message:'Choose the item and use its Delete control. You must confirm the action yourself.'};
+    }
+    const routes=[
+      ['appearance',/^(?:appearance|theme|themes|dark mode|light mode|colour theme|color theme|display settings)(?: settings)?$/,'Appearance is in Settings. Select the Appearance row to cycle System, Light and Dark.'],
+      ['settings',/^(?:settings|preferences)$/,'Here are your workspace settings.'],
+      ['account',/^(?:account|my account|account settings|profile|account profile)$/,'Your profile and account details are in My account.'],
+      ['profile',/^(?:edit profile|profile photo|profile picture|display name|username|avatar|profile settings)$/,'Review your profile here. Changes are saved only when you choose Save.'],
+      ['usage',/^(?:usage|credits|credits left|remaining credits|credit balance|allowance|allowances|usage details|usage limits|reply limits|reset time|credit reset|balance)$/,'Here are the current allowances and reset times from your account.'],
+      ['voice',/^(?:voice|voice settings|voice selection|device voice|speaking voice|speech settings|speech speed|read aloud settings)$/,'Choose a device voice, speed and preview in Voice Settings.'],
+      ['language',/^(?:language|app language|interface language|language settings)$/,'Choose the interface language from App language.'],
+      ['security',/^(?:privacy|security|privacy and security|security and privacy|privacy & security|security & privacy|privacy policy|terms(?: of service)?|sign[- ]in methods|password|security pin|pin|protected areas|shared links|manage shared links|change pin|reset pin|link google|connect google)(?: settings)?$/,'Privacy & Security contains sign-in methods, Security PIN, protected areas and shared links. Use the existing controls yourself for sensitive changes and PIN verification.'],
+      ['feedback',/^(?:feedback|feedback form|support request|contact support|report (?:a )?(?:bug|issue)|feedback page)$/,'Here is the feedback form. You decide what to submit.'],
+      ['help',/^(?:help|help center|support|help center guide)$/,'Open Help Center for the built-in guides.'],
+      ['about',/^(?:about|about qovark|qovark information|app version)$/,'About QOVARK explains the workspace and workflow.'],
+      ['projects',/^(?:project|projects|project list|all projects|delete (?:a )?project)$/,'Here are your saved projects.'],
+      ['tasks',/^(?:task|tasks|task list|all tasks|unassigned tasks|delete (?:a )?task)$/,'Here are your standalone tasks. Project tasks are under Projects.'],
+      ['conversations',/^(?:conversations|chat history|conversation history|conversation list|saved chats)$/,'Here are your saved standalone conversations.'],
+      ['pages',/^(?:pages|reports|saved reports|drafts|final reports|report history|export report|export a report|download report|download a report)$/,'Open Pages, select a saved report, and use its Export control when available.'],
+      ['files',/^(?:files|my files|file manager|uploaded files|file storage|attachments)$/,'Files contains the supporting materials saved in your workspace.'],
+      ['alerts',/^(?:alerts|notifications|activity alerts)$/,'Alerts contains important workspace updates.'],
+      ['services',/^(?:services|smart recheck|recheck|verification|check history)$/,'Services contains Smart Recheck. Start or review checks using the available controls.'],
+      ['chat',/^(?:fast chat|chat|new chat)$/,'Fast Chat is where you explore the objective and attach supporting files.'],
+      ['analysis',/^(?:deep analysis|analysis|analysis workspace)$/,'Deep Analysis works from a confirmed scope and supporting files; submission remains your choice.']
+    ];
+    // Questions that already have exact names/actions remain with the organizer.
+    for(const [route,match,message] of routes)if(match.test(topic))return {kind:'route',route,message};
+    if(/^(?:delete|remove) (?:my |the )?(task|project)s?$/.test(q))return {kind:'route',route:q.includes('project')?'projects':'tasks',message:'Choose an item and open its Delete control. You must review and confirm the deletion yourself.'};
+    if(/^(?:delete|remove|close) (?:my |the )?account$/.test(q))return {kind:'route',route:'account',message:'I can open your account settings, but cannot delete an account. Use the available account controls or contact QOVARK support.'};
+    if(/^(?:delete|remove) (?:my |the )?(?:conversation|chat)(?:\s+.+)?$/.test(q))return {kind:'route',route:'conversations',message:'Choose the conversation and use its Delete option. Review the confirmation yourself.'};
+    const help=[
+      [/^(?:what is|explain|how does) (?:a |the )?scope(?: brief)?(?: work)?$/,'A Scope Brief records your objective, requirements, expected output and supporting material. Confirm it before Deep Analysis.'],
+      [/^(?:how (?:do|can) i|how to) (?:create|start|make) (?:a |new )?task$/,'Open Workspace → Tasks → New task. Choose a name and category, then Continue.'],
+      [/^(?:how (?:do|can) i|how to) (?:create|start|make) (?:a |new )?project$/,'Open Workspace → Projects → New project. Enter a name and save it.'],
+      [/^(?:how (?:do|can) i|how to) (?:upload|attach|add) (?:a |my )?(?:file|files|document|documents)$/,'Use the + button in Fast Chat to attach material, or open Files to organize saved files. For Deep Analysis, review the scope and supporting files before submitting.'],
+      [/^(?:what is|explain|how does) (?:a |the )?deep analysis(?: work)?$/,'Deep Analysis turns a confirmed Scope Brief and supporting files into a draft report. Review the draft and sources before approving a final version.'],
+      [/^(?:what is|explain|how does) (?:a |the )?smart recheck(?: work)?$/,'Smart Recheck supports verification of work. Open Services or a saved task’s Recheck history. Output still needs your review.'],
+      [/^(?:how (?:do|can) i|how to) (?:approve|finalize|finalise) (?:a |my |the )?(?:draft|report|final report)$/,'Open the draft in Pages, review it and choose the existing approval control. TEXTER will not approve the report on your behalf.'],
+      [/^(?:how (?:do|can) i|how to) (?:export|download) (?:a |my |the )?(?:report|final report|draft)$/,'Open your report in Pages, choose Export, then select an available format.'],
+      [/^(?:how do|how are|explain how) (?:analysis )?credits (?:work|reset|renew)$/,'Deep Analysis reserves a credit before work starts. Complete validated reports settle the reservation; failed reports release it. Usage shows your actual balance and reset time.'],
+      [/^(?:what is|what can) (?:texter|you)(?: do)?$/,'I can find workspace items, open settings, explain the workflow, show saved progress and prepare changes for review. Sensitive actions remain under your control.']
+    ];
+    for(const [match,message] of help)if(match.test(q))return {kind:'help',message};
+    return null;
+  }
   root.mountWorkspaceCopilot=function(api){
     const dialog=document.createElement('dialog');
     dialog.className='tc-panel';dialog.dataset.mode='chat';dialog.setAttribute('aria-labelledby','tc-title');
@@ -35,7 +98,7 @@
       '<section class="tc-intro"><span class="tc-intro-avatar-slot"><span class="tc-avatar">'+robot+'</span></span><div><strong>How can I help?</strong><span class="tc-intro-status-slot"><span class="tc-state" role="status">Checking availability…</span></span></div></section>'+
       '<section class="tc-content"><div class="tc-feed" role="log" aria-live="polite"></div><div class="tc-working" hidden role="status"><div class="tc-working-orbit" aria-hidden="true"><i></i><i></i><i></i></div><span class="tc-working-label"></span></div></section>'+
       '<section class="tc-voice-stage" hidden><div class="tc-orb" aria-hidden="true"><span></span><span></span><span></span></div><span class="tc-voice-state" role="status">Ready</span><p class="tc-voice-hint">Tap the mic when you’re ready.</p><p class="tc-voice-answer" hidden></p><div class="tc-voice-review" hidden><strong>Your question</strong><p class="tc-voice-transcript"></p><button type="button" class="tc-voice-send">Send question '+icons.send+'</button></div><div class="tc-voice-controls"><button type="button" class="tc-keyboard" aria-label="Return to text chat" title="Return to text chat">'+icons.keyboard+'</button><button type="button" class="tc-voice-mic" aria-label="Start listening" aria-pressed="false" title="Tap to speak">'+icons.mic+'</button><button type="button" class="tc-voice-stop" aria-label="Stop speaking" title="Stop speaking">'+icons.sound+'</button></div></section>'+
-      '<footer><div class="tc-shortcuts" hidden><strong>Go to workspace</strong><div class="tc-nav-grid">'+Object.entries(navigationLabels).map(([key,label])=>'<button type="button" data-navigate="'+key+'">'+label+'</button>').join('')+'</div><strong>Ask TEXTER</strong><button type="button" data-question="Which task should I work on next?">Suggested next task</button><button type="button" data-question="Show my workspace progress.">Workspace progress</button><button type="button" data-question="Which tasks are unfinished?">Unfinished tasks</button><div class="tc-organizer-shortcuts" hidden><button type="button" data-question="List projects">List projects</button><button type="button" data-question="List tasks">List tasks</button><button type="button" data-question="Organize my workspace">Review organization</button><button type="button" data-draft="Create project ">Create project…</button><button type="button" data-draft="Create task ">Create task…</button><button type="button" data-draft="Move task ">Move task…</button><button type="button" data-draft="Open project ">Open project…</button><button type="button" data-draft="Open conversation ">Open conversation…</button><button type="button" data-draft="Open scope of task ">Open scope…</button><button type="button" data-draft="Open analysis of task ">Open analysis…</button><button type="button" data-draft="Open draft report for task ">Open draft…</button><button type="button" data-draft="Open final report for task ">Open final…</button><button type="button" data-draft="Open recheck history for task ">Open recheck history…</button><button type="button" data-question="Open new task form">New task form</button></div><small>Navigation uses existing workspace controls. Admin organizer changes require confirmation.</small></div><form><button type="button" class="tc-plus" aria-label="Workspace shortcuts" aria-expanded="false" title="Workspace shortcuts">'+icons.plus+'</button><textarea rows="1" maxlength="350" aria-label="Ask TEXTER" placeholder="Ask TEXTER…" required></textarea><div class="tc-composer-actions"><button type="button" class="tc-wave" aria-label="Open voice mode" title="Voice mode">'+icons.wave+'</button><button type="button" class="tc-mic" aria-label="Dictate question" aria-pressed="false" title="Dictate question">'+icons.mic+'</button><button type="submit" class="tc-send" aria-label="Send question" title="Send">'+icons.send+'</button></div></form><div class="tc-footer-meta"><button type="button" class="tc-usage" hidden>Usage</button><button type="button" class="tc-auto-model" hidden aria-pressed="false" title="Toggle automatic fictional-test requests">Automatic test</button><label title="Read responses aloud"><input type="checkbox" class="tc-voice" checked> Speak replies</label><button type="button" class="tc-stop" hidden>Stop speaking</button><details class="tc-info"><summary>About TEXTER</summary><div class="tc-info-card"><strong>Your workspace companion</strong><p>Open workspace sections and ask about saved work. Try “Open Tasks” or use the + menu.</p><p>Navigation does not use AI credits and respects your access. Assisted replies depend on availability and usage limits.</p><p>Chats stay in this session.</p><p class="tc-admin-about" hidden>Admin organizer opens named projects, conversations, task stages and saved reports, or proposes creates, renames and moves. Every change needs confirmation. It does not delete records, submit analysis or spend credits. Assisted replies are not enabled in this mode.</p></div></details></div></footer>';
+      '<footer><div class="tc-shortcuts" hidden><strong>Go to workspace</strong><div class="tc-nav-grid">'+Object.entries(navigationLabels).map(([key,label])=>'<button type="button" data-navigate="'+key+'">'+label+'</button>').join('')+'</div><strong>Ask TEXTER</strong><button type="button" data-question="Which task should I work on next?">Suggested next task</button><button type="button" data-question="Show my workspace progress.">Workspace progress</button><button type="button" data-question="Which tasks are unfinished?">Unfinished tasks</button><div class="tc-organizer-shortcuts" hidden><button type="button" data-question="List projects">List projects</button><button type="button" data-question="List tasks">List tasks</button><button type="button" data-question="Organize my workspace">Review organization</button><button type="button" data-draft="Create project ">Create project…</button><button type="button" data-draft="Create task ">Create task…</button><button type="button" data-draft="Move task ">Move task…</button><button type="button" data-draft="Open project ">Open project…</button><button type="button" data-draft="Open conversation ">Open conversation…</button><button type="button" data-draft="Open scope of task ">Open scope…</button><button type="button" data-draft="Open analysis of task ">Open analysis…</button><button type="button" data-draft="Open draft report for task ">Open draft…</button><button type="button" data-draft="Open final report for task ">Open final…</button><button type="button" data-draft="Open recheck history for task ">Open recheck history…</button><button type="button" data-question="Open new task form">New task form</button><button type="button" data-question="Open Appearance">Appearance</button><button type="button" data-question="Open Voice Settings">Voice settings</button><button type="button" data-question="Show usage details">Usage &amp; credits</button><button type="button" data-question="Open Privacy &amp; Security">Privacy &amp; Security</button><button type="button" data-question="What can TEXTER do?">What can TEXTER do?</button></div><small>Navigation uses existing workspace controls. Admin organizer changes require confirmation.</small></div><form><button type="button" class="tc-plus" aria-label="Workspace shortcuts" aria-expanded="false" title="Workspace shortcuts">'+icons.plus+'</button><textarea rows="1" maxlength="350" aria-label="Ask TEXTER" placeholder="Ask TEXTER…" required></textarea><div class="tc-composer-actions"><button type="button" class="tc-wave" aria-label="Open voice mode" title="Voice mode">'+icons.wave+'</button><button type="button" class="tc-mic" aria-label="Dictate question" aria-pressed="false" title="Dictate question">'+icons.mic+'</button><button type="submit" class="tc-send" aria-label="Send question" title="Send">'+icons.send+'</button></div></form><div class="tc-footer-meta"><button type="button" class="tc-usage" hidden>Usage</button><button type="button" class="tc-auto-model" hidden aria-pressed="false" title="Toggle automatic fictional-test requests">Automatic test</button><label title="Read responses aloud"><input type="checkbox" class="tc-voice" checked> Speak replies</label><button type="button" class="tc-stop" hidden>Stop speaking</button><details class="tc-info"><summary>About TEXTER</summary><div class="tc-info-card"><strong>Your workspace companion</strong><p>Open workspace sections and ask about saved work. Try “Open Tasks” or use the + menu.</p><p>Navigation does not use AI credits and respects your access. Assisted replies depend on availability and usage limits.</p><p>Chats stay in this session.</p><p class="tc-admin-about" hidden>Admin organizer opens named projects, conversations, task stages and saved reports, or proposes creates, renames and moves. Every change needs confirmation. It does not delete records, submit analysis or spend credits. Assisted replies are not enabled in this mode.</p></div></details></div></footer>';
     document.body.append(dialog);
     const railEntry=api.chatTrigger,railRobot=railEntry?.querySelector('.tc-rail-robot');if(railRobot)railRobot.innerHTML=robot;
     const mobileEntry=api.mobileChatTrigger,mobileRobot=mobileEntry?.querySelector('.tc-rail-robot');if(mobileRobot)mobileRobot.innerHTML=robot;
@@ -417,12 +480,33 @@
         if(organizerMode&&result.navigation){if(voiceMode)setMode(false);const button=renderNavigation(result.navigation);if(button&&/^open task\s+/i.test(normalized))setTimeout(()=>{if(valid(uid,version)&&!busy&&dialog.open)button.click();},0);}
         if(dialog.open&&!result.proposal&&(voiceMode||get('.tc-voice').checked))await speak(result.answer,uid,version);
     }
+    async function performKnowledge(intent,question,uid,version){
+      if(!organizerMode||!valid(uid,version)||busy||!dialog.open)return;
+      discardProposal('Superseded by navigation · no change made.');haltRecognition();stopVoice();hideShortcuts();
+      const dictated=voiceMode||voiceDraft;append('user',question);input.value='';voiceDraft=false;controls();
+      if(intent.kind==='help'){append('assistant',intent.message);status(readyLabel,'ready');if(get('.tc-voice').checked||voiceMode)await speak(intent.message,uid,version);return;}
+      if(intent.kind==='review-delete'&&dictated){append('assistant','Open the list and select Delete manually. Sensitive actions require your confirmation.');return;}
+      busy=true;controls();status('Opening workspace…','thinking');minimize();
+      const current=()=>valid(uid,version)&&minimized;
+      let result;
+      try{
+        if(intent.kind==='review-delete')result=await api.navigateNamed?.(intent.target,uid,current);
+        else if(intent.kind==='route'&&Object.hasOwn(navigationLabels,intent.route))result={ok:current()&&api.navigate(intent.route,uid)===true,message:'Opening '+navigationLabels[intent.route]+'. '+intent.message};
+        else result=await api.workspaceKnowledge?.(intent,uid,current);
+      }catch{}
+      if(!valid(uid,version))return;
+      busy=false;controls();
+      if(result?.ok){status(readyLabel,'ready');append('assistant',result.message||intent.message||'Done.');}
+      else{append('assistant',result?.message||'This control is unavailable in the current workspace. Open it manually.');status('Manual access required','unavailable');if(minimized)await open(null);}
+    }
     async function submit(){
       const question=input.value.trim(),uid=owner,version=epoch;
       if(busy||!question||!valid(uid,version))return;
       const automaticAllowed=!voiceMode&&!voiceDraft;
       discardModelOffer();
       const normalized=organizerMode?normalizeOrganizerQuestion(question):question;
+      const knowledge=organizerMode&&typeof api.workspaceKnowledge==='function'?workspaceKnowledge(normalized):null;
+      if(knowledge){await performKnowledge(knowledge,question,uid,version);return;}
       const target=navigationTarget(normalized);
       if(target){navigate(target);return;}
       const named=organizerMode?namedWorkspaceTarget(normalized):null;

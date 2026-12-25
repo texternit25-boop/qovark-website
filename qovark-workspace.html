@@ -8510,9 +8510,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./texter.css?v=20261223.smart-recheck">
 <script src="./texter.js?v=20261223.phone-overlays"></script>
 <link rel="stylesheet" href="./workspace-copilot.css?v=20261225.list-fallback">
-<script src="./workspace-copilot.js?v=20261225.list-fallback"></script>
+<script src="./workspace-copilot.js?v=20261225.workspace-knowledge"></script>
 <script src="./workspace-reports.js?v=20261223.manual-edit"></script>
-<script src="./workspace-tasks.js?v=20261225.list-fallback"></script>
+<script src="./workspace-tasks.js?v=20261225.workspace-knowledge"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261224.expanded-access">
 <link rel="stylesheet" href="./workspace-final-polish.css?v=20261224.bottom-pace">
 <link rel="stylesheet" href="./workspace-security.css?v=20261224.full-page">
@@ -8577,11 +8577,15 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     const modes = ['system', 'light', 'dark'];
     const currentMode = getQovarkThemePreference();
     const nextMode = modes[(modes.indexOf(currentMode) + 1) % modes.length];
-    try { localStorage.setItem(QOVARK_THEME_KEY, nextMode); } catch (_) {}
+    setQovarkThemePreference(nextMode);
+  }
+  function setQovarkThemePreference(mode) {
+    if (!['system','light','dark'].includes(mode)) return false;
+    try { localStorage.setItem(QOVARK_THEME_KEY, mode); } catch (_) { return false; }
     applySystemTheme();
-    if (typeof showToast === 'function') {
-      showToast('Appearance set to ' + nextMode.charAt(0).toUpperCase() + nextMode.slice(1) + '.');
-    }
+    const saved=getQovarkThemePreference()===mode;
+    if (saved && typeof showToast === 'function') showToast('Appearance set to '+mode.charAt(0).toUpperCase()+mode.slice(1)+'.');
+    return saved;
   }
   applySystemTheme();
   systemThemeQuery.addEventListener('change', applySystemTheme);
@@ -19276,8 +19280,50 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const app=document.getElementById('appContent');if(app?.matches('[data-smart-recheck],[data-scope-dock]'))return false;
       return taskSidebar?.presentAssistantTask?.(action)??false;
     },
+    workspaceKnowledge:async(intent,uid,isCurrent)=>{
+      const current=()=>uid&&uid===auth.currentUser?.uid&&auth.currentUser?.emailVerified&&texterProfile?.role==='admin'&&!organizerLocked()&&(!texterSecurityScopes.deepWork||!!texterSecurityPin)&&isCurrent?.()===true;
+      const fail=message=>({ok:false,message});
+      if(!current()||isTyping||activeFastChatSendLock!==null||document.hidden)return fail('Finish or unlock the current workspace first.');
+      const active=document.getElementById('appContent');
+      if(active?.matches('[data-smart-recheck],[data-scope-dock]')||document.querySelector('.custom-modal-overlay.active,dialog[open],#texterPinOverlay[style*="display: flex"]'))return fail('Close the current prompt or review first.');
+      if(intent.kind==='theme'){
+        if(!['system','light','dark'].includes(intent.value)||!setQovarkThemePreference(intent.value))return fail('Appearance was not saved.');
+        return {ok:true,message:'Appearance set to '+intent.value+'.'};
+      }
+      if(intent.kind!=='route')return fail('This request needs manual review.');
+      // All IDs are fixed here, never derived from the question. Reuse the same
+      // handlers as the account UI; sensitive controls are not activated.
+      const routes={
+        account:['accountSettingsBtn','accountProfileOverlay'],
+        profile:['accountSettingsBtn','accountProfileOverlay'],
+        voice:['voiceSettingsBtn','voiceModalOverlay'],
+        language:['appLanguageBtn','qovarkLanguageOverlay'],
+        security:['securitySettingsBtn','securityOverlay'],
+        feedback:['settingsFeedbackBtn','feedbackOverlay'],
+        help:['helpSettingsBtn','helpOverlay'],
+        about:['aboutSettingsBtn','aboutOverlay']
+      };
+      const click=id=>{const button=document.getElementById(id);if(!current()||!button||button.disabled||button.classList.contains('disabled')||button.closest('[inert]'))return false;button.click();return true;};
+      if(intent.route==='usage'){
+        if(!qovarkBetaUsage)return fail('Usage details are not ready.');
+        qovarkBetaUsage.open();return document.querySelector('.bu-dialog[open]')?{ok:true,message:intent.message}:fail('Usage details did not open.');
+      }
+      if(!click('settingsBtn'))return fail('Settings are unavailable.');
+      if(intent.route==='settings'||intent.route==='appearance'){
+        if(intent.route==='appearance')document.getElementById('appearanceSettingsBtn')?.focus({preventScroll:true});
+        return settingsPanel.classList.contains('open')?{ok:true,message:intent.message}:fail('Settings did not open.');
+      }
+      if(!Object.hasOwn(routes,intent.route))return fail('This settings control is unavailable.');
+      const [button,overlay]=routes[intent.route];
+      if(!click(button)||!document.getElementById(overlay)?.classList.contains('active'))return fail('The requested settings page did not open.');
+      if(intent.route==='profile'){
+        if(!click('editProfileBtn')||!profileOverlay.classList.contains('active'))return fail('The profile editor did not open.');
+      }
+      return {ok:true,message:intent.message};
+    },
     navigateNamed:async(target,uid,isCurrent)=>{
       if(!uid||uid!==auth.currentUser?.uid||organizerLocked()||(texterSecurityScopes.deepWork&&!texterSecurityPin))return {ok:false,message:'Unlock your workspace first.'};
+      if(['task-delete','project-delete'].includes(target?.kind)&&(!auth.currentUser?.emailVerified||texterProfile?.role!=='admin'||document.querySelector('.custom-modal-overlay.active,dialog[open],#texterPinOverlay[style*="display: flex"]')))return {ok:false,message:'Close the current prompt and use your signed-in admin workspace.'};
       const app=document.getElementById('appContent');if(app?.matches('[data-smart-recheck],[data-scope-dock]'))return {ok:false,message:'Close the current review first.'};
       return await taskSidebar?.navigateAssistantTarget?.(target,uid,isCurrent);
     },
