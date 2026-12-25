@@ -54,10 +54,10 @@
     const sourceStatus=window.mountWorkspaceUpload(form.elements.sources,'Add supporting files');
     const submit=form.querySelector('[type=submit]');
     const names={reading:'Reading document',claims:'Identifying claims',comparing:'Comparing supporting information',
-      research:'Simulating evidence research',preparing:'Preparing findings',limited:'Preview limited to the first 60 claims',
+      research:'Simulating evidence research','model-reviewed':'AI review verified against source evidence',preparing:'Preparing findings',limited:'Preview limited to the first 60 claims',
       duplicate:'A copy of the document was excluded as evidence',unreadable:'Some attached files could not be read and were excluded'};
     let epoch=0,owner=null,context=null,job=null,poll=null,request=null,historyEpoch=0,stream=null,historyTimer;
-    let betaOwner=null,beta=false,availabilityEpoch=0;
+    let betaOwner=null,beta=false,betaAI=false,pilotAI=false,availabilityEpoch=0;
     const canProcess=()=>api.processing||beta;
     function showBetaEntry(allowed){
       if(api.processing)return;
@@ -67,6 +67,7 @@
         const button=document.createElement('button');button.type='button';button.className='page-action-btn accent';
         button.textContent='Start limited Recheck test';button.onclick=()=>api.unlock(()=>open());
         actions.append(button);
+        if(pilotAI){const info=document.createElement('small');info.className='tx-availability';info.textContent='One AI-assisted check · supplied fictional files only';actions.append(info);}
       }else{
         const notice=document.createElement('p');notice.className='tx-availability';
         notice.textContent=api.available===false?'New checks are not yet available on this website.':'New checks are currently unavailable.';
@@ -76,12 +77,12 @@
     async function refreshBeta(){
       if(api.processing||api.available===false)return;
       const uid=api.uid(),n=++availabilityEpoch;
-      betaOwner=null;showBetaEntry(false);
+      betaOwner=null;pilotAI=false;showBetaEntry(false);
       if(!uid)return;
       try{
         const c=await api.request(path+'/pilot');
         if(n!==availabilityEpoch||uid!==api.uid())return;
-        if(c?.processingAllowed&&c.creditMode==='owner-beta'){betaOwner=uid;showBetaEntry(true);}
+        if(c?.processingAllowed&&c.creditMode==='owner-beta'){betaOwner=uid;pilotAI=c.aiAssisted===true;showBetaEntry(true);}
       }catch{}
     }
 
@@ -171,7 +172,8 @@
       }
       const counts=c.findings.length+(c.plan?' of '+c.plan.total:'')+' claims examined';
       q('footer').hidden=!api.processing||!context||!c.findings.length||pending(c);
-      note.textContent=done?'Check saved · '+counts+(beta?' · 1 internal test credit settled':api.processing?' · 1 simulated credit settled':''):
+      const reviewed=c.events.includes('model-reviewed');
+      note.textContent=done?(reviewed?'AI-assisted check saved · ':'Check saved · ')+counts+(beta||reviewed?' · 1 internal test credit settled':api.processing?' · 1 simulated credit settled':''):
         failed||cancelled?(cancelled?'Cancelled':'Check interrupted')+' · '+counts:
         c.status==='queued'?'Queued · credit reserved':'Checking · '+counts;
       if(!pending(c)){
@@ -255,10 +257,10 @@
       owner=api.uid();
       if(!owner)return;
       context=scope;
-      beta=!!(!scope&&betaOwner===owner);
+      beta=!!(!scope&&betaOwner===owner);betaAI=beta&&pilotAI;
       form.hidden=!!id||!canProcess();
-      q('.tx-identity small').textContent=beta?'Restricted test · source verification only. One internal test credit; no paid AI or external research.':api.processing?'Simulated credits · No live external research. Source matches show agreement with supplied text only.':'Source matches show agreement with supplied text only.';
-      q('.tx-confirm').lastChild.textContent=beta?' Reserve 1 internal test credit':' Reserve 1 simulated credit';
+      q('.tx-identity small').textContent=betaAI?'AI-assisted owner test · Use the two supplied fictional files only. Their contents will be processed by an external AI service. One internal test credit and one existing assistant attempt; no external research.':beta?'Restricted test · source verification only. One internal test credit; no paid AI or external research.':api.processing?'Simulated credits · No live external research. Source matches show agreement with supplied text only.':'Source matches show agreement with supplied text only.';
+      q('.tx-confirm').lastChild.textContent=betaAI?' Confirm fictional files and reserve 1 internal test credit':beta?' Reserve 1 internal test credit':' Reserve 1 simulated credit';
       q('.tx-cancel p').textContent=beta?'Stop checking and release the internal test credit? Saved findings will remain available.':'Stop checking and release the simulated credit? Saved findings will remain available.';
       form.elements.document.accept=beta?'.txt':'';form.elements.sources.accept=beta?'.csv':'';form.elements.sources.multiple=!beta;
       form.elements.document.parentElement.hidden=!!scope;
@@ -280,7 +282,7 @@
       if(!canProcess()||!valid(n)||!form.elements.credit.checked||submit.disabled)return;
       const data=new FormData();
       data.set('requestId',request ||= crypto.randomUUID());
-      data.set('creditConfirmed','true');
+      data.set('creditConfirmed','true');if(betaAI)data.set('fictionalTestConfirmed','true');
       data.set('kind',context?.kind||'upload');
       if(context){data.set('task',context.task_id);data.set('version',context.version);}
       else data.set('document',form.elements.document.files[0]);
@@ -314,7 +316,7 @@
       if(api.revise(context,text)){close();api.focus();}
       else note.textContent='Reopen this report version when its current revision finishes.';
     };
-    return {open,close,servicesHistory,minimize(){if(valid(epoch))setMinimized(true);},reset(){close();historyEpoch++;availabilityEpoch++;betaOwner=null;showBetaEntry(false);clearTimeout(historyTimer);entry.lastElementChild.replaceChildren();},
+    return {open,close,servicesHistory,minimize(){if(valid(epoch))setMinimized(true);},reset(){close();historyEpoch++;availabilityEpoch++;betaOwner=null;pilotAI=false;showBetaEntry(false);clearTimeout(historyTimer);entry.lastElementChild.replaceChildren();},
       history(task){
         api.unlock(()=>{
           open({task_id:task.id,title:task.name});
