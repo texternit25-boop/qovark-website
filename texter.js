@@ -33,17 +33,39 @@
     entry.className='tx-entry';
     entry.innerHTML=`<section class="tx-intro">
       ${robotMarkup}
-      <div class="tx-intro-copy"><span class="tx-eyebrow">SMART RECHECK</span>
+      <div class="tx-intro-copy"><span class="tx-eyebrow">EVIDENCE REVIEW</span>
       <h2>Review before you rely on it.</h2>
-      <p>Check claims and calculations against supporting evidence. Review findings before changing a report.</p><a class="tx-methodology" href="/trust.html" target="_blank" rel="noopener noreferrer">Trust &amp; evidence methodology</a></div>
-      <div class="tx-intro-actions"><button class="page-action-btn accent" type="button">New check</button></div>
-      </section><div class="tx-check-types"><span>Claims</span><span>Calculations</span><span>Source evidence</span><span class="tx-search-chip" title="Web research is not enabled"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg> Web evidence · not enabled</span></div>
-      <section class="tx-web-pilot" hidden aria-label="Public web evidence"></section><h3>Saved checks</h3><div class="tx-history"></div>`;
+      <p>Check statements, calculations and source material. Keep the evidence with your findings.</p><a class="tx-methodology" href="/trust.html" target="_blank" rel="noopener noreferrer">Trust &amp; evidence methodology</a></div>
+      <div class="tx-intro-actions"><button class="page-action-btn accent" type="button">New document check</button></div>
+      </section>
+      <div class="tx-review-modes" role="group" aria-label="Review areas">
+        <button type="button" class="tx-mode" data-review-mode="documents" aria-pressed="true" aria-controls="tx-document-workspace">
+          <span class="tx-mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 3h8l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M9 13l2 2 4-4M9 18h6"/></svg></span>
+          <span class="tx-mode-copy"><strong>Document checks</strong><small>Reports, files &amp; calculations</small></span><span class="tx-mode-state" data-document-state>Saved checks</span>
+        </button>
+        <button type="button" class="tx-mode tx-search-chip" data-review-mode="web" aria-pressed="false" aria-controls="tx-web-workspace">
+          <span class="tx-mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4M7.5 10.5l2 2 4-4"/></svg></span>
+          <span class="tx-mode-copy"><strong>Web evidence</strong><small>Public sources &amp; citations</small></span><span class="tx-mode-state" data-web-state>Restricted</span>
+        </button>
+      </div>
+      <section id="tx-web-workspace" class="tx-mode-panel" hidden aria-label="Web evidence workspace">
+        <section class="tx-web-pilot" hidden aria-label="Public web evidence"></section>
+        <section class="tx-web-unavailable" hidden><span class="tx-section-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="9" width="18" height="12" rx="3"/><path d="M7 9V6a5 5 0 0 1 10 0v3m-5 5v3"/></svg></span><div><h3>Public web review is restricted</h3><p>New web checks are being validated before wider access. You can still read the methodology and its verified example.</p><a class="tx-methodology" href="/trust.html" target="_blank" rel="noopener noreferrer">Read the evidence documentation</a></div></section>
+      </section>
+      <section id="tx-document-workspace" class="tx-mode-panel" aria-label="Document checks workspace">
+        <div class="tx-library">
+          <div class="tx-library-top"><div><span class="tx-eyebrow">YOUR REVIEWS</span><h3>Saved document checks</h3><p>Reopen a check to inspect findings and supporting material.</p></div><span class="tx-library-count" role="status" hidden></span></div>
+          <div class="tx-library-controls" hidden><label class="tx-library-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" aria-label="Search saved checks" placeholder="Search reviews"></label><label class="tx-library-filter"><span class="tx-visually-hidden">Filter review status</span><select aria-label="Filter review status"><option value="all">All statuses</option><option value="completed">Completed</option><option value="active">In progress</option><option value="attention">Needs attention</option></select></label></div>
+          <div class="tx-history tx-main-history"></div>
+        </div>
+      </section>`;
     if (!api.processing) {
+      const button=entry.querySelector('.tx-intro-actions > button');
+      button.disabled=true;
       const notice=document.createElement('p');
       notice.className='tx-availability';
-      notice.textContent=api.available===false?'New checks are not yet available on this website.':'You can reopen saved checks. New checks are currently unavailable.';
-      entry.querySelector('button').replaceWith(notice);
+      notice.textContent=api.available===false?'New checks are not yet available on this website.':'New checks are currently restricted. Saved checks remain accessible.';
+      entry.querySelector('.tx-intro-actions').append(notice);
     }
     pane.replaceChildren(entry);
     const root=document.createElement('dialog');
@@ -69,7 +91,24 @@
       <button type="button" class="page-action-btn accent">Review selected corrections</button></footer></section>`;
     app.append(root);
     const q=s=>root.querySelector(s),form=q('form'),note=q('[role=status]'),results=q('.tx-findings');
-    const webPanel=entry.querySelector('.tx-web-pilot'),webChip=entry.querySelector('.tx-search-chip');
+    const webPanel=entry.querySelector('.tx-web-pilot');
+    const mainHistory=entry.querySelector('.tx-main-history'),mainControls=entry.querySelector('.tx-library-controls'),
+      mainCount=entry.querySelector('.tx-library-count'),mainSearch=mainControls.querySelector('input'),mainFilter=mainControls.querySelector('select'),
+      modeDocs=entry.querySelector('#tx-document-workspace'),modeWeb=entry.querySelector('#tx-web-workspace'),webUnavailable=entry.querySelector('.tx-web-unavailable'),
+      webModeState=entry.querySelector('[data-web-state]'),documentModeState=entry.querySelector('[data-document-state]');
+    let chosenMode='documents',modePicked=false,historyOwner=null,savedChecks=[];
+    function selectReviewMode(mode,{manual=false}={}){
+      chosenMode=mode==='web'?'web':'documents';if(manual)modePicked=true;
+      modeDocs.hidden=chosenMode!=='documents';modeWeb.hidden=chosenMode!=='web';
+      for(const button of entry.querySelectorAll('[data-review-mode]'))button.setAttribute('aria-pressed',String(button.dataset.reviewMode===chosenMode));
+    }
+    for(const button of entry.querySelectorAll('[data-review-mode]'))button.onclick=()=>selectReviewMode(button.dataset.reviewMode,{manual:true});
+    selectReviewMode('documents');
+    function setWebModeStatus(value){
+      webModeState.textContent=value;webModeState.dataset.available=String(value!=='Restricted');
+      webUnavailable.hidden=!webPanel.hidden;
+    }
+    setWebModeStatus('Restricted');
     if (!api.processing) q('.tx-identity small').textContent='Source matches show agreement with supplied text only.';
     const documentStatus=window.mountWorkspaceUpload(form.elements.document,'Choose document');
     const sourceStatus=window.mountWorkspaceUpload(form.elements.sources,'Add supporting files');
@@ -84,25 +123,27 @@
       if(api.processing)return;
       const actions=entry.querySelector('.tx-intro-actions');
       actions.replaceChildren();
+      documentModeState.textContent=allowed?'Ready to review':'Saved checks';
       if(allowed){
         const button=document.createElement('button');button.type='button';button.className='page-action-btn accent';
         button.textContent='Start limited Recheck test';button.onclick=()=>api.unlock(()=>open());
         actions.append(button);
         if(pilotAI){const info=document.createElement('small');info.className='tx-availability';info.textContent='One AI-assisted check · supplied fictional files only';actions.append(info);}
       }else{
+        const button=document.createElement('button');button.type='button';button.className='page-action-btn accent';button.textContent='New document check';button.disabled=true;
         const notice=document.createElement('p');notice.className='tx-availability';
-        notice.textContent=api.available===false?'New checks are not yet available on this website.':'New checks are currently unavailable.';
-        actions.append(notice);
+        notice.textContent=api.available===false?'New checks are not yet available.':'New checks are restricted. Saved findings remain accessible.';
+        actions.append(button,notice);
       }
     }
     async function refreshBeta(){
       if(api.processing||api.available===false)return;
       const uid=api.uid(),n=++availabilityEpoch;
       betaOwner=null;pilotAI=false;pilotFormats=false;pilotOcr=false;showBetaEntry(false);
-      if(!uid)return;
+      if(!uid||api.allowed?.()===false)return;
       try{
         const c=await api.request(path+'/pilot');
-        if(n!==availabilityEpoch||uid!==api.uid())return;
+        if(n!==availabilityEpoch||uid!==api.uid()||api.allowed?.()===false)return;
         if(c?.processingAllowed&&c.creditMode==='owner-beta'){betaOwner=uid;pilotAI=c.aiAssisted===true;pilotFormats=c.multiFileFormats===true;pilotOcr=pilotFormats&&c.localOcr===true;showBetaEntry(true);}
       }catch{}
     }
@@ -128,8 +169,7 @@
     const webPath=path+'/web-pilot';
     function clearWeb(){
       ++webEpoch;stopWebPolling();webOwner=null;webBusy=false;webPanel.hidden=true;webPanel.replaceChildren();
-      webChip.lastChild.textContent=' Web evidence · not enabled';
-      webChip.title='Web research is not enabled';
+      setWebModeStatus('Restricted');
     }
     function validWeb(n,uid){return webEpoch===n&&webOwner===uid&&api.uid()===uid&&api.allowed?.()!==false;}
     function publicSourceUrl(raw){
@@ -246,9 +286,9 @@
       if(!validWeb(n,uid))return;
       webPanel.replaceChildren();
       webPanel.hidden=!s?.available&&!s?.state;
-      if(webPanel.hidden){webChip.lastChild.textContent=' Web evidence · not enabled';webChip.title='Web research is not enabled';return;}
-      webChip.lastChild.textContent=' Web evidence';
-      webChip.title='Restricted public-source test';
+      if(webPanel.hidden){setWebModeStatus('Restricted');return;}
+      setWebModeStatus(s.state==='complete'||s.state==='failed'?'Saved result':s.state==='running'?'In progress':'Owner test ready');
+      if(!modePicked)selectReviewMode('web');
       const head=block(webPanel,'tx-web-head');
       const headWords=block(head,'tx-web-head-copy');add(headWords,'span','EVIDENCE REVIEW').className='tx-web-eyebrow';
       const heading=add(headWords,'h3','Public web evidence');heading.className='tx-web-title';
@@ -306,7 +346,8 @@
       const uid=api.uid();
       if(!uid||api.available===false||api.allowed?.()===false){clearWeb();return;}
       if(webBusy&&webOwner===uid)return;
-      clearWeb();webOwner=uid;const n=webEpoch;
+      if(webOwner!==uid){clearWeb();webOwner=uid;}else{++webEpoch;stopWebPolling();}
+      const n=webEpoch;
       try{const response=await api.request(webPath);if(validWeb(n,uid)){paintWeb(response,n,uid);if(response?.state==='running')startWebPolling(n,uid);}}
       catch{if(validWeb(n,uid))clearWeb();}
     }
@@ -347,7 +388,16 @@
     q('[data-minimize]').hidden=phoneMode.matches;
     phoneMode.addEventListener('change',()=>{q('[data-minimize]').hidden=phoneMode.matches;if(root.open&&phoneMode.matches&&root.dataset.minimized==='true')setMinimized(false);});
     root.oncancel=e=>{e.preventDefault();close();};
-    const protect=()=>{if(root.open&&(!owner||owner!==api.uid()||api.allowed?.()===false))close();if(webOwner&&(webOwner!==api.uid()||api.allowed?.()===false))clearWeb();};
+    const protect=()=>{
+      const uid=api.uid(),locked=api.allowed?.()===false;
+      if(root.open&&(!owner||owner!==api.uid()||api.allowed?.()===false))close();
+      if(webOwner&&(webOwner!==api.uid()||api.allowed?.()===false))clearWeb();
+      if(historyOwner&&(historyOwner!==uid||locked)){
+        clearMainHistory();modePicked=false;selectReviewMode('documents');
+        mainMessage('Your review history is private',uid?'Unlock the workspace to view saved checks.':'Sign in to view your saved reviews.',{unlock:!!uid});
+      }
+      if(betaOwner&&(betaOwner!==uid||locked)){betaOwner=null;showBetaEntry(false);}
+    };
     api.observeIdentity?.(protect);
     const lock=document.getElementById('qovarkAppLockShield');
     if(lock)new MutationObserver(protect).observe(lock,{attributes:true,attributeFilter:['style','class']});
@@ -440,18 +490,72 @@
       }catch{if(valid(n)&&pending(job))note.textContent='Cancellation could not be confirmed. Check the saved status before retrying.';}
       finally{if(valid(n))stop.disabled=false;}
     };
+    const checkStatusLabels={completed:'Completed',queued:'Queued',processing:'In progress',failed:'Failed',cancelled:'Cancelled'};
+    function clearMainHistory(){
+      ++historyEpoch;historyOwner=null;savedChecks=[];mainSearch.value='';mainFilter.value='all';mainControls.hidden=mainCount.hidden=true;
+      mainHistory.replaceChildren();clearTimeout(historyTimer);
+    }
+    function mainMessage(title,description,{retry=false,unlock=false}={}){
+      mainHistory.replaceChildren();
+      const card=block(mainHistory,'tx-library-empty'),symbol=block(card,'tx-empty-icon','span');
+      symbol.textContent='◇';symbol.setAttribute('aria-hidden','true');
+      add(card,'strong',title);add(card,'p',description);
+      if(retry||unlock){const button=add(card,'button',unlock?'Unlock workspace':'Try again');button.type='button';button.className='page-action-btn';button.onclick=()=>api.unlock(()=>servicesHistory());}
+    }
+    function renderMainHistory(){
+      if(!historyOwner||historyOwner!==api.uid()||api.allowed?.()===false){clearMainHistory();return;}
+      const term=mainSearch.value.trim().toLocaleLowerCase(),filter=mainFilter.value;
+      const list=savedChecks.filter(c=>(!term||String(c.title||'').toLocaleLowerCase().includes(term))&&
+        (filter==='all'||filter==='active'&&pending(c)||filter==='completed'&&c.status==='completed'||filter==='attention'&&['failed','cancelled'].includes(c.status)));
+      mainCount.hidden=false;mainCount.textContent=String(list.length)+(list.length===1?' review':' reviews')+(list.length!==savedChecks.length?' of '+savedChecks.length:' shown');
+      mainControls.hidden=savedChecks.length===0;mainHistory.replaceChildren();
+      if(!list.length){
+        if(savedChecks.length)mainMessage('No matching reviews','Adjust the search or status filter to see more checks.');
+        else mainMessage('No saved document checks yet','Once a document review is saved, its findings will appear here.');
+        return;
+      }
+      const activeOwner=historyOwner,ticket=historyEpoch;
+      for(const c of list){
+        const button=block(mainHistory,'tx-review-row','button');button.type='button';
+        const kind=block(button,'tx-review-file-icon','span');kind.setAttribute('aria-hidden','true');
+        kind.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6M9 17h5"/></svg>';
+        const copy=block(button,'tx-review-row-copy');add(copy,'strong',String(c.title||'Document check'));
+        const rowMeta=block(copy,'div');
+        const contextLabel=c.task_id?(c.kind==='final'?'Final report':'Draft report')+(c.version?' · v'+c.version:''):'Independent document';
+        add(rowMeta,'small',contextLabel);
+        const created=new Date(c.created_at);if(Number.isFinite(created.getTime()))add(rowMeta,'small',created.toLocaleString());
+        const badge=add(button,'span',checkStatusLabels[c.status]||'Saved');badge.className='tx-review-status';badge.dataset.state=Object.hasOwn(checkStatusLabels,c.status)?c.status:'saved';
+        const arrow=block(button,'tx-review-chevron','span');arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg>';
+        button.onclick=()=>{
+          if(ticket!==historyEpoch||activeOwner!==api.uid()||api.allowed?.()===false)return;
+          if(c.task_id){close();api.openReport(c);return;}
+          open(null,c.id);
+        };
+      }
+    }
+    mainSearch.addEventListener('input',renderMainHistory);mainFilter.addEventListener('change',renderMainHistory);
     async function history(container,task,scope){
-      const uid=api.uid(),ticket=container===entry.lastElementChild?++historyEpoch:0,n=epoch;
-      container.replaceChildren();
+      const uid=api.uid(),isMain=container===mainHistory,ticket=isMain?++historyEpoch:0,n=epoch;
+      if(!isMain)container.replaceChildren();
+      if(isMain){
+        const existing=historyOwner===uid&&uid&&api.allowed?.()!==false&&savedChecks.length>0;
+        if(historyOwner!==uid){mainSearch.value='';mainFilter.value='all';}
+        historyOwner=uid&&api.allowed?.()!==false?uid:null;
+        if(!existing){savedChecks=[];mainControls.hidden=mainCount.hidden=true;}
+        if(api.available===false){mainMessage('Saved checks unavailable','Document findings will appear here when the workspace is available.');return;}
+        if(!uid||api.allowed?.()===false){mainMessage('Your review history is private',uid?'Unlock the workspace to view saved checks.':'Sign in to view your saved reviews.',{unlock:!!uid});return;}
+        if(!existing)mainMessage('Loading saved reviews','Retrieving your account’s review history.');
+      }
       if(api.available===false){add(container,'small','Saved Smart Recheck findings will appear here when available.');return;}
       if(!uid){add(container,'small','Sign in and unlock the workspace to view your checks.');return;}
       const query=task?'?task='+task+(scope?'&version='+scope.version+'&kind='+scope.kind:''):'?scope=all';
-      const current=()=>uid===api.uid()&&(ticket?ticket===historyEpoch:valid(n));
+      const current=()=>uid===api.uid()&&api.allowed?.()!==false&&(ticket?ticket===historyEpoch:valid(n));
       try {
         const {checks}=await api.request(path+query);
         if(!current())return;
-        if(!checks.length)add(container,'small','No saved checks yet.');
-        for(const c of checks){
+        if(isMain){savedChecks=Array.isArray(checks)?checks:[];renderMainHistory();}
+        else if(!checks.length)add(container,'small','No saved checks yet.');
+        for(const c of isMain?[]:checks){
           const button=add(container,'button',title(c)+' · '+c.status+' · '+new Date(c.created_at).toLocaleString());
           button.className='page-action-btn';
           button.onclick=()=>{
@@ -467,6 +571,7 @@
         },5000);
       } catch (error) {
         if(!current())return;
+        if(isMain){savedChecks=[];mainControls.hidden=mainCount.hidden=true;mainMessage('Could not load saved reviews',error.status===404?'Saved reviews are currently unavailable.':'Check your connection and try again.',{retry:true});return;}
         add(container,'small',error.status===404?'Saved checks are currently unavailable.':'Could not load saved checks.');
         const retry=add(container,'button','Retry');
         retry.type='button';
@@ -474,7 +579,7 @@
         retry.onclick=()=>api.unlock(()=>history(container,task,scope));
       }
     }
-    function servicesHistory(){clearTimeout(historyTimer);refreshBeta();refreshWeb();return history(entry.lastElementChild);}
+    function servicesHistory(){clearTimeout(historyTimer);refreshBeta();refreshWeb();return history(mainHistory);}
     function open(scope=null,id=null,preserveMinimized=false){
       if(!api.uid()||api.allowed?.()===false){if(api.uid())api.unlock(()=>{if(api.allowed?.()!==false)open(scope,id,preserveMinimized);});return;}
       clear();
@@ -499,7 +604,7 @@
       if(id){note.textContent='Opening saved check…';refresh(id,epoch);}
       else if(scope?.version)history(q('.tx-history'),scope.task_id,scope);
     }
-    if (api.processing) entry.querySelector('button').onclick=()=>api.unlock(()=>open());
+    if(api.processing){documentModeState.textContent='Ready to review';entry.querySelector('.tx-intro-actions > button').onclick=()=>api.unlock(()=>open());}
     form.onchange=()=>{request=null;};
     form.onsubmit=async e=>{
       e.preventDefault();
@@ -547,7 +652,7 @@
       if(api.revise(context,text)){close();api.focus();}
       else note.textContent='Reopen this report version when its current revision finishes.';
     };
-    return {open,close,servicesHistory,minimize(){if(valid(epoch))setMinimized(true);},reset(){close();clearWeb();historyEpoch++;availabilityEpoch++;betaOwner=null;pilotAI=false;pilotFormats=false;pilotOcr=false;showBetaEntry(false);clearTimeout(historyTimer);entry.lastElementChild.replaceChildren();},
+    return {open,close,servicesHistory,minimize(){if(valid(epoch))setMinimized(true);},reset(){close();clearWeb();historyEpoch++;availabilityEpoch++;betaOwner=null;pilotAI=false;pilotFormats=false;pilotOcr=false;showBetaEntry(false);clearTimeout(historyTimer);clearMainHistory();modePicked=false;selectReviewMode('documents');},
       history(task){
         api.unlock(()=>{
           open({task_id:task.id,title:task.name});
