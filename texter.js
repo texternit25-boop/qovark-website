@@ -124,10 +124,10 @@
         a.setAttribute('aria-label','Open unverified cited link: '+ref.href);
       }
     }
-    let webEpoch=0,webOwner=null,webBusy=false;
+    let webEpoch=0,webOwner=null,webBusy=false,webPoll=null,webPollVersion=0;
     const webPath=path+'/web-pilot';
     function clearWeb(){
-      ++webEpoch;webOwner=null;webBusy=false;webPanel.hidden=true;webPanel.replaceChildren();
+      ++webEpoch;stopWebPolling();webOwner=null;webBusy=false;webPanel.hidden=true;webPanel.replaceChildren();
       webChip.lastChild.textContent=' Web evidence · not enabled';
       webChip.title='Web research is not enabled';
     }
@@ -138,6 +138,110 @@
         if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.search&&['science.nasa.gov','www.nasa.gov'].includes(u.hostname))return u.href;
       }catch{}return null;
     }
+    const webStages=[
+      ['discovering','Find relevant sources','Identify public pages that may address the claim.'],
+      ['reading','Read original evidence','Retrieve and examine the actual source text.'],
+      ['comparing','Compare the statement','Check whether the source explicitly supports the claim.'],
+      ['saving','Record the finding','Save the conclusion, quotation and source details.']
+    ];
+    const webPhaseLabels={discovering:'Searching relevant public sources…',reading:'Reading original source pages…',
+      comparing:'Comparing retrieved evidence with the claim…',extracting:'Retrieving source text when direct access is unavailable…',
+      reviewed:'Preparing the evidence finding…',saving:'Saving the evidence record…','saving-failure':'Recording the unsuccessful review…'};
+    const quantity=(v)=>Number.isInteger(v)&&v>=0?v:0;
+    function block(parent,cls,tag='div'){const el=add(parent,tag,'');el.className=cls;return el;}
+    function webProgress(parent,s){
+      const completed=s.state==='complete',failed=s.state==='failed',p=s.progress||{},r=s.result||{};
+      const direct=(p.method||r.method)==='cited-source',phase=p.phase;
+      const wrap=block(parent,'tx-web-progress');
+      const top=block(wrap,'tx-web-section-head');
+      add(top,'h4',completed?'Review process':failed?'Review interrupted':'Review in progress');
+      if(completed)add(top,'span','Saved').className='tx-web-state done';
+      else if(!failed)add(top,'span',phase?'Live':'Pending').className='tx-web-state live';
+      const list=block(wrap,'tx-web-steps','ol');
+      const stages=webStages.filter(stage=>!direct||stage[0]!=='discovering');
+      for(const [key,title,detail] of stages){
+        const item=block(list,'tx-web-step','li');
+        const discoveryDone=key==='discovering'&&phase&&phase!=='discovering'&&phase!=='saving-failure';
+        const retrievalDone=key==='reading'&&((phase==='reviewed'||phase==='saving')||quantity(p.examined)>=quantity(p.candidates)&&quantity(p.candidates)>0);
+        const comparisonDone=key==='comparing'&&(phase==='reviewed'||phase==='saving');
+        const done=completed?(key==='discovering'?quantity(r.searches)>0:key==='reading'?quantity(r.opened)+quantity(r.extracted)>0:key==='comparing'?quantity(r.opened)+quantity(r.extracted)>0:true):!failed&&(discoveryDone||retrievalDone||comparisonDone);
+        const active=!completed&&!failed&&!done&&(phase===key||(key==='reading'&&phase==='extracting')||(key==='comparing'&&phase==='reviewed')||(key==='saving'&&phase==='saving-failure'));
+        item.dataset.stage=done?'done':active?'active':completed?'skipped':'waiting';
+        const icon=block(item,'tx-web-step-icon','span');icon.textContent=done?'✓':active?'•':completed?'–':String(stages.findIndex(x=>x[0]===key)+1);icon.setAttribute('aria-hidden','true');
+        const words=block(item,'tx-web-step-copy');add(words,'strong',title);add(words,'small',detail);
+        add(item,'small',done?'Done':active?'In progress':completed?'No evidence read':failed?'Not confirmed':'Waiting').className='tx-web-step-label';
+      }
+      if(!completed&&!failed){
+        const msg=add(wrap,'p',webPhaseLabels[phase]||'Waiting for confirmed server progress.');msg.setAttribute('role','status');
+        if(phase&&quantity(p.candidates)>0)add(wrap,'small',quantity(p.examined)+' / '+quantity(p.candidates)+' candidate pages checked');
+      }
+    }
+    function webResult(parent,s){
+      const r=s.result,supported=r.classification==='supported'&&s.state==='complete';
+      const conclusion=block(parent,'tx-web-verdict');
+      conclusion.dataset.result=supported?'supported':s.state==='failed'?'failed':'unconfirmed';
+      const label=block(conclusion,'tx-web-verdict-label');add(label,'span',supported?'✓':s.state==='failed'?'!':'?').className='tx-web-verdict-icon';
+      add(label,'strong',supported?'Source match':s.state==='failed'?'Review interrupted':'Not enough evidence');
+      add(conclusion,'p',supported?'The retrieved source contains the same statement or explicitly supports the same relationship.':s.state==='failed'?'The check did not complete. No automatic retry was made.':'No matching source statement was established. This does not mean the claim is false.');
+      const sources=Array.isArray(r.sources)?r.sources.filter(source=>publicSourceUrl(source.url)):[];
+      const stats=block(parent,'tx-web-stats');
+      for(const [value,title] of [[sources.length,'Supporting sources'],[quantity(r.opened),'Original pages read'],[quantity(r.searches),'Search attempts']]){
+        const stat=block(stats,'tx-web-stat');add(stat,'strong',String(value));add(stat,'small',value===1?title.replace('Supporting sources','Supporting source').replace('Original pages read','Original page read').replace('Search attempts','Search attempt'):title);
+      }
+      if(quantity(r.extractions))add(parent,'small',quantity(r.extracted)+' page text extraction(s) completed.');
+      const grid=block(parent,'tx-web-review-grid');
+      const evidence=block(grid,'tx-web-evidence');
+      const evidenceHead=block(evidence,'tx-web-section-head');add(evidenceHead,'h4','Supporting evidence');add(evidenceHead,'span',String(sources.length)+' found').className='tx-web-state';
+      if(!sources.length)add(evidence,'p','No source passage could be verified. Review the checked pages below.');
+      for(const [index,source] of sources.entries()){
+        const href=publicSourceUrl(source.url);if(!href)continue;
+        const card=block(evidence,'tx-web-source','article');
+        const head=block(card,'tx-web-source-head');
+        const identity=block(head,'tx-web-source-identity');
+        const glyph=block(identity,'tx-web-source-glyph','span');glyph.textContent=(source.publisher||'Source').slice(0,1);glyph.setAttribute('aria-hidden','true');
+        const brand=block(identity,'div');add(brand,'small','Source '+(index+1)+' · '+(source.publisher||'Publisher'));add(brand,'strong',new URL(href).hostname);
+        add(head,'span',source.match_kind==='equivalent-relation'?'Meaning match':'Exact match').className='tx-web-state done';
+        const link=add(card,'a',source.title||source.publisher||'Public source');link.href=href;link.target='_blank';link.rel='noopener noreferrer';link.className='tx-web-source-title';
+        const quote=block(card,'tx-web-quote');add(quote,'small','Verified source passage');add(quote,'blockquote',source.excerpt||'');
+        const metadata=block(card,'tx-web-source-meta');
+        add(metadata,'span',source.location||'Extracted text');
+        add(metadata,'span',source.retrieved_via==='web-extract'?'Retrieved via text extraction':'Read from original page');
+        if(source.match_kind==='equivalent-relation')add(metadata,'span','Matches the same explicit relationship in different wording');
+        if(Array.isArray(source.redirects)&&source.redirects.length)add(metadata,'span','Original page opened through an approved redirect');
+        const date=new Date(source.retrieved_at);if(Number.isFinite(date.getTime()))add(metadata,'span','Retrieved '+date.toLocaleString());
+        const visit=add(card,'a','Open original source ↗');visit.href=href;visit.target='_blank';visit.rel='noopener noreferrer';visit.className='tx-web-source-action';
+      }
+      webProgress(grid,s);
+      const leads=Array.isArray(r.leads)?r.leads.filter(lead=>publicSourceUrl(lead.url)).slice(0,2):[];
+      if(leads.length){
+        const review=block(parent,'tx-web-leads','details');review.open=!supported;
+        add(review,'summary','Pages examined ('+leads.length+')');
+        for(const lead of leads){
+          const row=block(review,'tx-web-lead'),href=publicSourceUrl(lead.final_url)||publicSourceUrl(lead.url);
+          const a=add(row,'a',new URL(href).hostname+new URL(href).pathname);a.href=href;a.target='_blank';a.rel='noopener noreferrer';
+          const match=lead.direct==='match'||lead.extraction==='match';
+          const state=add(row,'span',match?'Supports claim':lead.direct==='no-match'||lead.extraction==='no-match'?'No matching statement':'Unavailable');state.className='tx-web-state'+(match?' done':'');
+        }
+      }
+      const note=block(parent,'tx-web-footnote');add(note,'strong','Interpret the finding');add(note,'p','Source agreement is not a guarantee of truth. Consider the publisher, date and context before relying on the claim. No document was changed.');
+    }
+    function stopWebPolling(){++webPollVersion;clearTimeout(webPoll);webPoll=null;}
+    function startWebPolling(n,uid){
+      stopWebPolling();
+      const version=webPollVersion,live=()=>validWeb(n,uid)&&version===webPollVersion;
+      let checks=0;
+      const tick=async()=>{
+        if(!live()||++checks>55)return;
+        try{
+          const fresh=await api.request(webPath);
+          if(!live())return;
+          if(fresh?.state==='complete'||fresh?.state==='failed'){stopWebPolling();webBusy=false;paintWeb(fresh,n,uid);return;}
+          if(fresh?.state==='running')paintWeb(fresh,n,uid);
+        }catch{}
+        if(live())webPoll=setTimeout(tick,850);
+      };
+      webPoll=setTimeout(tick,500);
+    }
     function paintWeb(s,n,uid){
       if(!validWeb(n,uid))return;
       webPanel.replaceChildren();
@@ -145,73 +249,57 @@
       if(webPanel.hidden){webChip.lastChild.textContent=' Web evidence · not enabled';webChip.title='Web research is not enabled';return;}
       webChip.lastChild.textContent=' Web evidence';
       webChip.title='Restricted public-source test';
-      const heading=add(webPanel,'h3','Public web evidence');
-      heading.className='tx-web-title';
-      add(webPanel,'small','Owner test · public information only · no document upload');
-      add(webPanel,'blockquote',s.claim||s.result?.claim||'');
+      const head=block(webPanel,'tx-web-head');
+      const headWords=block(head,'tx-web-head-copy');add(headWords,'span','EVIDENCE REVIEW').className='tx-web-eyebrow';
+      const heading=add(headWords,'h3','Public web evidence');heading.className='tx-web-title';
+      add(headWords,'p','Check a statement against retrieved, identifiable sources.');
+      add(head,'span','Owner only').className='tx-web-state owner';
+      const claim=block(webPanel,'tx-web-claim');add(claim,'small','STATEMENT UNDER REVIEW');add(claim,'blockquote',s.claim||s.result?.claim||'');
       if(s.available){
+        const options=block(webPanel,'tx-web-options');
+        const searchCard=block(options,'tx-web-option');
+        add(searchCard,'h4','Find supporting evidence');
+        add(searchCard,'p','Search for relevant public articles, read the source and compare the statement without sending private workspace data.');
+        const consent=add(searchCard,'label','');consent.className='tx-web-consent';
+        const box=document.createElement('input');box.type='checkbox';consent.append(box);
+        add(consent,'span','I confirm this is public information. No private workspace data is sent.');
+        const button=add(searchCard,'button','Search public sources');button.type='button';button.className='page-action-btn accent';button.disabled=true;
+        box.disabled=s.searchAvailable===false;
+        box.onchange=()=>button.disabled=!box.checked||webBusy||s.searchAvailable===false;
         const citedHref=publicSourceUrl(s.citedUrl);
         let citedButton=null;
         if(citedHref){
-          const direct=add(webPanel,'div','');direct.className='tx-source-card tx-cited-source-option';
-          add(direct,'strong','Check a cited public source');
+          const direct=block(options,'tx-web-option');
+          add(direct,'h4','Verify a known source');
           const citation=add(direct,'a','NASA Moon Facts ↗');citation.href=citedHref;citation.target='_blank';citation.rel='noopener noreferrer';
-          add(direct,'small','Read this original page directly. No search or extraction service needed.');
+          add(direct,'p','Read this original page directly. No search or extraction service needed.');
           citedButton=add(direct,'button','Check cited source');citedButton.type='button';citedButton.className='page-action-btn';
         }
-        const consent=add(webPanel,'label','');consent.className='tx-web-consent';
-        const box=document.createElement('input');box.type='checkbox';consent.append(box);
-        add(consent,'span','Search the public claim above and retrieve approved public source pages if needed. No private workspace data is sent.');
-        const button=add(webPanel,'button','Search public sources');button.type='button';button.className='page-action-btn accent';button.disabled=true;
-        box.disabled=s.searchAvailable===false;
-        box.onchange=()=>button.disabled=!box.checked||webBusy||s.searchAvailable===false;
-        const status=add(webPanel,'p',s.searchAvailable===false?'Search is unavailable. The cited source can still be checked.':'Choose one check. Search uses at most one search and one web extraction request; the cited source uses neither. No analysis credit or AI attempt used.');status.setAttribute('role','status');
+        const status=add(webPanel,'p',s.searchAvailable===false?'Search is unavailable. The cited source can still be checked.':'One owner-only check. No analysis credit or AI attempt used.');status.className='tx-web-disclosure';status.setAttribute('role','status');
         async function submitWeb(payload,message){
           if(!validWeb(n,uid)||webBusy)return;
           webBusy=true;box.disabled=button.disabled=true;if(citedButton)citedButton.disabled=true;status.textContent=message;
+          startWebPolling(n,uid);
           try{
             const response=await api.request(webPath,{method:'POST',body:JSON.stringify(payload)});
-            if(validWeb(n,uid))paintWeb(response,n,uid);
+            if(validWeb(n,uid)){stopWebPolling();paintWeb(response,n,uid);}
           }catch{
             if(validWeb(n,uid)){
-              status.textContent='Web check could not be confirmed. Reopen Smart Recheck to see its saved status; no automatic retry.';
+              if(status.isConnected)status.textContent='Request not confirmed. Checking saved status; no automatic retry.';
             }
           }finally{if(validWeb(n,uid))webBusy=false;}
         }
         button.onclick=()=>{
           if(!validWeb(n,uid)||!box.checked||webBusy)return;
           if(s.searchAvailable===false)return;
-          submitWeb({fixture:'earth-moon',confirmPublicSearch:true,confirmPublicExtract:true},'Searching public sources and reading original pages…');
+          submitWeb({fixture:'earth-moon',confirmPublicSearch:true,confirmPublicExtract:true},'Requesting your evidence check…');
         };
-        if(citedButton)citedButton.onclick=()=>submitWeb({fixture:'earth-moon',confirmPublicSource:true},'Reading the cited NASA source…');
+        if(citedButton)citedButton.onclick=()=>submitWeb({fixture:'earth-moon',confirmPublicSource:true},'Requesting your cited-source review…');
       }else if(s.state==='running'){
-        add(webPanel,'p','Web check attempt recorded. Reopen this page to see its saved result. No automatic retry.');
+        webProgress(webPanel,s);
+        add(webPanel,'small','Check recorded. Progress reflects the server; no automatic retry.');
       }else if(s.result){
-        add(webPanel,'strong',s.result.classification==='supported'?'Source match':'Unconfirmed');
-        add(webPanel,'p',s.result.explanation||'');
-        for(const source of Array.isArray(s.result.sources)?s.result.sources:[]){
-          const href=publicSourceUrl(source.url);if(!href)continue;
-          const card=add(webPanel,'div','');card.className='tx-source-card';
-          const link=add(card,'a',source.title||source.publisher||'Public source');link.href=href;link.target='_blank';link.rel='noopener noreferrer';
-          add(card,'small',(source.publisher||'Source')+' · '+new URL(href).hostname+' · '+(source.location||'Extracted text'));
-          add(card,'small',source.retrieved_via==='web-extract'?'Retrieved using web extraction service':'Retrieved directly from original page');
-          if(source.match_kind==='equivalent-relation')add(card,'small','Matches the same explicit relationship in different wording');
-          if(Array.isArray(source.redirects)&&source.redirects.length)add(card,'small','Original page opened through an approved redirect');
-          add(card,'blockquote',source.excerpt||'');
-          const date=new Date(source.retrieved_at);
-          if(Number.isFinite(date.getTime()))add(card,'small','Retrieved '+date.toLocaleString());
-        }
-        add(webPanel,'small',(s.result.opened||0)+' direct pages read · '+(s.result.extracted||0)+' extracted sources · '+(s.result.searches||0)+' search attempt');
-        if(s.result.classification==='unconfirmed'&&Array.isArray(s.result.leads)){
-          const validLeads=s.result.leads.filter(lead=>publicSourceUrl(lead.url)).slice(0,2);
-          if(validLeads.length){
-            add(webPanel,'small',s.result.method==='cited-source'?'Cited page · not verified as evidence':'Search leads · not verified as evidence');
-            for(const lead of validLeads){
-              const a=add(webPanel,'a',new URL(lead.url).hostname+' · '+(lead.extraction==='no-match'||lead.direct==='no-match'?'No matching source statement':'Source unavailable')+' ↗');
-              a.href=publicSourceUrl(lead.url);a.target='_blank';a.rel='noopener noreferrer';
-            }
-          }
-        }
+        webResult(webPanel,s);
       }
     }
     async function refreshWeb(){
@@ -219,7 +307,7 @@
       if(!uid||api.available===false||api.allowed?.()===false){clearWeb();return;}
       if(webBusy&&webOwner===uid)return;
       clearWeb();webOwner=uid;const n=webEpoch;
-      try{const response=await api.request(webPath);if(validWeb(n,uid))paintWeb(response,n,uid);}
+      try{const response=await api.request(webPath);if(validWeb(n,uid)){paintWeb(response,n,uid);if(response?.state==='running')startWebPolling(n,uid);}}
       catch{if(validWeb(n,uid))clearWeb();}
     }
     function clear(){

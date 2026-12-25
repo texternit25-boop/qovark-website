@@ -24,3 +24,14 @@ test('separate cited-source option shows public link and never triggers search o
  assert.match(src,/Original page opened through an approved redirect/);
  assert.match(src,/Matches the same explicit relationship in different wording/);
 });
+test('web review advances only on server state or a saved receipt; progress poll never repeats POST',()=>{
+ assert.match(src,/phase=p.phase/);
+ assert.match(src,/fresh\?\.state==='running'\)paintWeb\(fresh,n,uid\)/);
+ assert.match(src,/const fresh=await api.request\(webPath\)/);
+ assert.match(src,/version===webPollVersion/);
+ assert.match(src,/\+\+webEpoch;stopWebPolling\(\)/);
+ assert.match(src,/if\(quantity\(r.extractions\)\)/);
+ assert.match(src,/Pages examined/);
+ assert.match(src,/No matching source statement was established. This does not mean the claim is false/);
+ assert.match(src,/open original source/i);
+});
