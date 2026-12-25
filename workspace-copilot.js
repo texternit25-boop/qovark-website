@@ -194,7 +194,7 @@
     mic.onclick=startRecognition;voiceMic.onclick=startRecognition;
     async function refreshModelCapability(uid,version){
       if(!organizerMode||!valid(uid,version))return null;
-      try{const value=await api.request('/api/workspace/copilot/understanding');if(!valid(uid,version)||!organizerMode)return null;modelCapability=value?.enabled===true&&value.testOnly===true&&value.model==='qwen/qwen3.8-27b'&&Number.isInteger(value.remaining)&&value.remaining>=0&&value.remaining<=6&&value.limit===6?value:null;if(modelCapability?.enabled&&consentFor(uid))autoFictional=true;controls();return modelCapability;}
+      try{const value=await api.request('/api/workspace/copilot/understanding');if(!valid(uid,version)||!organizerMode)return null;modelCapability=value?.enabled===true&&value.testOnly===true&&value.model==='qwen/qwen3.8-27b'&&Number.isInteger(value.remaining)&&value.remaining>=0&&Number.isInteger(value.limit)&&value.limit>=6&&value.limit<=15&&value.remaining<=value.limit?value:null;if(modelCapability?.enabled&&consentFor(uid))autoFictional=true;controls();return modelCapability;}
       catch{if(valid(uid,version)){modelCapability=null;controls();}return null;}
     }
     function discardModelOffer(message='Superseded by a newer request.'){

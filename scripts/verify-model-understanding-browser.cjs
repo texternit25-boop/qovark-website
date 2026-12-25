@@ -6,7 +6,7 @@ const {createAdminUnderstanding}=require(path.join(backend,'workspace-admin-unde
 const f=fixture(Date.now()),root=path.resolve(__dirname,'..'),preview=path.join(root,'model-understanding-preview.html');
 const requests=[],attempts=[],providerInputs=[];let enabled=true;
 const model=createAdminUnderstanding({env:{...f.env,QOVARK_ADMIN_TEXTER_MODEL_ENABLED:'1',QOVARK_ADMIN_TEXTER_PROVIDER_CONFIRMED:'1',GROQ_API_KEY:'fictional-only'},db:{rpc:async(name,args)=>{
- if(name.endsWith('_status'))return {data:{enabled,remaining:6-attempts.length,reset_at:'2026-12-25T19:00:00Z'}};
+ if(name.endsWith('_status'))return {data:{enabled,remaining:15-attempts.length,limit:15,reset_at:'2026-12-25T19:00:00Z'}};
  if(!enabled)return {data:{error:'disabled'}};attempts.push(args);return {data:{admitted:true}};
 }},allowed:f.organizer.allowed,fetcher:async(url,opts)=>{
  const body=JSON.parse(opts.body);providerInputs.push(body);assert.equal(url,'https://api.groq.com/openai/v1/chat/completions');
@@ -51,7 +51,7 @@ fs.writeFileSync(preview,html.replace('</body>',bootstrap+'</body>'));
  await p.evaluate(()=>demo.assistant.openChat());await p.waitForFunction(()=>!document.querySelector('.tc-panel textarea').disabled);
  await send('Delete project Orbit');assert.equal(providerInputs.length,0);assert.equal(await p.locator('.tc-model-offer').count(),0);
  const q='Could you help me make sense of my fictional workload?';await send(q);
- const offer=p.locator('.tc-model-offer').last();assert(await offer.isVisible());assert.equal(await p.locator('.tc-message.tc-assistant').filter({hasText:'I could not map that question'}).count(),0);assert.match(await offer.innerText(),/Do not include personal or confidential information/);assert.equal(providerInputs.length,0);
+ const offer=p.locator('.tc-model-offer').last();assert(await offer.isVisible());assert.match(await offer.innerText(),/15 \/ 15 test attempts/);assert.equal(await p.locator('.tc-message.tc-assistant').filter({hasText:'I could not map that question'}).count(),0);assert.match(await offer.innerText(),/Do not include personal or confidential information/);assert.equal(providerInputs.length,0);
  await offer.locator('.tc-session-choice').click();await p.waitForFunction(()=>!document.querySelector('.tc-panel textarea').disabled);assert.equal(providerInputs.length,1);assert.equal(providerInputs[0].messages[1].content,q);assert(!JSON.stringify(providerInputs[0]).includes('OTHER-ACCOUNT-SECRET'));assert.equal(attempts.length,1);assert.equal(f.writes.length,0);assert.equal(await p.locator('.tc-model-offer').count(),0);assert.match(await p.locator('.tc-message.tc-assistant').last().innerText(),/Saved tasks|tasks/i);
  assert.equal(await p.locator('.tc-panel textarea').inputValue(),'');assert.equal(await p.locator('.tc-message.tc-user').filter({hasText:'Show my workspace progress'}).count(),1);
  await send('What is a good study habit?');assert.equal(providerInputs.length,2);assert.match(await p.locator('.tc-message.tc-assistant').last().innerText(),/active recall/);assert.equal(await p.locator('.tc-model-offer').count(),0);
