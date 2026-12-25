@@ -408,6 +408,16 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       if(!current()||!target||typeof target.name!=='string'||target.name.length>100)return fail('Finish the current workspace action, then try again.');
       const key=value=>String(value||'').trim().normalize('NFKC').toLowerCase();
       const rowsFor=(items,name)=>items.filter(item=>key(item.name)===key(name));
+      // Missing or ambiguous names should leave the real sidebar open, without
+      // guessing which record to open or changing the account's saved data.
+      const chooseFrom=(mode,message)=>{
+        if(!current())return fail('Workspace changed during navigation.');
+        railSearch.value='';this.search('');enterMode(mode);
+        if(!current()||rail.hidden||railMode!==mode)return fail('Could not open the workspace list.');
+        const note=message+' Opened '+modeName(mode)+' so you can choose.'+(mode==='tasks'?' Tasks assigned to projects are listed under Projects.':'');
+        api.toast?.(note);
+        return {ok:true,list:true,message:note};
+      };
       if(target.kind==='form'){
         if(target.name==='project'){if(!await api.refreshAssistantProjects?.(uid)||!current())return fail('Projects are not synced. Try again when ready.');enterMode('projects');organize(null);return projectDialog.open?{ok:true,message:'Opened the new project form. Fill it in and save only when ready.'}:fail('Could not open the project form.');}
         if(target.name==='task'){enterMode('tasks');edit(null);return modal.open?{ok:true,message:'Opened the new task form. Fill it in and continue only when ready.'}:fail('Could not open the task form.');}
@@ -415,7 +425,7 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       }
       if(target.kind==='project'){
         if(!await api.refreshAssistantProjects?.(uid)||!current()||!projectLoaded)return fail('Projects could not be refreshed. No change was made.');
-        const matches=rowsFor(projects,target.name);if(matches.length!==1)return fail(matches.length?'More than one project has that name. Open Projects and choose one.':'No saved project has that exact name.');
+        const matches=rowsFor(projects,target.name);if(matches.length!==1)return chooseFrom('projects',matches.length?'More than one project has that name.':'No saved project has that exact name.');
         const project=matches[0];enterMode('projects');expandedProjects.add(project.id);render();
         const group=Array.from(projectList.querySelectorAll('.qt-project')).find(row=>row.dataset.projectId===project.id);if(!group)return fail('Project could not be displayed.');
         group.open=true;group.scrollIntoView({block:'nearest'});return {ok:true,message:'Opened project “'+project.name+'”.'};
@@ -423,15 +433,21 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       if(target.kind==='conversation'){
         await api.refreshConversations?.();if(!current())return fail('Conversation navigation stopped because the workspace changed.');
         const matches=Array.from(archive?.querySelectorAll('.history-chat-entry')||[]).filter(row=>key(row.querySelector('.history-chat-item strong')?.textContent)===key(target.name));
-        if(matches.length!==1)return fail(matches.length?'More than one conversation has that name. Choose it in Conversations.':'No standalone conversation has that exact name.');
+        if(matches.length!==1)return chooseFrom('conversations',matches.length?'More than one conversation has that name.':'No standalone conversation has that exact name.');
         const id=matches[0].dataset.chatKey;if(!id||this.hasChat(id,uid)||typeof api.openAssistantConversation!=='function')return fail('This conversation is not available as standalone work.');
         return await api.openAssistantConversation(id,uid)===true&&current()?{ok:true,message:'Opened the saved conversation.'}:fail('The conversation could not be opened.');
       }
-      if(target.kind!=='task-stage'||!['scope','analysis','draft','final','recheck'].includes(target.stage))return fail('That workspace view is not supported.');
+      if(target.kind!=='task'&&(target.kind!=='task-stage'||!['scope','analysis','draft','final','recheck'].includes(target.stage)))return fail('That workspace view is not supported.');
       if(await refresh()!==true||!current())return fail('Could not refresh the saved task list.');
       const matches=key(target.name)==='current task'&&activeTask?[activeTask]:rowsFor(tasks,target.name);
-      if(matches.length!==1)return fail(matches.length?'More than one task has that name. Open Tasks and choose one.':'No accessible task has that exact name.');
+      if(matches.length!==1)return chooseFrom('tasks',matches.length?'More than one task has that name.':'No accessible task has that exact name.');
       const task=matches[0],stage=target.stage;
+      if(target.kind==='task'){
+        const opened=await api.open(task,uid);
+        if(opened===false||!current()||api.active()!==task.chat_id)return fail('Could not open that owned task.');
+        railMode=modeFor(task);browsing=false;mobileOpen=false;syncTitle();paintRail();
+        return {ok:true,message:'Opened task “'+task.name+'”.'};
+      }
       if(stage==='scope'&&(!task.scope_brief||!scope))return fail('That task does not have a saved Scope Brief yet.');
       if(stage==='analysis'&&(!task.scope_brief||!task.scope_confirmed_at||!api.analysis))return fail('Confirm that task’s Scope Brief before opening Analysis.');
       if(stage==='draft'&&(!api.reports||!(task.draft_count||task.analysis_pending)))return fail('There is no saved or processing draft for that task.');

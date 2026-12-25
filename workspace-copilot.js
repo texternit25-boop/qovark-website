@@ -19,9 +19,9 @@
   function namedWorkspaceTarget(text){
     const q=String(text||'').trim().replace(/[?!]+$/,'').replace(/^please\s+/i,'');
     const verb='(?:open|show me|take me to|go to)';
-    let m=q.match(new RegExp('^'+verb+'\\s+(?:the\\s+)?(project|conversation|chat)\\s+(.+)$','i'));
+    let m=q.match(new RegExp('^'+verb+'\\s+(?:the\\s+)?(project|conversation|chat|task)\\s+(.+)$','i'));
     const nameOf=value=>{const s=value.trim().replace(/^(?:named|called)\s+/i,'').replace(/^["“‘']|["”’']$/g,'').trim();return s.length&&s.length<=100&&!/[\u0000-\u001f\u007f]/.test(s)?s:null;};
-    if(m){const name=nameOf(m[2]);if(name)return {kind:m[1].toLowerCase()==='project'?'project':'conversation',name};}
+    if(m){const name=nameOf(m[2]);if(name)return {kind:m[1].toLowerCase()==='project'?'project':m[1].toLowerCase()==='task'?'task':'conversation',name};}
     m=q.match(new RegExp('^'+verb+'\\s+(?:the\\s+)?(scope(?: brief)?|(?:deep )?analysis|draft(?: report|s)?|final(?: report|s)?|smart recheck|recheck history)\\s+(?:of|for|in)\\s+(?:the\\s+)?(?:task\\s+)?(.+)$','i'));
     if(m){const name=nameOf(m[2]);if(!name)return null;const stage=/^scope/i.test(m[1])?'scope':/analysis/i.test(m[1])?'analysis':/^draft/i.test(m[1])?'draft':/^final/i.test(m[1])?'final':'recheck';return {kind:'task-stage',stage,name};}
     m=q.match(new RegExp('^'+verb+'\\s+(?:the\\s+)?new\\s+(project|task)\\s+form$','i'));
@@ -350,7 +350,7 @@
       const question=normalizeOrganizerQuestion(String(text||'').replace(/^(?:hey\s+)?texter[,!: ]*/i,'').trim());
       if(!question)return null;
       const target=navigationTarget(question);if(target)return {type:'navigate',target,question};
-      const named=namedWorkspaceTarget(question);if(named)return {type:'named',target:named,question};
+      const named=namedWorkspaceTarget(question);if(named&&typeof api.navigateNamed==='function')return {type:'named',target:named,question};
       const task=question.match(/^(?:open|go to|take me to)\s+(?:the\s+)?task\s+(.+?)[.?!]*$/i);
       if(task){const name=task[1].replace(/^(?:named|called)\s+/i,'').replace(/^["“']|["”']$/g,'').trim();if(name&&name.length<=100&&!/["\r\n]/.test(name))return {type:'task',target:'task',question:'Open task "'+name+'"'};}
       if(/^(?:show (?:me )?(?:my )?workspace progress|which task should i work on next|list (?:projects|tasks|unfinished tasks|completed tasks|running tasks|failed tasks|tasks without a project)|organize my workspace)[?.!]*$/i.test(question))return {type:'status',target:'status',question};

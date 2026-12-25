@@ -26,7 +26,7 @@ test('resilient boot runs before imports without referencing module-only binding
  assert.ok(boot);
  assert.doesNotMatch(boot,/workspaceCopilot\s*=|mountWorkspaceCopilot\?\./);
  assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
- assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261225\.test-allowance"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
+ assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261225\.list-fallback"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
 });
 test('live states follow observed speech and request lifecycle, not a simulated timer',()=>{
  const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');new vm.Script(js);
@@ -393,11 +393,11 @@ test('unmatched requests use one consent, then one background interpretation and
 });
 
 
-test('optional voice wake stays after module initialization and keeps model automation typed-only',()=>{
+test('website removes hands-free wake while preserving typed-only model automation',()=>{
  const html=read('qovark-workspace.html'),js=read('workspace-copilot.js'),wake=read('workspace-voice-wake.js');
  const boot=html.match(/<script id="texter-resilient-boot">([\s\S]*?)<\/script>/)?.[1];
  assert.doesNotMatch(boot,/mountQovarkVoiceWake|qovarkVoiceWakeControl/);
- assert.ok(html.indexOf('qovarkVoiceWakeControl=window.mountQovarkVoiceWake')>html.indexOf('workspaceCopilot=window.mountWorkspaceCopilot'));
+ assert.doesNotMatch(html,/mountQovarkVoiceWake|qovarkVoiceWakeControl|qovarkVoiceWakeToggle|workspace-voice-wake\.js/);
  assert.match(js,/const automaticAllowed=!voiceMode&&!voiceDraft/);
  assert.match(js,/if\(allowAutomatic&&autoFictional\)/);
  assert.match(js,/autoFictional=false;voiceDraft=false/);
@@ -407,3 +407,13 @@ test('optional voice wake stays after module initialization and keeps model auto
 
 
 test('TEXTER displays capped server allowance instead of a fixed six',()=>{const js=read('workspace-copilot.js');assert.ok(js.includes('value.limit>=6&&value.limit<=15&&value.remaining<=value.limit'));});
+
+test('unmatched named navigation opens the appropriate real sidebar without guessing a record',()=>{
+ const tasks=read('workspace-tasks.js'),js=read('workspace-copilot.js');
+ assert.match(js,/project\|conversation\|chat\|task/);
+ assert.match(tasks,/const chooseFrom=\(mode,message\)=>\{\s*if\(!current\(\)\)return fail/);
+ for(const list of ['projects','conversations','tasks'])assert.ok(tasks.includes("if(matches.length!==1)return chooseFrom('"+list+"'"));
+ assert.match(tasks,/railSearch.value='';this.search\(''\);enterMode\(mode\)/);
+ assert.match(tasks,/if\(!current\(\)\|\|rail.hidden\|\|railMode!==mode\)return fail/);
+ assert.match(tasks,/if\(target.kind==='task'\)\{\s*const opened=await api.open\(task,uid\)/);
+});
