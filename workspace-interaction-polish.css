@@ -1,0 +1,121 @@
+/* QOVARK interaction finish: static, outline-led feedback instead of pressed/faded
+   navigation surfaces. True disabled states, selection semantics, overlays and
+   keyboard/safe-area behavior remain under their existing controllers. */
+body :is(button,a,[role="button"],[role="tab"],[role="menuitem"],.nav-item,.center-nav,.settings-item) {
+  -webkit-tap-highlight-color:transparent;
+}
+#appContent .bottom-nav {
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+#appContent .bottom-nav .nav-item:not(#navTexterDesktop) {
+  box-sizing:border-box!important;
+  border:1px solid transparent!important;
+  border-radius:12px!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  transform:none!important;
+  transition:border-color .12s ease,color .12s ease!important;
+}
+#appContent .bottom-nav .nav-item:not(#navTexterDesktop).active {
+  border-color:var(--accent)!important;
+  background:transparent!important;
+}
+#appContent .bottom-nav .nav-item.active :is(i,span:not(.nav-badge)) {
+  transform:none!important;
+  text-shadow:none!important;
+  filter:none!important;
+  color:var(--accent)!important;
+  transition:color .12s ease!important;
+}
+#appContent #centerNavBtn {
+  background:transparent!important;
+  box-shadow:none!important;
+  transform:none!important;
+  transition:border-color .12s ease,color .12s ease!important;
+}
+#appContent #centerNavBtn.active {
+  border-color:var(--accent)!important;
+  background:transparent!important;
+}
+#appContent #centerNavBtn:active {
+  transform:none!important;
+  box-shadow:none!important;
+}
+#appContent #centerNavBtn:not(.active):active {
+  border-color:var(--border)!important;
+}
+#appContent .bottom-nav #navTexterDesktop {
+  transition:border-color .12s ease,color .12s ease!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  transform:none!important;
+}
+#appContent[data-qv-context="conversations"][data-qv-browsing] .bottom-nav {
+  /* This rail still must not accept actions while browsing conversations. */
+  opacity:1!important;
+}
+@media(max-width:899px) {
+  #appContent .bottom-nav .nav-item:not(#navTexterDesktop) {
+    min-width:44px!important;
+    min-height:48px;
+    padding:4px 2px;
+  }
+}
+@media (hover:hover) and (pointer:fine) {
+  #appContent .bottom-nav :is(.nav-item,#centerNavBtn):not(.active,.disabled,[aria-disabled="true"],[disabled]):hover {
+    border-color:var(--border)!important;
+    background:transparent!important;
+  }
+  #appContent .bottom-nav #navTexterDesktop:not(.disabled,[aria-disabled="true"],[disabled]):hover {
+    border-color:var(--accent)!important;
+    background:transparent!important;
+  }
+}
+#appContent .bottom-nav :is(.nav-item,#centerNavBtn):focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+/* Remove transient press-scale effects on specific workspace icon actions;
+   retain destructive colors and genuine disabled affordances. */
+body :is(.dw-back-btn,.alert-delete-btn,.user-action-bar button,.history-chat-action,.report-reader-toggle,.dw-add-more-files,.dw-search-bar,.selector-trigger-btn):active {
+  transform:none!important;
+}
+body .history-chat-action:active:not(:disabled) {background:transparent!important;border-color:var(--accent)!important}
+body .history-chat-action.danger:active:not(:disabled) {border-color:var(--danger)!important}
+#reportReaderModal .report-reader-toggle:active {transform:none!important}
+#servicesView .service-category-card:active {transform:none!important}
+#appContent .top-bar .icon:active,
+#appContent #centerNavBtn:active,
+#appContent .bottom-nav .nav-item:active {
+  box-shadow:none!important;
+}
+
+/* Tooltip is portaled outside clipped rails and into a native dialog if needed.
+   Use the existing workspace palette in both appearance modes. */
+.qv-desktop-tooltip {
+  position:fixed!important;
+  z-index:2147483007!important;
+  box-sizing:border-box!important;
+  inset:auto!important;
+  width:max-content!important;
+  max-width:min(248px,calc(100vw - 20px))!important;
+  margin:0!important;
+  padding:7px 11px!important;
+  border:1px solid var(--border,#31353a)!important;
+  border-radius:9px!important;
+  background:var(--surface,#181a1d)!important;
+  color:var(--text,#f5f6f7)!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.16)!important;
+  font:650 12px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  letter-spacing:.005em!important;
+  overflow-wrap:anywhere!important;
+  white-space:normal!important;
+  text-align:left!important;
+  pointer-events:none!important;
+  user-select:none!important;
+}
+.qv-desktop-tooltip[hidden],body:has(#blurLayer.active) .qv-desktop-tooltip {display:none!important}
+@media (max-width:899px), (hover:none), (pointer:coarse) {
+  .qv-desktop-tooltip {display:none!important}
+}
