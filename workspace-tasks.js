@@ -423,12 +423,19 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         if(target.name==='task'){enterMode('tasks');edit(null);return modal.open?{ok:true,message:'Opened the new task form. Fill it in and continue only when ready.'}:fail('Could not open the task form.');}
         return fail('That form is not supported.');
       }
-      if(target.kind==='project'){
+      if(['project','project-delete'].includes(target.kind)){
         if(!await api.refreshAssistantProjects?.(uid)||!current()||!projectLoaded)return fail('Projects could not be refreshed. No change was made.');
         const matches=rowsFor(projects,target.name);if(matches.length!==1)return chooseFrom('projects',matches.length?'More than one project has that name.':'No saved project has that exact name.');
-        const project=matches[0];enterMode('projects');expandedProjects.add(project.id);render();
+        const project=matches[0];if(target.kind==='project-delete'){railSearch.value='';this.search('');}enterMode('projects');expandedProjects.add(project.id);render();
         const group=Array.from(projectList.querySelectorAll('.qt-project')).find(row=>row.dataset.projectId===project.id);if(!group)return fail('Project could not be displayed.');
-        group.open=true;group.scrollIntoView({block:'nearest'});return {ok:true,message:'Opened project “'+project.name+'”.'};
+        group.open=true;group.scrollIntoView({block:'nearest'});
+        if(target.kind==='project-delete'){
+          if(!current()||typeof api.confirmRemoveProject!=='function'||typeof api.removeProject!=='function')return fail('Project deletion is unavailable. Use the workspace controls.');
+          const remove=group.querySelector('.qt-project-delete');if(!remove||remove.disabled)return fail('Project deletion is unavailable.');
+          remove.click();
+          return document.getElementById('qovarkConfirmOverlay')?.classList.contains('active')?{ok:true,message:'Review the Delete project confirmation. Nothing has been deleted yet.'}:fail('Open the project menu and review the delete confirmation manually.');
+        }
+        return {ok:true,message:'Opened project “'+project.name+'”.'};
       }
       if(target.kind==='conversation'){
         await api.refreshConversations?.();if(!current())return fail('Conversation navigation stopped because the workspace changed.');
@@ -437,11 +444,21 @@ customElements.define('qovark-tasks',class extends HTMLElement {
         const id=matches[0].dataset.chatKey;if(!id||this.hasChat(id,uid)||typeof api.openAssistantConversation!=='function')return fail('This conversation is not available as standalone work.');
         return await api.openAssistantConversation(id,uid)===true&&current()?{ok:true,message:'Opened the saved conversation.'}:fail('The conversation could not be opened.');
       }
-      if(target.kind!=='task'&&(target.kind!=='task-stage'||!['scope','analysis','draft','final','recheck'].includes(target.stage)))return fail('That workspace view is not supported.');
+      if(!['task','task-delete'].includes(target.kind)&&(target.kind!=='task-stage'||!['scope','analysis','draft','final','recheck'].includes(target.stage)))return fail('That workspace view is not supported.');
       if(await refresh()!==true||!current())return fail('Could not refresh the saved task list.');
       const matches=key(target.name)==='current task'&&activeTask?[activeTask]:rowsFor(tasks,target.name);
       if(matches.length!==1)return chooseFrom('tasks',matches.length?'More than one task has that name.':'No accessible task has that exact name.');
       const task=matches[0],stage=target.stage;
+      if(target.kind==='task-delete'){
+        if(!trashReady||typeof api.confirmTrash!=='function')return fail('Task deletion is unavailable. Use the workspace controls.');
+        const project=projectFor(task);if(project)expandedProjects.add(project.id);
+        railSearch.value='';this.search('');enterMode(modeFor(task));render();
+        const row=taskRows().find(row=>row.dataset.chat===task.chat_id);
+        const remove=row?.querySelector('.qt-delete');
+        if(!current()||!remove||remove.disabled)return fail('Could not open the owned task’s delete control.');
+        row.scrollIntoView({block:'nearest'});remove.click();
+        return document.getElementById('qovarkConfirmOverlay')?.classList.contains('active')?{ok:true,message:'Review the Move to Trash confirmation. Nothing has been deleted yet.'}:fail('Open the task menu and review the delete confirmation manually.');
+      }
       if(target.kind==='task'){
         const opened=await api.open(task,uid);
         if(opened===false||!current()||api.active()!==task.chat_id)return fail('Could not open that owned task.');
