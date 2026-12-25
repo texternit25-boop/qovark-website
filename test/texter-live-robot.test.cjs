@@ -11,7 +11,7 @@ test('TEXTER renders independent articulated layers in both existing robot conta
  assert.match(css,/@supports \(clip-path:polygon/);
  assert.match(css,/background:url\('\.\/texter\.webp'\) no-repeat 0 0\/200% 200%/);
  assert.match(html,/texter\.css\?v=[^"\s]+/);
- assert.match(html,/texter\.js\?v=20261225\.recheck-formats/);
+ assert.match(html,/texter\.js\?v=20261225\.recheck-ocr/);
 });
 test('live motion is decorative, controlled by existing states, and respects visibility and reduced motion',()=>{
  const css=read('texter.css'),js=read('texter.js');
