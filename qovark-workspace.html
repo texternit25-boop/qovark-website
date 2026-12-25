@@ -7666,7 +7666,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   <div class="voice-modal-overlay" id="voiceModalOverlay" aria-hidden="true">
     <div class="voice-modal qv-voice-settings" role="dialog" aria-modal="true" aria-labelledby="qovarkVoiceSettingsTitle">
       <div class="voice-header">
-        <div><h2 id="qovarkVoiceSettingsTitle">Voice settings</h2><p>Choose how QOVARK and TEXTER speak.</p></div>
+        <div><h2 id="qovarkVoiceSettingsTitle">Voice settings</h2><p>Choose how QOVARK and TEXTER speak and listen.</p></div>
         <button type="button" id="closeVoiceModal" aria-label="Close voice settings"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="slider-group voice-choice-group">
@@ -7675,6 +7675,11 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
         <p id="voiceDeviceHint" class="qv-voice-hint">Uses voices installed in your device or browser.</p>
         <button type="button" id="voiceMoreBtn" class="qv-voice-more" aria-expanded="false" hidden>Show more device voices</button>
       </div>
+      <section class="qv-voice-wake-setting">
+        <label class="qv-voice-wake-toggle"><div><strong>Hey TEXTER</strong><small>Say “TEXTER”, then a workspace command.</small></div><input type="checkbox" id="qovarkVoiceWakeToggle" aria-label="Enable local TEXTER voice wake"></label>
+        <p class="qv-voice-hint" id="qovarkVoiceWakeStatus" role="status">Off. Microphone not listening.</p>
+        <p class="qv-voice-hint">Optional local microphone access, only while this page is visible. Other audio is not sent to QOVARK. Protected areas still need manual access. Turns off on reload or account change.</p>
+      </section>
       <div class="qv-voice-preview"><button type="button" id="voicePreviewBtn">Preview voice</button><span id="voiceStatus" role="status">Ready</span></div>
     </div>
   </div>
@@ -8509,8 +8514,9 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
 <link rel="stylesheet" href="./workspace-reports.css?v=20261223.manual-edit">
 <link rel="stylesheet" href="./texter.css?v=20261223.smart-recheck">
 <script src="./texter.js?v=20261223.phone-overlays"></script>
-<link rel="stylesheet" href="./workspace-copilot.css?v=20261224.model-handoff">
-<script src="./workspace-copilot.js?v=20261224.model-handoff"></script>
+<link rel="stylesheet" href="./workspace-copilot.css?v=20261225.voice-session">
+<script src="./workspace-voice-wake.js?v=20261225.local-wake"></script>
+<script src="./workspace-copilot.js?v=20261225.voice-session"></script>
 <script src="./workspace-reports.js?v=20261223.manual-edit"></script>
 <script src="./workspace-tasks.js?v=20261224.expanded-access"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261224.expanded-access">
@@ -11682,6 +11688,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
   }
 
   actionBtn.addEventListener("click", () => {
+    qovarkVoiceWakeControl?.pause?.();
     if (userInput.value.trim() !== "" || pendingAttachment) {
       sendMessage();
       return;
@@ -11889,6 +11896,7 @@ body.keyboard-open .deep-work-page,body.keyboard-open .app-view{left:var(--qovar
     }
   }
   let workspaceCopilot;
+  let qovarkVoiceWakeControl=null;
   speakToggle?.addEventListener("click", () => {
     if (!workspaceCopilot) { showToast("TEXTER is loading. Try again shortly."); return; }
     workspaceCopilot.openVoice(speakToggle);
@@ -19235,6 +19243,18 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   }
   workspaceCopilot=window.mountWorkspaceCopilot?.({
     trigger:speakToggle,chatTrigger:navTexterDesktop,mobileChatTrigger:navTexterMobile,request:pxxlRequest,quota:qovarkBetaUsage,
+    suspendWake:()=>qovarkVoiceWakeControl?.pause(),
+    voiceAccess:(target,uid)=>{
+      if(!uid||uid!==auth.currentUser?.uid||!auth.currentUser?.emailVerified||texterProfile?.role!=='admin'||organizerLocked())return 'Voice commands are available only in your signed-in administrator workspace.';
+      const app=document.getElementById('appContent');
+      if(app?.matches('[data-smart-recheck],[data-scope-dock]')||document.hidden)return 'Close the current review first.';
+      if(texterSecurityScopes.deepWork)return 'Your workspace is PIN-protected. Open it manually.';
+      const section=typeof target==='string'?target:target?.kind==='task-stage'?target.stage:target?.kind;
+      const scopeMap={task:'deepWork',analysis:'deepWork',pages:'pages',files:'files',alerts:'alerts',services:'services',draft:'reports',final:'reports',recheck:'services'};
+      const scope=scopeMap[section];
+      if((scope&&texterSecurityScopes[scope])||(['pages','draft','final'].includes(section)&&(texterSecurityScopes.pages||texterSecurityScopes.reports||texterSecurityScopes.files))||(section==='analysis'&&!hasConfiguredSecurityPin()))return 'That area requires your Security PIN. Open it manually.';
+      return true;
+    },
     uid:()=>organizerLocked() || (texterSecurityScopes.deepWork && !texterSecurityPin) ? null : auth.currentUser?.uid || null,
     observeIdentity:callback=>onAuthStateChanged(auth,callback),
     canUnlock:()=>Boolean(auth.currentUser&&!organizerLocked()&&texterSecurityScopes.deepWork&&!texterSecurityPin),
@@ -19293,6 +19313,18 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       button.click();return true;
     },
     speak:text=>{if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)throw Error("Speech playback unavailable");return speakText(text);},stop:stopSpeechPlayback
+  });
+  qovarkVoiceWakeControl=window.mountQovarkVoiceWake?.({
+    toggle:document.getElementById('qovarkVoiceWakeToggle'),
+    status:document.getElementById('qovarkVoiceWakeStatus'),
+    indicator:state=>workspaceCopilot?.setWakeState?.(state),
+    // The wake experiment is local and administrator-only; the tester and model
+    // gates remain independent and unchanged.
+    eligible:()=>auth.currentUser?.emailVerified&&texterProfile?.role==='admin'&&!organizerLocked()&&!texterSecurityScopes.deepWork?auth.currentUser.uid:null,
+    blocked:()=>document.hidden||!document.hasFocus()||isSpeaking||speechStartPending||isRecording||isTyping||document.body.classList.contains('keyboard-open')||
+      !!document.querySelector('#settingsPanel.open,#voiceModalOverlay.active,#servicesView.active,#historyOverlay.open,#qvContextShade:not([hidden]),.overlay.active,.custom-modal-overlay.active,#blurLayer.active,#texterPinOverlay[style*="display: flex"],dialog[open],#appContent[data-smart-recheck],#appContent[data-scope-dock]'),
+    voice:(command,uid,isCurrent)=>workspaceCopilot?.voiceCommand?.(command,uid,false,isCurrent),
+    language:()=> 'en-US'
   });
   window.__TEXTER_MODULE_ERROR = null;
   

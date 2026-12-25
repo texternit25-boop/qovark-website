@@ -208,3 +208,27 @@ body:has(#settingsPanel.open,#servicesView.active) #appContent #navTexterDesktop
 
 /* Keep the model confirmation/result actions legible with both accent palettes. */
 body:not(.dark-theme) .tc-panel :is(.tc-model-offer,.tc-model-result) .tc-proposal-actions .tc-approve{color:#fff}
+
+/* Local wake controls: prominent consent and a small dock status, not a blocking HUD. */
+#voiceModalOverlay .qv-voice-wake-setting{border:1px solid var(--border);border-radius:14px;padding:12px;background:var(--surface-2);margin:0 0 12px}
+#voiceModalOverlay .qv-voice-wake-toggle{display:flex;gap:12px;align-items:center;justify-content:space-between;cursor:pointer}
+#voiceModalOverlay .qv-voice-wake-toggle div{display:grid;gap:4px;min-width:0}
+#voiceModalOverlay .qv-voice-wake-toggle strong{font-size:14px;color:var(--text)}
+#voiceModalOverlay .qv-voice-wake-toggle small{font-size:12px;color:var(--text-muted);line-height:1.4}
+#qovarkVoiceWakeToggle{appearance:none;flex:0 0 44px;width:44px;height:26px;border-radius:99px;border:1px solid var(--border);background:var(--bg);position:relative;cursor:pointer}
+#qovarkVoiceWakeToggle::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--text-muted);transition:transform .18s}
+#qovarkVoiceWakeToggle:checked{background:var(--accent)}
+#qovarkVoiceWakeToggle:checked::after{transform:translateX(18px);background:var(--bg)}
+#qovarkVoiceWakeToggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#qovarkVoiceWakeStatus{margin:9px 0 3px;color:var(--accent);font-weight:650}
+.tc-dock:is([data-wake-state="armed"],[data-wake-state="command"],[data-wake-state="speaking"])::before{position:absolute;right:0;bottom:calc(100% + 7px);border-radius:9px;padding:6px 9px;font-size:11px;line-height:1.2;white-space:nowrap;color:var(--tc-accent);background:var(--tc-surface);border:1px solid var(--tc-border);font-weight:700;pointer-events:none}
+.tc-dock[data-wake-state="armed"]::before{content:"Say TEXTER"}
+.tc-dock[data-wake-state="command"]::before{content:"Listening"}
+.tc-dock[data-wake-state="speaking"]::before{content:"Speaking"}
+.tc-dock[data-wake-state="command"] .tc-dock-indicator,.tc-dock[data-wake-state="speaking"] .tc-dock-indicator{background:var(--tc-accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--tc-accent) 20%,transparent)}
+.tc-panel .tc-auto-model{font-size:11px;min-height:28px;padding:4px 9px;color:var(--tc-accent);border-color:var(--tc-accent);border-radius:999px}
+.tc-panel .tc-model-offer .tc-session-choice{font-size:12px;padding:9px 11px;color:var(--tc-accent);background:var(--tc-layer);border:1px solid var(--tc-border)}
+.tc-panel .tc-model-offer .tc-proposal-actions{flex-wrap:wrap}
+.tc-panel .tc-model-offer .tc-session-choice:focus-visible{outline:2px solid var(--tc-accent)}
+.tc-panel .tc-footer-meta{flex-wrap:wrap}
+.tc-panel .tc-auto-model[aria-pressed="true"]{flex:0 0 auto}
