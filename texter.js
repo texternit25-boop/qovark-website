@@ -150,28 +150,44 @@
       add(webPanel,'small','Owner test · public information only · no document upload');
       add(webPanel,'blockquote',s.claim||s.result?.claim||'');
       if(s.available){
+        const citedHref=publicSourceUrl(s.citedUrl);
+        let citedButton=null;
+        if(citedHref){
+          const direct=add(webPanel,'div','');direct.className='tx-source-card tx-cited-source-option';
+          add(direct,'strong','Check a cited public source');
+          const citation=add(direct,'a','NASA Moon Facts ↗');citation.href=citedHref;citation.target='_blank';citation.rel='noopener noreferrer';
+          add(direct,'small','Read this original page directly. No search or extraction service needed.');
+          citedButton=add(direct,'button','Check cited source');citedButton.type='button';citedButton.className='page-action-btn';
+        }
         const consent=add(webPanel,'label','');consent.className='tx-web-consent';
         const box=document.createElement('input');box.type='checkbox';consent.append(box);
         add(consent,'span','Search the public claim above and retrieve approved public source pages if needed. No private workspace data is sent.');
         const button=add(webPanel,'button','Search public sources');button.type='button';button.className='page-action-btn accent';button.disabled=true;
-        box.onchange=()=>button.disabled=!box.checked||webBusy;
-        const status=add(webPanel,'p','One search and, if needed, one web extraction request. No analysis credit or AI attempt used.');status.setAttribute('role','status');
-        button.onclick=async()=>{
-          if(!validWeb(n,uid)||!box.checked||webBusy)return;
-          webBusy=true;box.disabled=button.disabled=true;status.textContent='Searching public sources and reading original pages…';
+        box.disabled=s.searchAvailable===false;
+        box.onchange=()=>button.disabled=!box.checked||webBusy||s.searchAvailable===false;
+        const status=add(webPanel,'p',s.searchAvailable===false?'Search is unavailable. The cited source can still be checked.':'Choose one check. Search uses at most one search and one web extraction request; the cited source uses neither. No analysis credit or AI attempt used.');status.setAttribute('role','status');
+        async function submitWeb(payload,message){
+          if(!validWeb(n,uid)||webBusy)return;
+          webBusy=true;box.disabled=button.disabled=true;if(citedButton)citedButton.disabled=true;status.textContent=message;
           try{
-            const response=await api.request(webPath,{method:'POST',body:JSON.stringify({fixture:'earth-moon',confirmPublicSearch:true,confirmPublicExtract:true})});
+            const response=await api.request(webPath,{method:'POST',body:JSON.stringify(payload)});
             if(validWeb(n,uid))paintWeb(response,n,uid);
           }catch{
             if(validWeb(n,uid)){
-              status.textContent='Search could not be confirmed. Reopen Smart Recheck to check its saved status; no automatic retry.';
+              status.textContent='Web check could not be confirmed. Reopen Smart Recheck to see its saved status; no automatic retry.';
             }
           }finally{if(validWeb(n,uid))webBusy=false;}
+        }
+        button.onclick=()=>{
+          if(!validWeb(n,uid)||!box.checked||webBusy)return;
+          if(s.searchAvailable===false)return;
+          submitWeb({fixture:'earth-moon',confirmPublicSearch:true,confirmPublicExtract:true},'Searching public sources and reading original pages…');
         };
+        if(citedButton)citedButton.onclick=()=>submitWeb({fixture:'earth-moon',confirmPublicSource:true},'Reading the cited NASA source…');
       }else if(s.state==='running'){
-        add(webPanel,'p','Search attempt recorded. Reopen this page to see its saved result. No automatic retry.');
+        add(webPanel,'p','Web check attempt recorded. Reopen this page to see its saved result. No automatic retry.');
       }else if(s.result){
-        add(webPanel,'strong',s.result.classification==='supported'?'Exact source match':'Unconfirmed');
+        add(webPanel,'strong',s.result.classification==='supported'?'Source match':'Unconfirmed');
         add(webPanel,'p',s.result.explanation||'');
         for(const source of Array.isArray(s.result.sources)?s.result.sources:[]){
           const href=publicSourceUrl(source.url);if(!href)continue;
@@ -179,6 +195,8 @@
           const link=add(card,'a',source.title||source.publisher||'Public source');link.href=href;link.target='_blank';link.rel='noopener noreferrer';
           add(card,'small',(source.publisher||'Source')+' · '+new URL(href).hostname+' · '+(source.location||'Extracted text'));
           add(card,'small',source.retrieved_via==='web-extract'?'Retrieved using web extraction service':'Retrieved directly from original page');
+          if(source.match_kind==='equivalent-relation')add(card,'small','Matches the same explicit relationship in different wording');
+          if(Array.isArray(source.redirects)&&source.redirects.length)add(card,'small','Original page opened through an approved redirect');
           add(card,'blockquote',source.excerpt||'');
           const date=new Date(source.retrieved_at);
           if(Number.isFinite(date.getTime()))add(card,'small','Retrieved '+date.toLocaleString());
@@ -187,9 +205,9 @@
         if(s.result.classification==='unconfirmed'&&Array.isArray(s.result.leads)){
           const validLeads=s.result.leads.filter(lead=>publicSourceUrl(lead.url)).slice(0,2);
           if(validLeads.length){
-            add(webPanel,'small','Search leads · not verified as evidence');
+            add(webPanel,'small',s.result.method==='cited-source'?'Cited page · not verified as evidence':'Search leads · not verified as evidence');
             for(const lead of validLeads){
-              const a=add(webPanel,'a',new URL(lead.url).hostname+' · '+(lead.extraction==='no-match'||lead.direct==='no-match'?'No exact source match':'Source unavailable')+' ↗');
+              const a=add(webPanel,'a',new URL(lead.url).hostname+' · '+(lead.extraction==='no-match'||lead.direct==='no-match'?'No matching source statement':'Source unavailable')+' ↗');
               a.href=publicSourceUrl(lead.url);a.target='_blank';a.rel='noopener noreferrer';
             }
           }

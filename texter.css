@@ -332,3 +332,7 @@
 .tx-web-pilot .page-action-btn {justify-self:start;max-width:100%;white-space:normal;min-height:44px}
 .tx-web-pilot .tx-source-card a {color:var(--accent);font-weight:700;overflow-wrap:anywhere}
 .tx-web-pilot .tx-source-card small {margin-top:5px}
+
+.tx-web-pilot .tx-cited-source-option {display:grid;gap:8px;min-width:0;border-color:color-mix(in srgb,var(--accent) 20%,var(--border))}
+.tx-web-pilot .tx-cited-source-option > small {margin:0;line-height:1.45}
+.tx-web-pilot .tx-cited-source-option .page-action-btn {justify-self:start;max-width:100%;height:auto;min-height:44px}
