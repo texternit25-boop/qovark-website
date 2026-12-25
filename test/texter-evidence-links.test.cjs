@@ -15,7 +15,7 @@ test('website separates cited links from source proof and does not claim web ret
  assert.match(src,/Links cited in supplied text · not retrieved or verified/);
  assert.match(src,/a\.target='_blank';a\.rel='noopener noreferrer'/);
  assert.match(src,/Web evidence needed · not searched/);
- assert.match(src,/Public web review is restricted/);
+ assert.match(src,/Research from a review/);
  assert.match(src,/setWebModeStatus\('Restricted'\)/);
  assert.doesNotMatch(src,/Simulating evidence research/);
 });
