@@ -29,5 +29,5 @@ test('Smart Recheck action and availability notice never share an inline row',()
  assert.match(css,/#servicesView\[data-texter\] \.tx-intro-actions > button\s*\{[^}]*flex:none;[^}]*max-width:100%;[^}]*margin:0;[^}]*white-space:normal/s);
  assert.match(css,/#servicesView\[data-texter\] \.tx-intro-actions > \.tx-availability\s*\{[^}]*display:block;[^}]*max-width:100%;[^}]*margin:0;[^}]*overflow-wrap:anywhere/s);
  assert.match(css,/\.tx-intro-actions \{grid-area:actions;width:100%;min-width:0;align-items:stretch\}/);
- assert.match(read('qovark-workspace.html'),/texter\.css\?v=20261225\.recheck-workspace-polish/);
+ assert.match(read('qovark-workspace.html'),/texter\.css\?v=20261225\.linked-evidence/);
 });

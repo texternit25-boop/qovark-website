@@ -170,6 +170,8 @@
     function clearWeb(){
       ++webEpoch;stopWebPolling();webOwner=null;webBusy=false;webPanel.hidden=true;webPanel.replaceChildren();
       setWebModeStatus('Restricted');
+      webUnavailable.querySelector('h3').textContent='Public web review is restricted';
+      webUnavailable.querySelector('p').textContent='New web checks are being validated before wider access. You can still read the methodology and its verified example.';
     }
     function validWeb(n,uid){return webEpoch===n&&webOwner===uid&&api.uid()===uid&&api.allowed?.()!==false;}
     function publicSourceUrl(raw){
@@ -286,7 +288,14 @@
       if(!validWeb(n,uid))return;
       webPanel.replaceChildren();
       webPanel.hidden=!s?.available&&!s?.state;
-      if(webPanel.hidden){setWebModeStatus('Restricted');return;}
+      if(webPanel.hidden){
+        setWebModeStatus(s?.linkedReview?'Linked from document':'Restricted');
+        if(s?.linkedReview){
+          webUnavailable.querySelector('h3').textContent='Find evidence inside a saved document';
+          webUnavailable.querySelector('p').textContent='Open your saved document check and select its approved missing claim to research public evidence.';
+        }
+        return;
+      }
       setWebModeStatus(s.state==='complete'||s.state==='failed'?'Saved result':s.state==='running'?'In progress':'Owner test ready');
       if(!modePicked)selectReviewMode('web');
       const head=block(webPanel,'tx-web-head');
@@ -351,7 +360,73 @@
       try{const response=await api.request(webPath);if(validWeb(n,uid)){paintWeb(response,n,uid);if(response?.state==='running')startWebPolling(n,uid);}}
       catch{if(validWeb(n,uid))clearWeb();}
     }
+    // This secondary receipt is attached to the saved gap, never a change
+    // to the original document verdict or the analysis credit.
+    let linkedPoll=null,linkedEpoch=0;
+    function stopLinked(){++linkedEpoch;clearTimeout(linkedPoll);linkedPoll=null;}
+    function showLinked(c,n){
+      if(!c.findings.some(f=>f.classification==='unconfirmed'&&f.type==='missing evidence'))return;
+      stopLinked();const ticket=linkedEpoch,uid=owner;
+      const live=()=>ticket===linkedEpoch&&valid(n)&&job?.id===c.id&&uid===api.uid();
+      const href=webPath+'/linked/'+encodeURIComponent(c.id);
+      let panel=null,busy=false,checks=0;
+      function paintLinked(s){
+        if(!live()||!s?.claimId||s.linked?.checkId!==c.id||s.linked?.claimId!==s.claimId)return;
+        if(!s.available&&!s.state)return;
+        const index=c.findings.findIndex(f=>f.claim?.id===s.claimId&&f.classification==='unconfirmed'&&f.type==='missing evidence');
+        if(index<0||!results.children[index])return;
+        if(!panel){panel=block(results.children[index],'tx-web-pilot tx-linked-evidence','section');panel.setAttribute('aria-label','Linked public web evidence');}
+        panel.replaceChildren();
+        const heading=block(panel,'tx-web-section-head');add(heading,'h4','Public evidence follow-up');
+        add(heading,'span',s.result?'Saved result':s.state==='running'?'In progress':'Available').className='tx-web-state';
+        add(panel,'p','Original finding: unconfirmed against your supplied files. This separate web review does not edit the report.');
+        const claim=block(panel,'tx-web-claim');add(claim,'small','PUBLIC STATEMENT TO CHECK');add(claim,'blockquote',s.claim);
+        if(s.result&&['complete','failed'].includes(s.state)){webResult(panel,s);return;}
+        if(s.state==='running'){webProgress(panel,s);return;}
+        if(!s.available)return;
+        const options=block(panel,'tx-linked-options');
+        const consent=block(options,'tx-web-consent','label');
+        const box=document.createElement('input');box.type='checkbox';consent.append(box);
+        add(consent,'span','I confirm this displayed statement is public. Only the approved public search phrase is sent; my files, account details and other claims stay private.');
+        const controls=block(options,'tx-linked-controls');
+        const searchButton=add(controls,'button','Search public sources');searchButton.type='button';searchButton.className='page-action-btn accent';searchButton.disabled=true;
+        const directButton=add(controls,'button','Check known NASA source');directButton.type='button';directButton.className='page-action-btn';directButton.disabled=true;
+        const sourceUrl=publicSourceUrl(s.citedUrl);
+        directButton.hidden=!sourceUrl;
+        if(sourceUrl){const link=add(options,'a','Preview the original NASA source ↗');link.href=sourceUrl;link.target='_blank';link.rel='noopener noreferrer';}
+        const status=add(options,'small','One separate owner-only web check. No AI or document-analysis credit used.');status.setAttribute('role','status');
+        box.onchange=()=>{searchButton.disabled=busy||!box.checked||!s.searchAvailable;directButton.disabled=busy||!box.checked||!sourceUrl;};
+        async function submit(payload){
+          if(!live()||!box.checked||busy)return;
+          busy=true;box.disabled=searchButton.disabled=directButton.disabled=true;status.textContent='Starting your public evidence follow-up…';
+          checks=0;startPolling();
+          try{
+            const r=await api.request(href,{method:'POST',body:JSON.stringify(payload)});
+            if(live()){clearTimeout(linkedPoll);paintLinked(r);}
+          }catch{
+            if(live()&&status.isConnected)status.textContent='Result not yet confirmed. Checking saved status without resending.';
+          }finally{busy=false;}
+        }
+        searchButton.onclick=()=>{if(s.searchAvailable)submit({claimId:s.claimId,confirmPublicSearch:true,confirmPublicExtract:true});};
+        directButton.onclick=()=>{if(sourceUrl)submit({claimId:s.claimId,confirmPublicSource:true});};
+      }
+      function startPolling(){
+        clearTimeout(linkedPoll);
+        const tick=async()=>{
+          if(!live()||++checks>50)return;
+          try{
+            const s=await api.request(href);if(!live())return;
+            if(s?.state==='complete'||s?.state==='failed'){paintLinked(s);return;}
+            if(s?.state==='running')paintLinked(s);
+          }catch{}
+          if(live())linkedPoll=setTimeout(tick,1000);
+        };
+        linkedPoll=setTimeout(tick,700);
+      }
+      api.request(href).then(s=>{if(!live())return;paintLinked(s);if(s?.state==='running')startPolling();}).catch(()=>{});
+    }
     function clear(){
+      stopLinked();
       ++epoch;
       clearTimeout(poll);
       stream?.abort();
@@ -425,7 +500,7 @@
         card.dataset.state=f.classification;
         const label=add(card,'label','');
         if(context){
-          const choice=document.createElement('input');choice.type='checkbox';choice.value=results.children.length-1;
+          const choice=document.createElement('input');choice.type='checkbox';choice.dataset.findingSelect='true';choice.value=results.children.length-1;
           label.append(choice);
         }
         add(label,'strong',f.classification+' · '+f.type);
@@ -451,6 +526,7 @@
         failed||cancelled?(cancelled?'Cancelled':'Check interrupted')+' · '+counts:
         c.status==='queued'?'Queued · credit reserved':'Checking · '+counts;
       if(!pending(c)){
+        if(done&&previous!==c.status)showLinked(c,n);
         if(previous!==c.status){
           window.dispatchEvent(new Event('qovark-task-saved'));
           if(done)api.alerts?.();
@@ -644,7 +720,7 @@
     };
     q('footer button').onclick=()=>{
       if(!valid(epoch)||!context||!job)return;
-      const selected=[...results.querySelectorAll('input:checked')].map(el=>job.findings[Number(el.value)]);
+      const selected=[...results.querySelectorAll('input[data-finding-select]:checked')].map(el=>job.findings[Number(el.value)]);
       if(!selected.length){note.textContent='Select at least one finding.';note.scrollIntoView();return;}
       const text=[q('textarea').value.trim(),...selected.map(f=>'Line '+f.claim.line+' “'+f.claim.excerpt+'” — '+f.explanation+(f.suggestion?' '+f.suggestion:'')+
         f.evidence.map(r=>' ['+r.name+', line '+r.line+': '+r.excerpt+']').join(''))].filter(Boolean).join('\n\n');

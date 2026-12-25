@@ -520,3 +520,17 @@
  .tx-library-search{flex-basis:100%}
 }
 #servicesView[data-texter] .tx-intro-actions button:disabled{background:var(--surface-2,var(--bg));color:var(--text-muted);border:1px solid var(--border);box-shadow:none;opacity:1;cursor:not-allowed}
+
+/* A separate public-evidence receipt inside a saved document finding. */
+.tx-linked-evidence {margin-top:18px;border-color:color-mix(in srgb,var(--accent) 35%,var(--border));padding:clamp(12px,2vw,20px);background:var(--surface);overflow-wrap:anywhere}
+.tx-linked-evidence .tx-web-section-head {flex-wrap:wrap}
+.tx-linked-evidence .tx-web-claim {margin:0}
+.tx-linked-evidence .tx-web-options,.tx-linked-options {display:grid;gap:12px;min-width:0}
+.tx-linked-controls {display:flex;flex-wrap:wrap;gap:8px}
+.tx-linked-controls button {min-height:44px;max-width:100%;height:auto;padding:9px 14px;white-space:normal}
+.tx-linked-options a {color:var(--accent);font-weight:650;overflow-wrap:anywhere}
+.tx-linked-evidence .tx-web-consent {text-transform:none;color:var(--text);margin:0}
+.tx-linked-evidence .tx-web-consent input {flex:none;margin-top:3px}
+.tx-linked-evidence .tx-web-source {margin:0}
+.tx-linked-evidence .tx-web-review-grid {grid-template-columns:1fr}
+@media(max-width:520px){.tx-linked-controls{display:grid;grid-template-columns:1fr}.tx-linked-controls button{width:100%}}
