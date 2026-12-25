@@ -420,8 +420,8 @@ test('unmatched named navigation opens the appropriate real sidebar without gues
 
 
 test('curated workspace knowledge recognizes settings questions and safe explicit appearance requests',()=>{
- const context={window:{}};vm.createContext(context);vm.runInContext(read('workspace-copilot.js'),context);
- const resolve=context.window.qovarkWorkspaceKnowledge;
+ const context=vm.createContext({});const source=read('workspace-copilot.js');vm.runInContext(source.slice(source.indexOf('function workspaceKnowledge('),source.indexOf('  root.mountWorkspaceCopilot='))+';globalThis.resolve=workspaceKnowledge;',context);
+ const resolve=context.resolve;
  const cases=[
  ['Where do I change appearance?','appearance'],['How do I change the theme?','appearance'],['Open Appearance','appearance'],
  ['Open settings','settings'],['Go to preferences','settings'],['Open my account','account'],['Where can I find my profile?','account'],

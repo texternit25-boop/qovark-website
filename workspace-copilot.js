@@ -91,7 +91,6 @@
     for(const [match,message] of help)if(match.test(q))return {kind:'help',message};
     return null;
   }
-  root.qovarkWorkspaceKnowledge=workspaceKnowledge;
   root.mountWorkspaceCopilot=function(api){
     const dialog=document.createElement('dialog');
     dialog.className='tc-panel';dialog.dataset.mode='chat';dialog.setAttribute('aria-labelledby','tc-title');
