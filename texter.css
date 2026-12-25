@@ -309,3 +309,30 @@
     .tx-robot--live{background:url('./texter.webp') no-repeat 0 0/200% 200%!important;clip-path:polygon(22.27% 21.09%,23.05% 18.75%,25.00% 16.80%,27.34% 18.75%,30.47% 22.27%,35.16% 19.92%,40.63% 17.97%,47.27% 16.80%,55.47% 17.19%,60.94% 18.75%,64.84% 21.09%,66.02% 14.45%,67.58% 12.89%,69.92% 13.67%,72.66% 17.97%,74.61% 25.39%,75.00% 30.47%,77.34% 34.38%,76.95% 41.80%,75.00% 46.88%,71.88% 50.78%,68.75% 53.13%,62.89% 55.86%,67.97% 57.81%,71.88% 60.55%,74.22% 64.45%,75.78% 70.31%,78.52% 76.17%,80.86% 80.47%,82.81% 84.38%,82.81% 87.50%,80.47% 90.23%,76.95% 91.02%,74.22% 89.45%,71.88% 86.72%,69.14% 82.42%,66.02% 80.86%,64.06% 85.16%,59.77% 88.28%,55.47% 90.23%,50.00% 91.02%,45.31% 90.23%,40.63% 88.28%,37.50% 85.16%,33.20% 81.64%,32.81% 86.72%,30.08% 89.84%,26.17% 91.02%,21.88% 90.23%,19.53% 87.89%,18.75% 83.98%,20.31% 78.52%,22.27% 73.83%,25.00% 67.97%,26.56% 61.72%,30.47% 58.59%,34.38% 53.52%,30.86% 50.00%,28.91% 46.48%,26.56% 44.14%,25.00% 40.63%,24.61% 36.33%,25.39% 32.42%,26.17% 30.08%,23.83% 25.78%)}
   }
 }
+
+/* Evidence provenance: no remote favicon, no apparent verified web source
+   while search and retrieval are disabled. */
+.tx-search-chip {display:inline-flex;align-items:center;gap:5px}
+.tx-search-chip svg {flex:none}
+.tx-source-card {margin:10px 0;padding:10px 12px;border:1px solid var(--border);border-radius:12px;min-width:0;background:var(--bg)}
+.tx-source-card > small {display:block;line-height:1.4;overflow-wrap:anywhere}
+.tx-source-card > blockquote {margin-bottom:0;overflow-wrap:anywhere}
+.tx-cited-links {display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:8px 0;min-width:0}
+.tx-cited-links > small {flex:1 0 100%;color:var(--text-muted)}
+.tx-cited-links > a {display:inline-flex;align-items:center;padding:5px 9px;border-radius:9px;border:1px solid var(--border);color:var(--accent);font-weight:600;text-decoration:underline;max-width:100%;overflow-wrap:anywhere}
+.tx-web-needed {display:inline-flex;max-width:100%;box-sizing:border-box;padding:5px 9px;margin-bottom:8px;border:1px solid var(--border);border-radius:9px;font-size:12px;color:var(--text-muted)}
+
+.tx-web-pilot[hidden] {display:none!important}
+.tx-web-pilot {padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface);display:grid;gap:9px;min-width:0}
+.tx-web-pilot .tx-web-title {margin:0}
+.tx-web-pilot blockquote {margin:4px 0;border-left:2px solid var(--accent);padding-left:12px;overflow-wrap:anywhere}
+.tx-web-pilot p {margin:0;line-height:1.5;color:var(--text-muted)}
+.tx-web-pilot .tx-web-consent {display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45}
+.tx-web-consent input {accent-color:var(--accent);flex:none;margin-top:3px}
+.tx-web-pilot .page-action-btn {justify-self:start;max-width:100%;white-space:normal;min-height:44px}
+.tx-web-pilot .tx-source-card a {color:var(--accent);font-weight:700;overflow-wrap:anywhere}
+.tx-web-pilot .tx-source-card small {margin-top:5px}
+
+.tx-web-pilot .tx-cited-source-option {display:grid;gap:8px;min-width:0;border-color:color-mix(in srgb,var(--accent) 20%,var(--border))}
+.tx-web-pilot .tx-cited-source-option > small {margin:0;line-height:1.45}
+.tx-web-pilot .tx-cited-source-option .page-action-btn {justify-self:start;max-width:100%;height:auto;min-height:44px}

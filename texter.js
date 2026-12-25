@@ -1,4 +1,24 @@
 (function(){
+  // Links found in supplied text are citations, not independently retrieved
+  // evidence. Never prefetch a link, send document text to search, or load a
+  // remote favicon. Visitors choose whether to open a cited website.
+  function citedLinks(text){
+    const seen=new Set(),links=[];
+    const matches=String(text||'').match(/https:\/\/[^\s<>"'\x00-\x1f]+/gi)||[];
+    for(const raw of matches.slice(0,12)){
+      try{
+        const url=new URL(raw.replace(/[.,;:!?\])}]+$/,''));
+        const host=url.hostname.toLowerCase();
+        if(url.protocol!=='https:'||url.username||url.password||url.port||
+           !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z](?:[a-z0-9-]*[a-z0-9])$/i.test(host)||
+           /\.(?:local|localhost|internal|invalid|test|example|onion|lan|home)$/i.test(host)||seen.has(url.href))continue;
+        seen.add(url.href);links.push({href:url.href,host});
+        if(links.length===4)break;
+      }catch{}
+    }
+    return links;
+  }
+  if(typeof module==='object'&&module?.exports){module.exports={citedLinks};return;}
   window.mountTexter=function(api){
     const path='/api/workspace/texter';
     const services=document.querySelector('#servicesView');
@@ -17,8 +37,8 @@
       <h2>Review before you rely on it.</h2>
       <p>Check claims and calculations against supporting evidence. Review findings before changing a report.</p></div>
       <div class="tx-intro-actions"><button class="page-action-btn accent" type="button">New check</button></div>
-      </section><div class="tx-check-types"><span>Claims</span><span>Calculations</span><span>Source evidence</span></div>
-      <h3>Saved checks</h3><div class="tx-history"></div>`;
+      </section><div class="tx-check-types"><span>Claims</span><span>Calculations</span><span>Source evidence</span><span class="tx-search-chip" title="Web research is not enabled"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg> Web evidence · not enabled</span></div>
+      <section class="tx-web-pilot" hidden aria-label="Public web evidence"></section><h3>Saved checks</h3><div class="tx-history"></div>`;
     if (!api.processing) {
       const notice=document.createElement('p');
       notice.className='tx-availability';
@@ -49,12 +69,13 @@
       <button type="button" class="page-action-btn accent">Review selected corrections</button></footer></section>`;
     app.append(root);
     const q=s=>root.querySelector(s),form=q('form'),note=q('[role=status]'),results=q('.tx-findings');
+    const webPanel=entry.querySelector('.tx-web-pilot'),webChip=entry.querySelector('.tx-search-chip');
     if (!api.processing) q('.tx-identity small').textContent='Source matches show agreement with supplied text only.';
     const documentStatus=window.mountWorkspaceUpload(form.elements.document,'Choose document');
     const sourceStatus=window.mountWorkspaceUpload(form.elements.sources,'Add supporting files');
     const submit=form.querySelector('[type=submit]');
     const names={reading:'Reading document',claims:'Identifying claims',comparing:'Comparing supporting information',
-      research:'Simulating evidence research','model-reviewed':'AI review verified against source evidence',preparing:'Preparing findings',limited:'Preview limited to the first 60 claims',
+      research:'Identifying claims that need external evidence','model-reviewed':'AI review verified against source evidence',preparing:'Preparing findings',limited:'Preview limited to the first 60 claims',
       duplicate:'A copy of the document was excluded as evidence',unreadable:'Some attached files could not be read and were excluded'};
     let epoch=0,owner=null,context=null,job=null,poll=null,request=null,historyEpoch=0,stream=null,historyTimer;
     let betaOwner=null,beta=false,betaAI=false,pilotAI=false,pilotFormats=false,betaFormats=false,pilotOcr=false,betaOcr=false,availabilityEpoch=0;
@@ -91,6 +112,115 @@
     const valid=n=>n===epoch && owner && owner===api.uid() && api.allowed?.()!==false && root.open;
     function add(parent,tag,text){
       const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
+    }
+    function addCitedLinks(parent,excerpt){
+      const links=citedLinks(excerpt);
+      if(!links.length)return;
+      const group=add(parent,'div','');group.className='tx-cited-links';
+      add(group,'small','Links cited in supplied text · not retrieved or verified');
+      for(const ref of links){
+        const a=add(group,'a',ref.host+' ↗');a.href=ref.href;
+        a.target='_blank';a.rel='noopener noreferrer';a.title=ref.href;
+        a.setAttribute('aria-label','Open unverified cited link: '+ref.href);
+      }
+    }
+    let webEpoch=0,webOwner=null,webBusy=false;
+    const webPath=path+'/web-pilot';
+    function clearWeb(){
+      ++webEpoch;webOwner=null;webBusy=false;webPanel.hidden=true;webPanel.replaceChildren();
+      webChip.lastChild.textContent=' Web evidence · not enabled';
+      webChip.title='Web research is not enabled';
+    }
+    function validWeb(n,uid){return webEpoch===n&&webOwner===uid&&api.uid()===uid&&api.allowed?.()!==false;}
+    function publicSourceUrl(raw){
+      try{
+        const u=new URL(raw);
+        if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.search&&['science.nasa.gov','www.nasa.gov'].includes(u.hostname))return u.href;
+      }catch{}return null;
+    }
+    function paintWeb(s,n,uid){
+      if(!validWeb(n,uid))return;
+      webPanel.replaceChildren();
+      webPanel.hidden=!s?.available&&!s?.state;
+      if(webPanel.hidden){webChip.lastChild.textContent=' Web evidence · not enabled';webChip.title='Web research is not enabled';return;}
+      webChip.lastChild.textContent=' Web evidence';
+      webChip.title='Restricted public-source test';
+      const heading=add(webPanel,'h3','Public web evidence');
+      heading.className='tx-web-title';
+      add(webPanel,'small','Owner test · public information only · no document upload');
+      add(webPanel,'blockquote',s.claim||s.result?.claim||'');
+      if(s.available){
+        const citedHref=publicSourceUrl(s.citedUrl);
+        let citedButton=null;
+        if(citedHref){
+          const direct=add(webPanel,'div','');direct.className='tx-source-card tx-cited-source-option';
+          add(direct,'strong','Check a cited public source');
+          const citation=add(direct,'a','NASA Moon Facts ↗');citation.href=citedHref;citation.target='_blank';citation.rel='noopener noreferrer';
+          add(direct,'small','Read this original page directly. No search or extraction service needed.');
+          citedButton=add(direct,'button','Check cited source');citedButton.type='button';citedButton.className='page-action-btn';
+        }
+        const consent=add(webPanel,'label','');consent.className='tx-web-consent';
+        const box=document.createElement('input');box.type='checkbox';consent.append(box);
+        add(consent,'span','Search the public claim above and retrieve approved public source pages if needed. No private workspace data is sent.');
+        const button=add(webPanel,'button','Search public sources');button.type='button';button.className='page-action-btn accent';button.disabled=true;
+        box.disabled=s.searchAvailable===false;
+        box.onchange=()=>button.disabled=!box.checked||webBusy||s.searchAvailable===false;
+        const status=add(webPanel,'p',s.searchAvailable===false?'Search is unavailable. The cited source can still be checked.':'Choose one check. Search uses at most one search and one web extraction request; the cited source uses neither. No analysis credit or AI attempt used.');status.setAttribute('role','status');
+        async function submitWeb(payload,message){
+          if(!validWeb(n,uid)||webBusy)return;
+          webBusy=true;box.disabled=button.disabled=true;if(citedButton)citedButton.disabled=true;status.textContent=message;
+          try{
+            const response=await api.request(webPath,{method:'POST',body:JSON.stringify(payload)});
+            if(validWeb(n,uid))paintWeb(response,n,uid);
+          }catch{
+            if(validWeb(n,uid)){
+              status.textContent='Web check could not be confirmed. Reopen Smart Recheck to see its saved status; no automatic retry.';
+            }
+          }finally{if(validWeb(n,uid))webBusy=false;}
+        }
+        button.onclick=()=>{
+          if(!validWeb(n,uid)||!box.checked||webBusy)return;
+          if(s.searchAvailable===false)return;
+          submitWeb({fixture:'earth-moon',confirmPublicSearch:true,confirmPublicExtract:true},'Searching public sources and reading original pages…');
+        };
+        if(citedButton)citedButton.onclick=()=>submitWeb({fixture:'earth-moon',confirmPublicSource:true},'Reading the cited NASA source…');
+      }else if(s.state==='running'){
+        add(webPanel,'p','Web check attempt recorded. Reopen this page to see its saved result. No automatic retry.');
+      }else if(s.result){
+        add(webPanel,'strong',s.result.classification==='supported'?'Source match':'Unconfirmed');
+        add(webPanel,'p',s.result.explanation||'');
+        for(const source of Array.isArray(s.result.sources)?s.result.sources:[]){
+          const href=publicSourceUrl(source.url);if(!href)continue;
+          const card=add(webPanel,'div','');card.className='tx-source-card';
+          const link=add(card,'a',source.title||source.publisher||'Public source');link.href=href;link.target='_blank';link.rel='noopener noreferrer';
+          add(card,'small',(source.publisher||'Source')+' · '+new URL(href).hostname+' · '+(source.location||'Extracted text'));
+          add(card,'small',source.retrieved_via==='web-extract'?'Retrieved using web extraction service':'Retrieved directly from original page');
+          if(source.match_kind==='equivalent-relation')add(card,'small','Matches the same explicit relationship in different wording');
+          if(Array.isArray(source.redirects)&&source.redirects.length)add(card,'small','Original page opened through an approved redirect');
+          add(card,'blockquote',source.excerpt||'');
+          const date=new Date(source.retrieved_at);
+          if(Number.isFinite(date.getTime()))add(card,'small','Retrieved '+date.toLocaleString());
+        }
+        add(webPanel,'small',(s.result.opened||0)+' direct pages read · '+(s.result.extracted||0)+' extracted sources · '+(s.result.searches||0)+' search attempt');
+        if(s.result.classification==='unconfirmed'&&Array.isArray(s.result.leads)){
+          const validLeads=s.result.leads.filter(lead=>publicSourceUrl(lead.url)).slice(0,2);
+          if(validLeads.length){
+            add(webPanel,'small',s.result.method==='cited-source'?'Cited page · not verified as evidence':'Search leads · not verified as evidence');
+            for(const lead of validLeads){
+              const a=add(webPanel,'a',new URL(lead.url).hostname+' · '+(lead.extraction==='no-match'||lead.direct==='no-match'?'No matching source statement':'Source unavailable')+' ↗');
+              a.href=publicSourceUrl(lead.url);a.target='_blank';a.rel='noopener noreferrer';
+            }
+          }
+        }
+      }
+    }
+    async function refreshWeb(){
+      const uid=api.uid();
+      if(!uid||api.available===false||api.allowed?.()===false){clearWeb();return;}
+      if(webBusy&&webOwner===uid)return;
+      clearWeb();webOwner=uid;const n=webEpoch;
+      try{const response=await api.request(webPath);if(validWeb(n,uid))paintWeb(response,n,uid);}
+      catch{if(validWeb(n,uid))clearWeb();}
     }
     function clear(){
       ++epoch;
@@ -129,7 +259,7 @@
     q('[data-minimize]').hidden=phoneMode.matches;
     phoneMode.addEventListener('change',()=>{q('[data-minimize]').hidden=phoneMode.matches;if(root.open&&phoneMode.matches&&root.dataset.minimized==='true')setMinimized(false);});
     root.oncancel=e=>{e.preventDefault();close();};
-    const protect=()=>{if(root.open&&(!owner||owner!==api.uid()||api.allowed?.()===false))close();};
+    const protect=()=>{if(root.open&&(!owner||owner!==api.uid()||api.allowed?.()===false))close();if(webOwner&&(webOwner!==api.uid()||api.allowed?.()===false))clearWeb();};
     api.observeIdentity?.(protect);
     const lock=document.getElementById('qovarkAppLockShield');
     if(lock)new MutationObserver(protect).observe(lock,{attributes:true,attributeFilter:['style','class']});
@@ -163,10 +293,16 @@
         add(label,'strong',f.classification+' · '+f.type);
         add(card,'blockquote',f.claim.excerpt);
         add(card,'small','Document · '+(f.claim.location||('line '+f.claim.line+(f.claim.sentence?' · sentence '+f.claim.sentence:''))));
+        addCitedLinks(card,f.claim.excerpt);
         add(card,'p',f.explanation);
+        if(f.type==='external research'){
+          const badge=add(card,'span','Web evidence needed · not searched');badge.className='tx-web-needed';
+        }
         for(const ref of f.evidence){
-          add(card,'small',(ref.source?'Source '+ref.source+' · ':'Document · ')+ref.name+' · '+(ref.location||('line '+ref.line)));
-          add(card,'blockquote',ref.excerpt);
+          const provenance=add(card,'div','');provenance.className='tx-source-card';
+          add(provenance,'small',(ref.source?'Source '+ref.source+' · ':'Document · ')+ref.name+' · '+(ref.location||('line '+ref.line)));
+          add(provenance,'blockquote',ref.excerpt);
+          addCitedLinks(provenance,ref.excerpt);
         }
         if(f.suggestion)add(card,'p','Suggested correction: '+f.suggestion);
       }
@@ -250,7 +386,7 @@
         retry.onclick=()=>api.unlock(()=>history(container,task,scope));
       }
     }
-    function servicesHistory(){clearTimeout(historyTimer);refreshBeta();return history(entry.lastElementChild);}
+    function servicesHistory(){clearTimeout(historyTimer);refreshBeta();refreshWeb();return history(entry.lastElementChild);}
     function open(scope=null,id=null,preserveMinimized=false){
       if(!api.uid()||api.allowed?.()===false){if(api.uid())api.unlock(()=>{if(api.allowed?.()!==false)open(scope,id,preserveMinimized);});return;}
       clear();
@@ -323,7 +459,7 @@
       if(api.revise(context,text)){close();api.focus();}
       else note.textContent='Reopen this report version when its current revision finishes.';
     };
-    return {open,close,servicesHistory,minimize(){if(valid(epoch))setMinimized(true);},reset(){close();historyEpoch++;availabilityEpoch++;betaOwner=null;pilotAI=false;pilotFormats=false;pilotOcr=false;showBetaEntry(false);clearTimeout(historyTimer);entry.lastElementChild.replaceChildren();},
+    return {open,close,servicesHistory,minimize(){if(valid(epoch))setMinimized(true);},reset(){close();clearWeb();historyEpoch++;availabilityEpoch++;betaOwner=null;pilotAI=false;pilotFormats=false;pilotOcr=false;showBetaEntry(false);clearTimeout(historyTimer);entry.lastElementChild.replaceChildren();},
       history(task){
         api.unlock(()=>{
           open({task_id:task.id,title:task.name});
