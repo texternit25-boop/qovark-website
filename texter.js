@@ -107,21 +107,24 @@
       guidedPlaceholder.hidden=!guidedEntry.hidden;
       const saved=session?.state==='complete',planned=session?.state==='planned';
       guidedEntry.textContent=saved?'View guided review':planned?'Continue guided review':session?'Open guided review':'Start guided review';
-      guidedNotice.textContent=saved?'Saved sample review · reopen numbered findings and evidence.':planned?'Your checklist is saved. Continue when ready.':session?'Open the saved review status.':state?.available?'Guided sample review · review scope before verification.':'New guided reviews are restricted. Saved document checks remain accessible.';
+      guidedNotice.textContent=saved?(state.mode==='upload'?'Saved document review · reopen numbered findings and evidence.':'Saved sample review · reopen numbered findings and evidence.'):planned?'Your checklist is saved. Continue when ready.':session?'Open the saved review status.':state?.available?(state.mode==='upload'?'Upload a non-confidential document and choose exactly what to verify.':'Guided sample review · review scope before verification.'):'New guided reviews are restricted. Saved document checks remain accessible.';
+      savedSampleEntry.hidden=!(state?.mode==='upload'&&sampleState?.session);
     }
     const guidedDialog=document.createElement('dialog');guidedDialog.className='tx-guided-dialog';
     guidedDialog.setAttribute('aria-label','Guided Smart Recheck');
     const guidedHeader=document.createElement('header'),guidedTitle=document.createElement('strong'),guidedClose=document.createElement('button');
     guidedTitle.textContent='Smart Recheck · Guided review';guidedClose.className='reader-back-btn';guidedClose.type='button';
     guidedClose.textContent='×';guidedClose.setAttribute('aria-label','Close guided review');guidedHeader.append(guidedTitle,guidedClose);guidedDialog.append(guidedHeader);app.append(guidedDialog);
-    const guidedPath=path+'/guided';
-    let guidedOwner=null,guidedState=null,guidedFrame=null,guidedToken=null,guidedEpoch=0,guidedBusy=false;
+    const guidedPath=path+'/guided',uploadPath=path+'/guided-upload';
+    const savedSampleEntry=document.createElement('button');savedSampleEntry.type='button';savedSampleEntry.className='page-action-btn tx-saved-sample';savedSampleEntry.hidden=true;savedSampleEntry.textContent='View previous guided sample';
+    entry.querySelector('.tx-library-top').after(savedSampleEntry);
+    let guidedOwner=null,guidedState=null,sampleState=null,uploadState=null,guidedRoute=guidedPath,guidedFrame=null,guidedToken=null,guidedEpoch=0,guidedBusy=false;
     const guidedValid=(ticket,uid)=>ticket===guidedEpoch&&uid&&uid===api.uid()&&api.allowed?.()!==false;
     function clearGuided(){
-      ++guidedEpoch;guidedBusy=false;guidedOwner=null;guidedState=null;guidedToken=null;guidedEntry.hidden=true;
+      ++guidedEpoch;guidedBusy=false;guidedOwner=null;guidedState=null;sampleState=null;uploadState=null;guidedToken=null;guidedEntry.hidden=true;savedSampleEntry.hidden=true;
       guidedFrame?.remove();guidedFrame=null;if(guidedDialog.open)guidedDialog.close();paintGuidedEntry();
     }
-    function closeGuided(){guidedFrame?.remove();guidedFrame=null;guidedToken=null;guidedBusy=false;if(guidedDialog.open)guidedDialog.close();}
+    function closeGuided(){guidedFrame?.remove();guidedFrame=null;guidedToken=null;guidedBusy=false;if(guidedDialog.open)guidedDialog.close();guidedState=uploadState&&(uploadState.available||uploadState.session)?uploadState:sampleState;paintGuidedEntry();}
     guidedClose.onclick=closeGuided;guidedDialog.oncancel=e=>{e.preventDefault();closeGuided();};
     async function refreshGuided(){
       const uid=api.uid();if(!uid||api.available===false||api.allowed?.()===false){clearGuided();return;}
@@ -129,37 +132,43 @@
       if(guidedDialog.open||guidedBusy)return;
       const ticket=++guidedEpoch;
       try{
-        const state=await api.request(guidedPath);
+        const [sample,upload]=await Promise.all([api.request(guidedPath).catch(()=>null),api.request(uploadPath).catch(()=>null)]);
         if(!guidedValid(ticket,uid))return;
-        guidedState=state?.authorized?state:null;
+        sampleState=sample?.authorized?sample:null;uploadState=upload?.authorized?upload:null;
+        guidedState=uploadState&&(uploadState.available||uploadState.session)?uploadState:sampleState;
         paintGuidedEntry();
       }catch{if(guidedValid(ticket,uid)){guidedState=null;paintGuidedEntry();}}
     }
-    guidedEntry.onclick=()=>api.unlock(async()=>{
+    const openGuided=(route)=>api.unlock(async()=>{
       const uid=api.uid(),ticket=guidedEpoch;
-      if(!guidedValid(ticket,uid)||guidedEntry.hidden)return;
+      if(!guidedValid(ticket,uid)||(route===guidedPath&&guidedEntry.hidden&&savedSampleEntry.hidden))return;
       try{
-        const state=await api.request(guidedPath);
+        const state=await api.request(route);
         if(!guidedValid(ticket,uid)||!state?.authorized||(!state.available&&!state.session))return;
-        guidedState=state;guidedToken=crypto.randomUUID();
+        guidedRoute=route;if(route===uploadPath)uploadState=state;else sampleState=state;guidedState=state;guidedToken=crypto.randomUUID();
         guidedFrame=document.createElement('iframe');guidedFrame.title='Guided Smart Recheck workflow';
-        guidedFrame.setAttribute('sandbox','allow-scripts allow-modals');
-        guidedFrame.src='./qovark-guided-recheck.html?v=20261225.guided-services';
+        guidedFrame.setAttribute('sandbox','allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox');
+        guidedFrame.src='./qovark-guided-recheck.html?v=20261225.guided-upload';
         guidedDialog.append(guidedFrame);api.suppressAssistant?.();guidedDialog.showModal();
       }catch{}
     });
+    guidedEntry.onclick=()=>openGuided(guidedState?.mode==='upload'?uploadPath:guidedPath);
+    savedSampleEntry.onclick=()=>openGuided(guidedPath);
     window.addEventListener('message',async e=>{
       if(!guidedFrame||e.source!==guidedFrame.contentWindow||e.origin!=='null'||!guidedDialog.open||!guidedValid(guidedEpoch,guidedOwner))return;
       const m=e.data||{};
       if(m.type==='qovark-guided-ready'){
         guidedFrame.contentWindow.postMessage({type:'qovark-guided-init',token:guidedToken,state:guidedState},'*');return;
       }
-      if(m.type!=='qovark-guided-request'||m.token!==guidedToken||!Number.isSafeInteger(m.requestId)||guidedBusy||!['plan','run'].includes(m.action))return;
-      const uid=guidedOwner,ticket=guidedEpoch,frame=guidedFrame,token=guidedToken;guidedBusy=true;
+      if(m.type!=='qovark-guided-request'||m.token!==guidedToken||!Number.isSafeInteger(m.requestId)||guidedBusy||!(guidedRoute===uploadPath?['prepare','plan','run','web']:['plan','run']).includes(m.action))return;
+      const uid=guidedOwner,ticket=guidedEpoch,frame=guidedFrame,token=guidedToken,route=guidedRoute;guidedBusy=true;
       try{
-        const state=await api.request(guidedPath+'/'+m.action,{method:'POST',body:JSON.stringify(m.body)});
+        const state=await api.request(route+'/'+m.action,{method:'POST',body:JSON.stringify(m.body)});
         if(!guidedValid(ticket,uid)||guidedFrame!==frame||guidedToken!==token)return;
-        guidedState=state;paintGuidedEntry();
+        if(m.action!=='prepare'){
+          if(route===uploadPath)uploadState=state;else sampleState=state;
+          guidedState=state;paintGuidedEntry();
+        }
         frame.contentWindow.postMessage({type:'qovark-guided-response',token,requestId:m.requestId,state},'*');
       }catch(err){
         if(guidedValid(ticket,uid)&&guidedFrame===frame&&guidedToken===token)frame.contentWindow.postMessage({type:'qovark-guided-response',token,requestId:m.requestId,error:err?.message||'Request not confirmed.'},'*');
