@@ -226,7 +226,7 @@ test("mobile project file enters Files only through its PIN-gated tab",()=>{
     requestPinAccess:opts=>{unlock=opts.onSuccess;},
     renderFiles(){},updateDeepFileSelectionUI(){},openFileViewer:file=>{opened=file;}
   });
-  for(const id of ["deepWorkPage","pagesView","filesView","alertsView","servicesView","chatContainer",
+  for(const id of ["deepWorkPage","standaloneAnalysisPage","pagesView","filesView","alertsView","servicesView","chatContainer",
     "fastInputArea","scrollToBottomBtn","navPages","navFiles","centerNavBtn","navAlerts","navServices","navChatDesktop"]) c[id]=c.get(id);
   vm.runInContext(block("  function switchTab(index,","  centerNavBtn?.addEventListener"),c);
   c.myFilesData.push({type:"file",id:"saved",name:"Notes"});

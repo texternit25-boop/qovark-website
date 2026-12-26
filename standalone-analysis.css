@@ -1,0 +1,30 @@
+/* Independent analysis uses the normal workspace surface, not a floating modal. */
+#standaloneAnalysisPage .sa-pane{width:min(100%,1120px);margin:0 auto;min-width:0;color:var(--text)}
+#standaloneAnalysisPage .sa-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px}
+.sa-header small{display:block;color:var(--accent);font-size:10px;letter-spacing:.12em;font-weight:850}
+.sa-header h1{font-size:clamp(1.45rem,4vw,2rem);margin:5px 0;font-weight:850}
+.sa-header p,.sa-hint,.sa-source>small{font-size:.86rem;color:var(--text-muted);line-height:1.5}
+.sa-header button{flex:none;min-width:44px;min-height:44px;display:grid;place-items:center;padding:0}
+.sa-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+.sa-card{min-width:0;border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:clamp(12px,2vw,22px);box-shadow:0 4px 16px rgba(0,0,0,.035)}
+.sa-card h2{font-size:1.08rem;margin:0 0 6px}
+.sa-form{margin-top:18px}
+.sa-form fieldset{border:0;display:grid;gap:14px;min-width:0}
+.sa-form label,.sa-source>label{display:grid;gap:6px;font-size:.86rem;font-weight:700;color:var(--text)}
+.sa-optional{font-weight:400;color:var(--text-muted)}
+.sa-form input:not([type=file]),.sa-form select,.sa-form textarea{width:100%;min-width:0;padding:10px 12px;min-height:44px;border:1px solid var(--border);border-radius:11px;background:var(--bg);color:var(--text);font:inherit;font-weight:400}
+.sa-form textarea{resize:vertical;line-height:1.5}
+.sa-form input:focus-visible,.sa-form textarea:focus-visible,.sa-form select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sa-source{display:grid;gap:6px;min-width:0}
+.sa-form .primary-submit{margin:4px 0 0;min-height:45px;width:100%}
+.sa-form fieldset:disabled{opacity:.65}
+.sa-status{margin-top:12px;color:var(--text-muted);font-size:.85rem;line-height:1.5;overflow-wrap:anywhere}
+.sa-saved-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.sa-list{display:grid;gap:10px;min-width:0}
+.sa-item{display:grid;gap:6px;min-width:0;padding:13px;border:1px solid var(--border);border-radius:12px;background:var(--bg)}
+.sa-item strong{overflow-wrap:anywhere;font-size:.95rem}
+.sa-item small{font-size:.8rem;color:var(--text-muted)}
+.sa-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.sa-actions button,.sa-saved-head button{min-height:36px}
+@media(max-width:720px){.sa-grid{grid-template-columns:1fr}.sa-header{margin-bottom:12px}.sa-card{padding:14px}}
+.sa-archived{margin-top:14px;border-top:1px solid var(--border);padding-top:12px;color:var(--text-muted);font-size:.85rem}.sa-archive-list{display:grid;gap:8px;margin-top:8px}
