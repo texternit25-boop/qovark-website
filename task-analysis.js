@@ -18,7 +18,7 @@
         </div>
       </form>`;
     page.append(panel);
-    panel.querySelector('[data-back]').onclick = api.back;
+    panel.querySelector('[data-back]').onclick = () => api.back(current);
     const form = panel.querySelector('form');
     const submit = form.querySelector('[type=submit]');
     const uploadStatus = window.mountWorkspaceUpload(form.elements.files,'Add supporting files');
@@ -58,6 +58,7 @@
       close();
       reviewOnly=review;
       current = task;
+      panel.querySelector('[data-back]').textContent = window.isQovarkStandaloneAnalysis?.(task) ? '← Deep Analysis' : '← Fast Chat';
       owner = api.uid();
       const epoch = ticket;
       // Scope/PIN navigation authorizes the existing page before presenting its task content.
@@ -65,7 +66,7 @@
         if (!valid(epoch)) return;
         page.scrollTop = panel.scrollTop = 0;
         await loadTask(task, epoch, review);
-      });
+      }, task);
     }
 
     async function loadTask(task, epoch, review) {

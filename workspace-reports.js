@@ -297,7 +297,7 @@
             for (const result of results) {
               if(result.status==='rejected'){unavailable=true;continue;}
               const {listedTask,versions,approvals}=result.value;
-              const task={...result.value.task,category:listedTask.category};
+              const task={...result.value.task,category:listedTask.category,chat_id:listedTask.chat_id};
               for (const item of versions) drafts.push({...item,task,approved:approvals.some(report=>report.version===item.version)});
               for (const item of approvals) finals.push({...item,task});
             }
@@ -306,8 +306,8 @@
           const timestamp=item=>Date.parse(item.approved_at || item.document?.updated_at || item.created_at || 0);
           // Conversation Pages are a separate collection. Task reports are
           // opened exclusively through their owning task and its workflow.
-          populate('draft',[]);
-          populate('final',[]);
+          populate('draft',drafts.filter(item=>/^analysis_[0-9a-f]{32}$/i.test(item.task.chat_id||'')).sort((a,b)=>timestamp(b)-timestamp(a)),{acrossTasks:true});
+          populate('final',finals.filter(item=>/^analysis_[0-9a-f]{32}$/i.test(item.task.chat_id||'')).sort((a,b)=>timestamp(b)-timestamp(a)),{acrossTasks:true});
           if(!unavailable) {
             const taskDocuments=new Set([...drafts,...finals].map(item=>item.document_id).filter(Boolean));
             const earlier=api.standalone().filter(page=>page.id&&!taskDocuments.has(page.id));

@@ -875,8 +875,8 @@ customElements.define('qovark-tasks',class extends HTMLElement {
       try {
         const result=await api.request(endpoint);
         if(ticket!==generation || owner!==api.uid())return;
-        const next=result.tasks.sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')));
-        const deleted=(result.trashed||[]).sort((a,b)=>String(b.archived_at||'').localeCompare(String(a.archived_at||'')));
+        const next=result.tasks.filter(t=>!/^analysis_[0-9a-f]{32}$/i.test(t.chat_id||'')).sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')));
+        const deleted=(result.trashed||[]).filter(t=>!/^analysis_[0-9a-f]{32}$/i.test(t.chat_id||'')).sort((a,b)=>String(b.archived_at||'').localeCompare(String(a.archived_at||'')));
         const first=!taskIndexReady;taskIndexReady=true;
         if(JSON.stringify([next,deleted,result.trashReady])!==JSON.stringify([tasks,trashed,trashReady])){tasks=next;trashed=deleted;trashReady=Boolean(result.trashReady);render();api.historyChanged?.();}else if(first)api.historyChanged?.();
         refreshCheckStatus(owner);refreshAnalysisStatus(owner);
