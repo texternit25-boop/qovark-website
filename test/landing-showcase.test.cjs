@@ -6,14 +6,17 @@ const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 test('landing page uses local video, authentic pilot context and no legacy illustrative workspace',()=>{
  const html=read('index.html');
  assert.match(html,/<video[^>]*controls[^>]*playsinline[^>]*preload="none"[^>]*poster=/);
- assert.match(html,/pilot-walkthrough\.mp4/);
- assert.match(html,/Edited screenshots from controlled QOVARK pilots/);
- assert.match(html,/Not a live recording or live AI processing session/);
+ assert.match(html,/workflow-walkthrough\.mp4/);
+ assert.match(html,/Recorded inside QOVARK with sample inventory data/);
+ assert.match(html,/The analysis was completed before recording/);
  assert.doesNotMatch(html,/class="qv-product-window"|class="qv-record-window"|expert.review/i);
  assert.doesNotMatch(html,/<video[^>]*\bautoplay\b/);
  assert.match(html,/id="pilot-note"/);
  assert.match(html,/availability|Availability/);
- for(const file of ['poster.webp','chat.webp','scope.webp','draft.webp','final.webp','recheck.webp','pilot-walkthrough.mp4']){
+ assert.match(html,/44 SEC/);
+ assert.match(html,/earlier, separate QOVARK pilot/);
+ assert.match(html,/80 units in total/);
+ for(const file of ['workflow-poster.webp','chat.webp','scope.webp','draft.webp','final.webp','recheck.webp','workflow-walkthrough.mp4']){
   assert.ok(fs.statSync(path.join(__dirname,'../assets/showcase',file)).size>0,file);
  }
 });
