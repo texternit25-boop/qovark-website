@@ -38,7 +38,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/site-v4.css?v=20261222.launch">
-  <link rel="stylesheet" href="/landing-showcase.css?v=20261224.live">
+  <link rel="stylesheet" href="/landing-showcase.css?v=20261226.recordings">
   <link rel="stylesheet" href="/site-account.css?v=20261130.2">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Organization","name":"QOVARK","url":"https://qovark.com/","logo":"https://qovark.com/qovark-logo.png"}
@@ -93,8 +93,8 @@
               Enter your workspace
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </a>
-            <a class="qv-button-quiet" href="#experience">
-              See the real pilot
+            <a class="qv-button-quiet" href="#recheck-demo">
+              See Smart Recheck
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
             </a>
           </div>
@@ -115,10 +115,13 @@
             <span class="qv-demo-label"><span class="qv-demo-dot" aria-hidden="true"></span> ACTUAL WORKSPACE RECORDING</span>
             <span class="qv-demo-runtime">44 SEC · SAMPLE DATA</span>
           </div>
+          <div class="qv-demo-media">
           <video class="qv-demo-video" controls playsinline preload="none" poster="/assets/showcase/workflow-poster.webp" aria-label="QOVARK recorded walkthrough of a completed sample task" aria-describedby="pilot-note">
             <source src="/assets/showcase/workflow-walkthrough.mp4" type="video/mp4">
             <a href="/assets/showcase/workflow-walkthrough.mp4">Download the workspace walkthrough video</a>
           </video>
+            <button type="button" class="qv-demo-play" aria-label="Play task walkthrough" hidden><span aria-hidden="true" class="qv-demo-play-icon"></span><span data-demo-play-label>Play recording</span></button>
+          </div>
           <figcaption id="pilot-note">
             <strong>See how a task moves forward.</strong>
             <span>Recorded inside QOVARK with sample inventory data. Follow a completed task from its confirmed scope to an approved report and export. The analysis was completed before recording; availability of new runs may be limited.</span>
@@ -149,12 +152,49 @@
       </div>
     </section>
 
+    <section class="qv-section qv-recheck-showcase" id="recheck-demo" aria-labelledby="recheck-demo-title">
+      <div class="qv-shell qv-recheck-layout">
+        <div class="qv-recheck-copy" data-reveal>
+          <span class="qv-kicker">SMART RECHECK / EVIDENCE REVIEW</span>
+          <h2 id="recheck-demo-title">Follow the claim.<br><span class="qv-gradient">See the evidence.</span></h2>
+          <p>Review the document findings, choose an eligible public claim and follow it to the original source. A missing passage stays unconfirmed until supporting evidence is found.</p>
+          <dl class="qv-recheck-metrics" aria-label="Results from this recorded example">
+            <div><dt>2</dt><dd>Pages read</dd></div>
+            <div><dt>1</dt><dd>Matching source</dd></div>
+            <div><dt>1</dt><dd>Search used</dd></div>
+          </dl>
+          <div class="qv-recheck-links">
+            <a class="qv-keep-cta" href="/texter-recheck.html">Explore Smart Recheck <span aria-hidden="true">↗</span></a>
+            <a class="qv-recheck-method" href="/trust.html">How verification works</a>
+          </div>
+        </div>
+        <figure class="qv-demo qv-recheck-video-card" data-reveal data-delay="1">
+          <div class="qv-demo-top">
+            <span class="qv-demo-label"><span class="qv-demo-dot" aria-hidden="true"></span> ACTUAL EVIDENCE REVIEW</span>
+            <span class="qv-demo-runtime">37 SEC · SAMPLE DATA</span>
+          </div>
+          <div class="qv-demo-media">
+          <video class="qv-demo-video" controls playsinline preload="none" poster="/assets/showcase/recheck-poster.webp" aria-label="QOVARK recorded Smart Recheck walkthrough with automatic public source search" aria-describedby="recheck-demo-note">
+            <source src="/assets/showcase/recheck-walkthrough.mp4" type="video/mp4">
+            <a href="/assets/showcase/recheck-walkthrough.mp4">Download the Smart Recheck walkthrough video</a>
+          </video>
+            <button type="button" class="qv-demo-play" aria-label="Play Smart Recheck walkthrough" hidden><span aria-hidden="true" class="qv-demo-play-icon"></span><span data-demo-play-label>Play recording</span></button>
+          </div>
+          <figcaption id="recheck-demo-note">
+            <strong>From an unconfirmed claim to a source match.</strong>
+            <span>Recorded inside QOVARK using a sample astronomy review. One approved public search finds a matching NASA passage; the original document findings remain unchanged. Availability of new checks may be limited.</span>
+          </figcaption>
+          <details class="qv-demo-transcript"><summary>Read the walkthrough</summary><ol><li>Open the saved review and inspect supported, discrepant and unconfirmed findings.</li><li>Choose the public Moon claim for a new search, separate from the saved direct-link check.</li><li>Approve one public search and watch QOVARK retrieve original pages.</li><li>Review the matching NASA source: two pages read, one matching passage and one search used.</li></ol></details>
+        </figure>
+      </div>
+    </section>
+
     <section class="qv-section qv-experience" id="experience" aria-labelledby="experience-title">
       <div class="qv-shell">
         <div class="qv-section-head" data-reveal>
           <span class="qv-kicker">SEE THE EXPERIENCE</span>
           <h2 id="experience-title">A real task.<br><span class="qv-gradient">A result you can inspect.</span></h2>
-          <p>Explore screenshots from an earlier, separate QOVARK pilot using a 20-unit sample inventory. These examples complement the recorded walkthrough above; neither uses customer data.</p>
+          <p>Explore screenshots from an earlier, separate QOVARK pilot using a 20-unit sample inventory. These examples complement the recorded walkthroughs above. All use sample data.</p>
         </div>
         <div class="qv-gallery" data-gallery aria-roledescription="carousel" aria-label="QOVARK product pilot screenshots">
           <div class="qv-gallery-viewport">
@@ -341,7 +381,7 @@
   </footer>
 
   <script src="/site-v4.js?v=20261223.smart-recheck" defer></script>
-  <script src="/landing-showcase.js?v=20261224.live" defer></script>
+  <script src="/landing-showcase.js?v=20261226.recordings" defer></script>
   <script type="module" src="/site-account.js?v=20261130.2"></script>
 </body>
 </html>
