@@ -66,7 +66,7 @@
         <div class="tx-library">
           <div class="tx-library-top"><div><span class="tx-eyebrow">YOUR REVIEWS</span><h3>Saved document checks</h3><p>Open a saved review.</p></div><span class="tx-library-count" role="status" hidden></span></div>
           <div class="tx-direct-actions" hidden></div>
-          <div class="tx-library-controls" hidden><label class="tx-library-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" aria-label="Search saved checks" placeholder="Search reviews"></label><label class="tx-library-filter"><span class="tx-visually-hidden">Filter review status</span><select aria-label="Filter review status"><option value="all">All statuses</option><option value="completed">Completed</option><option value="active">In progress</option><option value="attention">Needs attention</option></select></label></div>
+          <div class="tx-library-controls" hidden><label class="tx-library-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" aria-label="Search saved checks" placeholder="Search reviews"></label><details class="tx-library-filter" data-value="all"><summary aria-label="Filter review status"><span data-filter-label>All statuses</span><i aria-hidden="true"></i></summary><div class="tx-library-options" role="group" aria-label="Review status"><button type="button" data-value="all" aria-pressed="true">All statuses</button><button type="button" data-value="completed" aria-pressed="false">Completed</button><button type="button" data-value="active" aria-pressed="false">In progress</button><button type="button" data-value="attention" aria-pressed="false">Needs attention</button></div></details></div>
           <div class="tx-history tx-main-history"></div>
         </div>
       </section>`;
@@ -151,7 +151,7 @@
         guidedRoute=route;if(route===uploadPath)uploadState=state;else sampleState=state;guidedState=state;guidedToken=crypto.randomUUID();
         guidedFrame=document.createElement('iframe');guidedFrame.title='Guided Smart Recheck workflow';
         guidedFrame.setAttribute('sandbox','allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox');
-        guidedFrame.src='./qovark-guided-recheck.html?v=20261226.recheck-final';
+        guidedFrame.src='./qovark-guided-recheck.html?v=20261226.direct-source';
         if(guidedDialog.open)return;
         if(root.open)close();
         guidedDialog.append(guidedFrame);api.suppressAssistant?.();services.scrollTop=0;services.dataset.guidedOpen='true';app.dataset.guidedRecheck='true';guidedDialog.show();guidedClose.focus({preventScroll:true});
@@ -166,7 +166,7 @@
         guidedFrame.contentWindow.postMessage({type:'qovark-guided-init',token:guidedToken,state:guidedState,theme:document.body.classList.contains('dark-theme')?'dark':'light'},'*');return;
       }
       if(m.type==='qovark-guided-close'&&m.token===guidedToken){closeGuided();return;}
-      if(m.type!=='qovark-guided-request'||m.token!==guidedToken||!Number.isSafeInteger(m.requestId)||guidedBusy||!(guidedRoute===uploadPath?['prepare','plan','run','web']:['plan','run']).includes(m.action))return;
+      if(m.type!=='qovark-guided-request'||m.token!==guidedToken||!Number.isSafeInteger(m.requestId)||guidedBusy||!(guidedRoute===uploadPath?['prepare','plan','run','web','direct']:['plan','run']).includes(m.action))return;
       const uid=guidedOwner,ticket=guidedEpoch,frame=guidedFrame,token=guidedToken,route=guidedRoute;guidedBusy=true;
       try{
         const state=await api.request(route+'/'+m.action,{method:'POST',body:JSON.stringify(m.body)});
@@ -183,9 +183,14 @@
     const q=s=>root.querySelector(s),form=q('form'),note=q('[role=status]'),results=q('.tx-findings');
     const webPanel=entry.querySelector('.tx-web-pilot');
     const mainHistory=entry.querySelector('.tx-main-history'),mainControls=entry.querySelector('.tx-library-controls'),
-      mainCount=entry.querySelector('.tx-library-count'),mainSearch=mainControls.querySelector('input'),mainFilter=mainControls.querySelector('select'),
+      mainCount=entry.querySelector('.tx-library-count'),mainSearch=mainControls.querySelector('input'),mainFilter=mainControls.querySelector('.tx-library-filter'),
       modeDocs=entry.querySelector('#tx-document-workspace'),modeWeb=entry.querySelector('#tx-web-workspace'),webUnavailable=entry.querySelector('.tx-web-unavailable'),
       webModeState=entry.querySelector('[data-web-state]'),documentModeState=entry.querySelector('[data-document-state]');
+    function setMainFilter(value){
+      const options=[...mainFilter.querySelectorAll('button[data-value]')],selected=options.find(b=>b.dataset.value===value)||options[0];
+      mainFilter.dataset.value=selected.dataset.value;mainFilter.querySelector('[data-filter-label]').textContent=selected.textContent;
+      for(const option of options)option.setAttribute('aria-pressed',String(option===selected));
+    }
     let chosenMode='documents',modePicked=false,historyOwner=null,savedChecks=[];
     function selectReviewMode(mode,{manual=false}={}){
       chosenMode=mode==='web'?'web':'documents';if(manual)modePicked=true;
@@ -617,7 +622,7 @@
     };
     const checkStatusLabels={completed:'Completed',queued:'Queued',processing:'In progress',failed:'Failed',cancelled:'Cancelled'};
     function clearMainHistory(){
-      ++historyEpoch;historyOwner=null;savedChecks=[];mainSearch.value='';mainFilter.value='all';mainControls.hidden=mainCount.hidden=true;
+      ++historyEpoch;historyOwner=null;savedChecks=[];mainSearch.value='';setMainFilter('all');mainControls.hidden=mainCount.hidden=true;
       mainHistory.replaceChildren();clearTimeout(historyTimer);
     }
     function mainMessage(title,description,{retry=false,unlock=false}={}){
@@ -629,7 +634,7 @@
     }
     function renderMainHistory(){
       if(!historyOwner||historyOwner!==api.uid()||api.allowed?.()===false){clearMainHistory();return;}
-      const term=mainSearch.value.trim().toLocaleLowerCase(),filter=mainFilter.value;
+      const term=mainSearch.value.trim().toLocaleLowerCase(),filter=mainFilter.dataset.value;
       const list=savedChecks.filter(c=>(!term||String(c.title||'').toLocaleLowerCase().includes(term))&&
         (filter==='all'||filter==='active'&&pending(c)||filter==='completed'&&c.status==='completed'||filter==='attention'&&['failed','cancelled'].includes(c.status)));
       mainCount.hidden=false;mainCount.textContent=String(list.length)+(list.length===1?' review':' reviews')+(list.length!==savedChecks.length?' of '+savedChecks.length:' shown');
@@ -658,13 +663,13 @@
         };
       }
     }
-    mainSearch.addEventListener('input',renderMainHistory);mainFilter.addEventListener('change',renderMainHistory);
+    mainSearch.addEventListener('input',renderMainHistory);mainFilter.addEventListener('click',event=>{const option=event.target.closest('button[data-value]');if(!option)return;setMainFilter(option.dataset.value);mainFilter.open=false;mainFilter.querySelector('summary').focus();renderMainHistory();});mainFilter.addEventListener('keydown',event=>{if(event.key==='Escape'&&mainFilter.open){event.stopPropagation();event.preventDefault();mainFilter.open=false;mainFilter.querySelector('summary').focus();}});
     async function history(container,task,scope){
       const uid=api.uid(),isMain=container===mainHistory,ticket=isMain?++historyEpoch:0,n=epoch;
       if(!isMain)container.replaceChildren();
       if(isMain){
         const existing=historyOwner===uid&&uid&&api.allowed?.()!==false&&savedChecks.length>0;
-        if(historyOwner!==uid){mainSearch.value='';mainFilter.value='all';}
+        if(historyOwner!==uid){mainSearch.value='';setMainFilter('all');}
         historyOwner=uid&&api.allowed?.()!==false?uid:null;
         if(!existing){savedChecks=[];mainControls.hidden=mainCount.hidden=true;}
         if(api.available===false){mainMessage('Saved checks unavailable','Document findings will appear here when the workspace is available.');return;}
