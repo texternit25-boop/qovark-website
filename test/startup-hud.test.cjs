@@ -64,7 +64,7 @@ test("markup is before the workspace and hidden unless activated; reduced motion
   assert.ok(html.indexOf('id="qovarkStartupHud"') < html.indexOf('id="appContent"'));
   assert.match(html,/#qovarkStartupHud\{display:none\}/);
   assert.match(html,/qovarkStartupSafety 4s steps\(1,end\) forwards/);
-  assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{#qovarkStartupHud .qs-spinner\{animation:none\}\}/);
+  assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{#qovarkStartupHud \.qs-hud \.ring\{animation:none!important\}\}/);
   assert.match(html,/<div class="welcome-stationary-hud" id="welcomeStationaryHud">/);
 });
 test("phase hooks follow real readiness without changing account/session protection",()=>{
@@ -72,4 +72,13 @@ test("phase hooks follow real readiness without changing account/session protect
   assert.match(html,/__qovarkStartupHud\?\.\("auth"\);\s*window\.__TEXTER_AUTH_READY = auth\.authStateReady\(\)/);
   assert.match(html,/__TEXTER_AUTH_READY\.then\(\s*\(\) => window\.__qovarkStartupHud\?\.\("workspace"\)/);
   assert.match(html,/await window\.__TEXTER_AUTH_READY;[\s\S]*?window\.__TEXTER_AUTH_RESTORED = true;\s*window\.__TEXTER_MODULE_READY = true;\s*window\.__qovarkStartupHud\?\.\("ready"\)/);
+});
+
+test("startup reuses the real three-ring loading HUD and theme-aware core",()=>{
+  const box=html.match(/<div id="qovarkStartupHud">([\s\S]*?)<script id="qovark-startup-script">/)[1];
+  assert.match(box,/class="qs-hud thinking"/);
+  for(const ring of [1,2,3]) assert.match(box,new RegExp('class="ring ring'+ring+'"'));
+  assert.match(box,/<div class="center-logo">QOVARK<\/div>/);
+  assert.doesNotMatch(box,/qs-spinner|qs-track/);
+  assert.match(html,/qovarkStartupHud \.qs-hud \.ring1\{border-color:var\(--qv-hud-cyan/);
 });
