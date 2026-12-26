@@ -6,7 +6,7 @@ test('owner-only guided UI uses authenticated allowlisted parent actions and des
  assert.match(main,/guidedEntry\.hidden=true/);assert.match(main,/sampleState=sample\?\.authorized\?sample:null/);assert.match(main,/uploadState=upload\?\.authorized\?upload:null/);
  assert.match(main,/guidedFrame\.setAttribute\('sandbox','allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox'\)/);
  assert.match(main,/e\.source!==guidedFrame\.contentWindow\|\|e\.origin!=='null'/);
- assert.match(main,/m\.token!==guidedToken/);assert.match(main,/guidedRoute===uploadPath\?\['prepare','plan','run','web'\]:\['plan','run'\]/);
+ assert.match(main,/m\.token!==guidedToken/);assert.match(main,/guidedRoute===uploadPath\?\['prepare','plan','run','web','direct'\]:\['plan','run'\]/);
  assert.match(main,/guidedOwner&&\(guidedOwner!==uid\|\|locked\)\)clearGuided\(\)/);
  assert.match(main,/guidedFrame\?\.remove\(\)/);
  assert.match(main,/api\.request\(route\+'\/'\+m\.action/);
@@ -52,10 +52,15 @@ test('one dedicated public evidence area is driven by server eligibility and pre
  assert.match(html,/function renderPublicResearch\(container,resultItems\)/);
  assert.match(html,/Array.isArray\(serverState.publicResearch\)/);
  assert.match(html,/x.groupIds\?\.includes\(g.id\)/);
- assert.match(html,/!web&&\(!serverState.webAvailable\|\|!eligible.length\)/);
+ assert.match(html,/!web&&!direct&&\(\(!serverState.webAvailable&&!serverState.directAvailable\)\|\|!eligible.length\)/);
  assert.match(html,/renderPublicResearch\(panel,results\)/);
- assert.match(html,/if\(!cb.checked\|\|!group.value\)return/);
- assert.match(html,/rpc\('web',\{confirmPublic:true,inputDigest:serverState.session.plan.inputDigest,itemId:selected.item.id,findingIndex:selected.index,group:group.value\}/);
+ assert.match(html,/if\(cb.checked&&group.value\)submit\('web',\{\},btn\)/);
+ assert.match(html,/rpc\(action,\{confirmPublic:true,inputDigest:serverState.session.plan.inputDigest,itemId:selected.item.id,findingIndex:selected.index,group:group.value,\.\.\.body\}/);
+ assert.match(html,/submit\('direct',\{url:input.value.trim\(\)\},btn\)/);
+ assert.match(html,/renderReceipt\(web,false\);renderReceipt\(direct,true\)/);
+ assert.match(html,/No search credit used/);
+ assert.doesNotMatch(html,/<select\b|append\([^,]+,'select'/i);
+ assert.doesNotMatch(read('texter.js'),/<select\b/i);
  assert.doesNotMatch(html,/function renderPublicFollowup\(/);
 });
 test('guided file picker appends source selections up to three and has separately labeled controls',()=>{
