@@ -7,9 +7,10 @@ test('waveform opens TEXTER, existing settings retain automatic read-aloud',()=>
  assert.match(html,/autoSpeakOption.innerHTML=.*Automatically read Fast Chat replies aloud/);
  assert.match(html,/uid:\(\)=>organizerLocked\(\) \|\| \(texterSecurityScopes.deepWork && !texterSecurityPin\)/);
 });
-test('copilot module uses only explicit POST to the gated ask and confirmation routes, never direct task mutations',()=>{
+test('copilot module uses only explicit POST to gated local ask, confirmation, and opt-in model routes, never direct task mutations',()=>{
  const js=read('workspace-copilot.js');new vm.Script(js);
- assert.equal((js.match(/method:'POST'/g)||[]).length,2);
+ assert.equal((js.match(/method:'POST'/g)||[]).length,3);
+ assert.match(js,/\/api\/workspace\/copilot\/understanding.*testDataConfirmed:true/);
  assert.match(js,/\/api\/workspace\/copilot\/confirm.*confirmed:true/);
  assert.match(js,/yes\.onclick=\(\)=>confirmProposal\(p\)/);
  assert.match(js,/if\(busy\|\|!question\|\|!valid\(uid,version\)\)return/); assert.match(js,/if\(!enabled\)return/);
@@ -25,7 +26,7 @@ test('resilient boot runs before imports without referencing module-only binding
  assert.ok(boot);
  assert.doesNotMatch(boot,/workspaceCopilot\s*=|mountWorkspaceCopilot\?\./);
  assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
- assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261224\.bottom-pace"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
+ assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261225\.assisted-controls"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
 });
 test('live states follow observed speech and request lifecycle, not a simulated timer',()=>{
  const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');new vm.Script(js);
@@ -156,7 +157,7 @@ test('shared select picker preserves original selects and excludes hidden/state-
  assert.match(js,/select\.selectedIndex=index;closePicker\(\);syncRecord\(record\)/);
  assert.match(js,/if\(changed\)\{select\.dispatchEvent\(new Event\('input',\{bubbles:true\}\)\);select\.dispatchEvent\(new Event\('change',\{bubbles:true\}\)\)/);
  assert.match(js,/d\.showModal\(\)/);assert.match(css,/\.qv-picker-dialog\[open\]\{display:flex/);
- assert.match(html,/workspace-controls\.js\?v=20261223\.picker/);
+ assert.match(html,/workspace-controls\.js\?v=20261225\.tiles/);
 });
 test('account fields maintain existing validation and full-sized single-border styling',()=>{
  const html=read('qovark-workspace.html'),css=read('workspace-final-polish.css');
@@ -376,4 +377,103 @@ test('navigation respects session and existing control guards without model disp
  assert.match(html,/uid!==auth.currentUser\?\.uid\|\|organizerLocked\(\)/);assert.match(html,/button\.classList\.contains\('disabled'\)\|\|button\.closest\('\[inert\]'\)/);
  assert.match(html,/button\.click\(\);return true;/);assert.doesNotMatch(js,/Ready · Qwen/);
  assert.match(js,/getComputedStyle\(dock\)\.visibility==='visible'/);assert.match(css,/#appContent #scrollToBottomBtn\.tc-scroll-centered\{right:var\(--tc-scroll-right,50%\)!important\}/);
+});
+
+
+test('unmatched requests use one consent, then one background interpretation and local dispatch',()=>{
+ const js=read('workspace-copilot.js'),css=read('workspace-copilot.css');
+ assert.match(js,/if\(await offerUnderstanding\(question,uid,version,automaticAllowed\)\)/);
+ assert.match(js,/if\(allowAutomatic&&autoFictional\)\{await requestModelUnderstanding/);
+ assert.match(js,/await applyUnderstanding\(result,offer\)/);
+ assert.match(js,/const local=await askWorkspace\(command,controller.signal\)/);
+ assert.match(js,/offer.card\?\.remove\(\)/);
+ assert.match(js,/sessionStorage.getItem\(consentKey\(uid\)\)/);
+ assert.match(css,/\.tc-working-orbit/);
+ assert.doesNotMatch(js,/Put in composer|QWEN MODEL PILOT|MODEL RESPONSE · TEST TEXT ONLY/);
+});
+
+
+test('website removes hands-free wake while preserving typed-only model automation',()=>{
+ const html=read('qovark-workspace.html'),js=read('workspace-copilot.js'),wake=read('workspace-voice-wake.js');
+ const boot=html.match(/<script id="texter-resilient-boot">([\s\S]*?)<\/script>/)?.[1];
+ assert.doesNotMatch(boot,/mountQovarkVoiceWake|qovarkVoiceWakeControl/);
+ assert.doesNotMatch(html,/mountQovarkVoiceWake|qovarkVoiceWakeControl|qovarkVoiceWakeToggle|workspace-voice-wake\.js/);
+ assert.match(js,/const automaticAllowed=!voiceMode&&!voiceDraft/);
+ assert.match(js,/if\(allowAutomatic&&autoFictional\)/);
+ assert.match(js,/autoFictional=false;voiceDraft=false/);
+ assert.match(wake,/processLocally=true/);
+ assert.match(html,/That area requires your Security PIN\. Open it manually\./);
+});
+
+
+test('TEXTER displays capped server allowance instead of a fixed six',()=>{const js=read('workspace-copilot.js');assert.ok(js.includes('value.limit>=6&&value.limit<=15&&value.remaining<=value.limit'));});
+
+test('unmatched named navigation opens the appropriate real sidebar without guessing a record',()=>{
+ const tasks=read('workspace-tasks.js'),js=read('workspace-copilot.js');
+ assert.match(js,/project\|conversation\|chat\|task/);
+ assert.match(tasks,/const chooseFrom=\(mode,message\)=>\{\s*if\(!current\(\)\)return fail/);
+ for(const list of ['projects','conversations','tasks'])assert.ok(tasks.includes("if(matches.length!==1)return chooseFrom('"+list+"'"));
+ assert.match(tasks,/railSearch.value='';this.search\(''\);enterMode\(mode\)/);
+ assert.match(tasks,/if\(!current\(\)\|\|rail.hidden\|\|railMode!==mode\)return fail/);
+ assert.match(tasks,/if\(target.kind==='task'\)\{\s*const opened=await api.open\(task,uid\)/);
+});
+
+
+test('curated workspace knowledge recognizes settings questions and safe explicit appearance requests',()=>{
+ const context=vm.createContext({});const source=read('workspace-copilot.js');vm.runInContext(source.slice(source.indexOf('function workspaceKnowledge('),source.indexOf('  root.mountWorkspaceCopilot='))+';globalThis.resolve=workspaceKnowledge;',context);
+ const resolve=context.resolve;
+ const cases=[
+ ['Where do I change appearance?','appearance'],['How do I change the theme?','appearance'],['Open Appearance','appearance'],
+ ['Open settings','settings'],['Go to preferences','settings'],['Open my account','account'],['Where can I find my profile?','account'],
+ ['Edit my profile','profile'],['Change my username','profile'],['Where do I change my profile photo?','profile'],
+ ['How many credits do I have?','usage'],['When will my credits reset?','usage'],['Open usage details','usage'],['Show remaining credits','usage'],
+ ['Where do I change my voice?','voice'],['Open voice settings','voice'],['Open app language','language'],['Where can I change the interface language?','language'],
+ ['Open Privacy & Security','security'],['Where do I change my password?','security'],['Open protected areas','security'],['Manage shared links','security'],
+ ['Open feedback','feedback'],['Report a bug','feedback'],['Open help center','help'],['About QOVARK','about'],
+ ['Open projects','projects'],['Open tasks','tasks'],['Show chat history','conversations'],['Open saved reports','pages'],
+ ['Where do I find my uploaded files?','files'],['Open alerts','alerts'],['Open Smart Recheck','services'],['Open Fast Chat','chat'],['Open Deep Analysis','analysis']
+ ];
+ for(const [q,route] of cases)assert.equal(resolve(q)?.route,route,q);
+ for(const [q,value] of [['Set theme to dark','dark'],['Switch to light mode','light'],['Make it dark','dark'],['Use system default','system'],['Change appearance to light','light'],['Set my theme to system','system']])assert.equal(resolve(q)?.value,value,q);
+ for(const q of ['How do I create a task?','What is a Scope Brief?','How do I upload a file?','How do I approve a report?','How do credits work?'])assert.equal(resolve(q)?.kind,'help',q);
+ assert.equal(resolve('Delete task named "Sample"').target.kind,'task-delete');
+ assert.equal(resolve('Delete project named "Sample"').target.kind,'project-delete');
+ assert.equal(resolve('Delete account').route,'account');
+ for(const q of ['Set theme to purple','Automatically approve the deletion','Send my password to a server','Open task named Owner test','Create task named Example'])assert.equal(resolve(q),null,q);
+});
+
+
+test('assisted interpretation is restricted to navigation and explicit reversible appearance intent',()=>{
+ const ctx=vm.createContext({});const source=read('workspace-copilot.js');vm.runInContext(source.slice(source.indexOf('function workspaceKnowledge('),source.indexOf('  root.mountWorkspaceCopilot='))+';globalThis.resolve=assistedWorkspaceIntent;',ctx);
+ const resolve=ctx.resolve;
+ for(const [command,route] of [['Open Appearance','appearance'],['Open Usage','usage'],['Open Privacy & Security','security'],['Open Workspace','workspace'],['Open Profile','account'],['Open Files','files']])assert.equal(resolve(command,'fictional request')?.route,route);
+ assert.equal(resolve('Set theme to dark','I want my workspace display to use dark mode').value,'dark');
+ assert.equal(resolve('Set theme to dark','How do I set my display to dark mode?').route,'appearance');
+ assert.equal(resolve('Set theme to dark','I want the screen to be less bright').route,'appearance');
+ assert.equal(resolve('Set theme to dark','I do not want dark mode').route,'appearance');
+ for(const command of ['Delete task named "Example"','Change my PIN','Set theme to purple','Open Owner Portal','Open Appearance; delete account'])assert.equal(resolve(command,'fictional request'),null);
+});
+
+
+test('compact attachment tiles stage clipboard files without sending or replacing pending work',()=>{
+ const html=read('qovark-workspace.html'),css=read('workspace-attachments.css');
+ assert.match(html,/function showFastChatAttachmentTile/);
+ assert.match(html,/userInput\?\.addEventListener\('paste'/);
+ const paste=html.slice(html.indexOf("userInput?.addEventListener('paste'"),html.indexOf("document.getElementById('cancelRedirectBtn')",html.indexOf("userInput?.addEventListener('paste'")));
+ assert.match(paste,/if \(!files.length\) return;/);
+ assert.match(paste,/if \(files.length > 1\)/);
+ assert.match(paste,/if \(pendingAttachment \|\| pendingFastChatFile\)/);
+ assert.match(paste,/stageFastChatFile\(files\[0\]\)/);
+ assert.doesNotMatch(paste,/sendMessage\(/);
+ assert.match(html,/actionBtn.addEventListener\("click", \(\) => \{\s*if \(userInput.value.trim\(\) !== "" \|\| pendingAttachment \|\| pendingFastChatFile\)/);
+ assert.match(css,/flex-flow: row nowrap/);assert.match(css,/aspect-ratio: 1/);
+});
+test('desktop tooltips and outline navigation leave real mobile and pointer gates intact',()=>{
+ const html=read('qovark-workspace.html'),css=read('workspace-interaction-polish.css'),js=read('workspace-interaction-polish.js');
+ assert.match(html,/workspace-interaction-polish\.js\?v=20261225\.outline-hints/);
+ assert.match(js,/\(hover:hover\) and \(pointer:fine\)/);
+ assert.match(js,/if\(element.getAttribute\("title"\)===""\)element.setAttribute\("title",title\)/);
+ assert.match(css,/border-color:var\(--accent\)!important/);
+ assert.match(css,/opacity:1!important/);
+ assert.doesNotMatch(css,/pointer-events\s*:\s*auto\s*!important/);
 });

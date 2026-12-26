@@ -198,3 +198,38 @@ body:has(#settingsPanel.open,#servicesView.active) #appContent #navTexterDesktop
   .tc-dock:not([hidden]){width:52px!important;height:52px!important;padding:5px!important}
   .tc-dock-indicator{bottom:5px;right:5px;width:7px;height:7px}
 }
+
+/* Model responses and opt-in cards are explicitly distinct from verified local actions. */
+.tc-panel .tc-model-offer,.tc-panel .tc-model-result{border-color:color-mix(in srgb,#7d79ef 48%,var(--tc-border));background:var(--tc-surface)}
+.tc-panel :is(.tc-model-offer,.tc-model-result) .tc-proposal-badge{color:color-mix(in srgb,#918df5 70%,var(--tc-text))}
+.tc-panel .tc-model-result>p{font-size:14px;color:var(--tc-text)}
+.tc-panel .tc-model-result>p:last-of-type:not(:first-of-type){font-size:12px;color:var(--tc-muted)}
+.tc-panel .tc-model-offer [role=status]{font-variant-numeric:tabular-nums}
+
+/* Keep the model confirmation/result actions legible with both accent palettes. */
+body:not(.dark-theme) .tc-panel :is(.tc-model-offer,.tc-model-result) .tc-proposal-actions .tc-approve{color:#fff}
+
+/* Local wake controls: prominent consent and a small dock status, not a blocking HUD. */
+.tc-dock:is([data-wake-state="armed"],[data-wake-state="command"],[data-wake-state="speaking"])::before{position:absolute;right:0;bottom:calc(100% + 7px);border-radius:9px;padding:6px 9px;font-size:11px;line-height:1.2;white-space:nowrap;color:var(--tc-accent);background:var(--tc-surface);border:1px solid var(--tc-border);font-weight:700;pointer-events:none}
+.tc-dock[data-wake-state="armed"]::before{content:"Say TEXTER"}
+.tc-dock[data-wake-state="command"]::before{content:"Listening"}
+.tc-dock[data-wake-state="speaking"]::before{content:"Speaking"}
+.tc-dock[data-wake-state="command"] .tc-dock-indicator,.tc-dock[data-wake-state="speaking"] .tc-dock-indicator{background:var(--tc-accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--tc-accent) 20%,transparent)}
+.tc-panel .tc-auto-model{font-size:11px;min-height:28px;padding:4px 9px;color:var(--tc-accent);border-color:var(--tc-accent);border-radius:999px}
+.tc-panel .tc-model-offer .tc-session-choice{font-size:12px;padding:9px 11px;color:var(--tc-accent);background:var(--tc-layer);border:1px solid var(--tc-border)}
+.tc-panel .tc-model-offer .tc-proposal-actions{flex-wrap:wrap}
+.tc-panel .tc-model-offer .tc-session-choice:focus-visible{outline:2px solid var(--tc-accent)}
+.tc-panel .tc-footer-meta{flex-wrap:wrap}
+.tc-panel .tc-auto-model[aria-pressed="true"]{flex:0 0 auto}
+
+/* Live request HUD: compact concentric workspace rings, in the reply lane. */
+.tc-working{display:flex;align-items:center;gap:12px;margin:12px 0 6px;padding:10px 0;color:var(--tc-muted);font-size:13px;font-weight:600}
+.tc-working-orbit{width:40px;height:40px;position:relative;display:grid;place-items:center;flex:none}
+.tc-working-orbit i{position:absolute;border:2px solid transparent;border-top-color:var(--tc-accent);border-right-color:var(--tc-accent);border-radius:50%;width:38px;height:38px;animation:tc-work-spin 1.8s linear infinite}
+.tc-working-orbit i:nth-child(2){width:28px;height:28px;border-top-color:#9a78d8;border-right-color:#9a78d8;animation-direction:reverse;animation-duration:1.4s}
+.tc-working-orbit i:nth-child(3){width:18px;height:18px;border-top-color:#347dd1;border-right-color:#347dd1;animation-duration:1.1s}
+@keyframes tc-work-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.tc-working-orbit i{animation:none}}
+
+.tc-dock:is([data-state=thinking],[data-state=checking],[data-state=audio])::after{content:"";position:absolute;inset:-4px;border:2px solid transparent;border-top-color:var(--tc-accent);border-right-color:#9a78d8;border-radius:50%;animation:tc-work-spin 1.6s linear infinite;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.tc-dock::after{animation:none!important}}

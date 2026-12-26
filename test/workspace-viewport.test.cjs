@@ -50,7 +50,7 @@ test('phone has one drawer entry, circular mark, and a bottom dock outside block
  assert.match(html,/interactive-widget=resizes-content/);
  assert.match(css,/welcome-stationary-logo\{[^}]*border-radius:50%!important/);
  assert.match(css,/body\.keyboard-open :is\(\.tc-dock,\.tc-dock-fade\)\{display:none!important\}/);
- assert.match(copilot,/const useDock=!blocked&&\(minimized\|\|!railVisible\)/);
+ assert.match(copilot,/const useDock=!blocked&&\(minimized\|\|!railVisible\|\|\['armed','command'\]\.includes\(wakeState\)\|\|backgroundSpeech\)/);
  assert.match(copilot,/mobileEntry.dataset.minimized=String\(minimized\)/);
 });
 

@@ -1,0 +1,86 @@
+/* Security surfaces use the workspace palette instead of native-looking boxes. */
+#securityOverlay.overlay{
+  position:fixed!important;inset:0!important;width:100%!important;height:100vh!important;height:100dvh!important;
+  min-height:0!important;max-height:none!important;max-width:none!important;
+  padding:0!important;overflow:hidden!important;overscroll-behavior:contain;
+  background:var(--bg)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  align-items:stretch!important;justify-content:flex-start!important
+}
+#securityOverlay.overlay.active{display:flex!important}
+#securityOverlay .security-overlay-panel{
+  position:relative!important;display:flex!important;flex-direction:column!important;flex:1 1 auto!important;
+  gap:0!important;width:100%!important;max-width:none!important;height:100%!important;min-height:0!important;max-height:none!important;
+  padding:0!important;margin:0!important;box-sizing:border-box!important;overflow:hidden!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;background:var(--bg)!important;color:var(--text)!important
+}
+#securityOverlay .qv-security-heading{
+  position:relative!important;flex:0 0 auto;display:flex;align-items:center;gap:13px;min-width:0;
+  width:100%;z-index:4;background:var(--surface);
+  padding:max(14px,env(safe-area-inset-top)) max(18px,calc((100% - 900px)/2)) 14px;
+  border-bottom:1px solid var(--border);box-sizing:border-box
+}
+#securityOverlay .qv-security-scroll{
+  flex:1 1 auto;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;scrollbar-gutter:stable
+}
+#securityOverlay .qv-security-body{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;gap:12px;
+  width:min(100%,936px);margin-inline:auto;padding:clamp(16px,3vw,28px) 18px max(28px,env(safe-area-inset-bottom));box-sizing:border-box
+}
+#securityOverlay #securityBackBtn{position:static!important;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:13px;border:1px solid var(--border);background:var(--bg);color:var(--accent);padding:0!important}
+.qv-security-kicker{font-size:10px;font-weight:800;letter-spacing:.15em;color:var(--accent)}
+.qv-security-heading h2{font-size:clamp(21px,3vw,28px);line-height:1.15;margin:3px 0 0;overflow-wrap:anywhere}
+.qv-security-summary{display:flex;gap:13px;min-width:0;align-items:center;padding:16px;border-radius:17px;background:var(--bg);border:1px solid var(--border)}
+.qv-security-emblem{width:47px;height:47px;flex:0 0 47px;display:grid;place-items:center;color:var(--accent);background:var(--surface);border:1px solid var(--border);border-radius:15px;font-size:21px}
+.qv-security-summary div:nth-child(2){min-width:0;flex:1}
+.qv-security-summary strong{font-size:15px;line-height:1.2}
+.qv-security-summary p,.qv-security-privacy p{font-size:12px;line-height:1.55;color:var(--text-muted);margin:4px 0 0}
+.qv-security-badge{flex:0 0 auto;border:1px solid var(--border);padding:6px 8px;border-radius:999px;font-size:10px;font-weight:700;color:var(--text-muted);background:var(--surface)}
+.qv-security-badge[data-ready="true"]{color:var(--accent);border-color:var(--accent)}
+.qv-security-section,.qv-security-privacy h3{font-size:12px;letter-spacing:.05em;color:var(--text-muted);font-weight:750;margin:8px 0 0}
+#securityOverlay .security-setting-card{display:block!important;min-height:0!important;padding:14px!important;width:100%!important;margin:0!important;max-width:none!important;background:var(--bg);box-sizing:border-box}
+#securityOverlay [hidden]{display:none!important}
+#securityOverlay .security-setting-row{display:flex!important;align-items:center;justify-content:space-between;width:100%;gap:15px}
+#securityOverlay .security-setting-row>div{min-width:0;flex:1}
+#securityOverlay .security-setting-row strong{font-size:14px}
+#securityOverlay .security-setting-row small{font-size:12px;line-height:1.5}
+#securityOverlay .security-toggle{appearance:none;-webkit-appearance:none;width:44px;height:25px;border:1px solid var(--border);border-radius:99px;background:var(--surface);position:relative;cursor:pointer;transition:background .16s}
+#securityOverlay .security-toggle::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:var(--text-muted);transition:transform .16s}
+#securityOverlay .security-toggle:checked{background:var(--accent);border-color:var(--accent)}
+#securityOverlay .security-toggle:checked::after{transform:translateX(19px);background:var(--bg)}
+#securityOverlay .security-toggle:disabled{opacity:.5;cursor:default}
+#securityOverlay .qv-security-row{display:flex!important;align-items:center;gap:13px;width:100%!important;min-height:62px!important;margin:0!important;border-radius:14px;padding:12px 14px!important;background:var(--bg)}
+#securityOverlay .qv-security-row span{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;overflow-wrap:anywhere}
+#securityOverlay .qv-security-row strong{font-size:14px}
+#securityOverlay .qv-security-row small{font-size:11px;color:var(--text-muted);line-height:1.4}
+#securityOverlay .qv-security-row i:first-child{width:24px;text-align:center;font-size:18px;margin:0;color:var(--accent)}
+#securityOverlay .qv-security-row i:last-child{margin:0;color:var(--text-muted);font-size:12px}
+#securityOverlay .qv-security-device-info{max-width:none!important;margin:0!important;color:var(--text-muted);font-size:12px;line-height:1.55}
+.qv-security-privacy{display:grid;gap:9px;margin-top:6px}
+#securityScopesModal .qv-security-chooser{display:flex;flex-direction:column;gap:8px;width:min(calc(100% - 24px),520px);max-width:520px!important;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:hidden;padding:clamp(15px,3vw,24px);box-sizing:border-box;border-radius:20px}
+#securityScopesModal .scope-choice-list{overflow:auto;overscroll-behavior:contain;margin:5px 0;min-height:0;flex:1 1 auto;gap:7px}
+#securityScopesModal .scope-choice{min-width:0;flex:none;cursor:pointer;padding:12px;min-height:54px}
+#securityScopesModal .scope-choice:has(input:checked){border-color:var(--accent)}
+#securityScopesModal .scope-choice input{appearance:none;-webkit-appearance:none;display:grid;place-items:center;border:1px solid var(--text-muted);border-radius:6px;width:22px;height:22px;background:var(--surface);cursor:pointer}
+#securityScopesModal .scope-choice input:checked{background:var(--accent);border-color:var(--accent)}
+#securityScopesModal .scope-choice input:checked::before{content:"";width:6px;height:11px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-1px)}
+.qv-security-note{font-size:11px;line-height:1.45;color:var(--text-muted);margin:0 0 3px}
+.qv-security-chooser-actions{display:flex;gap:9px;flex:0 0 auto}
+#securityOverlay button:focus-visible,#securityOverlay input:focus-visible,#securityScopesModal button:focus-visible,#securityScopesModal input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:899px){
+  #securityOverlay .qv-security-heading{padding:max(12px,env(safe-area-inset-top)) 14px 12px}
+  #securityOverlay .qv-security-body{padding:16px 14px max(24px,env(safe-area-inset-bottom))}
+}
+@media(max-width:370px){
+  .qv-security-summary{flex-wrap:wrap;gap:8px;padding:12px}
+  .qv-security-badge{margin-left:55px}
+  .qv-security-heading h2{font-size:20px}
+}
+.qv-security-policy-links{display:flex;gap:8px 14px;flex-wrap:wrap}
+.qv-security-policy-links a{font-size:12px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.qv-security-native-device{display:grid;gap:12px}
+#securityOverlay .qv-security-body>#qovarkSignInMethodsCard{display:block!important;height:auto!important;min-height:0!important;max-height:none!important;align-self:stretch!important;overflow:visible!important}
+#securityOverlay .qv-security-body>.qv-security-row{min-height:62px!important}
+#securityOverlay .qv-security-row>svg:first-child{flex:0 0 22px;color:var(--accent)}
+#securityOverlay .qv-security-row>svg:last-child{flex:0 0 16px;color:var(--text-muted)}
+

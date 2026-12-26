@@ -5,7 +5,7 @@ const closed={enabled:false,processing_enabled:false,cohort:null,planned_chat_da
 test('closed plans are not actual balances or scheduled resets',()=>{
  const v=derive('client',closed);assert.equal(v.kind,'locked');assert.equal(v.plannedChat,4);assert.equal(v.plannedAnalysis,2);
  for(const key of ['reply','analysis','available','chatReset','analysisReset'])assert.equal(v[key],null);
- assert(v.chatBlocked&&v.analysisBlocked&&v.legacyBlocked);assert.match(reason(v,'chat'),/not open/);
+ assert(v.chatBlocked&&v.analysisBlocked&&v.legacyBlocked);assert.match(reason(v,'chat'),/not eligible.*limited beta/);
 });
 test('authenticated administrators retain separate access; metered mode forbids the old unmetered route',()=>{
  const a=derive('admin',closed);assert.equal(a.kind,'admin');assert(!a.chatBlocked&&!a.analysisBlocked&&!a.legacyBlocked);

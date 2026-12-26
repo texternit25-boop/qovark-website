@@ -575,3 +575,8 @@ body :is(#historySidebar,#qvContextRail) .qt-project-more{flex:0 0 38px;min-heig
 .qt-project-menu[hidden]{display:none!important}
 body :is(#historySidebar,#qvContextRail) .qt-project-menu .qt-project-delete{min-height:38px;padding:6px 10px;text-align:left;color:var(--danger,#ff858d);background:transparent;border:0;font-weight:650}
 body :is(#historySidebar,#qvContextRail) .qt-project-menu .qt-project-delete:hover{background:color-mix(in srgb,var(--danger,#ff858d) 10%,transparent)}
+
+body dialog[data-assistant-task] input[readonly]{color:var(--text);border-color:var(--accent);cursor:default}
+body dialog[data-assistant-task] [role=alert]{font-size:12px;line-height:1.45;color:var(--text-muted)}
+body dialog[data-assistant-task] .qt-add{background:var(--accent)!important;color:var(--bg)!important;border:1px solid var(--accent)!important;font-weight:750}
+body dialog[data-assistant-task] input[type=radio]:checked{opacity:1}

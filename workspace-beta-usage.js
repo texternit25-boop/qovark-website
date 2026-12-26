@@ -30,7 +30,7 @@
  function reason(s,type){
   if(s.kind==='checking')return 'Checking account usage…';
   if(s.kind==='unavailable')return 'Usage could not be verified. Refresh to continue.';
-  if(s.kind==='locked')return 'Private beta is not open for this account. Your saved work stays available.';
+  if(s.kind==='locked')return 'Your account is not eligible for the current limited beta. Your saved work remains available.';
   if(type==='chat'&&s.chatBlocked)return 'Daily reply allowance used. '+countdown(s.chatReset)+'.';
   if(type==='analysis'&&s.analysisBlocked)return s.analysis===0?'Weekly analysis allowance used. '+countdown(s.analysisReset)+'.':s.reserved>0?'Your credit is reserved for a report in progress.':'No available analysis credit.';
   return '';
@@ -43,16 +43,16 @@
  function renderCard(host,s){
   const set=(k,t)=>host.querySelector('[data-bu="'+k+'"]').textContent=t;
   const track=(k,n,total)=>{const t=host.querySelector('[data-bu="'+k+'-track"]');t.hidden=n===null||total===null||total<=0;t.firstElementChild.style.width=t.hidden?'0%':Math.min(100,n/total*100)+'%';};
-  host.dataset.state=s.kind;const status={checking:'Checking account',unavailable:'Usage unavailable',locked:'Private beta · access closed',admin:'Administrator · separate access',guest:'Sign in to view usage',tester:s.chatBlocked||s.analysisBlocked?'One or more allowances are limited':'Verified account allowances'};
+  host.dataset.state=s.kind;const status={checking:'Checking account',unavailable:'Usage unavailable',locked:'Processing unavailable',admin:'Administrator access',guest:'Sign in to view usage',tester:s.chatBlocked||s.analysisBlocked?'One or more allowances are limited':'Allowances available · limited beta'};
   set('status',status[s.kind]);for(const k of ['chat','analysis','wallet']){set(k,'—');set(k+'-detail','');set(k+'-time','');track(k,null,null);}
   if(s.kind==='tester'){
    set('chat',s.reply+' / '+s.replyLimit);track('chat',s.reply,s.replyLimit);set('chat-detail',countdown(s.chatReset));set('chat-time',shortTime(s.chatReset));
    set('analysis',s.analysis+' / '+s.analysisLimit);track('analysis',s.analysis,s.analysisLimit);set('analysis-detail',countdown(s.analysisReset));set('analysis-time',shortTime(s.analysisReset));
-   set('wallet',s.available===null?'Not issued':s.used===null?String(s.available):s.available+' / '+s.analysisLimit);set('wallet-detail',s.available===null?'Wallet checked on first submission':s.reserved+' reserved · '+(s.used===null?'used not reported':s.used+' used'));set('wallet-time','Successful validated reports use 1 credit.');
+   set('wallet',s.available===null?'Not issued':s.used===null?String(s.available):s.available+' / '+s.analysisLimit);set('wallet-detail',s.available===null?'Availability confirmed on first submission':s.reserved+' reserved · '+(s.used===null?'used not reported':s.used+' used'));set('wallet-time','Successful validated reports use 1 credit.');
   }else if(s.kind==='locked'){
-   set('chat',s.plannedChat===null?'—':String(s.plannedChat));set('chat-detail','Planned daily limit · not active');set('analysis',s.plannedAnalysis===null?'—':String(s.plannedAnalysis));set('analysis-detail','Planned weekly limit · not active');set('wallet','Not available');set('wallet-detail','No beta allocation verified');set('chat-time','No reset scheduled');set('analysis-time','No reset scheduled');
+   set('chat',s.plannedChat===null?'—':String(s.plannedChat));set('chat-detail','Planned daily limit · not active');set('analysis',s.plannedAnalysis===null?'—':String(s.plannedAnalysis));set('analysis-detail','Planned weekly limit · not active');set('wallet','Not available');set('wallet-detail','No credits available for this account');set('chat-time','No reset scheduled');set('analysis-time','No reset scheduled');
   }else if(s.kind==='admin'){
-   set('chat','Separate');set('analysis','Separate');set('wallet','Managed');set('chat-detail','Not part of tester allowance');set('analysis-detail','Existing access rules apply');set('wallet-detail','No automatic tester grant');
+   set('chat','Separate');set('analysis','Separate');set('wallet','Managed');set('chat-detail','Separate administrator allowance');set('analysis-detail','Existing access rules apply');set('wallet-detail','No automatic credit allocation');
   }else for(const k of ['chat','analysis','wallet'])set(k+'-detail','Not verified');
  }
  function mount(api){
@@ -60,7 +60,7 @@
   if(!account||!profile||!card)return null;
   const badge=doc.createElement('button');badge.type='button';badge.className='bu-badge';badge.hidden=true;badge.innerHTML=icon.usage+'<span data-bu-label>Usage</span>';account.before(badge);
   const section=doc.createElement('section');section.className='bu-account';section.setAttribute('aria-labelledby','bu-account-heading');section.innerHTML='<div class="bu-head"><div><span class="bu-eyebrow">ACCOUNT OVERVIEW</span><h2 id="bu-account-heading">Usage &amp; credits</h2></div><button type="button" data-bu-open class="bu-secondary">Details '+icon.usage+'</button></div>'+cards();card.after(section);
-  const dialog=doc.createElement('dialog');dialog.className='bu-dialog';dialog.setAttribute('aria-labelledby','bu-title');dialog.innerHTML='<header><div><span class="bu-eyebrow">QOVARK · PRIVATE BETA</span><h2 id="bu-title">Your allowances</h2></div><button type="button" class="bu-close" data-bu-close aria-label="Close usage details">'+icon.close+'</button></header><div class="bu-scroll">'+cards()+'<section class="bu-explainer"><h3>How credits work</h3><p>Fast Chat and model-powered TEXTER share daily replies. Checking saved workspace information does not use a model reply when available.</p><p>Deep Analysis reserves a credit before starting and settles it only after a complete validated report. Failed reports release their reservation. Shared capacity and account eligibility still apply.</p><p>Allowances reset at the server-provided time. Planned limits are not a balance or a grant.</p></section></div><footer><button type="button" class="bu-secondary" data-bu-refresh>'+icon.refresh+' Refresh</button><button type="button" class="bu-primary" data-bu-close>Done</button></footer>';doc.body.append(dialog);
+  const dialog=doc.createElement('dialog');dialog.className='bu-dialog';dialog.setAttribute('aria-labelledby','bu-title');dialog.innerHTML='<header><div><span class="bu-eyebrow">QOVARK · ACCOUNT USAGE</span><h2 id="bu-title">Your allowances</h2></div><button type="button" class="bu-close" data-bu-close aria-label="Close usage details">'+icon.close+'</button></header><div class="bu-scroll">'+cards()+'<section class="bu-explainer"><h3>How credits work</h3><p>Fast Chat and model-powered TEXTER share daily replies. Checking saved workspace information does not use a model reply when available.</p><p>Deep Analysis reserves a credit before starting and settles it only after a complete validated report. Failed reports release their reservation. Shared capacity and account eligibility still apply.</p><p>Allowances reset at the server-provided time. Planned allowances are not available until access is enabled.</p></section></div><footer><button type="button" class="bu-secondary" data-bu-refresh>'+icon.refresh+' Refresh</button><button type="button" class="bu-primary" data-bu-close>Done</button></footer>';doc.body.append(dialog);
   const note=doc.createElement('button');note.type='button';note.className='bu-composer-note';note.hidden=true;note.innerHTML=icon.lock+'<span></span>';doc.querySelector('#inputArea .input-box')?.before(note);
   let owner=null,role=null,usage=null,failed=false,epoch=0,request=null,controller=null,subscribers=new Set();
   const current=()=>owner!==null&&owner===api.uid();
@@ -69,23 +69,23 @@
   // aria-disabled is added by our own layer. Existing disabled state and busy locks remain owned by their original handlers.
   function mark(el,on,why){
    if(!el)return;
-   if(on){if(!el.hasAttribute('data-bu-locked')){el.dataset.buHadTitle=el.getAttribute('title')??'';el.dataset.buHadAria=el.getAttribute('aria-disabled')??'';}el.dataset.buLocked='true';el.setAttribute('aria-disabled','true');el.title=why;}
+   if(on){if(!el.hasAttribute('data-bu-locked')){el.dataset.buHadTitle=root.QovarkInteractionPolish?.originalTitle(el)??el.getAttribute('title')??'';el.dataset.buHadAria=el.getAttribute('aria-disabled')??'';}el.dataset.buLocked='true';el.setAttribute('aria-disabled','true');el.title=why;}
    else if(el.hasAttribute('data-bu-locked')){delete el.dataset.buLocked;const a=el.dataset.buHadAria;if(a)el.setAttribute('aria-disabled',a);else el.removeAttribute('aria-disabled');delete el.dataset.buHadAria;const t=el.dataset.buHadTitle;if(t)el.title=t;else el.removeAttribute('title');delete el.dataset.buHadTitle;}
   }
   function applyButtons(){
    const s=state(),lockChat=s.chatBlocked;
    mark(doc.getElementById('actionBtn'),lockChat&&!doc.getElementById('actionBtn')?.classList.contains('recording-mode'),blockedTitle(s,'chat'));
-   doc.querySelectorAll('[data-ai-action="retry"],[data-user-action="resend"],[data-user-action="edit"]').forEach(el=>mark(el,lockChat||s.metered,lockChat?blockedTitle(s,'chat'):'Start a new message instead. Editing and retry are unavailable in bounded beta.'));
+   doc.querySelectorAll('[data-ai-action="retry"],[data-user-action="resend"],[data-user-action="edit"]').forEach(el=>mark(el,lockChat||s.metered,lockChat?blockedTitle(s,'chat'):'Start a new message instead. Editing and retry are not available with the current allowance.'));
    for(const id of ['runAnalysisBtn','confirmReportFormatBtn'])mark(doc.getElementById(id),s.legacyBlocked,s.metered?'Use the confirmed task workflow for Deep Analysis.':blockedTitle(s,'analysis'));
   }
   function render(){
    const s=state();section.hidden=!api.uid();badge.hidden=!api.uid()||s.kind==='admin';badge.dataset.state=s.kind;
-   badge.querySelector('[data-bu-label]').textContent=s.kind==='tester'?s.reply+' / '+s.replyLimit+' replies':s.kind==='locked'?'Beta locked':s.kind==='unavailable'?'Usage unavailable':'Checking…';
+   badge.querySelector('[data-bu-label]').textContent=s.kind==='tester'?s.reply+' / '+s.replyLimit+' replies':s.kind==='locked'?'Access unavailable':s.kind==='unavailable'?'Usage unavailable':'Checking…';
    badge.setAttribute('aria-label','Open usage and credits: '+badge.textContent.trim());
    account.dataset.buState=api.uid()&&s.kind!=='admin'?s.kind:'';
    note.hidden=!api.uid()||s.kind==='admin'||s.kind==='tester'&&!s.chatBlocked;
    doc.getElementById('inputArea')?.classList.toggle('bu-with-note',!note.hidden);
-   note.querySelector('span').textContent=s.kind==='locked'?'Private beta · replies locked':s.kind==='unavailable'?'Usage unavailable':s.kind==='checking'?'Checking allowances…':s.chatBlocked?countdown(s.chatReset)+' · daily limit':'';
+   note.querySelector('span').textContent=s.kind==='locked'?'Replies unavailable':s.kind==='unavailable'?'Usage unavailable':s.kind==='checking'?'Checking allowances…':s.chatBlocked?countdown(s.chatReset)+' · daily limit':'';
    note.title=blockedTitle(s,'chat');note.dataset.state=s.kind;
    renderCard(section,s);renderCard(dialog,s);applyButtons();for(const fn of subscribers)fn(s);
   }

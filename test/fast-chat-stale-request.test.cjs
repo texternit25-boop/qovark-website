@@ -16,7 +16,7 @@ test("late Fast Chat authentication, network failures and deltas cannot affect a
  for(const phase of ["auth","failure","delta","busy","normal"]){
   let release,entered,hidden=0,posts=0,output="";
   const waiting=new Promise(r=>entered=r),pause=new Promise(r=>release=r);
-  const ctx=vm.createContext({qovarkBetaUsage:null,auth:{currentUser:{uid:"A",async getIdToken(){if(phase==="auth"){entered();await pause}return "mock"}}},
+  const ctx=vm.createContext({qovarkIsOnline:()=>true,window:{QovarkFeedback:require("../workspace-feedback")},qovarkBetaUsage:null,auth:{currentUser:{uid:"A",async getIdToken(){if(phase==="auth"){entered();await pause}return "mock"}}},
    activeFastChatId:"first",activeFastChatRequestToken:0,showHUD(){},hideHUD(){hidden++},AbortController,TextDecoder,setTimeout,clearTimeout,
    aiPersonality:"test",currentLanguage:"en",FAST_CHAT_STREAM_URL:"offline",FAST_CHAT_API_URL:"offline-static",
    clearQovarkNewChatPending(){},chatContainer:{classList:{add(){}}},
