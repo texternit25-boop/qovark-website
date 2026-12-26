@@ -63,3 +63,40 @@
     }, 250);
   }, 2400);
 })();
+
+// Keep posters quiet until a deliberate click. Native controls remain the fallback.
+(() => {
+  'use strict';
+  const players = Array.from(document.querySelectorAll('.qv-demo-media'));
+  players.forEach(media => {
+    const video = media.querySelector('video');
+    const button = media.querySelector('.qv-demo-play');
+    const label = button?.querySelector('[data-demo-play-label]');
+    if (!video || !button || !label) return;
+    video.controls = false;
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      if (button.disabled) return;
+      button.disabled = true;
+      label.textContent = 'Loading recording…';
+      // Avoid two simultaneous walkthroughs.
+      players.forEach(other => {
+        if (other !== media) other.querySelector('video')?.pause();
+      });
+      try {
+        await video.play();
+        button.hidden = true;
+        video.controls = true;
+        video.focus({preventScroll:true});
+      } catch {
+        // Leave the normal player available for a browser-specific playback error.
+        video.controls = true;
+        button.hidden = true;
+        video.focus({preventScroll:true});
+      } finally {
+        button.disabled = false;
+        label.textContent = 'Play recording';
+      }
+    });
+  });
+})();

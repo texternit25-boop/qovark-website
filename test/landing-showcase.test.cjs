@@ -33,3 +33,28 @@ test('gallery has five images, accessible controls, and opt-in slideshow respect
  assert.match(css,/\.qv-gallery-slide\[hidden\]/);
  assert.match(css,/@media\(max-width:480px\)/);
 });
+
+test('Smart Recheck includes a separate real recording with transparent source details and opt-in playback',()=>{
+ const html=read('index.html'),css=read('landing-showcase.css');
+ assert.equal((html.match(/<video\b/g)||[]).length,2);
+ assert.match(html,/id="recheck-demo"/);
+ assert.match(html,/37 SEC · SAMPLE DATA/);
+ assert.match(html,/recheck-walkthrough\.mp4/);
+ assert.match(html,/recheck-poster\.webp/);
+ assert.match(html,/original document findings remain unchanged/);
+ assert.match(html,/two pages read, one matching passage and one search used/);
+ assert.match(html,/workflow-walkthrough\.mp4/);
+ assert.doesNotMatch(html,/<video[^>]*\bautoplay\b/);
+ assert.equal((html.match(/<video[^>]*preload="none"/g)||[]).length,2);
+ assert.match(css,/\.qv-recheck-layout/);
+ for (const file of ['recheck-walkthrough.mp4','recheck-poster.webp']) assert.ok(fs.statSync(path.join(__dirname,'../assets/showcase',file)).size>0,file);
+});
+
+test('recording players provide optional accessible play buttons and native fallback',()=>{
+ const html=read('index.html'),js=read('landing-showcase.js');
+ assert.equal((html.match(/class="qv-demo-play"/g)||[]).length,2);
+ assert.match(html,/aria-label="Play task walkthrough" hidden/);
+ assert.match(html,/aria-label="Play Smart Recheck walkthrough" hidden/);
+ assert.match(js,/await video\.play\(\)/);
+ assert.match(js,/video\.controls = true/);
+});
