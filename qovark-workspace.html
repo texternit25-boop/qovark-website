@@ -6962,7 +6962,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
   <!-- TOP BAR -->
   <div class="top-bar">
     <button class="icon history-trigger" id="openChatHistoryBtn" type="button" aria-label="Tasks">
-      <i class="fa-solid fa-bars-staggered"></i>
+      <i class="qv-local-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 6h16M4 12h12M4 18h16"/></svg></i>
     </button>
     <div class="brand">
       <img class="brand-symbol" src="qovark-logo.png" alt="QOVARK Falcon emblem">
@@ -6973,7 +6973,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     </div>
     <div class="top-icons">
       <button type="button" class="icon desktop-workspace-menu-btn" id="desktopWorkspaceMenuBtn" aria-label="Workspace sections" title="Workspace sections"><i class="fa-solid fa-grid-2"></i></button>
-      <button type="button" class="icon" id="accountBtn" aria-label="My account" title="My account"><i class="fa-regular fa-user"></i></button>
+      <button type="button" class="icon" id="accountBtn" aria-label="My account" title="My account"><i class="qv-local-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></i></button>
       <button type="button" class="icon" id="settingsBtn" aria-label="Settings" title="Settings"><svg class="qv-settings-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.7 3.6a2.3 2.3 0 0 1 4.6 0l.3 1.1 1.1.6 1.1-.3a2.3 2.3 0 0 1 2.3 4l-.8.8v1.3l.8.8a2.3 2.3 0 0 1-2.3 4l-1.1-.3-1.1.6-.3 1.1a2.3 2.3 0 0 1-4.6 0l-.3-1.1-1.1-.6-1.1.3a2.3 2.3 0 0 1-2.3-4l.8-.8V9.8l-.8-.8a2.3 2.3 0 0 1 2.3-4l1.1.3 1.1-.6.3-1.1Z" transform="translate(0 1.5)"/><circle cx="12" cy="12" r="3"/></svg></button>
     </div>
   </div>
@@ -7015,6 +7015,30 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       </ul>
     </div>
   </div>
+
+  <!-- Inert copy for returning to the signed-out welcome, with no live duplicate IDs. -->
+  <template id="qovarkGuestWelcomeTemplate">
+    <div class="welcome-card" id="welcomeCard">
+      <!-- STATIONARY STARTUP HUD -->
+      <div class="welcome-hud-wrapper" id="welcomeHudWrapper">
+        <div class="welcome-stationary-hud" id="welcomeStationaryHud">
+          <div class="s-ring s-ring1"></div>
+          <div class="s-ring s-ring2"></div>
+          <div class="s-ring s-ring3"></div>
+          <div class="welcome-stationary-logo" aria-label="QOVARK emblem"><img src="qovark-logo.png" alt=""></div>
+        </div>
+      </div>
+      <div class="welcome-badge">YOUR WORKSPACE</div>
+      <h1 class="welcome-logo"><span>Q</span>OVARK</h1>
+      <p class="welcome-tagline">A private workspace for structured analysis and verified review.</p>
+      <div class="welcome-divider"></div>
+      <ul class="welcome-list">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a7.5 7.5 0 0 1-7.5 7.5 8 8 0 0 1-3.3-.7L5 19l1.3-4.1A7.5 7.5 0 1 1 20 11Z"/><path d="M9 10h7M9 13h4"/></svg><span><strong>Conversations</strong><small>Explore an idea and define your next step.</small></span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 2 2 3-4m-5 9 2 2 3-4m-5 9 2 2 3-4M12 6h8m-8 7h8m-8 7h8"/></svg><span><strong>Tasks</strong><small>Structure, analyse and complete your work.</small></span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v11H3V7Zm0 0V4h7l2 2h7v3"/></svg><span><strong>Projects</strong><small>Keep related tasks organised in one place.</small></span></li>
+      </ul>
+    </div>
+  </template>
 
   <!-- SCROLL-TO-BOTTOM CHEVRON CIRCLE BUTTON (Appears when chat scrolls up) -->
   <button type="button" class="scroll-bottom-btn" id="scrollToBottomBtn" aria-label="Scroll to latest message">
@@ -7105,25 +7129,25 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
   <!-- BOTTOM NAVIGATION -->
   <div class="bottom-nav">
     <button type="button" class="nav-item desktop-chat-nav active" id="navChatDesktop" aria-label="Fast Chat" title="Fast Chat">
-      <i class="fa-solid fa-comments"></i>
+      <i class="qv-local-nav-icon" aria-hidden="true"><svg viewBox="0 0 640 512" width="1em" height="1em" fill="currentColor" focusable="false"><!--! Font Awesome Free 6.5.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2023 Fonticons, Inc. --><path d="M208 352c114.9 0 208-78.8 208-176S322.9 0 208 0S0 78.8 0 176c0 38.6 14.7 74.3 39.6 103.4c-3.5 9.4-8.7 17.7-14.2 24.7c-4.8 6.2-9.7 11-13.3 14.3c-1.8 1.6-3.3 2.9-4.3 3.7c-.5 .4-.9 .7-1.1 .8l-.2 .2 0 0 0 0C1 327.2-1.4 334.4 .8 340.9S9.1 352 16 352c21.8 0 43.8-5.6 62.1-12.5c9.2-3.5 17.8-7.4 25.3-11.4C134.1 343.3 169.8 352 208 352zM448 176c0 112.3-99.1 196.9-216.5 207C255.8 457.4 336.4 512 432 512c38.2 0 73.9-8.7 104.7-23.9c7.5 4 16 7.9 25.2 11.4c18.3 6.9 40.3 12.5 62.1 12.5c6.9 0 13.1-4.5 15.2-11.1c2.1-6.6-.2-13.8-5.8-17.9l0 0 0 0-.2-.2c-.2-.2-.6-.4-1.1-.8c-1-.8-2.5-2-4.3-3.7c-3.6-3.3-8.5-8.1-13.3-14.3c-5.5-7-10.7-15.4-14.2-24.7c24.9-29 39.6-64.7 39.6-103.4c0-92.8-84.9-168.9-192.6-175.5c.4 5.1 .6 10.3 .6 15.5z"/></svg></i>
       <span>Fast Chat</span>
     </button>
     <div class="nav-item" id="navPages">
-      <i class="fa-solid fa-layer-group"></i>
+      <i class="qv-local-nav-icon" aria-hidden="true"><svg viewBox="0 0 576 512" width="1em" height="1em" fill="currentColor" focusable="false"><!--! Font Awesome Free 6.5.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2023 Fonticons, Inc. --><path d="M264.5 5.2c14.9-6.9 32.1-6.9 47 0l218.6 101c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 149.8C37.4 145.8 32 137.3 32 128s5.4-17.9 13.9-21.8L264.5 5.2zM476.9 209.6l53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 277.8C37.4 273.8 32 265.3 32 256s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0l152-70.2zm-152 198.2l152-70.2 53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 405.8C37.4 401.8 32 393.3 32 384s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0z"/></svg></i>
       <span>Pages</span>
       <span class="nav-badge" id="badgePages" style="display: none;"></span>
     </div>
     <div class="nav-item" id="navFiles">
-      <i class="fa-solid fa-folder-open"></i>
+      <i class="qv-local-nav-icon" aria-hidden="true"><svg viewBox="0 0 576 512" width="1em" height="1em" fill="currentColor" focusable="false"><!--! Font Awesome Free 6.5.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2023 Fonticons, Inc. --><path d="M88.7 223.8L0 375.8V96C0 60.7 28.7 32 64 32H181.5c17 0 33.3 6.7 45.3 18.7l26.5 26.5c12 12 28.3 18.7 45.3 18.7H416c35.3 0 64 28.7 64 64v32H144c-22.8 0-43.8 12.1-55.3 31.8zm27.6 16.1C122.1 230 132.6 224 144 224H544c11.5 0 22 6.1 27.7 16.1s5.7 22.2-.1 32.1l-112 192C453.9 474 443.4 480 432 480H32c-11.5 0-22-6.1-27.7-16.1s-5.7-22.2 .1-32.1l112-192z"/></svg></i>
       <span>Files</span>
       <span class="nav-badge" id="badgeFiles" style="display: none;"></span>
     </div>
     <div class="center-nav" id="centerNavBtn">
-      <i class="fa-solid fa-robot"></i>
+      <i class="qv-local-nav-icon" aria-hidden="true"><svg viewBox="0 0 640 512" width="1em" height="1em" fill="currentColor" focusable="false"><!--! Font Awesome Free 6.5.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2023 Fonticons, Inc. --><path d="M320 0c17.7 0 32 14.3 32 32V96H472c39.8 0 72 32.2 72 72V440c0 39.8-32.2 72-72 72H168c-39.8 0-72-32.2-72-72V168c0-39.8 32.2-72 72-72H288V32c0-17.7 14.3-32 32-32zM208 384c-8.8 0-16 7.2-16 16s7.2 16 16 16h32c8.8 0 16-7.2 16-16s-7.2-16-16-16H208zm96 0c-8.8 0-16 7.2-16 16s7.2 16 16 16h32c8.8 0 16-7.2 16-16s-7.2-16-16-16H304zm96 0c-8.8 0-16 7.2-16 16s7.2 16 16 16h32c8.8 0 16-7.2 16-16s-7.2-16-16-16H400zM264 256a40 40 0 1 0 -80 0 40 40 0 1 0 80 0zm152 40a40 40 0 1 0 0-80 40 40 0 1 0 0 80zM48 224H64V416H48c-26.5 0-48-21.5-48-48V272c0-26.5 21.5-48 48-48zm544 0c26.5 0 48 21.5 48 48v96c0 26.5-21.5 48-48 48H576V224h16z"/></svg></i>
       <span class="desktop-nav-label">Deep Analysis</span>
     </div>
     <div class="nav-item" id="navAlerts">
-      <i class="fa-solid fa-bolt"></i>
+      <i class="qv-local-nav-icon" aria-hidden="true"><svg viewBox="0 0 448 512" width="1em" height="1em" fill="currentColor" focusable="false"><!--! Font Awesome Free 6.5.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2023 Fonticons, Inc. --><path d="M349.4 44.6c5.9-13.7 1.5-29.7-10.6-38.5s-28.6-8-39.9 1.8l-256 224c-10 8.8-13.6 22.9-8.9 35.3S50.7 288 64 288H175.5L98.6 467.4c-5.9 13.7-1.5 29.7 10.6 38.5s28.6 8 39.9-1.8l256-224c10-8.8 13.6-22.9 8.9-35.3s-16.6-20.7-30-20.7H272.5L349.4 44.6z"/></svg></i>
       <span>Alerts</span>
       <span class="nav-badge" id="badgeAlerts" style="display: none;"></span>
     </div>
@@ -7772,7 +7796,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     </div>
     <div class="qovark-native-status" role="status" aria-live="polite"><i class="fa-solid fa-plug" aria-hidden="true"></i><span>Device integration</span><small id="qovarkNativeConnectionStatus" data-state="browser">Browser mode</small></div>
     <div class="settings-list">
-      <div class="settings-item" id="accountSettingsBtn"><i class="fa-regular fa-user"></i><span>Account</span></div>
+      <div class="settings-item" id="accountSettingsBtn"><i class="qv-local-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></i><span>Account</span></div>
       <div class="settings-item" id="voiceSettingsBtn"><i class="fa-solid fa-volume-high"></i><span>Voice Settings</span></div>
       <div class="settings-item" id="appLanguageBtn" role="button" tabindex="0" aria-label="App language"><i class="fa-solid fa-language"></i><span>App language</span><small class="qovark-language-current" id="qovarkLanguageCurrent">System default</small></div>
       <div class="settings-item" id="appearanceSettingsBtn" role="button" tabindex="0" aria-label="Change appearance. Current mode: System"><i class="fa-solid fa-circle-half-stroke"></i><span>Appearance</span><small class="qovark-language-current" id="qovarkThemeCurrent">System</small></div>
@@ -8389,7 +8413,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     else if (hit("#historyOverlay") && event.target === $("historyOverlay")) doHandle(closeHistory);
     else if (hit("#newChatBtn")) doHandle(() => {
       appState.chatId = "chat_" + Date.now(); appState.messages = []; persistMessages();
-      const area = $("chatArea"); if (area) area.innerHTML = "";
+      const area = $("chatArea"); if (area) {area.replaceChildren();if(offlineIdentityUid==="guest"){const tpl=$("qovarkGuestWelcomeTemplate");if(tpl?.content)area.append(tpl.content.cloneNode(true));}}
       closeHistory(); toast("New conversation started. Previous chats remain in your saved history where available.");
     });
     else if (hit("#accountBtn")) doHandle(() => {
@@ -8603,7 +8627,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 <link rel="stylesheet" href="./workspace-final-polish.css?v=20261224.bottom-pace">
 <link rel="stylesheet" href="./workspace-attachments.css?v=20261225.tiles">
 <link rel="stylesheet" href="./workspace-security.css?v=20261224.full-page">
-<link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261224.bottom-pace">
+<link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261227.guest-parity">
 <script src="./workspace-viewport.js?v=20261224.measured-inset"></script>
 <link rel="stylesheet" href="./workspace-beta-usage.css?v=20261224.locked-ledger">
 <script src="./workspace-beta-usage.js?v=20261225.customer-copy"></script>
@@ -9659,21 +9683,18 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     transitionOverlay("Loading…", finishOverlay, 650);
   });
 
-  // LOGOUT FLOW: Shows HUD -> Completion Page ("Logout Successful") -> Clicking Continue loads HUD back to Main Page
+  // A confirmed logout returns to the guest welcome; never report success on failure.
   const handleLogout = async () => {
     showHUD("Signing out", true);
     try {
-      await unregisterQovarkPushToken();
+      await unregisterQovarkPushToken().catch(()=>{});
       await signOut(auth);
-    } catch {}
-    accountBtn.innerHTML = `<i class="fa-regular fa-user"></i>`;
-    setTimeout(() => {
-      hideHUD();
-      document.getElementById('finishMessage').innerText = "Logout Successful";
-      document.getElementById('finishSubMessage').innerText = "You have securely signed out of your QOVARK account.";
-      pendingPostContinueAction = "returnMainAfterLogout";
-      openOverlay(finishOverlay);
-    }, 700);
+    } catch {hideHUD();showToast("Sign-out could not be completed. Please try again.");return;}
+    if(auth.currentUser){hideHUD();showToast("Sign-out could not be completed. Please try again.");return;}
+    pendingPostContinueAction=null;
+    // The auth observer clears the outgoing identity before exposing the guest feed.
+    if(activeFastChatOwnerUid===null)returnToGuestFastChat(true);
+    hideHUD();showToast("Signed out");
   };
   document.getElementById('logoutBtn')?.addEventListener("click", handleLogout);
   document.getElementById('logoutBtn2')?.addEventListener("click", handleLogout);
@@ -9700,6 +9721,19 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 
   // ==================== FAST CHAT ENGINE & SCROLL-TO-BOTTOM CHEVRON ====================
   const chatContainer = document.getElementById('chatArea');
+  function restoreGuestWelcome(){
+    if(auth.currentUser||chatHistory.length||chatContainer.querySelector("#welcomeCard,.message"))return;
+    const template=document.getElementById("qovarkGuestWelcomeTemplate");
+    if(template?.content)chatContainer.prepend(template.content.cloneNode(true));
+  }
+  function returnToGuestFastChat(closePanels=false){
+    if(auth.currentUser)return;
+    if(closePanels){closeAllOverlays();setQovarkSettingsReturnPending(false);setSettingsPanelOpen(false);setHistoryOpen(false);taskSidebar?.exitContext?.();}
+    document.getElementById("dwBackBtn")?.click();
+    restoreGuestWelcome();
+    chatContainer.scrollTop=0;
+    updateScrollBottomButton();
+  }
   const scrollToBottomBtn = document.getElementById('scrollToBottomBtn');
   const userInput = document.getElementById('userInput');
   const actionBtn = document.getElementById('actionBtn');
@@ -15509,7 +15543,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }catch(error){console.warn("QOVARK local chat recovery will retry:",item.chatId,error?.message||error);}
     }
   }
-  function activateFastChatIdentity(uid) {
+  function activateFastChatIdentity(uid,{freshGuest=false}={}) {
     const identity=uid||null;
     if(activeFastChatOwnerUid!==undefined&&activeFastChatOwnerUid===identity)return;
     ++chatSelectionRevision;
@@ -15520,6 +15554,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       chatHistory=Array.isArray(cached)?cached:[];
     } catch { activeFastChatId=createFastChatId(); chatHistory=[]; }
     activeFastChatOwnerUid=identity;
+    if(!identity&&freshGuest){activeFastChatId=createFastChatId();chatHistory=[];saveLocalFastChatFor(null);}
     latestAIText=chatHistory.filter(item=>item.sender==="ai").slice(-1)[0]?.text||"";
     editingUserMessageId=null;
     chatContainer.innerHTML="";
@@ -15891,7 +15926,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (user?.photoURL) {
       accountBtn.innerHTML = `<img src="${escapeHTML(user.photoURL)}" class="avatar-img" alt="Profile">`;
     } else {
-      accountBtn.innerHTML = '<i class="fa-regular fa-user"></i>';
+      accountBtn.innerHTML = '<i class="qv-local-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></i>';
     }
   });
 
@@ -15947,8 +15982,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if (avatar !== QOVARK_DEFAULT_AVATAR) {
         accountBtn.innerHTML = `<img src="${escapeHTML(avatar)}" class="avatar-img" alt="Profile">`;
         const avatarNode = accountBtn.querySelector("img");
-        if (avatarNode) avatarNode.onerror = () => { accountBtn.innerHTML = '<i class="fa-regular fa-user"></i>'; };
-      } else accountBtn.innerHTML = '<i class="fa-regular fa-user"></i>';
+        if (avatarNode) avatarNode.onerror = () => { accountBtn.innerHTML = '<i class="qv-local-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></i>'; };
+      } else accountBtn.innerHTML = '<i class="qv-local-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></i>';
     }
     if (!readCachedProfile(user.uid)) {
       writeCachedProfile(user.uid, { full_name: name, username: cached.username || name, email, avatar_url: avatar, terms_accepted: false });
@@ -17615,7 +17650,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   };
 
   function renderChatMessagesIntoMainFeed() {
-    chatContainer.innerHTML = "";
+    chatContainer.replaceChildren();
+    restoreGuestWelcome();
     let previousUserPrompt = "";
     let previousFile = null;
     chatHistory.forEach((m,index) => {
@@ -18661,7 +18697,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (lastLoadedAuthUid !== nextUid) {
       stopQovarkChatHistorySync();
       clearAccountScopedWorkspace({ identityChanged });
-      activateFastChatIdentity(nextUid);
+      activateFastChatIdentity(nextUid,{freshGuest:!nextUid&&Boolean(previousUid||activeFastChatOwnerUid)});
       if (nextUid) restoreOfflineWorkspaceSnapshot(nextUid);
       lastLoadedAuthUid = nextUid;
     }
@@ -18677,13 +18713,14 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       hideQovarkAppLockShield();
       texterProfile = null; texterWorkspaceLoaded = false; texterAlertsLoaded = false;
       texterSecurityPin = null;
-      if (accountBtn) accountBtn.innerHTML = '<i class="fa-regular fa-user"></i>';
+      if (accountBtn) accountBtn.innerHTML = '<i class="qv-local-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></i>';
       document.getElementById("historyAccountStatus").textContent = "Sign in to sync chats across devices.";
+      returnToGuestFastChat(identityChanged);
       await loadPxxlAlerts();
       if ((auth.currentUser?.uid || null) !== nextUid) return;
       return;
     }
-    if (accountBtn) accountBtn.innerHTML = user.photoURL ? `<img src="${escapeHTML(user.photoURL)}" class="avatar-img" alt="Profile">` : '<i class="fa-regular fa-user"></i>';
+    if (accountBtn) accountBtn.innerHTML = user.photoURL ? `<img src="${escapeHTML(user.photoURL)}" class="avatar-img" alt="Profile">` : '<i class="qv-local-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></i>';
     try {
       const qovarkEmailReady = await ensureQovarkEmailVerification(user, "session");
       if (!qovarkEmailReady) {
@@ -18876,7 +18913,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     resetChatAttachment();
     activeFastChatId = createFastChatId();
     try{localStorage.setItem(qovarkNewChatPendingKey(uid),"true");}catch{}
-    chatHistory = []; latestAIText = ""; chatContainer.innerHTML = "";
+    chatHistory = []; latestAIText = ""; chatContainer.replaceChildren();restoreGuestWelcome();
     editingUserMessageId = null;
     const fromConversationRail=btn.closest('#qvContextRail[data-mode="conversations"]');
     taskSidebar?.exitContext?.();
@@ -19139,7 +19176,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   // the initial persisted auth state has settled.
   await window.__TEXTER_AUTH_READY;
   currentUser = auth.currentUser || null;
-  if (!currentUser) window.__qovarkReleaseComposer?.();
+  if (!currentUser) {window.__qovarkReleaseComposer?.();returnToGuestFastChat();}
   window.__TEXTER_AUTH_RESTORED = true;
   window.__TEXTER_MODULE_READY = true;
   window.__qovarkStartupHud?.("ready");
