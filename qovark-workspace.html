@@ -8636,7 +8636,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 <link rel="stylesheet" href="./workspace-attachments.css?v=20261228.intake">
 <link rel="stylesheet" href="./workspace-security.css?v=20261224.full-page">
 <link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261228.workspace-guide">
-<link rel="stylesheet" href="./workspace-input-limits.css?v=20261228.ai-actions">
+<link rel="stylesheet" href="./workspace-input-limits.css?v=20261228.chat-footer">
 <script src="./workspace-viewport.js?v=20261228.workspace-guide"></script>
 <link rel="stylesheet" href="./workspace-beta-usage.css?v=20261224.locked-ledger">
 <script src="./workspace-beta-usage.js?v=20261225.customer-copy"></script>
@@ -10134,6 +10134,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     shareButton.title = "Share response";
     shareButton.innerHTML = '<i class="fa-solid fa-share-nodes"></i>';
     bar.appendChild(shareButton);
+    addQovarkAIPrinciple(bar);
     return bar;
   }
 
@@ -11085,7 +11086,6 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     msgDiv.removeAttribute("aria-live");
     msgDiv.dataset.messageId = assistantEntry.id;
     msgDiv.innerHTML = formatAIText(text);
-    addQovarkAIPrinciple(msgDiv);
     msgDiv.appendChild(buildAIActionBar(assistantEntry.id));
     const outputIntent = analyzeQovarkOutputIntent(originalPrompt);
     if (outputIntent.conflict) addFastChatFormatConflictNotice(msgDiv);
@@ -11489,12 +11489,10 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       if((auth.currentUser?.uid||null)!==retryUid||activeFastChatId!==retryChatId||retryToken!==activeFastChatSendToken||String(chatHistory.at(-1)?.id||chatHistory.at(-1)?.timestamp||"")!==retryMessageId)return;
       if (answer === null) {
         message.innerHTML = formatAIText(previousAnswer || "Could not get a new response.");
-        addQovarkAIPrinciple(message);
         message.appendChild(buildAIActionBar(message.dataset.messageId || ""));
         showToast("Reload failed. Check connection.");
       } else {
         message.innerHTML = formatAIText(answer);
-        addQovarkAIPrinciple(message);
         message.appendChild(buildAIActionBar(message.dataset.messageId || ""));
         aiMessageMeta.set(message, meta);
         latestAIText = answer;
@@ -17805,7 +17803,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       d.className = `message ${m.sender === "user" ? "user-message" : "ai-message"}`;
       if (m.sender === "ai") {
         d.dataset.messageId = String(m.id || m.timestamp || "");
-        d.innerHTML = formatAIText(m.text); addQovarkAIPrinciple(d); d.appendChild(buildAIActionBar(d.dataset.messageId));
+        d.innerHTML = formatAIText(m.text); d.appendChild(buildAIActionBar(d.dataset.messageId));
         const requestedFormat = detectChatOutputPreference(previousUserPrompt);
         if (requestedFormat) addFastChatExportPreference(d, m.text || "", requestedFormat);
         if (previousUserPrompt.includes("📎") || shouldRecommendDeepAnalysis(previousUserPrompt,previousFile)) {

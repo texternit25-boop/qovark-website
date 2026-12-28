@@ -21,3 +21,11 @@ body #appContent > #inputArea:has(.qv-intake-hint:not([hidden])){flex-direction:
 #chatArea .ai-message > .ai-action-bar{display:flex!important}
 #chatArea .message .user-action-bar button[hidden],#chatArea .message .ai-action-bar button[hidden]{display:none!important}
 #chatArea .user-message:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+
+/* Use one assistant footer and one separator, keeping the original verification note. */
+#chatArea .ai-message > .ai-action-bar{margin-top:8px!important;padding-top:7px!important;gap:6px!important;flex-wrap:wrap!important}
+#chatArea .ai-message > .ai-action-bar > .qovark-ai-principle{display:block!important;flex:1 1 144px;min-width:0!important;max-width:100%!important;border:0!important;margin:0 0 0 auto!important;padding:0!important;text-align:end;font-size:10px;line-height:1.35;overflow-wrap:normal}
+@media(max-width:480px){
+  #chatArea .ai-message > .ai-action-bar{gap:5px!important}
+  #chatArea .ai-message > .ai-action-bar > .qovark-ai-principle{flex-basis:126px;text-align:start}
+}
