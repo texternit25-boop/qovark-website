@@ -15,8 +15,9 @@ body #appContent > #inputArea:has(.qv-intake-hint:not([hidden])){flex-direction:
 #appContent #inputArea:has(.qv-intake-hint:not([hidden])) .input-box{width:100%!important;max-width:100%!important;flex:none!important}
 #appContent #inputArea #actionBtn.send-mode[data-intake-blocked]{background:var(--surface)!important;color:var(--text-muted)!important;border-color:var(--border)!important;opacity:.75!important;cursor:not-allowed!important}
 
-/* Message controls stay out of the transcript until the message is selected. */
-#chatArea .message > .user-action-bar,#chatArea .message > .ai-action-bar{display:none!important}
-#chatArea .message.qv-message-actions-open > .user-action-bar,#chatArea .message.qv-message-actions-open > .ai-action-bar{display:flex!important}
+/* User message controls open on selection; assistant controls remain visible. */
+#chatArea .user-message > .user-action-bar{display:none!important}
+#chatArea .user-message.qv-message-actions-open > .user-action-bar{display:flex!important}
+#chatArea .ai-message > .ai-action-bar{display:flex!important}
 #chatArea .message .user-action-bar button[hidden],#chatArea .message .ai-action-bar button[hidden]{display:none!important}
-#chatArea .message:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+#chatArea .user-message:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
