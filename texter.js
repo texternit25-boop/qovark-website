@@ -151,7 +151,7 @@
         guidedRoute=route;if(route===uploadPath)uploadState=state;else sampleState=state;guidedState=state;guidedToken=crypto.randomUUID();
         guidedFrame=document.createElement('iframe');guidedFrame.title='Guided Smart Recheck workflow';
         guidedFrame.setAttribute('sandbox','allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox');
-        guidedFrame.src='./qovark-guided-recheck.html?v=20261226.direct-source';
+        guidedFrame.src='./qovark-guided-recheck.html?v=20261228.intake';
         if(guidedDialog.open)return;
         if(root.open)close();
         guidedDialog.append(guidedFrame);api.suppressAssistant?.();services.scrollTop=0;services.dataset.guidedOpen='true';app.dataset.guidedRecheck='true';guidedDialog.show();guidedClose.focus({preventScroll:true});

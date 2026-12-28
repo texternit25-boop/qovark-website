@@ -26,11 +26,16 @@
     const form=page.querySelector('form'),fields=form.querySelector('fieldset'),status=page.querySelector('.sa-status'),list=page.querySelector('.sa-list');
     const refreshButton=page.querySelector('[data-sa-refresh]');
     const source=form.elements.source;
-    const uploadStatus=root.mountWorkspaceUpload?.(source,'Choose supporting document')||(()=>{});
+    const uploadStatus=root.mountWorkspaceUpload?.(source,'Choose supporting document',{
+      validate:files=>files.length!==1?"Choose one TXT or CSV file up to 4 KB.":root.QovarkInputLimits.chatFileIssue({name:files[0].name,type:/\.csv$/i.test(files[0].name)?"text/csv":"text/plain",size:files[0].size},true),
+      hint:'One UTF-8 TXT or CSV · up to 4 KB',
+      validateBytes:bytes=>root.QovarkInputLimits.betaTextIssue(bytes),
+      onState:()=>paint()
+    })||(()=>{});
     let owner=null,ticket=0,requestId=null,canPrepare=false,pending=false,listRequest=null,saveRequest=null;
     const valid=(epoch,uid)=>ticket===epoch&&owner===uid&&api.uid()===uid;
     const current=()=>owner&&api.uid()===owner;
-    const paint=()=>{fields.disabled=!canPrepare||pending;refreshButton.disabled=pending;};
+    const paint=()=>{fields.disabled=!canPrepare||pending;refreshButton.disabled=pending;form.querySelector('[type="submit"]').disabled=!canPrepare||pending||uploadStatus.ready?.()===false||!source.files.length;};
     function message(value){status.textContent=value;}
     function stateText(task){
       const record=Array.isArray(task.analysis)?task.analysis[0]:task.analysis;
@@ -87,7 +92,8 @@
       event.preventDefault();if(!current()||pending||!canPrepare)return;
       const file=source.files[0];
       if(!file||source.files.length!==1||! /\.(txt|csv)$/i.test(file.name)||file.size<1||file.size>4096){message('Choose one TXT or CSV file up to 4 KB.');return;}
-      const data=new FormData(form);data.set('requestId',requestId||=crypto.randomUUID());
+      if(uploadStatus.ready?.()===false){message(uploadStatus.issue?.()||"Wait until the source is ready.");return;}
+      const data=new FormData(form);data.set("source",new File([file],file.name,{type:/\.csv$/i.test(file.name)?"text/csv":"text/plain",lastModified:file.lastModified}));data.set('requestId',requestId||=crypto.randomUUID());
       const uid=owner,epoch=ticket;const controller=new AbortController();saveRequest=controller;pending=true;paint();message('Saving the confirmed scope and source…');uploadStatus('Preparing document…');
       try{
         const {task}=await api.request(endpoint,{method:'POST',body:data,signal:controller.signal});

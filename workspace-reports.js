@@ -149,7 +149,9 @@
     const manual=get('.tr-manual-edit');
     const manualInput=manual.elements.content;
     let manualRequest=null,manualSaving=false;
-    const uploadStatus = window.mountWorkspaceUpload(revision.elements.files,'Add supporting files');
+    const uploadStatus = window.mountWorkspaceUpload(revision.elements.files,'Add supporting files',{
+      onState:({ready})=>{const button=revision.querySelector('[type=submit]');if(button&&!revision.hidden&&!submitting)button.disabled=!ready;}
+    });
     const time = value => value ? new Date(value).toLocaleString() : '—';
     const state = {id:null,owner:null,kind:'draft',version:null,item:null,report:null,list:null,epoch:0,selection:0};
     let submitting = false, approvePending = false, revisionRequest = null;
@@ -541,6 +543,7 @@
       event.preventDefault();
       if (!api.processing || !manual.hidden) return;
       if (!current(state.epoch)||!state.report||submitting||!revision.elements.credit.checked) return;
+      if(uploadStatus.ready?.()===false){note(uploadStatus.issue?.()||'Wait until supporting files are ready.');return;}
       const epoch=state.epoch, selection=state.selection;
       const body=new FormData(revision);
       if (!revision.elements.files.files.length) body.delete('files');
