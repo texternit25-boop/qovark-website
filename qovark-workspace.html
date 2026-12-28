@@ -8613,6 +8613,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 
 <link rel="stylesheet" href="./workspace-controls.css?v=20261223.picker">
 <script src="./workspace-input-limits.js?v=20261228.intake"></script>
+<script src="./workspace-chat-title.js?v=20261228.title-policy"></script>
 <script src="./workspace-controls.js?v=20261228.actions"></script>
 <script src="./workspace-capabilities.js"></script>
 <link rel="stylesheet" href="./workspace-registration.css?v=20261224.closed-registration">
@@ -15808,12 +15809,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       setQovarkSettingsReturnPending(false);
       setSettingsPanelOpen(false);
       closeAllOverlays();
-    } else {
-      stopQovarkHistoryTitleRefresh();
     }
     historyOverlayEl?.classList.toggle("open", open);
     historyOverlayEl?.setAttribute("aria-hidden", String(!open));
-    if (open) startQovarkHistoryTitleRefresh();
     if (open) { refreshWork(organizer); syncWork(organizer); }
   }
   document.getElementById("openChatHistoryBtn")?.addEventListener("click", event => {
@@ -15846,18 +15844,22 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   });
 
   function deriveChatTitle(messages) {
-    const greetingOnly = /^(?:hi|hey|hello|hiya|good morning|good afternoon|good evening|good night|morning|how are you|what's up|what's going on|yo|sup|greetings|thanks|thank you)[\s!.?,]*$/i;
-    for (const item of messages || []) {
-      if (item.sender !== "user") continue;
-      let text = String(item.text || "").replace(/\s+/g, " ").trim();
-      text = text.replace(/^(?:(?:hi|hey|hello|hiya|greetings|morning|good morning|good afternoon|good evening|good night)(?:\s+there)?[,!\s.-]+)+/i, "").trim();
-      if (!text || greetingOnly.test(text)) continue;
-      text = text.replace(/^(?:please|can you|could you|would you|i need you to|help me)\s+/i, "").trim();
-      if (!text || greetingOnly.test(text)) continue;
-      const sentence = text.split(/(?<=[.!?])\s+/)[0] || text;
-      return sentence.slice(0, 72).replace(/[.!?]+$/, "") || "New conversation";
-    }
-    return "New conversation";
+    return window.QovarkChatTitle?.derive(messages)||"New conversation";
+  }
+
+  function qovarkTitleProvisional(title){
+    return window.QovarkChatTitle?.isProvisional(title)??(!String(title||"").trim()||String(title)==="New conversation");
+  }
+
+  function qovarkChooseHistoryTitle(previous,older){
+    const p=previous||{},o=older||{};
+    const clean=value=>window.QovarkChatTitle?.cleanSaved(value)??String(value||"").trim();
+    const pt=clean(p.title),ot=clean(o.title);
+    const pReal=pt&&!qovarkTitleProvisional(pt),oReal=ot&&!qovarkTitleProvisional(ot);
+    const pSaved=pReal&&(p.titleSource==="ai"||Boolean(p.titleUpdatedAt)),oSaved=oReal&&(o.titleSource==="ai"||Boolean(o.titleUpdatedAt));
+    const chosen=pSaved?p:oSaved?o:oReal?o:pReal?p:ot?o:p;
+    const title=clean(chosen.title)||"New conversation";
+    return {title,titleSource:chosen.titleSource||"extractive",titleUpdatedAt:chosen.titleUpdatedAt||null,titleProvisional:qovarkTitleProvisional(title)};
   }
 
   function persistFastChat() {
@@ -15886,7 +15888,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
           if(!id)continue;
           const previous=allItems.get(id);
           allItems.set(id,previous?{
-            ...previous,...item,
+            ...previous,...item,...qovarkChooseHistoryTitle(previous,item),
             updatedAt:[previous.updatedAt,item.updatedAt].filter(Boolean).sort().at(-1)||null
           }:item);
         }
@@ -15902,7 +15904,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
           if(!localItem?.dirty||!localItem.chatId)continue;
           const id=String(localItem.chatId);
           const existing=allItems.get(id);
-          allItems.set(id,existing?{...existing,title:localItem.title||existing.title,updatedAt:[existing.updatedAt,localItem.updatedAt].filter(Boolean).sort().at(-1)||null}:{...localItem,chatId:id,localOnly:true});
+          allItems.set(id,existing?{...existing,...qovarkChooseHistoryTitle(existing,localItem),updatedAt:[existing.updatedAt,localItem.updatedAt].filter(Boolean).sort().at(-1)||null}:{...localItem,chatId:id,localOnly:true});
         }
       }catch{}
       const items=Array.from(allItems.values()).sort((a,b)=>String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")));
@@ -17400,41 +17402,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
   // Cached history view: refresh quietly, and rebuild rows only when data changes.
   let qovarkHistoryCacheState = { uid:null, items:[], fetchedAt:0, pending:null, cloudAvailable:false };
-  let qovarkHistoryTitleRefreshTimer = null;
-  let qovarkHistoryTitleRefreshAttempts = 0;
-
-  function stopQovarkHistoryTitleRefresh() {
-    if (qovarkHistoryTitleRefreshTimer) clearInterval(qovarkHistoryTitleRefreshTimer);
-    qovarkHistoryTitleRefreshTimer = null;
-    qovarkHistoryTitleRefreshAttempts = 0;
-  }
-
-  // AI title generation runs safely in the backend after messages are saved.
-  // Refresh cached history while the panel is visible so saved titles appear
-  // without requiring a manual close/reopen or a page reload.
-  function startQovarkHistoryTitleRefresh() {
-    stopQovarkHistoryTitleRefresh();
-    qovarkHistoryTitleRefreshTimer = setInterval(() => {
-      if (!historyOverlayEl?.classList.contains("open")) {
-        stopQovarkHistoryTitleRefresh();
-        return;
-      }
-      const uid = auth.currentUser?.uid || null;
-      if (!uid || qovarkHistoryCacheState.uid !== uid) return;
-      const waitingForTitles = qovarkHistoryCacheState.items.some(item =>
-        item?.titleSource !== "ai" && Number(item?.messageCount || 0) >= 2
-      );
-      if (!waitingForTitles || qovarkHistoryTitleRefreshAttempts >= 10) {
-        stopQovarkHistoryTitleRefresh();
-        return;
-      }
-      qovarkHistoryTitleRefreshAttempts++;
-      renderFastChatHistory({ force:true }).catch(error =>
-        console.warn("QOVARK chat-title refresh:", error?.message || error)
-      );
-    }, 12000);
-  }
-
+  // Titles are computed locally and immediately; no extra background title polling.
   function qovarkHistoryCompactPreview(value, maxLength = 92) {
     const clean = String(value || "")
       .replace(new RegExp("\\x60{3}[\\s\\S]*?\\x60{3}", "g"), "Code response")
@@ -17469,16 +17437,12 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         const localPreview = messages.filter(message => message.sender === "ai").slice(-1)[0]?.text || messages.find(message => message.sender === "user")?.text || "";
         const previous = map.get(chatId);
         const derivedLocalTitle = deriveChatTitle(messages);
-        const localTitle = derivedLocalTitle !== "New conversation"
-          ? derivedLocalTitle
-          : (localItem.title && !/^(?:hi|hey|hello|hiya|good morning|good afternoon|good evening|good night|morning|how are you|what's up|what's going on|yo|sup|greetings|thanks|thank you)[\\s!.?,]*$/i.test(String(localItem.title).trim())
-              ? localItem.title
-              : (previous?.title || "New conversation"));
-        const preserveAiTitle = previous?.titleSource === "ai" && previous?.title;
+        const localTitle = !qovarkTitleProvisional(derivedLocalTitle)?derivedLocalTitle
+          :(!qovarkTitleProvisional(localItem.title)?localItem.title:derivedLocalTitle);
+        const choice=qovarkChooseHistoryTitle(previous,{title:localTitle,titleSource:"extractive"});
         map.set(chatId, previous ? {
           ...previous,
-          title: preserveAiTitle ? previous.title : localTitle,
-          titleSource: preserveAiTitle ? "ai" : (previous.titleSource || "extractive"),
+          ...choice,
           preview: localPreview || previous.preview || "",
           messageCount:Math.max(Number(previous.messageCount || 0), messages.length),
           updatedAt:localItem.updatedAt || previous.updatedAt
@@ -17491,12 +17455,17 @@ Size: ${activeViewedFile.size || 'N/A'}`,
 
     const activeId = String(activeFastChatId || "");
     const activeMessages = Array.isArray(chatHistory) ? chatHistory : [];
-    if (activeId && activeMessages.length && !map.has(activeId)) {
-      map.set(activeId, {
-        chatId:activeId, title:deriveChatTitle(activeMessages),
-        preview:activeMessages.find(message => message.sender === "ai")?.text || activeMessages.find(message => message.sender === "user")?.text || "",
-        messageCount:activeMessages.length, updatedAt:new Date().toISOString(), localOnly:true
-      });
+    if (activeId && activeMessages.length) {
+      const current=map.get(activeId),derived=deriveChatTitle(activeMessages);
+      if(!current){
+        map.set(activeId,{
+          chatId:activeId,title:derived,titleSource:"extractive",titleProvisional:qovarkTitleProvisional(derived),
+          preview:activeMessages.find(message=>message.sender==="ai")?.text||activeMessages.find(message=>message.sender==="user")?.text||"",
+          messageCount:activeMessages.length,updatedAt:new Date().toISOString(),localOnly:true
+        });
+      }else if(qovarkTitleProvisional(current.title)&&!qovarkTitleProvisional(derived)){
+        map.set(activeId,{...current,title:derived,titleSource:"extractive",titleUpdatedAt:null,titleProvisional:false});
+      }
     }
     return Array.from(map.values()).sort((a,b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
   }
@@ -17637,11 +17606,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
             else {
               const previousTime = Date.parse(previous.updatedAt || "") || 0;
               const nextTime = Date.parse(raw.updatedAt || "") || 0;
-              const previousAiTitle = previous.titleSource === "ai" && String(previous.title || "").trim();
-              const rawAiTitle = raw.titleSource === "ai" && String(raw.title || "").trim();
-              const mergedTitle = previousAiTitle ? previous.title : (rawAiTitle ? raw.title : (raw.title || previous.title));
-              const mergedTitleSource = previousAiTitle || rawAiTitle ? "ai" : (raw.titleSource || previous.titleSource || "extractive");
-              allItems.set(chatId,{...previous,...raw,chatId,title:mergedTitle,titleSource:mergedTitleSource,preview:previous.preview || raw.preview || "",
+              const choice=qovarkChooseHistoryTitle(previous,raw);
+              allItems.set(chatId,{...previous,...raw,chatId,...choice,preview:previous.preview || raw.preview || "",
                 messageCount:Math.max(Number(previous.messageCount || 0),Number(raw.messageCount || 0)),
                 updatedAt:new Date(Math.max(previousTime,nextTime)).toISOString()});
             }
