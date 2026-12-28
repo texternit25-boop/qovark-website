@@ -76,5 +76,7 @@ test('assistant verification note keeps its original wording and shares the acti
   assert.match(html,/note\.textContent = "QOVARK supports your workflow\. Verification matters\."/);
   const css=fs.readFileSync(path.join(__dirname,'../workspace-input-limits.css'),'utf8');
   assert.match(css,/\.ai-action-bar > \.qovark-ai-principle\{[^}]*border:0!important/);
-  assert.match(css,/\.ai-action-bar > \.qovark-ai-principle\{[^}]*margin:0 0 0 auto!important/);
+  assert.match(css,/\.ai-action-bar > \.qovark-ai-principle\{[^}]*flex:0 0 100%/);
+  assert.match(css,/\.ai-action-bar > \.qovark-ai-principle\{[^}]*margin:0!important/);
+  assert.match(html,/target\.prepend\(createQovarkAIPrinciple\(\)\)/);
 });
