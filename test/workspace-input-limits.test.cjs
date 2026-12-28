@@ -68,3 +68,13 @@ test('only user action bars collapse; AI response actions remain visible',()=>{
   assert.match(html,/event.key==="Enter"\|\|event.key===" "/);
   assert.match(html,/event.key==="Escape"/);
 });
+
+test('assistant verification note keeps its original wording and shares the action footer',()=>{
+  const build=html.slice(html.indexOf('  function buildAIActionBar('),html.indexOf('  const aiMessageMeta'));
+  assert.match(build,/addQovarkAIPrinciple\(bar\)/);
+  assert.doesNotMatch(html,/addQovarkAIPrinciple\((msgDiv|message|d)\)/);
+  assert.match(html,/note\.textContent = "QOVARK supports your workflow\. Verification matters\."/);
+  const css=fs.readFileSync(path.join(__dirname,'../workspace-input-limits.css'),'utf8');
+  assert.match(css,/\.ai-action-bar > \.qovark-ai-principle\{[^}]*border:0!important/);
+  assert.match(css,/\.ai-action-bar > \.qovark-ai-principle\{[^}]*margin:0 0 0 auto!important/);
+});
