@@ -18,7 +18,7 @@
         <label>Objective<textarea name="objective" required maxlength="3000" rows="3" placeholder="What should the report establish?"></textarea></label>
         <label>Requirements <span class="sa-optional">(optional)</span><textarea name="requirements" maxlength="3000" rows="2" placeholder="Audience, details or constraints"></textarea></label>
         <label>Expected output<select name="output" required aria-label="Expected output"><option value="">Choose format</option><option value="txt">Plain text</option><option value="pdf">PDF</option></select></label>
-        <div class="sa-source"><label for="saSource">Supporting document</label><input id="saSource" name="source" type="file" required accept=".txt,.csv,text/plain,text/csv"><small>Current intake: one UTF-8 TXT or CSV, up to 4 KB.</small></div>
+        <div class="sa-source"><label for="saSource">Supporting document</label><input id="saSource" name="source" type="file" required accept=".txt,.csv,text/plain,text/csv"><small>Supported formats: TXT or CSV.</small></div>
         <button type="submit" class="dw-btn primary-submit">Continue to review</button>
       </fieldset></form><p class="sa-status" role="status" aria-live="polite"></p>
       </section><section class="sa-card sa-saved" aria-labelledby="sa-saved-title"><div class="sa-saved-head"><h2 id="sa-saved-title">Saved analyses</h2><button type="button" class="page-action-btn" data-sa-refresh>Refresh</button></div><div class="sa-list"></div><details class="sa-archived" hidden><summary>Archived preparations</summary><div class="sa-archive-list"></div></details></section></div>
@@ -28,7 +28,6 @@
     const source=form.elements.source;
     const uploadStatus=root.mountWorkspaceUpload?.(source,'Choose supporting document',{
       validate:files=>files.length!==1?"Choose one TXT or CSV file up to 4 KB.":root.QovarkInputLimits.chatFileIssue({name:files[0].name,type:/\.csv$/i.test(files[0].name)?"text/csv":"text/plain",size:files[0].size},true),
-      hint:'One UTF-8 TXT or CSV · up to 4 KB',
       validateBytes:bytes=>root.QovarkInputLimits.betaTextIssue(bytes),
       onState:()=>paint()
     })||(()=>{});

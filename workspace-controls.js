@@ -58,7 +58,7 @@
       phase=next;problem=issue;
       field.toggleAttribute("data-preparing",phase==="preparing");
       field.toggleAttribute("data-invalid",phase==="invalid");
-      status.textContent=issue||(phase==="preparing"?"Preparing files…":phase==="ready"?"Ready to send":options.hint||"Up to 5 files · 20 MB each · 50 MB total");
+      status.textContent=issue||(phase==="preparing"?"Preparing files…":phase==="ready"?"Ready to send":options.hint||"");
       options.onState?.({phase,issue,ready:phase==="ready"||phase==="empty"});
     }
     async function selected(){

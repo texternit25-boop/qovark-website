@@ -318,7 +318,7 @@ function uploadFilesView(){
  const intakeMessage=intakeIssue?'Remove '+intakeIssue.name+': unsupported format, empty file, or larger than '+Math.floor((serverState.limits?.fileBytes||262144)/1024)+' KB.':'';
  const drop=append(panel,'div','drop');
  append(drop,'span','glyph','↥');append(drop,'h3','','Upload files');
- append(drop,'p','','TXT, CSV, Word, Excel, searchable PDF'+(serverState.limits?.localOcr?', PNG, JPEG and scanned PDF':'')+' · 256 KiB per file · short extracts only.');
+ append(drop,'p','','TXT, CSV, Word, Excel, searchable PDF'+(serverState.limits?.localOcr?', PNG, JPEG and scanned PDF':'')+' · Short extracts only.');
  const doc=append(drop,'input');doc.type='file';doc.accept=formats;doc.hidden=true;doc.setAttribute('aria-label','Choose report document');
  button(drop,uploadDocument?'Replace document':'Choose document','primary',()=>doc.click(),reading);
  doc.onchange=()=>{if(doc.files.length){uploadDocument=doc.files[0];invalidateUpload();render()}};

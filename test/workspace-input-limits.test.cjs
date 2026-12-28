@@ -24,5 +24,44 @@ test('the real send entry checks preparation before acquiring locks, and selecti
  assert.match(stage,/if\(!prep.current\(\)\)return/);
  assert.match(stage,/await file.arrayBuffer\(\)/);
  assert.match(html,/actionBtn\.disabled=Boolean\(issue\)/);
- assert.match(html,/qovarkBetaUsage\?\.subscribe\(\(\)=>paintFastChatIntake\(\)\)/);
+ assert.match(html,/qovarkBetaUsage\?\.subscribe\(\(\)=>\{paintFastChatIntake\(\);syncFastChatHistoryActions\(\);\}\)/);
+});
+test('quiet composer keeps explicit validation and preparation while showing no character counter',()=>{
+  const body=html.slice(html.indexOf('  function paintFastChatIntake()'),html.indexOf('  function updateActionButton()'));
+  assert.doesNotMatch(html,/fastChatInputCount/);
+  assert.match(body,/row\.hidden=!label/);
+  assert.match(body,/Ready to send/);
+  assert.match(body,/chatTextIssue/);
+  assert.match(body,/actionBtn\.disabled=Boolean\(issue\)/);
+  assert.doesNotMatch(body,/toLocaleString|One document up to/);
+  const uploads=fs.readFileSync(path.join(__dirname,'../workspace-controls.js'),'utf8');
+  assert.doesNotMatch(uploads,/Up to 5 files/);
+  assert.match(uploads,/Preparing files…/);
+  assert.match(uploads,/Ready to send/);
+  assert.match(uploads,/state\("invalid",issue\)/);
+});
+test('replay is available only for latest eligible turn, not past messages or busy or missing file requests',()=>{
+  const vm=require('node:vm');
+  const source=html.slice(html.indexOf('  function fastChatRetryAllowed('),html.indexOf('  function syncFastChatHistoryActions('));
+  const ctx={isTyping:false,activeFastChatSendLock:null,qovarkBetaUsage:{isMetered:()=>false},chatHistory:[{sender:'user',id:'u1',text:'one'},{sender:'ai',id:'a1',text:'reply'},{sender:'user',id:'u2',text:'two'},{sender:'ai',id:'a2',text:'reply'}]};
+  vm.createContext(ctx);vm.runInContext(source,ctx);
+  assert.equal(ctx.fastChatRetryAllowed('user','u1'),false);
+  assert.equal(ctx.fastChatRetryAllowed('user','u2'),false);
+  assert.equal(ctx.fastChatRetryAllowed('ai','a1'),false);
+  assert.equal(ctx.fastChatRetryAllowed('ai','a2'),true);
+  ctx.chatHistory.push({sender:'user',id:'u3',text:'pending'});
+  assert.equal(ctx.fastChatRetryAllowed('user','u3'),true);
+  assert.equal(ctx.fastChatRetryAllowed('ai','a2'),false);
+  ctx.isTyping=true;assert.equal(ctx.fastChatRetryAllowed('user','u3'),false);
+  ctx.isTyping=false;ctx.chatHistory.at(-1).text='📎 lost.csv';assert.equal(ctx.fastChatRetryAllowed('user','u3'),false);
+  assert.match(html,/if\(!fastChatRetryAllowed\('user',messageId\)\)return/);
+  assert.match(html,/if\(!fastChatRetryAllowed\("ai",message.dataset.messageId\)\)return/);
+});
+test('action bars remain collapsed until a message is selected',()=>{
+  const css=fs.readFileSync(path.join(__dirname,'../workspace-input-limits.css'),'utf8');
+  assert.match(css,/\.message > \.user-action-bar,#chatArea \.message > \.ai-action-bar\{display:none!important\}/);
+  assert.match(css,/\.message\.qv-message-actions-open > \.user-action-bar/);
+  assert.match(html,/toggleFastChatMessageActions\(message\)/);
+  assert.match(html,/event.key==="Enter"\|\|event.key===" "/);
+  assert.match(html,/event.key==="Escape"/);
 });

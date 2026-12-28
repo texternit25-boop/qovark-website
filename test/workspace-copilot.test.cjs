@@ -157,7 +157,7 @@ test('shared select picker preserves original selects and excludes hidden/state-
  assert.match(js,/select\.selectedIndex=index;closePicker\(\);syncRecord\(record\)/);
  assert.match(js,/if\(changed\)\{select\.dispatchEvent\(new Event\('input',\{bubbles:true\}\)\);select\.dispatchEvent\(new Event\('change',\{bubbles:true\}\)\)/);
  assert.match(js,/d\.showModal\(\)/);assert.match(css,/\.qv-picker-dialog\[open\]\{display:flex/);
- assert.match(html,/workspace-controls\.js\?v=20261228\.intake/);
+ assert.match(html,/workspace-controls\.js\?v=20261228\.actions/);
 });
 test('account fields maintain existing validation and full-sized single-border styling',()=>{
  const html=read('qovark-workspace.html'),css=read('workspace-final-polish.css');

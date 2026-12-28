@@ -7048,11 +7048,11 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 
   <!-- INPUT AREA -->
   <div class="input-area" id="inputArea">
-    <div class="qv-intake-hint" id="fastChatIntakeHint" hidden><span id="fastChatIntakeStatus" role="status" aria-live="polite"></span><span id="fastChatInputCount"></span></div>
+    <div class="qv-intake-hint" id="fastChatIntakeHint" hidden><span id="fastChatIntakeStatus" role="status" aria-live="polite"></span></div>
     <div class="input-box">
       <div id="attachmentPreview" class="attachment-preview"></div>
       <button type="button" class="plus-btn" id="plusBtn" aria-label="Attach to Fast Chat" title="Attach" aria-haspopup="dialog" aria-expanded="false" aria-controls="bottomSheet"><svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
-      <textarea id="userInput" rows="1" placeholder="Ask QOVARK..." aria-describedby="fastChatInputCount fastChatIntakeStatus"></textarea>
+      <textarea id="userInput" rows="1" placeholder="Ask QOVARK..." aria-describedby="fastChatIntakeStatus"></textarea>
       <div class="input-tools">
         <button type="button" class="tool-btn" id="speakToggle" title="Open TEXTER voice" aria-label="Open TEXTER voice" aria-haspopup="dialog">
           <svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg>
@@ -8613,7 +8613,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 
 <link rel="stylesheet" href="./workspace-controls.css?v=20261223.picker">
 <script src="./workspace-input-limits.js?v=20261228.intake"></script>
-<script src="./workspace-controls.js?v=20261228.intake"></script>
+<script src="./workspace-controls.js?v=20261228.actions"></script>
 <script src="./workspace-capabilities.js"></script>
 <link rel="stylesheet" href="./workspace-registration.css?v=20261224.closed-registration">
 <script src="./workspace-registration.js?v=20261224.closed-registration"></script>
@@ -8621,12 +8621,12 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 <script src="./scope-intake.js"></script>
 <script src="./task-scope.js?v=20261225.customer-copy"></script>
 <link rel="stylesheet" href="./task-analysis.css">
-<script src="./task-analysis.js?v=20261228.intake"></script>
+<script src="./task-analysis.js?v=20261228.actions"></script>
 <link rel="stylesheet" href="./standalone-analysis.css?v=20261226.standalone">
-<script src="./standalone-analysis.js?v=20261228.intake"></script>
+<script src="./standalone-analysis.js?v=20261228.actions"></script>
 <link rel="stylesheet" href="./workspace-reports.css?v=20261223.manual-edit">
 <link rel="stylesheet" href="./texter.css?v=20261226.direct-source">
-<script src="./texter.js?v=20261228.intake"></script>
+<script src="./texter.js?v=20261228.actions"></script>
 <link rel="stylesheet" href="./workspace-copilot.css?v=20261225.list-fallback">
 <script src="./workspace-copilot.js?v=20261225.assisted-controls"></script>
 <script src="./workspace-reports.js?v=20261228.intake"></script>
@@ -8636,7 +8636,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 <link rel="stylesheet" href="./workspace-attachments.css?v=20261228.intake">
 <link rel="stylesheet" href="./workspace-security.css?v=20261224.full-page">
 <link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261228.workspace-guide">
-<link rel="stylesheet" href="./workspace-input-limits.css?v=20261228.intake">
+<link rel="stylesheet" href="./workspace-input-limits.css?v=20261228.actions">
 <script src="./workspace-viewport.js?v=20261228.workspace-guide"></script>
 <link rel="stylesheet" href="./workspace-beta-usage.css?v=20261224.locked-ledger">
 <script src="./workspace-beta-usage.js?v=20261225.customer-copy"></script>
@@ -10125,7 +10125,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       <button type="button" data-ai-action="copy" aria-label="Copy response" title="Copy"><i class="fa-regular fa-copy"></i></button>
       <button type="button" data-ai-action="like" data-message-id="${escapeHTML(messageId)}" aria-label="Helpful" title="Helpful"><i class="fa-regular fa-thumbs-up"></i></button>
       <button type="button" data-ai-action="dislike" data-message-id="${escapeHTML(messageId)}" aria-label="Not helpful" title="Not helpful"><i class="fa-regular fa-thumbs-down"></i></button>
-      <button type="button" data-ai-action="retry" aria-label="Regenerate response" title="Regenerate"><i class="fa-solid fa-rotate-right"></i></button>`;
+      <button type="button" hidden disabled data-ai-action="retry" aria-label="Regenerate response" title="Regenerate"><i class="fa-solid fa-rotate-right"></i></button>`;
     const shareButton = document.createElement("button");
     shareButton.type = "button";
     shareButton.dataset.aiAction = "share";
@@ -10156,6 +10156,52 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     if (wh) wh.classList.add('hidden-welcome-hud');
   }
 
+  function fastChatRetryAllowed(sender,messageId) {
+    if (isTyping || activeFastChatSendLock !== null || qovarkBetaUsage?.isMetered()) return false;
+    const latest=chatHistory.at(-1);
+    if (!messageId || !latest || latest.sender!==sender || String(latest.id||latest.timestamp||"")!==String(messageId||"")) return false;
+    // Replaying a file turn without the original attachment would be misleading.
+    const prompt=sender==="user"?latest:chatHistory.at(-2);
+    return !String(prompt?.text||"").includes("📎");
+  }
+
+  function syncFastChatHistoryActions() {
+    chatContainer.querySelectorAll('.message > .user-action-bar, .message > .ai-action-bar').forEach(bar=>{
+      const message=bar.parentElement;
+      message.tabIndex=0;
+      message.setAttribute("role","group");
+      message.setAttribute("aria-label",message.classList.contains("user-message")?"Your message. Press Enter to show actions.":"QOVARK response. Press Enter to show actions.");
+      const sender=message.classList.contains("user-message")?"user":"ai";
+      const replay=bar.querySelector(sender==="user"?'[data-user-action="resend"]':'[data-ai-action="retry"]');
+      if(replay){const allowed=fastChatRetryAllowed(sender,message.dataset.messageId||replay.dataset.messageId);replay.hidden=!allowed;replay.disabled=!allowed;}
+    });
+  }
+
+  function toggleFastChatMessageActions(message,force) {
+    const open=Boolean(message?.querySelector(':scope > .user-action-bar, :scope > .ai-action-bar'))&&(force??!message.classList.contains("qv-message-actions-open"));
+    chatContainer.querySelectorAll(".qv-message-actions-open").forEach(item=>item.classList.remove("qv-message-actions-open"));
+    if(open)message.classList.add("qv-message-actions-open");
+  }
+
+  document.addEventListener("click",event=>{
+    const target=event.target;
+    if(!(target instanceof Element))return;
+    if(target.closest(".user-action-bar,.ai-action-bar"))return;
+    const message=target.closest("#chatArea .message");
+    if(!message){toggleFastChatMessageActions(null);return;}
+    if(target.closest("button,a,input,textarea,select,summary,[role=button]")||!window.getSelection()?.isCollapsed)return;
+    toggleFastChatMessageActions(message);
+  });
+
+  chatContainer.addEventListener("keydown",event=>{
+    const message=event.target.closest?.(".message");
+    if(!message)return;
+    if(event.key==="Escape"){toggleFastChatMessageActions(message,false);message.focus();return;}
+    if(event.target===message&&(event.key==="Enter"||event.key===" ")){
+      event.preventDefault();toggleFastChatMessageActions(message);
+    }
+  });
+
   function buildUserActionBar(entry) {
     const bar = document.createElement('div');
     bar.className = 'user-action-bar';
@@ -10164,6 +10210,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.userAction = action;
+      if(action==="resend"){button.hidden=true;button.disabled=true;}
       button.dataset.messageId = messageId;
       button.title = label;
       button.setAttribute("aria-label", label);
@@ -10221,6 +10268,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       chatHistory.push({ id: `msg_${Date.now()}_${Math.random().toString(36).slice(2,7)}`, text: String(text || ''), sender, timestamp: new Date().toISOString() });
     }
     chatContainer.appendChild(msgDiv);
+    syncFastChatHistoryActions();
     chatContainer.scrollTop = chatContainer.scrollHeight;
     updateScrollBottomButton();
     persistFastChat();
@@ -11042,6 +11090,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     else if (outputIntent.format) addFastChatExportPreference(msgDiv, text, outputIntent.format, originalPrompt);
     latestAIText = text;
     chatHistory.push(assistantEntry);
+    syncFastChatHistoryActions();
     persistFastChat();
     if (autoSpeakEnabled) speakText(text);
     chatContainer.scrollTop = chatContainer.scrollHeight;
@@ -11359,6 +11408,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
         updateActionButton();
         showToast('Edit your message, then tap Send to replace it and get a new response.');
       } else if (userButton.dataset.userAction === 'resend') {
+        if(!fastChatRetryAllowed('user',messageId))return;
         editingUserMessageId = messageId;
         userInput.value = String(entry.text || '');
         updateActionButton();
@@ -11412,6 +11462,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
         peerButtons.forEach(el => { el.disabled = false; });
       }
     } else if (button.dataset.aiAction === "retry") {
+      if(!fastChatRetryAllowed("ai",message.dataset.messageId))return;
       if(qovarkBetaUsage?.blocked('chat')){qovarkBetaUsage.open();return;}
       if(qovarkBetaUsage?.isMetered()){showToast('Start a new message instead.');return;}
       let meta = aiMessageMeta.get(message);
@@ -11420,16 +11471,20 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
         while (prev && !prev.classList.contains("user-message")) {
           prev = prev.previousElementSibling;
         }
-        meta = { prompt: prev ? prev.textContent.trim() : "Please provide an alternative answer.", imageData: null };
+        meta = { prompt: prev ? (prev.querySelector(".user-message-caption")?.textContent||"").trim() : "Please provide an alternative answer.", imageData: null };
         aiMessageMeta.set(message, meta);
       }
       button.disabled = true;
-      const previousAnswer = message.innerText.trim();
+      const previousAnswer = chatHistory.at(-1)?.text || "";
+      const retryUid=auth.currentUser?.uid||null,retryChatId=activeFastChatId,retryToken=++activeFastChatSendToken,retryMessageId=message.dataset.messageId;
+      activeFastChatSendLock=retryToken;isTyping=true;actionBtn.disabled=true;syncFastChatHistoryActions();
+      try {
       message.innerHTML = '<span class="ai-retrying"><i class="fa-solid fa-circle-notch fa-spin"></i> Regenerating alternative response...</span>';
       const altPrompt = `${meta.prompt}
 
 [System note: The user requested a fresh, alternative response with a different angle or phrasing than before.]`;
       const answer = await getAIResponse(altPrompt, meta.imageData);
+      if((auth.currentUser?.uid||null)!==retryUid||activeFastChatId!==retryChatId||retryToken!==activeFastChatSendToken||String(chatHistory.at(-1)?.id||chatHistory.at(-1)?.timestamp||"")!==retryMessageId)return;
       if (answer === null) {
         message.innerHTML = formatAIText(previousAnswer || "Could not get a new response.");
         addQovarkAIPrinciple(message);
@@ -11445,6 +11500,13 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
         if (chatHistory.length && chatHistory[chatHistory.length - 1].sender === "ai") {
           chatHistory[chatHistory.length - 1].text = answer;
           persistFastChat();
+        }
+      }
+      } finally {
+        if(activeFastChatSendLock===retryToken)activeFastChatSendLock=null;
+        if(retryToken===activeFastChatSendToken){
+          isTyping=false;actionBtn.disabled=false;updateActionButton();syncFastChatHistoryActions();
+          if(qovarkFastChatRenderPending){qovarkFastChatRenderPending=false;renderChatMessagesIntoMainFeed();}
         }
       }
     }
@@ -11487,18 +11549,16 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
   }
   function paintFastChatIntake(){
     const limits=window.QovarkInputLimits,metered=fastChatMetered(),text=userInput.value.trim();
-    const issue=fastChatIntakeIssue(text),status=document.getElementById("fastChatIntakeStatus"),count=document.getElementById("fastChatInputCount"),row=document.getElementById("fastChatIntakeHint");
-    const value=metered?limits.textBytes(text):limits.characters(text),max=metered?limits.beta.textBytes:limits.normal.textCharacters;
+    const issue=fastChatIntakeIssue(text),status=document.getElementById("fastChatIntakeStatus"),row=document.getElementById("fastChatIntakeHint");
     const label=issue||(fastChatAttachmentPhase==="ready"?"Ready to send":"");
     if(status&&status.textContent!==label)status.textContent=label;
-    if(count)count.textContent=value.toLocaleString()+" / "+max.toLocaleString()+(metered?" bytes":"");
-    if(row){row.hidden=!text&&!label;row.dataset.state=issue?(fastChatAttachmentPhase==="preparing"?"preparing":"invalid"):"ready";}
+    if(row){row.hidden=!label;row.dataset.state=issue?(fastChatAttachmentPhase==="preparing"?"preparing":"invalid"):"ready";}
     userInput.setAttribute("aria-invalid",String(Boolean(limits.chatTextIssue(text,metered))));
     // Preserve the streaming/busy lock and never override the quota layer's own aria state.
     if(!isTyping&&activeFastChatSendLock===null)actionBtn.disabled=Boolean(issue);
     actionBtn.toggleAttribute("data-intake-blocked",Boolean(issue));
     const plus=document.getElementById("plusBtn");
-    if(plus)plus.title=metered?"One TXT or CSV · up to 4 KB":"One document up to 10 MB or image up to 5 MB";
+    if(plus)plus.title="Attach";
     return issue;
   }
   function updateActionButton() {
@@ -11688,6 +11748,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     let streamedMessageNode = null;
     isTyping = true;
     actionBtn.disabled = true;
+    syncFastChatHistoryActions();
     if (isSpeaking || speechStartPending) stopSpeechPlayback();
 
     try {
@@ -11787,6 +11848,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
         isTyping = false;
         actionBtn.disabled = false;
         updateActionButton();
+        syncFastChatHistoryActions();
         if (qovarkFastChatRenderPending) {
           qovarkFastChatRenderPending = false;
           renderChatMessagesIntoMainFeed();
@@ -13569,7 +13631,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         <div class="dw-upload-area" id="dwUploadArea">
           <i class="fa-solid fa-cloud-arrow-up dw-upload-icon"></i>
           <h3>Attach Document or Code</h3>
-          <p>Up to 5 files · 20 MB each · 50 MB combined</p>
+          <p>Choose supporting documents from your workspace.</p>
           <button type="button" class="dw-btn" id="dwSelectFileBtn">Choose from Files</button>
         </div>`;
       document.getElementById('dwUploadArea')?.addEventListener('click', () => {
@@ -17750,6 +17812,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       } else { renderUserMessageElement(d, m); previousUserPrompt = m.text || ""; previousFile = organizer?.files.get("turn:" + m.id) || null; }
       chatContainer.appendChild(d);
     });
+    syncFastChatHistoryActions();
     // Re-rendering history must not pull Fast Chat on top of an open tab (or one that is being restored).
     const workspaceTabOpen = ["deepWorkPage", "standaloneAnalysisPage", "taskAnalysisPage", "reportReaderModal", "pagesView", "filesView", "alertsView", "servicesView"].some(id => document.getElementById(id)?.classList.contains("active"));
     if (!workspaceTabOpen && !window.__qovarkComposerHold) {
@@ -19340,7 +19403,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     uid:()=>auth.currentUser?.uid||null,request:pxxlRequest,
     observeIdentity:callback=>onAuthStateChanged(auth,callback)
   })||null;
-  qovarkBetaUsage?.subscribe(()=>paintFastChatIntake());
+  qovarkBetaUsage?.subscribe(()=>{paintFastChatIntake();syncFastChatHistoryActions();});
   paintFastChatIntake();
   const taskAnalysis = (workspaceCapabilities.analysis && window.mountTaskAnalysis?.({
     quota:qovarkBetaUsage,
