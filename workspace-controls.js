@@ -1,5 +1,5 @@
 (function () {
-  window.mountWorkspaceUpload = function (input, title) {
+  window.mountWorkspaceUpload = function (input, title, options={}) {
     const field = document.createElement('div');
     field.className = 'workspace-upload';
     input.before(field);
@@ -53,15 +53,42 @@
         list.append(row);
       }
     }
-    function selected() {
+    let version=0,phase="empty",problem="";
+    function state(next,issue=""){
+      phase=next;problem=issue;
+      field.toggleAttribute("data-preparing",phase==="preparing");
+      field.toggleAttribute("data-invalid",phase==="invalid");
+      status.textContent=issue||(phase==="preparing"?"Preparing files…":phase==="ready"?"Ready to send":options.hint||"Up to 5 files · 20 MB each · 50 MB total");
+      options.onState?.({phase,issue,ready:phase==="ready"||phase==="empty"});
+    }
+    async function selected(){
+      const files=Array.from(input.files),ticket=++version;
       paint();
-      status.textContent = input.files.length ? 'Selected. Ready to upload.' : '';
+      if(!files.length){state("empty");return;}
+      const validate=options.validate||((list)=>window.QovarkInputLimits.deepFileIssue(list));
+      const issue=validate(files);
+      if(issue){state("invalid",issue);return;}
+      state("preparing");
+      try{
+        for(const file of files){
+          const bytes=await file.arrayBuffer();
+          if(ticket!==version)return;
+          if(bytes.byteLength!==file.size||!bytes.byteLength)throw Error("Could not read "+file.name+".");
+          const contentIssue=options.validateBytes?.(bytes,file);
+          if(contentIssue)throw Error(contentIssue);
+        }
+        if(ticket===version)state("ready");
+      }catch(error){if(ticket===version)state("invalid",error?.message||"Could not prepare the selected files.");}
     }
     input.addEventListener('change', selected);
-    input.form?.addEventListener('reset', () => queueMicrotask(selected));
+    input.form?.addEventListener('reset', () => {version++;queueMicrotask(selected);});
     new MutationObserver(paint).observe(input, {attributes:true,attributeFilter:['disabled']});
-    selected();
-    return text => { status.textContent = input.files.length ? text : ''; };
+    queueMicrotask(selected);
+    const update=text=>{if(input.files.length&&phase==="ready")status.textContent=text;};
+    update.ready=()=>phase==="ready"||phase==="empty"&&!input.files.length;
+    update.issue=()=>problem||(phase==="preparing"?"Preparing files…":"");
+    update.recheck=selected;
+    return update;
   };
 })();
 

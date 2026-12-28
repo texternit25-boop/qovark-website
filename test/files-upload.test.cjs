@@ -84,7 +84,7 @@ function photoSetup({ signedIn, destination = "files" }) {
     myFilesData: { unshift: item => log.local.push(item) },
     qovarkSaveFilesToAccount: async files => { log.saved.push(files); return true; },
     renderFiles: () => {}, document: { getElementById: () => ({}) },
-    setAttachment: (url, name) => log.attached.push(name), showToast: m => log.toasts.push(m),
+    setAttachment: (url, name) => log.attached.push(name), stageFastChatFile:async file=>log.attached.push(file.name), showToast: m => log.toasts.push(m),
     openQovarkScanCropper: () => {}
   });
   vm.runInContext(part("  async function processCameraPhoto(file) {", "  // ==================== QOVARK DOCUMENT SCAN CROP EDITOR"), ctx);

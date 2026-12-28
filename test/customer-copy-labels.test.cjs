@@ -24,6 +24,6 @@ test('checkbox and zero-credit gates, real source restriction and legal draft di
  const a=read('task-analysis.js'),h=read('qovark-workspace.html'),s=read('task-scope.js'),t=read('texter.js');
  assert.match(a,/productionBeta\?'Reserve 1 analysis credit on submission'/);assert.match(a,/Limited beta: one confirmed TXT or CSV up to 4 KB, with a plain-text inventory or evidence scope/);
  assert.match(a,/submit.disabled=!canProcess\|\|blocked/);assert.match(a,/if \(!form.elements.credit.checked\) return/);assert.match(a,/body.set\('creditConfirmed','true'\)/);assert.match(a,/Confirm simulated credits/);
- assert.match(h,/new TextEncoder\(\).encode\(message\).length>1000/);assert.match(h,/attachedFile.size>4096/);assert.match(h,/13–17 require verified guardian permission/);assert.match(h,/policy review drafts, not yet in force/);assert.match(h,/This preview saves no consent/);assert.match(h,/id="registrationReviewCheckbox"/);assert.match(h,/id="registrationAgreeBtn" disabled/);
+ assert.match(h,/caps\.chatTextIssue\(message,fastChatMetered\(\)\)/);assert.equal(require("../workspace-input-limits").beta.fileBytes,4096);assert.match(h,/13–17 require verified guardian permission/);assert.match(h,/policy review drafts, not yet in force/);assert.match(h,/This preview saves no consent/);assert.match(h,/id="registrationReviewCheckbox"/);assert.match(h,/id="registrationAgreeBtn" disabled/);
  assert.match(s,/Simulated draft · Review before saving/);assert.match(t,/Restricted test · source verification only/);assert.match(t,/Reserve 1 internal test credit/);
 });

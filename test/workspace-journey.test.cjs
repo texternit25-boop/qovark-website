@@ -36,7 +36,7 @@ function setup(cache = storage(), persistent = storage(), taskComponent = null) 
     qovarkBetaUsage:null,auth:{currentUser:{uid:"A"}}, activeFastChatId:"chat", crypto, File, FormData,
     document:{getElementById:get,createElement:node,querySelector:s=>s==='qovark-tasks'?taskComponent:null,querySelectorAll:()=>[],
       addEventListener(name,fn){ctx.capture = fn;}},
-    window:{addEventListener(){},prompt:()=>"Thesis"},Option:function(){},
+    window:{addEventListener(){},prompt:()=>"Thesis",QovarkInputLimits:require("../workspace-input-limits")},Option:function(){},
     sessionStorage:cache, localStorage:persistent,
     setTimeout(){},clearTimeout(){},texterSecurityScopes:{},texterSecurityPin:null,
     feedbackMessage:(error,context,fallback)=>require("../workspace-feedback").describe(error,{context,fallback,offline:false}),

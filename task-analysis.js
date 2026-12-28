@@ -21,7 +21,11 @@
     panel.querySelector('[data-back]').onclick = () => api.back(current);
     const form = panel.querySelector('form');
     const submit = form.querySelector('[type=submit]');
-    const uploadStatus = window.mountWorkspaceUpload(form.elements.files,'Add supporting files');
+    let confirmedSourceSizes=[],effectiveLimits={};
+    const uploadStatus = window.mountWorkspaceUpload(form.elements.files,'Add supporting files',{
+      validate:files=>window.QovarkInputLimits.deepFileIssue([...confirmedSourceSizes,...files],{...effectiveLimits,allowUnknown:true}),
+      onState:()=>applyQuota()
+    });
     const confirmation = form.querySelector('fieldset');
     const status = form.querySelector('[role=status]');
     const usageButton=panel.querySelector('.qa-meter-details');usageButton.onclick=()=>api.quota?.open();
@@ -94,6 +98,7 @@
         await api.quota?.refresh();if(!valid(epoch))return;
         const result = await api.request('/api/workspace/tasks/'+task.id+'/analysis');
         if (!valid(epoch)) return;
+        effectiveLimits=result.limits||{};confirmedSourceSizes=Array.isArray(result.fileSizes)?result.fileSizes.map(size=>({size})):Array.from(result.files||[],()=>({size:null}));
         const list = panel.querySelector('ul');
         // Keep descriptive notes, but don't list the same verified names twice.
         const notes=task.scope_brief.files?.trim();
@@ -143,14 +148,16 @@
     }
 
     function applyQuota(){
-      if(!current||pending||loaded!==true||reviewOnly||!api.quota)return;
-      const blocked=api.quota.blocked('analysis'),wasBlocked=quotaBlocked;quotaBlocked=blocked;
+      if(!current||pending||loaded!==true||reviewOnly)return;
+      const blocked=api.quota?.blocked('analysis')===true,wasBlocked=quotaBlocked;quotaBlocked=blocked;
       if(wasBlocked&&!blocked&&!canProcess){open(current,{review:reviewOnly});return;}
       usageButton.hidden=!blocked&&!productionBeta;
       form.elements.credit.disabled=blocked;
-      submit.disabled=!canProcess||blocked;
-      submit.textContent=submit.disabled?'Analysis unavailable':confirmation.hidden?'Submit for Deep Analysis':'Confirm and submit';
-      status.textContent=blocked?api.quota.reason('analysis'):baseNotice;
+      const confirmedIssue=!pilot&&window.QovarkInputLimits?.deepFileIssue(confirmedSourceSizes,{...effectiveLimits,allowUnknown:true});
+      const intakeBlocked=!pilot&&(Boolean(confirmedIssue)||uploadStatus.ready?.()===false);
+      submit.disabled=!canProcess||blocked||intakeBlocked;
+      submit.textContent=!canProcess||blocked?'Analysis unavailable':intakeBlocked?'Check supporting files':confirmation.hidden?'Submit for Deep Analysis':'Confirm and submit';
+      status.textContent=blocked?api.quota.reason('analysis'):intakeBlocked?(confirmedIssue||uploadStatus.issue?.()||'Preparing files…'):baseNotice;
     }
     api.quota?.subscribe(applyQuota);
     form.onsubmit = async event => {
@@ -160,6 +167,7 @@
       if (loaded !== true) return showPages(loaded);
       if (reviewOnly || !canProcess) return;
       if(api.quota?.blocked('analysis')){api.quota.open();applyQuota();return;}
+      if(!pilot&&(window.QovarkInputLimits?.deepFileIssue(confirmedSourceSizes,{...effectiveLimits,allowUnknown:true})||uploadStatus.ready?.()===false)){applyQuota();return;}
       if (confirmation.hidden) {
         confirmation.hidden = false;
         submit.textContent = 'Confirm and submit';

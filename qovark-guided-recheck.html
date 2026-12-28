@@ -313,6 +313,9 @@ async function filePayload(file){
 function uploadFilesView(){
  heading('02 · Files','Add document and sources','One report and up to three supporting files.');
  const formats='.txt,.csv,.docx,.xlsx,.pdf'+(serverState.limits?.localOcr?',.png,.jpg,.jpeg':'');
+ const selectedFiles=[uploadDocument,...uploadSources].filter(Boolean);
+ const intakeIssue=selectedFiles.find(file=>file.size<1||file.size>(serverState.limits?.fileBytes||262144)||!formats.split(',').includes('.'+file.name.split('.').pop().toLowerCase()));
+ const intakeMessage=intakeIssue?'Remove '+intakeIssue.name+': unsupported format, empty file, or larger than '+Math.floor((serverState.limits?.fileBytes||262144)/1024)+' KB.':'';
  const drop=append(panel,'div','drop');
  append(drop,'span','glyph','↥');append(drop,'h3','','Upload files');
  append(drop,'p','','TXT, CSV, Word, Excel, searchable PDF'+(serverState.limits?.localOcr?', PNG, JPEG and scanned PDF':'')+' · 256 KiB per file · short extracts only.');
@@ -328,16 +331,16 @@ function uploadFilesView(){
   const row=append(fileList,'div','file');append(row,'span','glyph','▤');const copy=append(row,'div','filecopy');append(copy,'strong','',file.name);append(copy,'small','',(i===0?'Document':'Supporting evidence')+' · '+Math.max(1,Math.ceil(file.size/1024))+' KB');
   button(row,'Remove','ghost',()=>{if(i===0)uploadDocument=null;else uploadSources.splice(i-1,1);invalidateUpload();render()},reading);
  }
- const field=append(panel,'div','field');append(field,'label','','Anything specific to check? (Optional)').htmlFor='focus';const f=append(field,'textarea');f.id='focus';f.maxLength=600;f.placeholder='e.g. Compare the reported amounts with the source table.';f.value=focus;f.disabled=reading;f.oninput=()=>{focus=f.value;invalidateUpload();if(preparedBox)preparedBox.remove();if(generate)generate.remove();note.textContent='Focus changed. Read the selected files again before authorizing AI.';readBtn.disabled=!uploadDocument||!materialConfirmed;};
+ const field=append(panel,'div','field');append(field,'label','','Anything specific to check? (Optional)').htmlFor='focus';const f=append(field,'textarea');f.id='focus';f.maxLength=600;f.placeholder='e.g. Compare the reported amounts with the source table.';f.value=focus;f.disabled=reading;f.oninput=()=>{focus=f.value;invalidateUpload();if(preparedBox)preparedBox.remove();if(generate)generate.remove();note.textContent='Focus changed. Read the selected files again before authorizing AI.';readBtn.disabled=!uploadDocument||!materialConfirmed||Boolean(intakeIssue);};
  const material=append(panel,'label','guard');const ok=append(material,'input');ok.type='checkbox';ok.checked=materialConfirmed;ok.disabled=reading;const txt=append(material,'span');append(txt,'strong','','I confirm this is public or fictional information.');append(txt,'div','','No personal, confidential, legal or medical content.');
  let preparedBox=null,generate=null;
- const note=append(panel,'p','notice',reading?'Reading and screening selected files…':'No AI request is used to read the files.');
+ const note=append(panel,'p','notice',intakeMessage||(reading?'Reading and screening selected files…':'No AI request is used to read the files.'));
  const readBtn=button(panel,prepared?'Read files again':'Read selected files','primary',async()=>{
-  if(!uploadDocument||!materialConfirmed||reading)return;
+  if(!uploadDocument||!materialConfirmed||reading||intakeIssue)return;
   reading=true;invalidateUpload();render();
   try{const payload={category,document:await filePayload(uploadDocument),sources:await Promise.all(uploadSources.map(filePayload)),focus,nonConfidential:true};prepared=await rpc('prepare',payload);if(!prepared?.preparationId||!Array.isArray(prepared.lines))throw Error('Reading was not confirmed.');reading=false;render()}
   catch(e){reading=false;render();append(panel,'p','notice',e.message)}
- },!uploadDocument||!materialConfirmed||reading);
+ },!uploadDocument||!materialConfirmed||reading||Boolean(intakeIssue));
  ok.onchange=()=>{materialConfirmed=ok.checked;invalidateUpload();render()};
  if(prepared){
   preparedBox=append(panel,'div','field');append(preparedBox,'h3','','Review extracted report before AI planning');

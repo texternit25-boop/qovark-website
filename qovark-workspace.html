@@ -7048,10 +7048,11 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 
   <!-- INPUT AREA -->
   <div class="input-area" id="inputArea">
+    <div class="qv-intake-hint" id="fastChatIntakeHint" hidden><span id="fastChatIntakeStatus" role="status" aria-live="polite"></span><span id="fastChatInputCount"></span></div>
     <div class="input-box">
       <div id="attachmentPreview" class="attachment-preview"></div>
       <button type="button" class="plus-btn" id="plusBtn" aria-label="Attach to Fast Chat" title="Attach" aria-haspopup="dialog" aria-expanded="false" aria-controls="bottomSheet"><svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
-      <textarea id="userInput" rows="1" placeholder="Ask QOVARK..."></textarea>
+      <textarea id="userInput" rows="1" placeholder="Ask QOVARK..." aria-describedby="fastChatInputCount fastChatIntakeStatus"></textarea>
       <div class="input-tools">
         <button type="button" class="tool-btn" id="speakToggle" title="Open TEXTER voice" aria-label="Open TEXTER voice" aria-haspopup="dialog">
           <svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg>
@@ -8611,7 +8612,8 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 </script>
 
 <link rel="stylesheet" href="./workspace-controls.css?v=20261223.picker">
-<script src="./workspace-controls.js?v=20261225.tiles"></script>
+<script src="./workspace-input-limits.js?v=20261228.intake"></script>
+<script src="./workspace-controls.js?v=20261228.intake"></script>
 <script src="./workspace-capabilities.js"></script>
 <link rel="stylesheet" href="./workspace-registration.css?v=20261224.closed-registration">
 <script src="./workspace-registration.js?v=20261224.closed-registration"></script>
@@ -8619,21 +8621,22 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 <script src="./scope-intake.js"></script>
 <script src="./task-scope.js?v=20261225.customer-copy"></script>
 <link rel="stylesheet" href="./task-analysis.css">
-<script src="./task-analysis.js?v=20261226.standalone"></script>
+<script src="./task-analysis.js?v=20261228.intake"></script>
 <link rel="stylesheet" href="./standalone-analysis.css?v=20261226.standalone">
-<script src="./standalone-analysis.js?v=20261226.standalone"></script>
+<script src="./standalone-analysis.js?v=20261228.intake"></script>
 <link rel="stylesheet" href="./workspace-reports.css?v=20261223.manual-edit">
 <link rel="stylesheet" href="./texter.css?v=20261226.direct-source">
-<script src="./texter.js?v=20261226.direct-source"></script>
+<script src="./texter.js?v=20261228.intake"></script>
 <link rel="stylesheet" href="./workspace-copilot.css?v=20261225.list-fallback">
 <script src="./workspace-copilot.js?v=20261225.assisted-controls"></script>
-<script src="./workspace-reports.js?v=20261226.standalone"></script>
+<script src="./workspace-reports.js?v=20261228.intake"></script>
 <script src="./workspace-tasks.js?v=20261228.workspace-guide"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261224.expanded-access">
 <link rel="stylesheet" href="./workspace-final-polish.css?v=20261224.bottom-pace">
-<link rel="stylesheet" href="./workspace-attachments.css?v=20261225.tiles">
+<link rel="stylesheet" href="./workspace-attachments.css?v=20261228.intake">
 <link rel="stylesheet" href="./workspace-security.css?v=20261224.full-page">
 <link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261228.workspace-guide">
+<link rel="stylesheet" href="./workspace-input-limits.css?v=20261228.intake">
 <script src="./workspace-viewport.js?v=20261228.workspace-guide"></script>
 <link rel="stylesheet" href="./workspace-beta-usage.css?v=20261224.locked-ledger">
 <script src="./workspace-beta-usage.js?v=20261225.customer-copy"></script>
@@ -8760,6 +8763,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
   let isSpeaking = false;
   let isTyping = false;
   let pendingAttachment = null;
+  let fastChatAttachmentPhase="empty", fastChatAttachmentIssue="", preparedChatPolicy=null;
   let chatHistory = [];
   const chatImageCache = new Map();
   let editingUserMessageId = null;
@@ -11474,8 +11478,31 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     });
   }, { passive: true });
 
+  function fastChatMetered(){return qovarkBetaUsage?.isMetered()===true;}
+  function fastChatIntakeIssue(text=userInput.value){
+    return window.QovarkInputLimits.chatTextIssue(text.trim(),fastChatMetered())||
+      (fastChatAttachmentPhase==="preparing"?"Preparing attachment…":fastChatAttachmentIssue)||
+      (pendingFastChatFile?window.QovarkInputLimits.chatFileIssue(pendingFastChatFile,fastChatMetered(),preparedChatPolicy?.imageBytes,preparedChatPolicy?.fileBytes):"")||
+      (pendingAttachment?window.QovarkInputLimits.chatFileIssue({name:pendingAttachment.name,type:"image/jpeg",size:window.QovarkInputLimits.dataUrlBytes(pendingAttachment.dataUrl)||0},fastChatMetered(),preparedChatPolicy?.imageBytes,preparedChatPolicy?.fileBytes):"");
+  }
+  function paintFastChatIntake(){
+    const limits=window.QovarkInputLimits,metered=fastChatMetered(),text=userInput.value.trim();
+    const issue=fastChatIntakeIssue(text),status=document.getElementById("fastChatIntakeStatus"),count=document.getElementById("fastChatInputCount"),row=document.getElementById("fastChatIntakeHint");
+    const value=metered?limits.textBytes(text):limits.characters(text),max=metered?limits.beta.textBytes:limits.normal.textCharacters;
+    const label=issue||(fastChatAttachmentPhase==="ready"?"Ready to send":"");
+    if(status&&status.textContent!==label)status.textContent=label;
+    if(count)count.textContent=value.toLocaleString()+" / "+max.toLocaleString()+(metered?" bytes":"");
+    if(row){row.hidden=!text&&!label;row.dataset.state=issue?(fastChatAttachmentPhase==="preparing"?"preparing":"invalid"):"ready";}
+    userInput.setAttribute("aria-invalid",String(Boolean(limits.chatTextIssue(text,metered))));
+    // Preserve the streaming/busy lock and never override the quota layer's own aria state.
+    if(!isTyping&&activeFastChatSendLock===null)actionBtn.disabled=Boolean(issue);
+    actionBtn.toggleAttribute("data-intake-blocked",Boolean(issue));
+    const plus=document.getElementById("plusBtn");
+    if(plus)plus.title=metered?"One TXT or CSV · up to 4 KB":"One document up to 10 MB or image up to 5 MB";
+    return issue;
+  }
   function updateActionButton() {
-    if (userInput.value.trim() !== "" || pendingAttachment || pendingFastChatFile) {
+    if (userInput.value.trim() !== "" || pendingAttachment || pendingFastChatFile || fastChatAttachmentPhase!=="empty") {
       speakToggle.style.display = "none";
       actionBtn.innerHTML = '<svg class="qv-composer-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20V4m-6 6 6-6 6 6"/></svg>';
       actionBtn.setAttribute('aria-label','Send message');actionBtn.title='Send message';
@@ -11487,6 +11514,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       actionBtn.setAttribute('aria-label','Dictate message');actionBtn.title='Dictate message';
       actionBtn.classList.remove("send-mode", "recording-mode");
     }
+    paintFastChatIntake();
   }
 
   let chatAttachmentRevision = 0;
@@ -11506,9 +11534,36 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     attachmentPreviewDiv.style.display = "flex";
     updateActionButton();
   }
-  function setAttachment(dataUrl, fileName) {
-    ++chatAttachmentRevision;
-    pendingFastChatFile = null;
+  function showFastChatPreparation(name,phase,issue=""){
+    fastChatAttachmentPhase=phase;fastChatAttachmentIssue=issue;
+    const tile=document.createElement("div");tile.className="qovark-attachment-tile qovark-file-attachment-chip qv-intake-file-tile";tile.dataset.phase=phase;
+    const mark=document.createElement("span");mark.className="qv-intake-file-mark";mark.setAttribute("aria-hidden","true");mark.textContent=phase==="preparing"?"…":"!";
+    const info=document.createElement("div");info.className="qovark-file-attachment-info";const title=document.createElement("strong");title.textContent=String(name||"Attachment");const caption=document.createElement("small");caption.textContent=phase==="preparing"?"Preparing…":"Not ready";info.append(title,caption);tile.append(mark,info);showFastChatAttachmentTile(tile,"Remove attachment");
+  }
+  function beginFastChatPreparation(name){
+    const revision=++chatAttachmentRevision;const owner=auth.currentUser,chat=activeFastChatId;
+    pendingAttachment=null;pendingFastChatFile=null;preparedChatPolicy=null;
+    showFastChatPreparation(name,"preparing");
+    return {revision,current:()=>revision===chatAttachmentRevision&&owner===auth.currentUser&&chat===activeFastChatId};
+  }
+  async function fastChatFilePolicy(){
+    const cap=window.QovarkInputLimits;
+    if(fastChatMetered())return {fileBytes:cap.beta.fileBytes,imageBytes:0};
+    const checked=await pxxlRequest("/api/workspace/input-limits");
+    if(!Number.isSafeInteger(checked?.chat?.fileBytes)||checked.chat.fileBytes<1||!Number.isSafeInteger(checked?.chat?.imageBytes)||checked.chat.imageBytes<0)throw Error("Could not confirm your upload limits. Remove the attachment and retry.");
+    return checked.chat;
+  }
+  async function setAttachment(dataUrl,fileName,checkedPolicy=null) {
+    const prep=beginFastChatPreparation(fileName);
+    try{
+      const limits=window.QovarkInputLimits,size=limits.dataUrlBytes(dataUrl)||0;
+      const policy=checkedPolicy||await fastChatFilePolicy();if(!prep.current())return;
+      const issue=limits.chatFileIssue({name:fileName,type:"image/jpeg",size},fastChatMetered(),policy.imageBytes,policy.fileBytes);
+      if(issue)throw Error(issue);
+      const preview=new Image();preview.src=dataUrl;await preview.decode();if(!prep.current())return;
+      preparedChatPolicy=policy;
+    }catch(error){if(prep.current())showFastChatPreparation(fileName,"invalid",error?.message||"Could not read that image.");return;}
+    fastChatAttachmentPhase="ready";fastChatAttachmentIssue="";
     pendingAttachment = { dataUrl, name: fileName };
     const tile = document.createElement("div");
     tile.className = "qovark-attachment-tile qovark-image-attachment-tile";
@@ -11520,8 +11575,9 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     showFastChatAttachmentTile(tile, "Remove attached image");
   }
 
-  function setFileAttachment(file) {
+  function setFileAttachment(file,policy) {
     ++chatAttachmentRevision;
+    preparedChatPolicy=policy;fastChatAttachmentPhase="ready";fastChatAttachmentIssue="";
     pendingFastChatFile = file;
     pendingAttachment = null;
     const chip = document.createElement("div");
@@ -11539,7 +11595,8 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     subtitle.textContent = bytes >= 1024 * 1024
       ? (bytes / (1024 * 1024)).toFixed(1) + " MB"
       : Math.max(1, Math.round(bytes / 1024)) + " KB";
-    subtitle.setAttribute("aria-label", subtitle.textContent + " · Ready for Fast Chat");
+    subtitle.textContent += " · Ready";
+    subtitle.setAttribute("aria-label", subtitle.textContent + " for Fast Chat");
     info.append(title, subtitle);
     chip.append(icon, info);
     showFastChatAttachmentTile(chip, "Remove attached file");
@@ -11548,7 +11605,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 
   // Receives the Android native gallery result and loads the selected image
   // into the existing Fast Chat attachment preview.
-  window.__qovarkMediaPickerResult = function(items, errorMessage) {
+  window.__qovarkMediaPickerResult = async function(items, errorMessage) {
     if (!Array.isArray(items) || items.length === 0) {
       if (errorMessage && errorMessage !== "No media was selected.") {
         showToast(String(errorMessage));
@@ -11581,12 +11638,8 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
         showToast("Select the area you want to attach.");
         return;
       }
-      setAttachment(result.dataUrl, result.name || "QOVARK-image");
-      if (items.length > 1) {
-        showToast("One image has been attached. You can add another after sending it.");
-      } else {
-        showToast("Image attached.");
-      }
+      await setAttachment(result.dataUrl, result.name || "QOVARK-image");
+      if (items.length > 1 && fastChatAttachmentPhase==="ready")showToast("One image is ready. You can add another after sending it.");
     } catch (error) {
       console.warn("Native gallery selection failed:", error);
       showToast("Could not load that image. Please try again.");
@@ -11597,6 +11650,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     ++chatAttachmentRevision;
     pendingAttachment = null;
     pendingFastChatFile = null;
+    preparedChatPolicy=null;fastChatAttachmentPhase="empty";fastChatAttachmentIssue="";
     attachmentPreviewDiv.style.display = 'none';
     attachmentPreviewDiv.innerHTML = '';
     updateActionButton();
@@ -11604,6 +11658,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 
   async function sendMessage() {
     if (isTyping || activeFastChatSendLock !== null) return;
+    if(paintFastChatIntake())return;
     if(!qovarkIsOnline()){window.QovarkFeedback?.setConnectionState("offline");return;}
     if(qovarkBetaUsage?.blocked('chat')){qovarkBetaUsage.open();return;}
     if(qovarkBetaUsage?.isMetered()&&editingUserMessageId){
@@ -11620,11 +11675,11 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     const attachedImageName = pendingAttachment?.name || "QOVARK_Attachment.jpg";
     const attachedFile = pendingFastChatFile || null;
     if (!message && !attachedImage && !attachedFile) return;
-    if(qovarkBetaUsage?.isMetered()){
-      if(new TextEncoder().encode(message).length>1000||attachedImage||attachedFile&&(!/\.(txt|csv)$/i.test(attachedFile.name||'')||attachedFile.size>4096)){
-        showToast('Use a request up to 1,000 UTF-8 bytes and one TXT or CSV up to 4 KB. Images are not supported with the current allowance.');return;
-      }
-    }
+    const caps=window.QovarkInputLimits;
+    const submissionIssue=caps.chatTextIssue(message,fastChatMetered())||
+      (attachedFile?caps.chatFileIssue(attachedFile,fastChatMetered(),preparedChatPolicy?.imageBytes,preparedChatPolicy?.fileBytes):"")||
+      (attachedImage?caps.chatFileIssue({name:attachedImageName,type:"image/jpeg",size:caps.dataUrlBytes(attachedImage)||0},fastChatMetered(),preparedChatPolicy?.imageBytes,preparedChatPolicy?.fileBytes):"");
+    if(submissionIssue){showToast(submissionIssue);return;}
 
     // Lock synchronously before the edit/truncate request or any other await.
     const sendToken = ++activeFastChatSendToken;
@@ -12218,6 +12273,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 
   async function processCameraPhoto(file) {
     if (!file) return;
+    if(cameraTargetDestination!=="files"||cameraScanMode){const crop=cameraScanMode;cameraScanMode=false;return stageFastChatFile(file,crop);}
     const reader = new FileReader();
     reader.onload = ev => {
       const dataUrl = ev.target.result;
@@ -12299,7 +12355,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
   function openQovarkScanCropper(dataUrl, fileName) {
     if (!qovarkScanOverlay || !qovarkScanCanvas || !qovarkScanContext) {
       setAttachment(dataUrl, `Scan_${fileName || 'image.jpg'}`);
-      showToast('Scan crop editor unavailable; original image attached.');
+      showToast('Scan crop editor unavailable. Preparing the original image.');
       return;
     }
     const image = new Image();
@@ -12476,7 +12532,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
         const safeName = String(qovarkScanFileName || 'image.jpg').replace(/\.[^.]+$/, '').slice(0, 90);
         closeQovarkScanCropper();
         setAttachment(String(event.target.result), `QOVARK_Scan_${safeName}.jpg`);
-        showToast('Cropped scan attached. Only the selected area will be sent.');
+        showToast('Preparing the selected scan area.');
       };
       reader.onerror = () => showToast('Could not read the cropped scan.');
       reader.readAsDataURL(blob);
@@ -12649,35 +12705,30 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     openPicker('image/*', true);
   });
 
-  // Clipboard files and the picker share one intake path. Only the selected
-  // file is staged; all limits and authorization checks remain in sendMessage.
-  let fastChatFileReadRevision = null;
-  function stageFastChatFile(file, crop = false) {
-    if (!file) return;
-    const isImage = file.type.startsWith('image/');
-    const isSmall = file.size < 5 * 1024 * 1024;
-    const revision = ++chatAttachmentRevision;
-    const owner = auth.currentUser, chat = activeFastChatId;
-    const current = () => revision === chatAttachmentRevision && owner === auth.currentUser && chat === activeFastChatId;
-    if (isImage && (crop || isSmall)) {
-      const reader = new FileReader();
-      fastChatFileReadRevision = revision;
-      const finishRead = () => {
-        if (fastChatFileReadRevision === revision) fastChatFileReadRevision = null;
-      };
-      reader.onload = ev => {
-        finishRead();
-        if (!current()) return;
-        if (crop) openQovarkScanCropper(ev.target.result, file.name);
-        else setAttachment(ev.target.result, file.name);
-      };
-      reader.onerror = () => { finishRead(); if (current()) showToast(crop ? "Could not read that photo." : "Could not read that image."); };
-      reader.onabort = finishRead;
-      try { reader.readAsDataURL(file); }
-      catch (_) { finishRead(); if (current()) showToast("Could not read that attachment."); }
-    } else {
-      setFileAttachment(file);
-    }
+  // Selection performs local, cancel-safe preparation. No attachment data is sent
+  // to a provider, persisted or charged until the user deliberately submits it.
+  async function stageFastChatFile(file,crop=false) {
+    if(!file)return;
+    const prep=beginFastChatPreparation(file.name),limits=window.QovarkInputLimits;
+    try{
+      // Windows may label CSV as an Excel MIME. The bytes are still screened as UTF-8.
+      if(fastChatMetered()&&/\.(txt|csv)$/i.test(file.name))file=new File([file],file.name,{type:/\.csv$/i.test(file.name)?"text/csv":"text/plain",lastModified:file.lastModified});
+      const early=limits.chatFileIssue(file,fastChatMetered());if(early)throw Error(early);
+      const policy=await fastChatFilePolicy();if(!prep.current())return;
+      const issue=limits.chatFileIssue(file,fastChatMetered(),policy.imageBytes,policy.fileBytes);
+      if(issue)throw Error(issue);
+      if(limits.imageType(file.name,file.type)){
+        const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(Error("Could not read that image."));reader.onabort=()=>reject(Error("Image preparation cancelled."));reader.readAsDataURL(file);});
+        if(!prep.current())return;
+        if(crop){clearAttachment();openQovarkScanCropper(data,file.name);}
+        else await setAttachment(data,file.name,policy);
+      }else{
+        const bytes=await file.arrayBuffer();if(!prep.current())return;
+        if(bytes.byteLength!==file.size||!bytes.byteLength)throw Error("The selected file could not be read completely.");
+        if(fastChatMetered()){const textIssue=limits.betaTextIssue(bytes);if(textIssue)throw Error(textIssue);}
+        setFileAttachment(file,policy);
+      }
+    }catch(error){if(prep.current())showFastChatPreparation(file.name,"invalid",error?.message||"Could not prepare that attachment. Remove it and retry.");}
   }
 
   globalFileInput?.addEventListener('cancel', () => { qovarkCropNextGalleryImage = false; });
@@ -12703,11 +12754,11 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       showToast("Fast Chat accepts one attachment at a time. Paste one file.");
       return;
     }
-    if (pendingAttachment || pendingFastChatFile) {
+    if (pendingAttachment || pendingFastChatFile || fastChatAttachmentPhase==="invalid") {
       showToast("Remove the current attachment before pasting another file.");
       return;
     }
-    if (fastChatFileReadRevision === chatAttachmentRevision) {
+    if (fastChatAttachmentPhase === "preparing") {
       showToast("Wait for the current attachment to finish loading.");
       return;
     }
@@ -12716,7 +12767,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 
   document.getElementById('cancelRedirectBtn')?.addEventListener('click', () => {
     redirectModalOverlay?.classList.remove('active');
-    pendingFastChatFile = null;
+    clearAttachment();
   });
 
   // ==================== KEYBOARD RESIZE ====================
@@ -13174,7 +13225,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       };
       myFilesData.unshift(newFile);
       selectedFilesForDeepWork = [newFile]; selectedFileForDeepWork = newFile;
-      pendingFastChatFile = null;
+      clearAttachment();
       if (!isDeepModeActive) {
         showHUD("Analysis", true);
         isDeepModeActive = true;
@@ -13247,11 +13298,13 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     const promptVal = promptInput?.value.trim() || '';
     const hasCategory = Boolean(selectedTaskCategory?.id);
     syncDeepWorkFileSelection();
-    const hasFile = !selectedFilesForDeepWork.some(f => f.missing);
+    const sourceSizes=selectedFilesForDeepWork.flatMap(file=>file.rawFile instanceof File?[{size:file.rawFile.size}]:file.source_files?.length?file.source_files.map(source=>({size:Number(source.size||source.size_bytes)||null})):[{size:typeof file.size==="number"?file.size:null}]);
+    const sourceIssue=window.QovarkInputLimits.deepFileIssue(sourceSizes,{allowUnknown:true});
+    const hasFile = !selectedFilesForDeepWork.some(f => f.missing)&&!sourceIssue;
     const hasPrompt = promptVal.length > 0;
     const errors = {
       category: showErrors && !hasCategory,
-      file: showErrors && !hasFile,
+      file: Boolean(sourceIssue)||showErrors && !hasFile,
       prompt: showErrors && !hasPrompt
     };
 
@@ -13259,7 +13312,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     fileZone?.classList.toggle('dw-field-invalid', errors.file);
     promptInput?.classList.toggle('dw-field-invalid', errors.prompt);
     document.getElementById('categoryValidationMessage')?.classList.toggle('visible', errors.category);
-    document.getElementById('fileValidationMessage')?.classList.toggle('visible', errors.file);
+    const fileProblem=document.getElementById('fileValidationMessage');if(fileProblem){fileProblem.textContent=sourceIssue||"Remove or reselect missing sources.";fileProblem.classList.toggle('visible',errors.file);}
     document.getElementById('promptValidationMessage')?.classList.toggle('visible', errors.prompt);
 
     const isValid = hasCategory && hasFile && hasPrompt;
@@ -13516,7 +13569,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         <div class="dw-upload-area" id="dwUploadArea">
           <i class="fa-solid fa-cloud-arrow-up dw-upload-icon"></i>
           <h3>Attach Document or Code</h3>
-          <p>Optional: PDF, DOCX, TXT, ZIP, Photos, or Code Files</p>
+          <p>Up to 5 files · 20 MB each · 50 MB combined</p>
           <button type="button" class="dw-btn" id="dwSelectFileBtn">Choose from Files</button>
         </div>`;
       document.getElementById('dwUploadArea')?.addEventListener('click', () => {
@@ -16678,18 +16731,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
       const sharedFile = new File([bytes], String(readResult.name || file.name || "QOVARK-shared-file").slice(0, 120), { type: mimeType });
 
-      if (mimeType.startsWith("image/") && sharedFile.size < 5 * 1024 * 1024) {
-        const reader = new FileReader();
-        reader.onload = event => {
-          setAttachment(String(event.target.result || dataUrl), sharedFile.name);
-          showToast("Shared image attached. Review it before sending.");
-        };
-        reader.readAsDataURL(sharedFile);
-      } else {
-        pendingFastChatFile = sharedFile;
-        redirectModalOverlay?.classList.add("active");
-        showToast("Shared document ready. It has not been sent to Fast Chat.");
-      }
+      stageFastChatFile(sharedFile);
     } catch (error) {
       console.warn("QOVARK incoming share could not be loaded:", error);
       showToast("Could not import that shared file. Try sharing it again.");
@@ -18108,9 +18150,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       showToast("Choose at least one file.");
       return;
     }
-    if (localFiles.some(file => file.size > 50 * 1024 * 1024)) {
+    const localFileIssue=window.QovarkInputLimits.deepFileIssue(localFiles);
+    if (localFileIssue) {
       qovarkDeepAnalysisSubmitting = false;
-      showToast("Each file must be 50 MB or smaller.");
+      showToast(localFileIssue);
       return;
     }
     if (!requireSignedIn()) {
@@ -18632,7 +18675,6 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     contextTargetFile = null;
     activeReaderPage = null;
     latestWebResearchSnippet = "";
-    pendingFastChatFile = null;
 
     const deepPrompt = document.getElementById("dwPromptInput");
     if (deepPrompt) deepPrompt.value = "";
@@ -18680,9 +18722,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     try { stopSpeechPlayback(); } catch {}
     ++chatAttachmentRevision;
     qovarkCropNextGalleryImage = false;
-    pendingAttachment = null;
+    pendingAttachment = null;pendingFastChatFile=null;
+    fastChatAttachmentPhase="empty";fastChatAttachmentIssue="";preparedChatPolicy=null;
     userInput.value = '';
     attachmentPreviewDiv.style.display = 'none'; attachmentPreviewDiv.replaceChildren();
+    updateActionButton();
     myPagesData = []; myFilesData = []; myAlertsData = [];
     currentFolderId = null;
     clearOrganizerStorage(sessionStorage, auth.currentUser?.uid && !identityChanged ? organizerPrefix + auth.currentUser.uid : "");
@@ -19296,6 +19340,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     uid:()=>auth.currentUser?.uid||null,request:pxxlRequest,
     observeIdentity:callback=>onAuthStateChanged(auth,callback)
   })||null;
+  qovarkBetaUsage?.subscribe(()=>paintFastChatIntake());
+  paintFastChatIntake();
   const taskAnalysis = (workspaceCapabilities.analysis && window.mountTaskAnalysis?.({
     quota:qovarkBetaUsage,
     processing:workspaceCapabilities.processing.analysis,

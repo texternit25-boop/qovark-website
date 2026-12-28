@@ -157,7 +157,7 @@ test('shared select picker preserves original selects and excludes hidden/state-
  assert.match(js,/select\.selectedIndex=index;closePicker\(\);syncRecord\(record\)/);
  assert.match(js,/if\(changed\)\{select\.dispatchEvent\(new Event\('input',\{bubbles:true\}\)\);select\.dispatchEvent\(new Event\('change',\{bubbles:true\}\)\)/);
  assert.match(js,/d\.showModal\(\)/);assert.match(css,/\.qv-picker-dialog\[open\]\{display:flex/);
- assert.match(html,/workspace-controls\.js\?v=20261225\.tiles/);
+ assert.match(html,/workspace-controls\.js\?v=20261228\.intake/);
 });
 test('account fields maintain existing validation and full-sized single-border styling',()=>{
  const html=read('qovark-workspace.html'),css=read('workspace-final-polish.css');
@@ -462,7 +462,7 @@ test('compact attachment tiles stage clipboard files without sending or replacin
  const paste=html.slice(html.indexOf("userInput?.addEventListener('paste'"),html.indexOf("document.getElementById('cancelRedirectBtn')",html.indexOf("userInput?.addEventListener('paste'")));
  assert.match(paste,/if \(!files.length\) return;/);
  assert.match(paste,/if \(files.length > 1\)/);
- assert.match(paste,/if \(pendingAttachment \|\| pendingFastChatFile\)/);
+ assert.match(paste,/if \(pendingAttachment \|\| pendingFastChatFile \|\| fastChatAttachmentPhase==="invalid"\)/);
  assert.match(paste,/stageFastChatFile\(files\[0\]\)/);
  assert.doesNotMatch(paste,/sendMessage\(/);
  assert.match(html,/actionBtn.addEventListener\("click", \(\) => \{\s*if \(userInput.value.trim\(\) !== "" \|\| pendingAttachment \|\| pendingFastChatFile\)/);
