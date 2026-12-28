@@ -83,9 +83,11 @@ test('assistant verification note keeps its original wording and shares the acti
   assert.match(html,/target\.prepend\(createQovarkAIPrinciple\(\)\)/);
 });
 
-test('normal chat turns have no enclosing card and the response footer follows intrinsic width',()=>{
+test('assistant is open, user bubble preserved, and action icons have no individual boxes',()=>{
   const css=fs.readFileSync(path.join(__dirname,'../workspace-input-limits.css'),'utf8');
-  assert.match(css,/\.message\.user-message,\s*body #chatArea > \.message\.ai-message:not\(\.error-message\)\{[^}]*background:transparent!important;[^}]*border:0!important/);
+  assert.match(css,/\.message\.ai-message:not\(\.error-message\)\{[^}]*background:transparent!important;[^}]*border:0!important/);
+  assert.doesNotMatch(css,/\.message\.user-message[^{]*\{[^}]*background:transparent!important/);
+  assert.match(css,/:is\(\.user-action-bar,\.ai-action-bar\) button\{[^}]*background:transparent!important;[^}]*border:0!important/);
   assert.match(css,/\.message\.ai-message:not\(\.error-message\)\{[^}]*width:fit-content!important/);
   assert.match(css,/:has\(\.ai-table-region,\.ai-code-wrap,\.fast-export-card\)\{[^}]*width:100%!important/);
   assert.match(css,/\.message\.ai-message > \.ai-action-bar\{width:100%/);

@@ -30,8 +30,7 @@ body #appContent > #inputArea:has(.qv-intake-hint:not([hidden])){flex-direction:
   #chatArea .ai-message > .ai-action-bar,#chatArea .ai-message > .ai-action-bar > .qv-response-actions{gap:5px!important}
 }
 
-/* Open transcript: preserve alignment and readable width without message-card chrome. */
-body #chatArea > .message.user-message,
+/* The assistant response is open; the user's original bubble is preserved. */
 body #chatArea > .message.ai-message:not(.error-message){
   background:transparent!important;border:0!important;border-radius:0!important;
   box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
@@ -45,3 +44,12 @@ body #chatArea > .message.ai-message:not(.error-message):has(.ai-table-region,.a
   align-self:stretch!important;width:100%!important;
 }
 body #chatArea > .message.ai-message > .ai-action-bar{width:100%;max-width:100%!important}
+
+/* Message options remain simple icons, without individual boxes. */
+body #chatArea .message :is(.user-action-bar,.ai-action-bar) button{
+  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  color:var(--text-muted)!important;padding:0!important;font-size:14px!important;
+}
+body #chatArea .message :is(.user-action-bar,.ai-action-bar) button:hover:not(:disabled){color:var(--text)!important}
+body #chatArea .message :is(.user-action-bar,.ai-action-bar) button.selected{color:var(--accent)!important}
+body #chatArea .message :is(.user-action-bar,.ai-action-bar) button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
