@@ -8636,7 +8636,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 <link rel="stylesheet" href="./workspace-attachments.css?v=20261228.intake">
 <link rel="stylesheet" href="./workspace-security.css?v=20261224.full-page">
 <link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261228.workspace-guide">
-<link rel="stylesheet" href="./workspace-input-limits.css?v=20261228.chat-footer">
+<link rel="stylesheet" href="./workspace-input-limits.css?v=20261228.note-first">
 <script src="./workspace-viewport.js?v=20261228.workspace-guide"></script>
 <link rel="stylesheet" href="./workspace-beta-usage.css?v=20261224.locked-ledger">
 <script src="./workspace-beta-usage.js?v=20261225.customer-copy"></script>
@@ -11035,7 +11035,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 
   function addQovarkAIPrinciple(target) {
     if (!target || target.querySelector(":scope > .qovark-ai-principle")) return;
-    target.appendChild(createQovarkAIPrinciple());
+    target.prepend(createQovarkAIPrinciple());
   }
 
   async function addMessageWithTyping(text, sender, originalPrompt = "", imageData = null, expectedChatId = null, expectedSendToken = null, existingMessage = null, instant = false) {
