@@ -8636,7 +8636,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 <link rel="stylesheet" href="./workspace-attachments.css?v=20261228.intake">
 <link rel="stylesheet" href="./workspace-security.css?v=20261224.full-page">
 <link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261228.workspace-guide">
-<link rel="stylesheet" href="./workspace-input-limits.css?v=20261228.actions">
+<link rel="stylesheet" href="./workspace-input-limits.css?v=20261228.ai-actions">
 <script src="./workspace-viewport.js?v=20261228.workspace-guide"></script>
 <link rel="stylesheet" href="./workspace-beta-usage.css?v=20261224.locked-ledger">
 <script src="./workspace-beta-usage.js?v=20261225.customer-copy"></script>
@@ -10168,17 +10168,19 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
   function syncFastChatHistoryActions() {
     chatContainer.querySelectorAll('.message > .user-action-bar, .message > .ai-action-bar').forEach(bar=>{
       const message=bar.parentElement;
-      message.tabIndex=0;
-      message.setAttribute("role","group");
-      message.setAttribute("aria-label",message.classList.contains("user-message")?"Your message. Press Enter to show actions.":"QOVARK response. Press Enter to show actions.");
       const sender=message.classList.contains("user-message")?"user":"ai";
+      if(sender==="user"){
+        message.tabIndex=0;
+        message.setAttribute("role","group");
+        message.setAttribute("aria-label","Your message. Press Enter to show actions.");
+      }
       const replay=bar.querySelector(sender==="user"?'[data-user-action="resend"]':'[data-ai-action="retry"]');
       if(replay){const allowed=fastChatRetryAllowed(sender,message.dataset.messageId||replay.dataset.messageId);replay.hidden=!allowed;replay.disabled=!allowed;}
     });
   }
 
   function toggleFastChatMessageActions(message,force) {
-    const open=Boolean(message?.querySelector(':scope > .user-action-bar, :scope > .ai-action-bar'))&&(force??!message.classList.contains("qv-message-actions-open"));
+    const open=Boolean(message?.querySelector(':scope > .user-action-bar'))&&(force??!message.classList.contains("qv-message-actions-open"));
     chatContainer.querySelectorAll(".qv-message-actions-open").forEach(item=>item.classList.remove("qv-message-actions-open"));
     if(open)message.classList.add("qv-message-actions-open");
   }
@@ -10187,14 +10189,14 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     const target=event.target;
     if(!(target instanceof Element))return;
     if(target.closest(".user-action-bar,.ai-action-bar"))return;
-    const message=target.closest("#chatArea .message");
+    const message=target.closest("#chatArea .user-message");
     if(!message){toggleFastChatMessageActions(null);return;}
     if(target.closest("button,a,input,textarea,select,summary,[role=button]")||!window.getSelection()?.isCollapsed)return;
     toggleFastChatMessageActions(message);
   });
 
   chatContainer.addEventListener("keydown",event=>{
-    const message=event.target.closest?.(".message");
+    const message=event.target.closest?.(".user-message");
     if(!message)return;
     if(event.key==="Escape"){toggleFastChatMessageActions(message,false);message.focus();return;}
     if(event.target===message&&(event.key==="Enter"||event.key===" ")){

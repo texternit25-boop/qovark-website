@@ -57,10 +57,13 @@ test('replay is available only for latest eligible turn, not past messages or bu
   assert.match(html,/if\(!fastChatRetryAllowed\('user',messageId\)\)return/);
   assert.match(html,/if\(!fastChatRetryAllowed\("ai",message.dataset.messageId\)\)return/);
 });
-test('action bars remain collapsed until a message is selected',()=>{
+test('only user action bars collapse; AI response actions remain visible',()=>{
   const css=fs.readFileSync(path.join(__dirname,'../workspace-input-limits.css'),'utf8');
-  assert.match(css,/\.message > \.user-action-bar,#chatArea \.message > \.ai-action-bar\{display:none!important\}/);
-  assert.match(css,/\.message\.qv-message-actions-open > \.user-action-bar/);
+  assert.match(css,/\.user-message > \.user-action-bar\{display:none!important\}/);
+  assert.match(css,/\.user-message\.qv-message-actions-open > \.user-action-bar/);
+  assert.match(css,/\.ai-message > \.ai-action-bar\{display:flex!important\}/);
+  assert.doesNotMatch(css,/\.ai-message > \.ai-action-bar\{display:none/);
+  assert.match(html,/target\.closest\("#chatArea \.user-message"\)/);
   assert.match(html,/toggleFastChatMessageActions\(message\)/);
   assert.match(html,/event.key==="Enter"\|\|event.key===" "/);
   assert.match(html,/event.key==="Escape"/);
