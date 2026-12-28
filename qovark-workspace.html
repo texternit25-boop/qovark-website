@@ -4173,7 +4173,7 @@
   .qovark-share-thread { display:flex; flex-direction:column; gap:12px; }
   .qovark-shared-message { padding:13px 14px; border:1px solid var(--border); border-radius:14px; background:var(--surface); }
   .qovark-shared-message.assistant { border-color:var(--primary-soft); background:var(--primary-soft); }
-  .qovark-shared-message strong { display:block; margin-bottom:7px; color:var(--text-muted); font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
+  .qovark-shared-message > strong { display:block; margin-bottom:7px; color:var(--text-muted); font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
   .qovark-shared-message p { margin:0; color:var(--text); font-size:13px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
   .qovark-share-list { display:flex; flex-direction:column; gap:9px; }
   .qovark-share-list-item { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px; border:1px solid var(--border); border-radius:13px; background:var(--surface); }
@@ -8628,7 +8628,11 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 <link rel="stylesheet" href="./texter.css?v=20261226.direct-source">
 <script src="./texter.js?v=20261228.actions"></script>
 <link rel="stylesheet" href="./workspace-copilot.css?v=20261225.list-fallback">
-<script src="./workspace-copilot.js?v=20261225.assisted-controls"></script>
+<script src="./vendor/markdown-it-15.2.2.min.js"></script>
+<script src="./vendor/katex-0.19.4.min.js"></script>
+<script src="./workspace-markdown.js?v=20261228.rich-replies"></script>
+<link rel="stylesheet" href="./workspace-markdown.css?v=20261228.rich-replies">
+<script src="./workspace-copilot.js?v=20261228.rich-replies"></script>
 <script src="./workspace-reports.js?v=20261228.intake"></script>
 <script src="./workspace-tasks.js?v=20261228.workspace-guide"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261224.expanded-access">
@@ -9859,143 +9863,10 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     })[ch]);
   }
 
-  function formatAIText(source) {
-    let text = escapeHTML(String(source ?? "")).replace(/\r\n?/g, "\n").replace(/[✦✧★☆✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽]/g, "").replace(/^[\t ]*(?:[#*][\t ]*){1,6}$/gm, "");
-    const codeBlocks = [];
-    const inlineCodes = [];
-    const tableBlocks = [];
-
-    // Keep fenced code safe while formatting the surrounding Markdown.
-    text = text.replace(/```([a-zA-Z0-9_+-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
-      const index = codeBlocks.length;
-      codeBlocks.push({ lang: lang || "code", code: code.replace(/\n$/, "") });
-      return `@@TEXTER_CODE_${index}@@`;
-    });
-
-    // Preserve inline code so pipes and Markdown markers inside it are not parsed.
-    text = text.replace(/`([^`\n]+)`/g, (_, code) => {
-      const index = inlineCodes.length;
-      inlineCodes.push(code);
-      return `@@TEXTER_INLINE_${index}@@`;
-    });
-
-    const splitMarkdownCells = row => {
-      let value = String(row || "").trim();
-      if (value.startsWith("|")) value = value.slice(1);
-      if (value.endsWith("|")) value = value.slice(0, -1);
-      const cells = [];
-      let cell = "";
-      let escaped = false;
-      for (const char of value) {
-        if (char === "|" && !escaped) {
-          cells.push(cell.trim());
-          cell = "";
-        } else {
-          cell += char;
-        }
-        if (char === "\\" && !escaped) escaped = true;
-        else escaped = false;
-      }
-      cells.push(cell.trim());
-      return cells;
-    };
-    const isMarkdownTableSeparator = row => {
-      const cells = splitMarkdownCells(row);
-      return cells.length >= 2 && cells.every(cell => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")));
-    };
-    const formatTableCell = cell => {
-      let value = String(cell || "").replace(/\\\|/g, "|");
-      value = value.replace(/[✦✧★☆✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽]/g, "");
-      value = value.replace(/^[\t ]{0,3}#{1,6}[\t ]+/, "");
-      value = value.replace(/^[\t ]{0,3}\*{1,3}[\t ]+/, "");
-      value = value.replace(/^[#*]{1,6}$/, "");
-      value = value.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-      value = value.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
-      value = value.replace(/https?:\/\/[^\s<]+/g, raw => {
-        const url = raw.replace(/[),.;!?]+$/, "");
-        return `<a class="ai-link" href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${raw.slice(url.length)}`;
-      });
-      value = value.replace(/@@TEXTER_INLINE_(\d+)@@/g, (_, index) => `<code class="inline-code">${inlineCodes[Number(index)] || ""}</code>`);
-      return value;
-    };
-
-    // Turn Markdown pipe tables into a dedicated horizontal-scroll region.
-    const lines = text.split("\n");
-    const formattedLines = [];
-    for (let i = 0; i < lines.length; i += 1) {
-      if (i + 1 < lines.length && lines[i].includes("|") && isMarkdownTableSeparator(lines[i + 1])) {
-        const headers = splitMarkdownCells(lines[i]);
-        const separators = splitMarkdownCells(lines[i + 1]);
-        if (headers.length >= 2 && separators.length === headers.length) {
-          const bodyRows = [];
-          i += 2;
-          while (i < lines.length) {
-            const candidate = String(lines[i] || "").trim();
-            if (!candidate || !candidate.includes("|")) break;
-            const cells = splitMarkdownCells(candidate);
-            if (cells.length !== headers.length || isMarkdownTableSeparator(candidate)) break;
-            bodyRows.push(cells);
-            i += 1;
-          }
-          i -= 1;
-          const headHtml = headers.map((cell, col) => {
-            const rule = separators[col] || "";
-            const align = rule.startsWith(":") && rule.endsWith(":") ? "center" : rule.endsWith(":") ? "right" : "left";
-            return '<th scope="col" style="text-align:' + align + '">' + formatTableCell(cell) + "</th>";
-          }).join("");
-          const rowHtml = bodyRows.map(row => "<tr>" + headers.map((_cell, col) => {
-            const rule = separators[col] || "";
-            const align = rule.startsWith(":") && rule.endsWith(":") ? "center" : rule.endsWith(":") ? "right" : "left";
-            return '<td style="text-align:' + align + '">' + formatTableCell(row[col] || "") + "</td>";
-          }).join("") + "</tr>").join("");
-          const tableIndex = tableBlocks.length;
-          tableBlocks.push('<div class="ai-table-region" role="region" aria-label="Scrollable data table" tabindex="0"><div class="ai-table-scroll"><table class="ai-markdown-table"><thead><tr>' + headHtml + "</tr></thead><tbody>" + rowHtml + "</tbody></table></div></div>");
-          formattedLines.push("@@TEXTER_TABLE_" + tableIndex + "@@");
-          continue;
-        }
-      }
-      formattedLines.push(lines[i]);
-    }
-    text = formattedLines.join("\n");
-
-    // Render every supported Markdown heading level so hash markers never
-    // leak into ordinary AI responses and report previews.
-    text = text.replace(/^###### (.*)$/gim, '<h6 class="ai-heading">$1</h6>');
-    text = text.replace(/^##### (.*)$/gim, '<h5 class="ai-heading">$1</h5>');
-    text = text.replace(/^#### (.*)$/gim, '<h4 class="ai-heading">$1</h4>');
-    text = text.replace(/^### (.*)$/gim, '<h3 class="ai-heading">$1</h3>');
-    text = text.replace(/^## (.*)$/gim, '<h2 class="ai-heading">$1</h2>');
-    text = text.replace(/^# (.*)$/gim, '<h1 class="ai-heading">$1</h1>');
-    text = text.replace(/^\s*(?:---+|___+|\*\*\*+)\s*$/gm, '<hr class="ai-section-divider">');
-    text = text.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-    text = text.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
-    text = text.replace(/__(.*?)__/g, "<strong>$1</strong>");
-    text = text.replace(/~~(.*?)~~/g, "<del>$1</del>");
-    // Remove decorative star/spark ornaments while retaining actual emoji such as ⭐.
-    text = text.replace(/[✦✧★☆✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽]/g, "");
-    text = text.replace(/(^|[^\w_])_([^_\n]+)_(?!\w)/g, "$1<em>$2</em>");
-    text = text.replace(/https?:\/\/[^\s<]+/g, raw => {
-      const url = raw.replace(/[),.;!?]+$/, "");
-      return `<a class="ai-link" href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${raw.slice(url.length)}`;
-    });
-    text = text.replace(/^>\s?(.*)$/gim, '<blockquote class="ai-quote">$1</blockquote>');
-    text = text.replace(/^\s*[-•]\s+(.*)$/gim, '<li class="ai-list-item">$1</li>');
-    text = text.replace(/((?:<li class="ai-list-item">.*?<\/li>\s*)+)/gs, '<ul class="ai-list">$1</ul>');
-    text = text.replace(/^\s*\d+[.)]\s+(.*)$/gim, '<li class="ai-ordered-item">$1</li>');
-    text = text.replace(/((?:<li class="ai-ordered-item">.*?<\/li>\s*)+)/gs, '<ol class="ai-ordered-list">$1</ol>');
-    text = text.replace(/\n/g, "<br>");
-
-    inlineCodes.forEach((code, index) => {
-      text = text.replace(`@@TEXTER_INLINE_${index}@@`, `<code class="inline-code">${code}</code>`);
-    });
-    codeBlocks.forEach((item, index) => {
-      const block = `<div class="ai-code-wrap"><div class="ai-code-head"><span>${escapeHTML(item.lang)}</span><button type="button" class="ai-copy-code" data-copy-code="${encodeURIComponent(item.code)}"><i class="fa-regular fa-copy"></i> Copy</button></div><pre class="ai-code"><code>${escapeHTML(item.code)}</code></pre></div>`;
-      text = text.replace(`@@TEXTER_CODE_${index}@@`, block);
-    });
-    tableBlocks.forEach((table, index) => {
-      text = text.replace(`@@TEXTER_TABLE_${index}@@`, table);
-    });
-    return text;
+  function formatAIText(source, options={}) {
+    if(window.QovarkMarkdown?.render)return window.QovarkMarkdown.render(source,options);
+    // Safe fallback if a page is interrupted before the local renderer is ready.
+    return '<div class="qv-markdown">'+escapeHTML(String(source??"")).replace(/\r?\n/g,"<br>")+'</div>';
   }
 
   async function submitQovarkRating({ area, sourceRef, sentiment, reasonCode = null }) {
@@ -11371,18 +11242,16 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     chatContainer.appendChild(msgDiv);chatContainer.scrollTop=chatContainer.scrollHeight;updateScrollBottomButton();
   }
 
+  document.addEventListener("click", async event => {
+    const codeButton=event.target.closest?.("[data-copy-code]");
+    if(!codeButton)return;
+    try{
+      await navigator.clipboard.writeText(decodeURIComponent(codeButton.dataset.copyCode||""));
+      codeButton.innerHTML='<i class="fa-solid fa-check" aria-hidden="true"></i> Copied';
+      codeButton.setAttribute("aria-label","Code copied");
+    }catch{showToast("Could not copy code.");}
+  });
   chatContainer.addEventListener("click", async event => {
-    const codeButton = event.target.closest("[data-copy-code]");
-    if (codeButton) {
-      try {
-        await navigator.clipboard.writeText(decodeURIComponent(codeButton.dataset.copyCode || ""));
-        codeButton.innerHTML = '<i class="fa-solid fa-check"></i> Copied';
-      } catch {
-        showToast("Could not copy code.");
-      }
-      return;
-    }
-
     const userButton = event.target.closest("[data-user-action]");
     if (userButton) {
       const messageId = userButton.dataset.messageId || '';
@@ -11735,7 +11604,13 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     const sendToken = ++activeFastChatSendToken;
     const clientRequestId = createQovarkClientRequestId();
     activeFastChatSendLock = sendToken;
-    let streamedMessageNode = null;
+    let streamedMessageNode = null, streamedAnswerText = "", streamPaintTimer = null;
+    const paintStream=()=>{
+      streamPaintTimer=null;
+      if(!streamedMessageNode?.isConnected||(auth.currentUser?.uid||null)!==sendingUid||activeFastChatId!==sendingChatId||sendToken!==activeFastChatSendToken)return;
+      streamedMessageNode.innerHTML=formatAIText(streamedAnswerText,{copyCode:false});
+      chatContainer.scrollTop=chatContainer.scrollHeight;
+    };
     isTyping = true;
     actionBtn.disabled = true;
     syncFastChatHistoryActions();
@@ -11802,9 +11677,10 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
           streamedMessageNode.setAttribute("aria-live", "polite");
         }
         streamedMessageNode.classList.add("is-streaming");
-        streamedMessageNode.textContent += delta;
-        chatContainer.scrollTop = chatContainer.scrollHeight;
+        streamedAnswerText += delta;
+        if(streamPaintTimer===null)streamPaintTimer=setTimeout(paintStream,80);
       }, attachedFile, useStreaming);
+      clearTimeout(streamPaintTimer);streamPaintTimer=null;
       if ((auth.currentUser?.uid || null) !== sendingUid || activeFastChatId !== sendingChatId || sendToken !== activeFastChatSendToken) {
         streamedMessageNode?.remove();
         return;
@@ -11833,6 +11709,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
         showToast(feedbackMessage(error,"general","Could not send this message. Please try again."));
       }
     } finally {
+      clearTimeout(streamPaintTimer);streamPaintTimer=null;
       if (activeFastChatSendLock === sendToken) activeFastChatSendLock = null;
       if (sendToken === activeFastChatSendToken) {
         isTyping = false;
@@ -16510,8 +16387,9 @@ Size: ${activeViewedFile.size || 'N/A'}`,
           card.className = `qovark-shared-message ${role}`;
           const roleLabel = document.createElement("strong");
           roleLabel.textContent = role === "assistant" ? "QOVARK AI" : "User message";
-          const content = document.createElement("p");
-          content.textContent = String(item?.content || "");
+          const content = document.createElement(role==="assistant"?"div":"p");
+          if(role==="assistant")content.innerHTML=formatAIText(String(item?.content||""));
+          else content.textContent=String(item?.content||"");
           card.append(roleLabel, content);
           thread.appendChild(card);
         });
@@ -17926,8 +17804,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const draftHeading = document.createElement("div");
     draftHeading.style.cssText = "margin-top:12px;font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-secondary,#627087);";
     draftHeading.textContent = "Analysis draft";
-    const draft = document.createElement("pre");
-    draft.style.cssText = "margin:6px 0 0;max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.88rem;line-height:1.5;color:var(--text-primary,#152238);";
+    const draft = document.createElement("div");
+    draft.style.cssText = "margin:6px 0 0;max-height:320px;overflow:auto;overflow-wrap:anywhere;font:inherit;font-size:.88rem;line-height:1.5;color:var(--text-primary,var(--text));";
     card.append(heading, state, progress, draftHeading, draft);
     container.appendChild(card);
     const result = { card, heading, state, progress, draft, draftHeading };
@@ -17954,8 +17832,13 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const showDraft = Boolean(draftText) || (!terminal && !failed && record.reportStatus === "draft");
     card.draftHeading.style.display = showDraft ? "block" : "none";
     card.draft.style.display = showDraft ? "block" : "none";
-    if (draftText !== null) card.draft.textContent = String(draftText);
-    else if (!showDraft) card.draft.textContent = "";
+    if (draftText !== null) {
+      const incoming=String(draftText);
+      if(incoming!==card.lastRenderedDraft&&(terminal||failed||Date.now()-(card.lastDraftPaint||0)>=100)){
+        card.lastRenderedDraft=incoming;card.lastDraftPaint=Date.now();
+        card.draft.innerHTML=formatAIText(incoming,{copyCode:false});
+      }
+    } else if (!showDraft) {card.draft.replaceChildren();card.lastRenderedDraft=null;}
     card.card.dataset.analysisStatus = terminal ? "completed" : failed ? "failed" : "processing";
   }
 
