@@ -8636,7 +8636,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 <link rel="stylesheet" href="./workspace-attachments.css?v=20261228.intake">
 <link rel="stylesheet" href="./workspace-security.css?v=20261224.full-page">
 <link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261228.workspace-guide">
-<link rel="stylesheet" href="./workspace-input-limits.css?v=20261228.note-first">
+<link rel="stylesheet" href="./workspace-input-limits.css?v=20261228.open-transcript">
 <script src="./workspace-viewport.js?v=20261228.workspace-guide"></script>
 <link rel="stylesheet" href="./workspace-beta-usage.css?v=20261224.locked-ledger">
 <script src="./workspace-beta-usage.js?v=20261225.customer-copy"></script>
@@ -10044,9 +10044,6 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     reasonTitle.className = "qovark-rating-status";
     reasonTitle.textContent = "What could be better? (optional)";
     reasonPanel.appendChild(reasonTitle);
-    const reasonStatus = document.createElement("span");
-    reasonStatus.className = "qovark-rating-status";
-    reasonPanel.appendChild(reasonStatus);
     for (const [code,text] of QOVARK_FEEDBACK_REASON_LABELS) {
       const choice = document.createElement("button");
       choice.type = "button";
@@ -10056,9 +10053,6 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       reasonPanel.appendChild(choice);
     }
     root.appendChild(reasonPanel);
-    const status = document.createElement("span");
-    status.className = "qovark-rating-status";
-    root.appendChild(status);
     root.addEventListener("click", async event => {
       const vote = event.target.closest("[data-rating-vote]");
       const reason = event.target.closest("[data-reason-code]");
@@ -10071,14 +10065,14 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
           await submitQovarkRating({ area, sourceRef, sentiment });
           root.querySelectorAll("[data-rating-vote]").forEach(button => button.classList.toggle("selected", button === vote));
           reasonPanel.hidden = sentiment !== "negative";
-          status.textContent = sentiment === "positive" ? "Thank you for your feedback." : "Thank you. A reason is optional.";
-          if (sentiment === "positive") reasonStatus.textContent = "";
+          showToast("Thank you for your feedback.");
         } else {
           await submitQovarkRating({ area, sourceRef, sentiment: "negative", reasonCode: reason.dataset.reasonCode });
-          reasonStatus.textContent = "Reason saved. Thank you.";
+          reasonPanel.hidden = true;
+          showToast("Thank you for your feedback.");
         }
       } catch (error) {
-        status.textContent = error?.message || "Your rating could not be saved. Try again.";
+        showToast(error?.message || "Your rating could not be saved. Try again.");
       } finally {
         buttons.forEach(button => { button.disabled = false; });
       }
@@ -10094,9 +10088,6 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     title.className = "qovark-rating-status";
     title.textContent = "What could be better? (optional)";
     panel.appendChild(title);
-    const status = document.createElement("span");
-    status.className = "qovark-rating-status";
-    panel.appendChild(status);
     for (const [reasonCode,label] of QOVARK_FEEDBACK_REASON_LABELS) {
       const reason = document.createElement("button");
       reason.type = "button";
@@ -10104,12 +10095,12 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       reason.textContent = label;
       reason.addEventListener("click", async () => {
         panel.querySelectorAll("button").forEach(item => { item.disabled = true; });
-        status.textContent = "Saving reason…";
         try {
           await submitQovarkRating({ area, sourceRef, sentiment: "negative", reasonCode });
-          status.textContent = "Thank you. Your reason was recorded.";
+          panel.remove();
+          showToast("Thank you for your feedback.");
         } catch (error) {
-          status.textContent = error?.message || "Could not save this reason.";
+          showToast(error?.message || "Could not save this reason.");
           panel.querySelectorAll("button").forEach(item => { item.disabled = false; });
         }
       });
@@ -10121,7 +10112,9 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
   function buildAIActionBar(messageId = "") {
     const bar = document.createElement("div");
     bar.className = "ai-action-bar";
-    bar.innerHTML = `
+    const buttons = document.createElement("div");
+    buttons.className = "qv-response-actions";
+    buttons.innerHTML = `
       <button type="button" data-ai-action="copy" aria-label="Copy response" title="Copy"><i class="fa-regular fa-copy"></i></button>
       <button type="button" data-ai-action="like" data-message-id="${escapeHTML(messageId)}" aria-label="Helpful" title="Helpful"><i class="fa-regular fa-thumbs-up"></i></button>
       <button type="button" data-ai-action="dislike" data-message-id="${escapeHTML(messageId)}" aria-label="Not helpful" title="Not helpful"><i class="fa-regular fa-thumbs-down"></i></button>
@@ -10133,7 +10126,8 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     shareButton.setAttribute("aria-label", "Share response");
     shareButton.title = "Share response";
     shareButton.innerHTML = '<i class="fa-solid fa-share-nodes"></i>';
-    bar.appendChild(shareButton);
+    buttons.appendChild(shareButton);
+    bar.appendChild(buttons);
     addQovarkAIPrinciple(bar);
     return bar;
   }
@@ -11448,17 +11442,13 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       peerButtons.forEach(el => { el.classList.remove("selected"); el.disabled = true; });
       button.classList.add("selected");
       message.querySelector(".qovark-ai-rating-status")?.remove();
-      const status = document.createElement("div");
-      status.className = "qovark-ai-rating-status qovark-rating-status";
-      status.textContent = "Saving feedback…";
-      message.appendChild(status);
       try {
         await submitQovarkRating({ area: "fast_chat", sourceRef: messageId, sentiment });
-        status.textContent = "Thanks for rating this response.";
+        showToast("Thank you for your feedback.");
         if (sentiment === "negative") buildQovarkAIReasonPanel({ area: "fast_chat", sourceRef: messageId, messageElement: message });
         else message.querySelector(".qovark-ai-reason-panel")?.remove();
       } catch (error) {
-        status.textContent = error?.message || "Could not save your rating. Try again.";
+        showToast(error?.message || "Could not save your rating. Try again.");
         button.classList.remove("selected");
       } finally {
         peerButtons.forEach(el => { el.disabled = false; });

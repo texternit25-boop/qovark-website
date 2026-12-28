@@ -76,7 +76,28 @@ test('assistant verification note keeps its original wording and shares the acti
   assert.match(html,/note\.textContent = "QOVARK supports your workflow\. Verification matters\."/);
   const css=fs.readFileSync(path.join(__dirname,'../workspace-input-limits.css'),'utf8');
   assert.match(css,/\.ai-action-bar > \.qovark-ai-principle\{[^}]*border:0!important/);
-  assert.match(css,/\.ai-action-bar > \.qovark-ai-principle\{[^}]*flex:0 0 100%/);
+  assert.match(css,/\.ai-action-bar > \.qovark-ai-principle\{[^}]*flex:0 0 auto/);
+  assert.match(build,/buttons\.className = "qv-response-actions"/);
+  assert.match(css,/\.ai-action-bar\{[^}]*flex-direction:column!important/);
   assert.match(css,/\.ai-action-bar > \.qovark-ai-principle\{[^}]*margin:0!important/);
   assert.match(html,/target\.prepend\(createQovarkAIPrinciple\(\)\)/);
+});
+
+test('normal chat turns have no enclosing card and the response footer follows intrinsic width',()=>{
+  const css=fs.readFileSync(path.join(__dirname,'../workspace-input-limits.css'),'utf8');
+  assert.match(css,/\.message\.user-message,\s*body #chatArea > \.message\.ai-message:not\(\.error-message\)\{[^}]*background:transparent!important;[^}]*border:0!important/);
+  assert.match(css,/\.message\.ai-message:not\(\.error-message\)\{[^}]*width:fit-content!important/);
+  assert.match(css,/:has\(\.ai-table-region,\.ai-code-wrap,\.fast-export-card\)\{[^}]*width:100%!important/);
+  assert.match(css,/\.message\.ai-message > \.ai-action-bar\{width:100%/);
+});
+
+test('feedback shows a toast on confirmed success and leaves no permanent status below the message',()=>{
+  const vote=html.slice(html.indexOf('    } else if (button.dataset.aiAction === "like"'),html.indexOf('    } else if (button.dataset.aiAction === "retry"'));
+  assert.match(vote,/await submitQovarkRating[\s\S]*?showToast\("Thank you for your feedback\."\)/);
+  assert.doesNotMatch(vote,/message\.appendChild\(status\)|status\.textContent/);
+  const panel=html.slice(html.indexOf('  function buildQovarkAIReasonPanel('),html.indexOf('  function buildAIActionBar('));
+  assert.match(panel,/await submitQovarkRating[\s\S]*?panel\.remove\(\)[\s\S]*?showToast\("Thank you for your feedback\."\)/);
+  const report=html.slice(html.indexOf('  function createQovarkReportRating('),html.indexOf('  function buildQovarkAIReasonPanel('));
+  assert.match(report,/await submitQovarkRating[\s\S]*?showToast\("Thank you for your feedback\."\)/);
+  assert.doesNotMatch(report,/status\.textContent|reasonStatus\.textContent/);
 });

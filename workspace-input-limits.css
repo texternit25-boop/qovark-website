@@ -23,8 +23,25 @@ body #appContent > #inputArea:has(.qv-intake-hint:not([hidden])){flex-direction:
 #chatArea .user-message:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
 
 /* Use one assistant footer and one separator, keeping the original verification note. */
-#chatArea .ai-message > .ai-action-bar{margin-top:8px!important;padding-top:7px!important;gap:6px!important;flex-wrap:wrap!important}
-#chatArea .ai-message > .ai-action-bar > .qovark-ai-principle{display:block!important;flex:0 0 100%;width:100%;min-width:0!important;max-width:100%!important;border:0!important;margin:0!important;padding:0!important;text-align:start;font-size:10px;line-height:1.35;overflow-wrap:normal}
+#chatArea .ai-message > .ai-action-bar{margin-top:8px!important;padding-top:7px!important;gap:6px!important;flex-direction:column!important;align-items:flex-start!important;flex-wrap:nowrap!important}
+#chatArea .ai-message > .ai-action-bar > .qovark-ai-principle{display:block!important;flex:0 0 auto;width:100%;min-width:0!important;max-width:100%!important;border:0!important;margin:0!important;padding:0!important;text-align:start;font-size:10px;line-height:1.35;overflow-wrap:normal}
+#chatArea .ai-message > .ai-action-bar > .qv-response-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0;max-width:100%}
 @media(max-width:480px){
-  #chatArea .ai-message > .ai-action-bar{gap:5px!important}
+  #chatArea .ai-message > .ai-action-bar,#chatArea .ai-message > .ai-action-bar > .qv-response-actions{gap:5px!important}
 }
+
+/* Open transcript: preserve alignment and readable width without message-card chrome. */
+body #chatArea > .message.user-message,
+body #chatArea > .message.ai-message:not(.error-message){
+  background:transparent!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  padding:4px 0!important;
+}
+body #chatArea > .message.ai-message:not(.error-message){
+  align-self:flex-start!important;width:fit-content!important;max-width:100%!important;min-width:0!important;
+}
+/* Rich content retains its existing full-width, internally scrollable layout. */
+body #chatArea > .message.ai-message:not(.error-message):has(.ai-table-region,.ai-code-wrap,.fast-export-card){
+  align-self:stretch!important;width:100%!important;
+}
+body #chatArea > .message.ai-message > .ai-action-bar{width:100%;max-width:100%!important}
