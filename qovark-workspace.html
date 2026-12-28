@@ -6925,7 +6925,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 })();
 </script>
 
-<div class="app" id="appContent">
+<div class="app" id="appContent" data-qv-guide>
   <div id="qovarkConnectionStatus" role="status" aria-live="polite" hidden></div>
   <input type="file" id="globalFileInput" accept="*/*" style="display:none;">
   <!-- Retained hidden compatibility input; camera actions now use an in-app live preview. -->
@@ -7009,14 +7009,14 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       <p class="welcome-tagline">A private workspace for structured analysis and verified review.</p>
       <div class="welcome-divider"></div>
       <ul class="welcome-list">
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a7.5 7.5 0 0 1-7.5 7.5 8 8 0 0 1-3.3-.7L5 19l1.3-4.1A7.5 7.5 0 1 1 20 11Z"/><path d="M9 10h7M9 13h4"/></svg><span><strong>Conversations</strong><small>Explore an idea and define your next step.</small></span></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 2 2 3-4m-5 9 2 2 3-4m-5 9 2 2 3-4M12 6h8m-8 7h8m-8 7h8"/></svg><span><strong>Tasks</strong><small>Structure, analyse and complete your work.</small></span></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v11H3V7Zm0 0V4h7l2 2h7v3"/></svg><span><strong>Projects</strong><small>Keep related tasks organised in one place.</small></span></li>
+        <li><button type="button" class="welcome-destination" data-welcome-destination="conversations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a7.5 7.5 0 0 1-7.5 7.5 8 8 0 0 1-3.3-.7L5 19l1.3-4.1A7.5 7.5 0 1 1 20 11Z"/><path d="M9 10h7M9 13h4"/></svg><span><strong>Conversations</strong><small>Explore an idea and define your next step.</small></span><svg class="welcome-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></li>
+        <li><button type="button" class="welcome-destination" data-welcome-destination="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 2 2 3-4m-5 9 2 2 3-4m-5 9 2 2 3-4M12 6h8m-8 7h8m-8 7h8"/></svg><span><strong>Tasks</strong><small>Structure, analyse and complete your work.</small></span><svg class="welcome-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></li>
+        <li><button type="button" class="welcome-destination" data-welcome-destination="projects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v11H3V7Zm0 0V4h7l2 2h7v3"/></svg><span><strong>Projects</strong><small>Keep related tasks organised in one place.</small></span><svg class="welcome-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></li>
       </ul>
     </div>
   </div>
 
-  <!-- Inert copy for returning to the signed-out welcome, with no live duplicate IDs. -->
+  <!-- Inert copy for restoring the workspace guide without duplicate live IDs. -->
   <template id="qovarkGuestWelcomeTemplate">
     <div class="welcome-card" id="welcomeCard">
       <!-- STATIONARY STARTUP HUD -->
@@ -7033,9 +7033,9 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       <p class="welcome-tagline">A private workspace for structured analysis and verified review.</p>
       <div class="welcome-divider"></div>
       <ul class="welcome-list">
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a7.5 7.5 0 0 1-7.5 7.5 8 8 0 0 1-3.3-.7L5 19l1.3-4.1A7.5 7.5 0 1 1 20 11Z"/><path d="M9 10h7M9 13h4"/></svg><span><strong>Conversations</strong><small>Explore an idea and define your next step.</small></span></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 2 2 3-4m-5 9 2 2 3-4m-5 9 2 2 3-4M12 6h8m-8 7h8m-8 7h8"/></svg><span><strong>Tasks</strong><small>Structure, analyse and complete your work.</small></span></li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v11H3V7Zm0 0V4h7l2 2h7v3"/></svg><span><strong>Projects</strong><small>Keep related tasks organised in one place.</small></span></li>
+        <li><button type="button" class="welcome-destination" data-welcome-destination="conversations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a7.5 7.5 0 0 1-7.5 7.5 8 8 0 0 1-3.3-.7L5 19l1.3-4.1A7.5 7.5 0 1 1 20 11Z"/><path d="M9 10h7M9 13h4"/></svg><span><strong>Conversations</strong><small>Explore an idea and define your next step.</small></span><svg class="welcome-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></li>
+        <li><button type="button" class="welcome-destination" data-welcome-destination="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 2 2 3-4m-5 9 2 2 3-4m-5 9 2 2 3-4M12 6h8m-8 7h8m-8 7h8"/></svg><span><strong>Tasks</strong><small>Structure, analyse and complete your work.</small></span><svg class="welcome-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></li>
+        <li><button type="button" class="welcome-destination" data-welcome-destination="projects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v11H3V7Zm0 0V4h7l2 2h7v3"/></svg><span><strong>Projects</strong><small>Keep related tasks organised in one place.</small></span><svg class="welcome-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></li>
       </ul>
     </div>
   </template>
@@ -8411,9 +8411,15 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     if (hit("#openChatHistoryBtn")) doHandle(openHistory);
     else if (hit("#closeChatHistoryBtn")) doHandle(closeHistory);
     else if (hit("#historyOverlay") && event.target === $("historyOverlay")) doHandle(closeHistory);
+    else if (hit("[data-welcome-destination]")) doHandle(() => {
+      if(offlineIdentityUid==="guest") $("accountBtn")?.click();
+      else toast("Workspace sections are still connecting. Try again when ready.");
+    });
     else if (hit("#newChatBtn")) doHandle(() => {
+      if(offlineIdentityUid==="guest"){ $("accountBtn")?.click(); return; }
+      $("appContent")?.removeAttribute("data-qv-guide");
       appState.chatId = "chat_" + Date.now(); appState.messages = []; persistMessages();
-      const area = $("chatArea"); if (area) {area.replaceChildren();if(offlineIdentityUid==="guest"){const tpl=$("qovarkGuestWelcomeTemplate");if(tpl?.content)area.append(tpl.content.cloneNode(true));}}
+      const area = $("chatArea"); if (area) area.replaceChildren();
       closeHistory(); toast("New conversation started. Previous chats remain in your saved history where available.");
     });
     else if (hit("#accountBtn")) doHandle(() => {
@@ -8555,7 +8561,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
   if (appState.messages.length) {
     const area = $("chatArea");
     if (area) {
-      area.innerHTML = "";
+      area.querySelectorAll(".message").forEach(node=>node.remove());
       appState.messages.forEach(item => appendMessage(item?.text || "", item?.sender === "user" ? "user" : "ai"));
     }
   }
@@ -8622,13 +8628,13 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 <link rel="stylesheet" href="./workspace-copilot.css?v=20261225.list-fallback">
 <script src="./workspace-copilot.js?v=20261225.assisted-controls"></script>
 <script src="./workspace-reports.js?v=20261226.standalone"></script>
-<script src="./workspace-tasks.js?v=20261226.standalone"></script>
+<script src="./workspace-tasks.js?v=20261228.workspace-guide"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261224.expanded-access">
 <link rel="stylesheet" href="./workspace-final-polish.css?v=20261224.bottom-pace">
 <link rel="stylesheet" href="./workspace-attachments.css?v=20261225.tiles">
 <link rel="stylesheet" href="./workspace-security.css?v=20261224.full-page">
-<link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261227.guest-parity">
-<script src="./workspace-viewport.js?v=20261224.measured-inset"></script>
+<link rel="stylesheet" href="./workspace-welcome-viewport.css?v=20261228.workspace-guide">
+<script src="./workspace-viewport.js?v=20261228.workspace-guide"></script>
 <link rel="stylesheet" href="./workspace-beta-usage.css?v=20261224.locked-ledger">
 <script src="./workspace-beta-usage.js?v=20261225.customer-copy"></script>
 <link rel="stylesheet" href="./workspace-interaction-polish.css?v=20261225.outline-hints">
@@ -9721,17 +9727,48 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 
   // ==================== FAST CHAT ENGINE & SCROLL-TO-BOTTOM CHEVRON ====================
   const chatContainer = document.getElementById('chatArea');
+  function welcomeGuideActive(){
+    return document.getElementById("appContent")?.hasAttribute("data-qv-guide")===true;
+  }
   function restoreGuestWelcome(){
-    if(auth.currentUser||chatHistory.length||chatContainer.querySelector("#welcomeCard,.message"))return;
+    if(!welcomeGuideActive()||chatContainer.querySelector("#welcomeCard"))return;
     const template=document.getElementById("qovarkGuestWelcomeTemplate");
     if(template?.content)chatContainer.prepend(template.content.cloneNode(true));
   }
+  function showWelcomeGuide(){
+    document.getElementById("appContent")?.setAttribute("data-qv-guide","");
+    restoreGuestWelcome();
+    chatContainer.scrollTop=0;
+  }
+  function leaveWelcomeGuide(){
+    document.getElementById("appContent")?.removeAttribute("data-qv-guide");
+    chatContainer.querySelector("#welcomeCard")?.remove();
+  }
+  function openWelcomeDestination(mode){
+    if(!["conversations","tasks","projects"].includes(mode))return;
+    if(!requireSignedIn())return;
+    if(organizerLocked())return;
+    const uid=auth.currentUser.uid;
+    if(!texterProfile){showToast("Your workspace is still connecting. Try again when ready.");return;}
+    const open=()=>{
+      if(auth.currentUser?.uid!==uid||organizerLocked())return;
+      if(!taskSidebar?.openWelcomeList?.(mode))showToast("Your workspace list is still connecting. Try again when ready.");
+    };
+    if(texterSecurityScopes.deepWork&&!texterSecurityPin){
+      requestPinAccess({reason:"open "+mode,onSuccess:open});
+      return;
+    }
+    open();
+  }
+  chatContainer.addEventListener("click",event=>{
+    const button=event.target.closest("[data-welcome-destination]");
+    if(button&&welcomeGuideActive())openWelcomeDestination(button.dataset.welcomeDestination);
+  });
   function returnToGuestFastChat(closePanels=false){
     if(auth.currentUser)return;
     if(closePanels){closeAllOverlays();setQovarkSettingsReturnPending(false);setSettingsPanelOpen(false);setHistoryOpen(false);taskSidebar?.exitContext?.();}
     document.getElementById("dwBackBtn")?.click();
-    restoreGuestWelcome();
-    chatContainer.scrollTop=0;
+    showWelcomeGuide();
     updateScrollBottomButton();
   }
   const scrollToBottomBtn = document.getElementById('scrollToBottomBtn');
@@ -9775,7 +9812,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     if (!chatContainer || !scrollToBottomBtn) return;
     // Hide only when Fast Chat is not active or the keyboard is physically open.
     // Android Back can leave the textarea focused after hiding the keyboard.
-    if (chatContainer.style.display === 'none' ||
+    if (welcomeGuideActive() || chatContainer.style.display === 'none' ||
         document.body.classList.contains("keyboard-open")) {
       scrollToBottomBtn.classList.remove('visible');
       return;
@@ -13108,6 +13145,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   navAlerts?.addEventListener('click', () => switchTab(3));
   navServices?.addEventListener('click', () => switchTab(4));
   navChatDesktop?.addEventListener('click', () => {
+    if(welcomeGuideActive()){document.getElementById('dwBackBtn')?.click();openWelcomeDestination("conversations");return;}
     if (!taskSidebar?.returnToChat?.()) document.getElementById('dwBackBtn')?.click();
   });
 
@@ -15702,6 +15740,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       chatHistory=remote;
       latestAIText=chatHistory.filter(item=>item.sender==="ai").slice(-1)[0]?.text||"";
       editingUserMessageId=null;
+      leaveWelcomeGuide();
       renderChatMessagesIntoMainFeed();
       saveLocalFastChatFor(uid);
       if(loadedFromServer)markLocalFastChatThreadClean(uid,target);
@@ -17370,6 +17409,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         latestAIText = "";
         editingUserMessageId = null;
         chatContainer.innerHTML = "";
+        restoreGuestWelcome();
         chatContainer.style.display = "flex";
         try {
           localStorage.setItem(chatScopedKey("texter_fast_chat_id", uid), activeFastChatId);
@@ -18697,6 +18737,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (lastLoadedAuthUid !== nextUid) {
       stopQovarkChatHistorySync();
       clearAccountScopedWorkspace({ identityChanged });
+      showWelcomeGuide();
       activateFastChatIdentity(nextUid,{freshGuest:!nextUid&&Boolean(previousUid||activeFastChatOwnerUid)});
       if (nextUid) restoreOfflineWorkspaceSnapshot(nextUid);
       lastLoadedAuthUid = nextUid;
@@ -18773,7 +18814,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const resume = localStorage.getItem("texter_resume_deep_work") === "true";
       const savedTab = Number(localStorage.getItem("texter_last_workspace_tab"));
       const restoreWorkspaceView = (pinAlreadyVerified = false) => {
-        if (resume && Number.isInteger(savedTab) && savedTab >= 0 && savedTab <= 4) {
+        if (!welcomeGuideActive() && resume && Number.isInteger(savedTab) && savedTab >= 0 && savedTab <= 4) {
           // Auth initialization can finish after the task reader or analysis has already opened.
           if (taskAnalysisPage.classList.contains('active') ||
               document.querySelector('#reportReaderModal.active.task-reader')) return;
@@ -18907,13 +18948,15 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const btn = e.target.closest("#newChatBtn"); if (!btn) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if(activeFastChatSendLock!==null||isTyping){showToast('Finish the current response first.');return;}
+    if(!requireSignedIn())return;
     const uid = auth.currentUser?.uid || null;
     persistFastChat();
     ++chatSelectionRevision;
     resetChatAttachment();
     activeFastChatId = createFastChatId();
     try{localStorage.setItem(qovarkNewChatPendingKey(uid),"true");}catch{}
-    chatHistory = []; latestAIText = ""; chatContainer.replaceChildren();restoreGuestWelcome();
+    leaveWelcomeGuide();
+    chatHistory = []; latestAIText = ""; chatContainer.replaceChildren();
     editingUserMessageId = null;
     const fromConversationRail=btn.closest('#qvContextRail[data-mode="conversations"]');
     taskSidebar?.exitContext?.();
@@ -19305,7 +19348,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         return {id:taskAnalysis?.taskId(),stage:'Analysis'};
       }
       const otherView=[deepWorkPage,standaloneAnalysisPage,filesView,alertsView,servicesView].some(view=>view.classList.contains('active'));
-      return !isDeepModeActive&&!otherView&&activeFastChatOwnerUid===auth.currentUser?.uid
+      return !welcomeGuideActive()&&!isDeepModeActive&&!otherView&&activeFastChatOwnerUid===auth.currentUser?.uid
         ? {chatId:activeFastChatId,stage:document.getElementById('taskScope')?.open?'Scope':'Chat'} : null;
     },
     refreshProjects:uid=>{
@@ -19382,7 +19425,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     },
     observeIdentity:callback=>onAuthStateChanged(auth,callback),
     request:pxxlRequest,
-    active:()=> !isDeepModeActive && activeFastChatOwnerUid===auth.currentUser?.uid ? activeFastChatId : null,
+    active:()=> !welcomeGuideActive() && !isDeepModeActive && activeFastChatOwnerUid===auth.currentUser?.uid ? activeFastChatId : null,
     empty:()=>!chatHistory.length,
     feed:chatContainer,
     turns:()=>chatHistory,
