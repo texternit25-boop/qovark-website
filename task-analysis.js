@@ -133,8 +133,8 @@
           if(!canProcess)submit.textContent='Analysis unavailable';
           if (!canProcess) status.textContent = 'New analysis is unavailable. You can still review the confirmed scope.';
           else if (review) status.textContent = 'No saved analysis is available.';
-          else if(productionBeta) status.textContent='Limited beta: one confirmed TXT or CSV up to 4 KB, with a plain-text inventory or evidence scope. One credit is reserved before analysis.';
-          else if(pilot) status.textContent='Limited one-report test: use one confirmed TXT or CSV up to 4 KB. One internal credit is reserved before analysis.';
+          else if(productionBeta) status.textContent='Limited beta: use a confirmed TXT or CSV with a plain-text inventory or evidence scope. One credit is reserved before analysis.';
+          else if(pilot) status.textContent='Limited one-report test: use a confirmed TXT or CSV. One internal credit is reserved before analysis.';
           baseNotice=status.textContent;submit.disabled = !canProcess || review;
           applyQuota();
         }
