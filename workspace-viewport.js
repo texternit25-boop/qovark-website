@@ -63,8 +63,7 @@
   if(chat&&app){
     var syncWelcome=function(){
       var welcome=chat.querySelector('#welcomeCard');
-      var hasMessages=chat.querySelector('.message');
-      if(welcome&&!hasMessages) app.setAttribute('data-qv-welcome-visible','');
+      if(welcome&&app.hasAttribute('data-qv-guide')) app.setAttribute('data-qv-welcome-visible','');
       else app.removeAttribute('data-qv-welcome-visible');
     };
     syncWelcome();
