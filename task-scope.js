@@ -37,6 +37,7 @@
     </form>`;
     const app=document.getElementById('appContent');
     app.append(dialog);
+    const fastRecheck=window.QovarkFastRecheck?.mount(api,app);
     const form=dialog.querySelector('form'),status=form.querySelector('[role=status]');
     const [close,copy,read,save]=form.querySelectorAll('button');
     for(const name of Object.keys(questions))form.elements.category.add(new Option(name,name));
@@ -81,6 +82,7 @@
     }
     function reset(){
       epoch++;signature='';card.remove();current=null;owner=null;editing=null;
+      fastRecheck?.reset();
       closeDock();
       form.reset();status.textContent='';form.querySelector('small').textContent='';
     }
@@ -135,7 +137,10 @@
         if(!latest.goal||result.id!==task.id)return;
         const brief=result.source==='fallback'?draft(task,latest):result.brief;
         if(result.source==='fallback'&&result.labels?.length)brief.files=result.labels.join('\n');
-        show({...task,revision:result.revision},brief,result.source);
+        const nextTask={...task,revision:result.revision};
+        if(result.fastRecheckAvailable===true&&fastRecheck){
+          fastRecheck.open(nextTask,brief,()=>ticket===epoch&&valid()&&task.id===current.id&&!dialog.open,prepared=>show(nextTask,prepared,result.source));
+        }else show(nextTask,brief,result.source);
       }catch(error){
         if(ticket===epoch)api.toast(error.message||'Could not prepare scope. Please retry.');
       }finally{processing=false;api.hide()}
