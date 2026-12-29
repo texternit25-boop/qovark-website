@@ -162,8 +162,13 @@
   const line=(className,value)=>{const d=document.createElement('div');d.className=className;d.textContent=value;return d;};
   const invalidateSuggestion=()=>{suggestionEpoch++;suggestionBusy=false;proposal=null;proposed.clear();restorations.clear();declined.clear();};
   function changeManual(ids,value){
+   if(!allowed()||pending)return;
+   const hadUndo=Boolean(undo);
    ({selected,excluded,excludedFiles}=manualSelection(files,selected,excluded,excludedFiles,ids,value));
-   if(proposal||suggestionBusy){invalidateSuggestion();setStatus('Selection changed. Suggest again if needed.');}
+   // Undo is a snapshot, not a merge: any subsequent manual choice invalidates it.
+   undo=null;
+   if(proposal||suggestionBusy)invalidateSuggestion();
+   setStatus(hadUndo?'Manual choices kept. Earlier suggestion undo is no longer available.':'Selection changed.');
    redraw();
   }
   function renderProposal(){
@@ -337,7 +342,7 @@
    }catch(e){setStatus(e.message);return;}
    const next=callback;close();next(result,selection,summary);
   };
-  return {open(nextTask,brief,sourceGuard,onContinue){
+  return {open(nextTask,brief,sourceGuard,onContinue,{clearNote=false}={}){
    const uid=api.uid(),prefix=uid+':'+nextTask.id+':',id=prefix+nextTask.revision;
    if(cacheOwner!==uid){close(true);drafts.clear();cacheOwner=uid;}
    if(identity!==id){
@@ -351,10 +356,21 @@
     if(previous&&!files.length&&!carried){const old=previous.carried||previous;carried={files:old.files,selected:new Set(old.selected),excluded:new Set(old.excluded||[]),excludedFiles:new Set(old.excludedFiles||[])};}
    }
    task=nextTask;base=brief;callback=onContinue;guard=sourceGuard;
+   if(clearNote)note.value='';
    api.texter?.minimize?.();api.suppressAssistant?.();fit();
    dialog.showModal();redraw();api.resize?.();
    if(files.length&&!failed)setStatus('Existing inspection restored.');
    else load();
+  },describeReference(issue){
+   if(cacheOwner!==api.uid())return '';
+   const file=files.find(f=>f.id===issue.attachmentId&&f.hash===issue.sha256);
+   if(!file)return '';
+   function visit(node,parents=[]){
+    if(node.children?.length){for(const child of node.children){const result=visit(child,[...parents,node.title]);if(result)return result;}}
+    else if(node.id===issue.sectionId)return [...parents,node.title].filter(t=>!/^Extracted text$|^Table$|^Worksheet$/.test(t)).at(-1)||node.location;
+   }
+   for(const node of file.sections||[]){const title=visit(node);if(title){const leaf=fileLeaves(file).find(n=>n.id===issue.sectionId);return file.name+' · '+title+(title===leaf.location?'':' ('+leaf.location+')');}}
+   return '';
   },reset({preserve=false}={}){
    if(preserve&&cacheOwner===api.uid()){remember();close(true);}
    else{close(true);drafts.clear();cacheOwner='';}
