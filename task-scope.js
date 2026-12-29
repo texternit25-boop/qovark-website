@@ -1,15 +1,7 @@
 (function(root){
-  const {inspect,questions}=typeof module!=='undefined'&&module.exports?require('./scope-intake'):root.taskIntake;
-  function draft(task,info){
-    const outputs = /\b(report|memo|proposal|presentation|slides?|plan|design|analysis|summary|table|pdf|docx?|pptx?|spreadsheet|essay|brief|budget|schedule|outline|letter|email|dashboard|checklist|comparison|diagram|model|chart|code)\b/i;
-    const lines=info.notes.flatMap(t=>t.split(/\n+|(?<=[.!?])\s+/)).filter(Boolean);
-    const objective=info.goal.split(/\n+|(?<=[.!?])\s+/)[0];
-    const deliverable=[...lines].reverse().find(t=>outputs.test(t))||'';
-    const format=deliverable.match(/\b(?:(?:a|an|the)\s+)?(?:[\w-]+\s+){0,3}(?:report|memo|proposal|presentation|slides?|summary|table|pdf|docx?|pptx?|spreadsheet|essay|brief|budget|schedule|outline|letter|email|dashboard|checklist|diagram)\b/i);
-    const output=(deliverable===objective && format ? format[0].replace(/^(?:please\s+)?(?:write|draft|deliver|prepare|create|build|produce|give me|i need)\s+(?:an?\s+)?/i,'') : deliverable).replace(/^(?:expected output|output|deliverable)\s*[:–-]\s*/i,'');
-    return {objective,category:task.category,requirements:[...new Set(lines.filter(t=>t!==objective&&!/^(?:expected output|output|deliverable)\s*[:–-]/i.test(t)))].join('\n'),
-      files:info.files.join('\n'),output};
-  }
+  const {inspect,questions,buildBrief}=typeof module!=='undefined'&&module.exports?require('./scope-intake'):root.taskIntake;
+  const draft=buildBrief;
+  const intakeSignature=info=>JSON.stringify([info.goal,info.output,info.missing,info.notes,info.files,info.period,info.ready]);
   if(typeof module!=='undefined' && module.exports){module.exports={inspect,draft};return}
 
   root.mountTaskScope=function(api,onSaved){
@@ -189,24 +181,25 @@
     create.onclick=async()=>{
       if(!valid()||api.busy()||processing||dialog.open)return;
       if(current.scope_brief)return show(current,current.scope_brief);
-      const info=inspect(api.turns()),ticket=epoch,task=current;
-      if(!info.goal)return;
+      const info=inspect(api.turns(),{category:current.category}),ticket=epoch,task=current;
+      const requestedIntake=intakeSignature(info);
+      if(!info.ready)return;
       processing=true;api.hud('Creating scope brief…');
       try{
         const result=await api.request('/api/workspace/tasks/scope/generate',{
           method:'POST',body:JSON.stringify({id:task.id,ready:true})
         });
         if(ticket!==epoch||!valid()||api.busy()||task.id!==current.id||dialog.open)return;
-        const latest=inspect(api.turns());
-        if(!latest.goal||result.id!==task.id)return;
-        const brief=result.source==='fallback'?draft(task,latest):result.brief;
+        const latest=inspect(api.turns(),{category:task.category});
+        if(!latest.ready||result.id!==task.id||intakeSignature(latest)!==requestedIntake){api.toast('Task details changed. Reopen Create Scope Brief.');return}
+        const brief=result.brief||draft(task,latest);
         if(result.source==='fallback'&&result.labels?.length)brief.files=result.labels.join('\n');
         const nextTask={...task,revision:result.revision};
         if(result.fastRecheckAvailable===true&&fastRecheck){
           fastRecheck.open(nextTask,brief,()=>ticket===epoch&&valid()&&task.id===current.id&&!dialog.open,(prepared,selection,summary)=>show(nextTask,prepared,result.source,selection,summary));
         }else show(nextTask,brief,result.source);
       }catch(error){
-        if(ticket===epoch)api.toast(error.message||'Could not prepare scope. Please retry.');
+        if(ticket===epoch)api.toast(error.code==='TASK_INTAKE_INCOMPLETE'&&typeof error.payload?.error==='string'?error.payload.error:error.message||'Could not prepare scope. Please retry.');
       }finally{processing=false;api.hide()}
     };
     function sync(task,uid){
@@ -214,18 +207,18 @@
       owner=uid;current=task;
       if(!valid()||api.busy()){card.remove();signature='';return}
       const turns=api.turns(),last=turns.at(-1);
-      const key=[task.id,task.revision,turns.length,last?.text].join('|');
+      const info=inspect(turns,{category:task.category});
+      const key=[task.id,task.revision,turns.length,last?.text,intakeSignature(info)].join('|');
       if(key===signature && (card.isConnected||!turns.length&&!task.scope_brief))return;
       signature=key;
-      const info=inspect(turns);
       if(!turns.length&&!task.scope_brief){card.remove();return}
       const confirmed=!!task.scope_confirmed_at&&!!task.scope_brief;
-      create.hidden=!confirmed&&!info.goal;
+      create.hidden=!confirmed&&!info.ready;
       create.textContent=confirmed?'View Scope Brief':'Create Scope Brief';
-      ask.textContent=confirmed?'':!info.goal?questions[task.category]:
-        info.waiting?'Add the remaining details, then create your Scope Brief when ready.':
-        'Create a Scope Brief when your objective and supporting information are ready.';
-      if(last?.sender==='ai' && /\?\s*$/.test(last.text) && (!info.goal || /anything else|finished|all (?:the )?(?:supporting|files)|more (?:information|details|files)/i.test(last.text)))ask.textContent='';
+      ask.textContent=confirmed?'':info.ready?
+        'Create a Scope Brief when you are ready.':info.lastKind==='ordinary'?'':info.question;
+      // Do not echo a question that TEXTER has just asked in the transcript.
+      if(last?.sender==='ai'&&ask.textContent&&String(last.text||'').includes(ask.textContent))ask.textContent='';
       ask.hidden=!ask.textContent;
       if(ask.hidden&&create.hidden){card.remove();return}
       const nearBottom=api.feed.scrollHeight-api.feed.clientHeight-api.feed.scrollTop<80;
