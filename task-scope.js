@@ -27,6 +27,7 @@
         <label>Category<select name="category"></select></label>
         <label>Requirements<textarea name="requirements" rows="3" maxlength="24000" placeholder="Constraints, audience and priorities"></textarea></label>
         <label>Supporting files<textarea name="files" rows="2" maxlength="8000" placeholder="No files supplied"></textarea></label>
+        <section class="qs-selected-evidence" hidden aria-label="Selected evidence"><strong>Selected evidence</strong><div data-fr-summary></div><small>Original files stay intact. Excluded areas may contain important context.</small></section>
         <label>Expected output<textarea name="output" rows="2" maxlength="4000" placeholder="Describe the deliverable and format" required></textarea></label>
       </div>
       <div role="status"></div>
@@ -41,6 +42,7 @@
     const form=dialog.querySelector('form'),status=form.querySelector('[role=status]');
     const [close,copy,read,save]=form.querySelectorAll('button');
     for(const name of Object.keys(questions))form.elements.category.add(new Option(name,name));
+    let preparedSelection=null;
     let current,owner,editing,saving=false,processing=false,epoch=0,signature='',blockedComposer=false;
     const valid=()=>owner && api.uid()===owner && current && api.active()===current.chat_id;
     const active=()=>valid() && editing && current.id===editing.id && dialog.open;
@@ -57,8 +59,16 @@
     }
     window.visualViewport?.addEventListener('resize',fit);
     window.visualViewport?.addEventListener('scroll',fit);
-    function show(task,brief,source=''){
-      editing=task;
+    function show(task,brief,source='',selection=null,summary=null){
+      editing=task;preparedSelection=selection;
+      const evidence=form.querySelector('.qs-selected-evidence');
+      const savedSummary=summary||task.fast_recheck_summary;
+      evidence.hidden=!savedSummary;
+      const details=evidence.querySelector('[data-fr-summary]');details.replaceChildren();
+      if(savedSummary){
+        const count=document.createElement('p'),fileCount=savedSummary.fileCount??savedSummary.selectedFileCount;count.textContent=(savedSummary.selected??savedSummary.selectedSectionCount)+' of '+(savedSummary.available??savedSummary.availableSectionCount)+' sections selected across '+fileCount+' '+(fileCount===1?'file.':'files.');details.append(count);
+        for(const entry of savedSummary.focus||[]){const item=document.createElement('p');item.textContent=entry.file+': '+entry.references.map(r=>r.section+' ('+r.location+')').join('; ');details.append(item);}
+      }
       const confirmed=!!task.scope_confirmed_at;
       for(const input of form.querySelectorAll('textarea'))input.readOnly=confirmed;
       form.elements.category.disabled=confirmed;
@@ -82,7 +92,7 @@
     }
     function reset(nextOwner=null){
       const preserve=Boolean(owner&&owner===nextOwner&&api.uid()===owner);
-      epoch++;signature='';card.remove();current=null;owner=null;editing=null;
+      epoch++;signature='';card.remove();current=null;owner=null;editing=null;preparedSelection=null;
       fastRecheck?.reset({preserve});
       closeDock();
       form.reset();status.textContent='';form.querySelector('small').textContent='';
@@ -109,7 +119,7 @@
       status.textContent='Saving scope…';
       try{
         const {task}=await api.request('/api/workspace/tasks/scope',{
-          method:'POST',body:JSON.stringify({id,revision,brief,ready:true})
+          method:'POST',body:JSON.stringify({id,revision,brief,ready:true,...(preparedSelection?{fastRecheckSelection:preparedSelection}:{})})
         });
         if(ticket!==epoch||!active())return;
         if(task?.id!==id||!task.scope_confirmed_at||!task.scope_brief)throw Error();
@@ -140,7 +150,7 @@
         if(result.source==='fallback'&&result.labels?.length)brief.files=result.labels.join('\n');
         const nextTask={...task,revision:result.revision};
         if(result.fastRecheckAvailable===true&&fastRecheck){
-          fastRecheck.open(nextTask,brief,()=>ticket===epoch&&valid()&&task.id===current.id&&!dialog.open,prepared=>show(nextTask,prepared,result.source));
+          fastRecheck.open(nextTask,brief,()=>ticket===epoch&&valid()&&task.id===current.id&&!dialog.open,(prepared,selection,summary)=>show(nextTask,prepared,result.source,selection,summary));
         }else show(nextTask,brief,result.source);
       }catch(error){
         if(ticket===epoch)api.toast(error.message||'Could not prepare scope. Please retry.');

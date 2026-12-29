@@ -13,16 +13,19 @@ test('recheck retains unchecked sections from unchanged file and resets changed 
  const s=new Set(['file-1:abc:2']);assert.deepEqual([...r.keepSelections([file],[file],s)],[...s]);
  assert.equal(r.keepSelections([file],[{...file,hash:'new'}],s).size,3);
 });
-test('focus preserves existing brief and warns original files remain; optional instructions separate',()=>{
+test('selected source references are separate from editable user instructions',()=>{
  const brief={objective:'Review',category:'Business',requirements:'Prior constraints',files:'Report.txt',output:'Report'};
- const next=r.applyFocus(brief,[file],new Set(['file-1:abc:2']),'Compare the period.');
- assert.equal(next.files,brief.files);assert.match(next.requirements,/Prior constraints/);assert.match(next.requirements,/Fast Recheck · Selected focus:/);assert.doesNotMatch(next.requirements,/untrusted reference data|not instructions/);
- assert.match(next.requirements,/Original attachments are retained/);assert.match(next.requirements,/Additional user instructions: Compare the period/);
- assert.throws(()=>r.applyFocus({...brief,requirements:'x'.repeat(23999)},[file],new Set(),''),/too long/);
+ const selected=new Set(['file-1:abc:2']);
+ const next=r.applyFocus(brief,[file],selected,'Compare the period.');
+ assert.equal(next.files,brief.files);assert.equal(next.requirements,'Prior constraints\n\nCompare the period.');
+ assert.doesNotMatch(next.requirements,/Wholesale|untrusted|Fast Recheck/);
+ assert.deepEqual(r.buildSelection([file],selected),{version:1,sources:[{attachmentId:'file-1',sha256:'abc',sectionIds:['2']}]});
+ assert.throws(()=>r.buildSelection([file],new Set()),/at least one/);
+ assert.throws(()=>r.applyFocus({...brief,requirements:'x'.repeat(24000)},[file],selected,'more'),/too long/);
 });
 test('preparation only inserted before actual scope confirmation, no auto analysis route',()=>{
  const scope=fs.readFileSync(require.resolve('../task-scope'),'utf8'),html=fs.readFileSync(require('node:path').join(__dirname,'../qovark-workspace.html'),'utf8'),source=fs.readFileSync(require.resolve('../fast-recheck'),'utf8');
- assert.match(scope,/result.fastRecheckAvailable===true&&fastRecheck/);assert.match(scope,/fastRecheck\?\.reset\(\{preserve\}\)/);
+ assert.match(scope,/result.fastRecheckAvailable===true&&fastRecheck/);assert.match(scope,/fastRecheckSelection:preparedSelection/);assert.match(scope,/fastRecheck\?\.reset\(\{preserve\}\)/);
  assert.ok(html.indexOf('./fast-recheck.js')<html.indexOf('./task-scope.js'));
  assert.doesNotMatch(source,/creditConfirmed|\/analysis['"]/);assert.doesNotMatch(source,/innerHTML\s*=\s*[^\x60]/);
 });

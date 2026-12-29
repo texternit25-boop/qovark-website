@@ -44,16 +44,20 @@
   }
   return {focus,excludedFromFocus:excluded,uninspected:files.filter(f=>f.status!=='readable').map(f=>({file:f.name,status:f.status}))};
  }
+ function buildSelection(files,selected){
+  const sources=[];
+  for(const file of files){const sectionIds=fileLeaves(file).filter(n=>selected.has(key(file,n))).map(n=>n.id);
+   if(sectionIds.length)sources.push({attachmentId:file.id,sha256:file.hash,sectionIds});
+  }
+  if(!sources.length)throw Error('Select at least one readable section to continue.');
+  return {version:1,sources};
+ }
  function applyFocus(brief,files,selected,note){
-  const plan=focusPlan(files,selected);
-  const block=['Fast Recheck · Selected focus:',
-   ...plan.focus.map(f=>'• '+JSON.stringify(f.file)+': '+f.references.map(r=>JSON.stringify(r.section)+' ('+r.location+')').join('; ')),
-   plan.excludedFromFocus.length?'Excluded from focus (originals retained): '+plan.excludedFromFocus.map(x=>JSON.stringify(x)).join(', '):'',
-   plan.uninspected.length?'Not fully inspected (originals retained): '+plan.uninspected.map(x=>JSON.stringify(x.file)+' ('+x.status+')').join(', '):'',
-   'Original attachments are retained. Review the relevant surrounding context.',
-   note.trim()?'Additional user instructions: '+note.trim():''].filter(Boolean).join('\n');
-  const next={...brief,requirements:[brief.requirements,block].filter(Boolean).join('\n\n')};
-  if(next.requirements.length>24000||new TextEncoder().encode(JSON.stringify(next)).length>65000)throw Error('The scope is too long. Narrow the selected sections or shorten your additional instructions.');
+  // Only the user's own words belong in the editable instructions. The
+  // separate selection sent at confirmation contains references, never text.
+  buildSelection(files,selected);
+  const next={...brief,requirements:[brief.requirements,note.trim()?note.trim():''].filter(Boolean).join('\n\n')};
+  if(next.requirements.length>24000||new TextEncoder().encode(JSON.stringify(next)).length>65000)throw Error('The scope is too long. Shorten your additional instructions.');
   return next;
  }
  function mount(api,app){
@@ -64,7 +68,7 @@
    <div class="fr-actions"><button type="button" data-all>Select all</button><button type="button" data-none>Deselect all</button><button type="button" data-back>Previous</button><button type="button" data-refine>Refine</button></div>
    <div class="fr-list"></div>
    <label class="fr-note">Additional instructions (optional)<textarea maxlength="4000" rows="3" placeholder="What should the analysis focus on?"></textarea></label>
-   <p class="fr-retain">Selections guide the analysis. Add or replace files in chat; originals stay unchanged.</p>
+   <p class="fr-retain">Only selected evidence and essential context will be prepared. Excluded areas may contain important totals or qualifications. Originals stay unchanged.</p>
    </div><div class="fr-status" role="status" aria-live="polite"></div>
    <footer><button type="button" data-chat title="Return to Fast Chat to add or replace files">Back to chat</button><button type="button" data-recheck>Recheck</button><button type="button" class="fr-primary" data-continue>Continue to scope →</button></footer>`;
   app.append(dialog);
@@ -115,7 +119,7 @@
    el('[data-back]').disabled=pending||depth===0;
    el('[data-all]').disabled=pending||!allKeys(files).length;
    el('[data-none]').disabled=pending||!selected.size;
-   el('[data-continue]').disabled=pending;
+   el('[data-continue]').disabled=pending||failed||!selected.size;
    el('[data-recheck]').disabled=pending;
    if(focused){const replacement=Array.from(list.querySelectorAll('[data-fr-focus]')).find(node=>node.dataset.frFocus===focused);replacement?.focus({preventScroll:true});}
    el('.fr-summary').textContent=pending?'Reading saved attachments…':depth?'Refine the selected areas.':'Choose the sections that matter to this task.';
@@ -170,10 +174,11 @@
   };
   el('[data-continue]').onclick=()=>{
    if(!allowed()||pending)return;
-   let result;try{
-    result=files.length||note.value.trim()?applyFocus(base,files,selected,note.value):base;
+   let result,selection,summary;try{
+    selection=buildSelection(files,selected);result=applyFocus(base,files,selected,note.value);
+    summary={...sectionCounts(files,selected),fileCount:selection.sources.length,focus:focusPlan(files,selected).focus};
    }catch(e){setStatus(e.message);return;}
-   const next=callback;close();next(result);
+   const next=callback;close();next(result,selection,summary);
   };
   return {open(nextTask,brief,sourceGuard,onContinue){
    const uid=api.uid(),prefix=uid+':'+nextTask.id+':',id=prefix+nextTask.revision;
@@ -194,5 +199,5 @@
    else{close(true);drafts.clear();cacheOwner='';}
   }};
  }
- return {mount,allKeys,sectionCounts,checked,toggle,frontier,keepSelections,focusPlan,applyFocus};
+ return {mount,allKeys,sectionCounts,checked,toggle,frontier,keepSelections,focusPlan,buildSelection,applyFocus};
 });

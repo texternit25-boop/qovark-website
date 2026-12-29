@@ -85,3 +85,7 @@ qovark-tasks button .qs-tick{color:var(--success);margin-left:8px;font-weight:bo
 }
 @media(max-height:365px){#taskScope header small{display:none}#taskScope header{padding-block:2px}}
 @media(prefers-reduced-motion:reduce){#taskScope[open]{animation:none}}
+
+#taskScope .qs-selected-evidence{border:1px solid var(--qs-line);border-radius:12px;padding:12px;margin:0 0 16px;background:var(--qs-control);overflow-wrap:anywhere}
+#taskScope .qs-selected-evidence p{margin:6px 0;color:var(--qs-fg);font-size:13px}
+#taskScope .qs-selected-evidence small{white-space:normal;color:var(--qs-note);font-size:12px}

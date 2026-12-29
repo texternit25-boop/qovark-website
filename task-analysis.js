@@ -29,6 +29,7 @@
     const confirmation = form.querySelector('fieldset');
     const status = form.querySelector('[role=status]');
     const usageButton=panel.querySelector('.qa-meter-details');usageButton.onclick=()=>api.quota?.open();
+    let selectiveEvidence=false;
     let current, owner, ticket = 0, pending = false, loaded = false, reviewOnly=false, canProcess=false, pilot=false, submissionId=null,quotaBlocked=false,productionBeta=false,baseNotice="";
 
     function valid(epoch) {
@@ -38,7 +39,7 @@
     function close() {
       ticket++;
       owner = current = null;
-      pending = loaded = canProcess = pilot = false;
+      pending = loaded = canProcess = pilot = false;selectiveEvidence=false;
       submissionId=null;quotaBlocked=productionBeta=false;baseNotice="";usageButton.hidden=true;form.elements.credit.disabled=false;
       page.classList.remove('active');
       form.reset();
@@ -98,7 +99,7 @@
         await api.quota?.refresh();if(!valid(epoch))return;
         const result = await api.request('/api/workspace/tasks/'+task.id+'/analysis');
         if (!valid(epoch)) return;
-        effectiveLimits=result.limits||{};confirmedSourceSizes=Array.isArray(result.fileSizes)?result.fileSizes.map(size=>({size})):Array.from(result.files||[],()=>({size:null}));
+        selectiveEvidence=result.selectiveEvidence===true;effectiveLimits=result.limits||{};confirmedSourceSizes=Array.isArray(result.fileSizes)?result.fileSizes.map(size=>({size})):Array.from(result.files||[],()=>({size:null}));
         const list = panel.querySelector('ul');
         // Keep descriptive notes, but don't list the same verified names twice.
         const notes=task.scope_brief.files?.trim();
@@ -127,12 +128,13 @@
           canProcess=pilot || (api.processing && result.processingAllowed!==false && !['pilot','production-beta'].includes(result.creditMode));
           confirmation.querySelector('legend').textContent=productionBeta?'Confirm analysis credit':pilot?'Confirm limited test credit':'Confirm simulated credits';
           confirmation.querySelector('[data-credit-label]').textContent=productionBeta?'Reserve 1 analysis credit on submission':pilot?'Reserve 1 QOVARK credit for this one-report test':'Reserve 1 simulated credit for this analysis';
-          form.elements.files.parentElement.hidden = review || !canProcess || pilot;
-          form.elements.files.disabled = review || !canProcess || pilot;
+          form.elements.files.parentElement.hidden = review || !canProcess || pilot || selectiveEvidence;
+          form.elements.files.disabled = review || !canProcess || pilot || selectiveEvidence;
           submit.hidden = review;
           if(!canProcess)submit.textContent='Analysis unavailable';
           if (!canProcess) status.textContent = 'New analysis is unavailable. You can still review the confirmed scope.';
           else if (review) status.textContent = 'No saved analysis is available.';
+          else if(selectiveEvidence)status.textContent='Only the selected evidence and its necessary context will be used. Original documents remain intact.';
           else if(productionBeta) status.textContent='Limited beta: use a confirmed TXT or CSV with a plain-text inventory or evidence scope. One credit is reserved before analysis.';
           else if(pilot) status.textContent='Limited one-report test: use a confirmed TXT or CSV. One internal credit is reserved before analysis.';
           baseNotice=status.textContent;submit.disabled = !canProcess || review;
@@ -205,7 +207,7 @@
         if (valid(epoch)) {
           pending = false;
           submit.disabled = loaded !== true && !loaded.document_id;
-          form.elements.files.disabled = pilot || loaded !== true;
+          form.elements.files.disabled = pilot || selectiveEvidence || loaded !== true;
           api.quota?.refresh(true);applyQuota();
         }
       }
