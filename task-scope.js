@@ -80,9 +80,10 @@
       if(blockedComposer){const composer=document.getElementById('inputArea');if(composer)composer.inert=false;blockedComposer=false;}
       api.resize?.();
     }
-    function reset(){
+    function reset(nextOwner=null){
+      const preserve=Boolean(owner&&owner===nextOwner&&api.uid()===owner);
       epoch++;signature='';card.remove();current=null;owner=null;editing=null;
-      fastRecheck?.reset();
+      fastRecheck?.reset({preserve});
       closeDock();
       form.reset();status.textContent='';form.querySelector('small').textContent='';
     }
@@ -146,7 +147,7 @@
       }finally{processing=false;api.hide()}
     };
     function sync(task,uid){
-      if(owner!==uid||current?.id!==task?.id)reset();
+      if(owner!==uid||current?.id!==task?.id)reset(uid);
       owner=uid;current=task;
       if(!valid()||api.busy()){card.remove();signature='';return}
       const turns=api.turns(),last=turns.at(-1);

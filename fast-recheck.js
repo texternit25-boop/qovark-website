@@ -69,7 +69,8 @@
    <footer><button type="button" data-chat title="Return to Fast Chat to add or replace files">Back to chat</button><button type="button" data-recheck>Recheck</button><button type="button" class="fr-primary" data-continue>Continue to scope →</button></footer>`;
   app.append(dialog);
   const el=s=>dialog.querySelector(s),list=el('.fr-list'),status=el('[role=status]'),note=el('textarea');
-  let task,base,callback,guard,files=[],selected=new Set(),collapsed=new Set(),depth=0,generation=0,pending=false,failed=false,identity='';
+  let task,base,callback,guard,files=[],selected=new Set(),collapsed=new Set(),depth=0,generation=0,pending=false,failed=false,identity='',cacheOwner='';
+  const drafts=new Map(); // Bounded, in-memory only; never share across accounts.
   const allowed=()=>dialog.open&&guard?.()===true;
   const setStatus=value=>status.textContent=value;
   const button=(label,handler,disabled=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=handler;return b;};
@@ -133,6 +134,16 @@
     failed=true;setStatus(e?.message||'Inspection unavailable. Retry or continue without inspection.');
    }finally{if(ticket===generation&&allowed()){pending=false;redraw();}}
   }
+  function remember(){
+   if(!identity||!cacheOwner||cacheOwner!==api.uid())return;
+   drafts.delete(identity);drafts.set(identity,{files,selected:new Set(selected),collapsed:new Set(collapsed),depth,failed,note:note.value});
+   while(drafts.size>4)drafts.delete(drafts.keys().next().value);
+  }
+  function restore(id){
+   const state=drafts.get(id);if(!state)return;
+   drafts.delete(id);drafts.set(id,state);
+   files=state.files;selected=new Set(state.selected);collapsed=new Set(state.collapsed);depth=state.depth;failed=state.failed;note.value=state.note;
+  }
   function close(clear=false){
    generation++;pending=false;
    if(dialog.open)dialog.close();
@@ -165,14 +176,23 @@
    const next=callback;close();next(result);
   };
   return {open(nextTask,brief,sourceGuard,onContinue){
-   const id=api.uid()+':'+nextTask.id+':'+nextTask.revision;
-   if(identity!==id){close(true);identity=id;}
+   const uid=api.uid(),prefix=uid+':'+nextTask.id+':',id=prefix+nextTask.revision;
+   if(cacheOwner!==uid){close(true);drafts.clear();cacheOwner=uid;}
+   if(identity!==id){
+    remember();close(true);
+    // A changed task revision invalidates all previous source selections.
+    for(const saved of drafts.keys())if(saved.startsWith(prefix)&&saved!==id)drafts.delete(saved);
+    identity=id;restore(id);
+   }
    task=nextTask;base=brief;callback=onContinue;guard=sourceGuard;
    api.texter?.minimize?.();api.suppressAssistant?.();fit();
    dialog.showModal();redraw();api.resize?.();
    if(files.length&&!failed)setStatus('Existing inspection restored.');
    else load();
-  },reset:()=>close(true)};
+  },reset({preserve=false}={}){
+   if(preserve&&cacheOwner===api.uid()){remember();close(true);}
+   else{close(true);drafts.clear();cacheOwner='';}
+  }};
  }
  return {mount,allKeys,sectionCounts,checked,toggle,frontier,keepSelections,focusPlan,applyFocus};
 });

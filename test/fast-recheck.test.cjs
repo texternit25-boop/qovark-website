@@ -22,7 +22,7 @@ test('focus preserves existing brief and warns original files remain; optional i
 });
 test('preparation only inserted before actual scope confirmation, no auto analysis route',()=>{
  const scope=fs.readFileSync(require.resolve('../task-scope'),'utf8'),html=fs.readFileSync(require('node:path').join(__dirname,'../qovark-workspace.html'),'utf8'),source=fs.readFileSync(require.resolve('../fast-recheck'),'utf8');
- assert.match(scope,/result.fastRecheckAvailable===true&&fastRecheck/);assert.match(scope,/fastRecheck\?\.reset\(\)/);
+ assert.match(scope,/result.fastRecheckAvailable===true&&fastRecheck/);assert.match(scope,/fastRecheck\?\.reset\(\{preserve\}\)/);
  assert.ok(html.indexOf('./fast-recheck.js')<html.indexOf('./task-scope.js'));
  assert.doesNotMatch(source,/creditConfirmed|\/analysis['"]/);assert.doesNotMatch(source,/innerHTML\s*=\s*[^\x60]/);
 });
@@ -42,4 +42,12 @@ test('collapse controls are accessible and do not affect selection',()=>{
  assert.match(source,/aria-expanded/);assert.match(source,/aria-controls/);
  assert.match(source,/collapsed\.has\(groupKey\)/);
  assert.match(source,/group\.hidden=isCollapsed/);
+});
+
+test('navigation cache is bounded by account and task revision, never stored on disk',()=>{
+ const source=fs.readFileSync(require.resolve('../fast-recheck'),'utf8'),scope=fs.readFileSync(require.resolve('../task-scope'),'utf8');
+ assert.match(source,/while\(drafts.size>4\)/);assert.match(source,/cacheOwner!==uid\)\{close\(true\);drafts.clear/);
+ assert.match(source,/saved.startsWith\(prefix\)&&saved!==id\)drafts.delete/);
+ assert.match(scope,/owner===nextOwner&&api.uid\(\)===owner/);
+ assert.doesNotMatch(source,/localStorage|sessionStorage|indexedDB/);
 });
