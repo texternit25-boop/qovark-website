@@ -16,8 +16,8 @@ test('recheck retains unchecked sections from unchanged file and resets changed 
 test('focus preserves existing brief and warns original files remain; optional instructions separate',()=>{
  const brief={objective:'Review',category:'Business',requirements:'Prior constraints',files:'Report.txt',output:'Report'};
  const next=r.applyFocus(brief,[file],new Set(['file-1:abc:2']),'Compare the period.');
- assert.equal(next.files,brief.files);assert.match(next.requirements,/Prior constraints/);assert.match(next.requirements,/untrusted reference data/);
- assert.match(next.requirements,/All original attachments are retained/);assert.match(next.requirements,/Additional user instructions: Compare the period/);
+ assert.equal(next.files,brief.files);assert.match(next.requirements,/Prior constraints/);assert.match(next.requirements,/Fast Recheck · Selected focus:/);assert.doesNotMatch(next.requirements,/untrusted reference data|not instructions/);
+ assert.match(next.requirements,/Original attachments are retained/);assert.match(next.requirements,/Additional user instructions: Compare the period/);
  assert.throws(()=>r.applyFocus({...brief,requirements:'x'.repeat(23999)},[file],new Set(),''),/too long/);
 });
 test('preparation only inserted before actual scope confirmation, no auto analysis route',()=>{
@@ -25,4 +25,21 @@ test('preparation only inserted before actual scope confirmation, no auto analys
  assert.match(scope,/result.fastRecheckAvailable===true&&fastRecheck/);assert.match(scope,/fastRecheck\?\.reset\(\)/);
  assert.ok(html.indexOf('./fast-recheck.js')<html.indexOf('./task-scope.js'));
  assert.doesNotMatch(source,/creditConfirmed|\/analysis['"]/);assert.doesNotMatch(source,/innerHTML\s*=\s*[^\x60]/);
+});
+
+test('section counts use stable leaf selection across refinement and multiple files',()=>{
+ const duplicate={...file,id:'file-2',hash:'xyz'};
+ let selected=new Set(r.allKeys([file,duplicate]));
+ assert.deepEqual(r.sectionCounts([file,duplicate],selected),{selected:6,available:6});
+ selected=r.toggle(file,file.sections[0],selected,false);
+ assert.deepEqual(r.sectionCounts([file],selected),{selected:1,available:3});
+ assert.deepEqual(r.sectionCounts([file,duplicate],selected),{selected:4,available:6});
+ r.frontier([file,duplicate],selected,2);
+ assert.deepEqual(r.sectionCounts([file,duplicate],selected),{selected:4,available:6});
+});
+test('collapse controls are accessible and do not affect selection',()=>{
+ const source=fs.readFileSync(require.resolve('../fast-recheck'),'utf8');
+ assert.match(source,/aria-expanded/);assert.match(source,/aria-controls/);
+ assert.match(source,/collapsed\.has\(groupKey\)/);
+ assert.match(source,/group\.hidden=isCollapsed/);
 });
