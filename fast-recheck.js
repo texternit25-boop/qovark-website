@@ -60,12 +60,44 @@
   if(next.requirements.length>24000||new TextEncoder().encode(JSON.stringify(next)).length>65000)throw Error('The scope is too long. Shorten your additional instructions.');
   return next;
  }
+ // A suggestion response contains only existing hash-qualified leaf IDs and
+ // short plain-text reasons. Reject changes, duplicate IDs, and unknown leaves.
+ function validateSuggestions(result,task,files){
+  if(!result||result.id!==task.id||result.revision!==task.revision||!['matched','uncertain','no-match'].includes(result.status)||!Array.isArray(result.sources)||!Array.isArray(result.matches)||result.matches.length>32||result.sources.length!==files.length)throw Error('Suggestions could not be confirmed for the current files.');
+  const known=new Map(),byFile=new Map();
+  for(const file of files){
+   byFile.set(file.id,file);
+   function visit(node,headings){
+    if(node.children?.length){for(const child of node.children)visit(child,[...headings,node.title]);return;}
+    known.set(key(file,node),{file,node,heading:headings.filter(h=>!/^Page \d+$|^Table$|^Worksheet$/.test(h)).at(-1)||node.title});
+   }
+   for(const node of file.sections||[])visit(node,[]);
+  }
+  const sourceSet=new Set();
+  for(const source of result.sources){
+   const file=byFile.get(source.attachmentId);
+   if(!file||sourceSet.has(file.id)||file.hash!==source.sha256||fileLeaves(file).length!==source.sectionCount)throw Error('The supporting files changed. Reopen Fast Recheck.');
+   sourceSet.add(file.id);
+  }
+  const seen=new Set(),matches=[];
+  for(const match of result.matches){
+   const id=match.attachmentId+':'+match.sha256+':'+match.sectionId,found=known.get(id);
+   if(!found||seen.has(id)||!Array.isArray(match.reasons)||!match.reasons.length||match.reasons.length>3||!match.reasons.every(r=>typeof r==='string'&&r.length<=180))throw Error('A suggested section is unavailable. Reopen Fast Recheck.');
+   seen.add(id);matches.push({...found,id,reasons:match.reasons});
+  }
+  if((result.status==='matched')!==Boolean(matches.length))throw Error('Suggestions could not be confirmed.');
+  const count=v=>Number.isSafeInteger(v)&&v>=0?v:0;
+  return {status:result.status,matches,weakMatches:count(result.weakMatches),totalMatches:count(result.totalMatches),limitedFiles:count(result.limitedFiles),truncated:result.truncated===true,reason:typeof result.reason==='string'?result.reason.slice(0,240):''};
+ }
+ const snapshotSelection=(selected,depth,collapsed)=>({selected:new Set(selected),depth,collapsed:new Set(collapsed)});
  function mount(api,app){
   const dialog=document.createElement('dialog');
   dialog.id='fastRecheck';dialog.setAttribute('aria-labelledby','frHeading');
   dialog.innerHTML=`<header><div><small>Prepare supporting evidence</small><h2 id="frHeading">Fast Recheck</h2></div><button type="button" data-close aria-label="Close Fast Recheck">×</button></header>
    <div class="fr-body"><div class="fr-summary-row"><p class="fr-summary">Choose the sections that matter to this task.</p><span class="fr-count" aria-live="polite">0 of 0 sections selected</span></div>
    <div class="fr-actions"><button type="button" data-all>Select all</button><button type="button" data-none>Deselect all</button><button type="button" data-back>Previous</button><button type="button" data-refine>Refine</button></div>
+   <div class="fr-suggest-bar"><button type="button" data-suggest class="fr-texter"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="5"/><path d="M12 3v4M8 12v1m8-1v1M9 16h6"/></svg><span>Suggest with TEXTER</span></button><span class="fr-suggest-hint">Uses your objective or instructions below.</span><button type="button" data-undo hidden>Undo suggestions</button></div>
+   <section class="fr-proposal" aria-label="TEXTER suggestions" hidden></section>
    <div class="fr-list"></div>
    <label class="fr-note">Additional instructions (optional)<textarea maxlength="4000" rows="3" placeholder="What should the analysis focus on?"></textarea></label>
    <p class="fr-retain">Only selected evidence and essential context will be prepared. Excluded areas may contain important totals or qualifications. Originals stay unchanged.</p>
@@ -74,11 +106,64 @@
   app.append(dialog);
   const el=s=>dialog.querySelector(s),list=el('.fr-list'),status=el('[role=status]'),note=el('textarea');
   let task,base,callback,guard,files=[],selected=new Set(),collapsed=new Set(),depth=0,generation=0,pending=false,failed=false,identity='',cacheOwner='';
+  let proposal=null,proposed=new Set(),suggestionBusy=false,suggestionEpoch=0,undo=null;
   const drafts=new Map(); // Bounded, in-memory only; never share across accounts.
   const allowed=()=>dialog.open&&guard?.()===true;
   const setStatus=value=>status.textContent=value;
   const button=(label,handler,disabled=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=handler;return b;};
   const line=(className,value)=>{const d=document.createElement('div');d.className=className;d.textContent=value;return d;};
+  const invalidateSuggestion=()=>{suggestionEpoch++;suggestionBusy=false;proposal=null;proposed.clear();};
+  function renderProposal(){
+   const panel=el('.fr-proposal'),btn=el('[data-suggest]'),undoBtn=el('[data-undo]');
+   btn.disabled=pending||failed||suggestionBusy||!allKeys(files).length;
+   btn.querySelector('span').textContent=suggestionBusy?'Finding matches…':'Suggest with TEXTER';
+   undoBtn.hidden=!undo;undoBtn.disabled=pending||suggestionBusy;
+   panel.hidden=!proposal;panel.replaceChildren();if(!proposal)return;
+   const title=line('fr-proposal-title',proposal.status==='matched'?'Review suggested sections':'No reliable selection yet');title.setAttribute('role','heading');title.setAttribute('aria-level','3');
+   const caption=line('fr-proposal-copy',proposal.reason||'Preliminary word matches. Review before applying.');panel.append(title,caption);
+   if(proposal.status==='matched'){
+    const countText=()=>proposed.size+' of '+proposal.matches.length+' matches'+(proposal.weakMatches?' · '+proposal.weakMatches+' weak matches skipped':'');
+    const count=line('fr-proposal-count',countText());count.setAttribute('aria-live','polite');panel.append(count);
+    if(proposal.truncated)panel.append(line('fr-proposal-copy','Showing '+proposal.matches.length+' of '+proposal.totalMatches+' matches. Narrow your focus before applying.'));
+    const review=document.createElement('div');review.className='fr-proposal-list';
+    for(const m of proposal.matches){
+     const label=document.createElement('label');label.className='fr-proposal-row';
+     const check=document.createElement('input');check.type='checkbox';check.checked=proposed.has(m.id);
+     const detail=document.createElement('span');detail.className='fr-row-details';
+     detail.append(line('fr-proposal-file',m.file.name),line('fr-section',m.heading),line('fr-location',m.node.location),line('fr-reason',m.reasons.join(' · ')));
+     check.addEventListener('change',()=>{if(check.checked)proposed.add(m.id);else proposed.delete(m.id);count.textContent=countText();apply.disabled=!proposed.size||proposal.truncated;});
+     label.append(check,detail);review.append(label);
+    }
+    panel.append(review,line('fr-proposal-copy','Apply replaces your current selection. Undo is available.'));
+    const actions=document.createElement('div');actions.className='fr-proposal-actions';
+    const apply=button('Apply suggestions',()=>{if(!allowed()||!proposal||proposal.truncated||!proposed.size)return;
+     undo=snapshotSelection(selected,depth,collapsed);selected=new Set(proposed);depth=0;
+     for(const file of files)if(fileLeaves(file).some(n=>selected.has(key(file,n))))collapsed.delete(file.id+':'+file.hash);
+     invalidateSuggestion();setStatus('Suggestions applied. Refine your selection or undo.');redraw();el('[data-undo]').focus({preventScroll:true});
+    },!proposed.size||proposal.truncated);apply.className='fr-apply';
+    const keep=button('Keep manual',()=>{invalidateSuggestion();setStatus('Manual selections unchanged.');redraw();btn.focus({preventScroll:true});});keep.setAttribute('aria-label','Keep manual selections');actions.append(apply,keep);panel.append(actions);
+   }else{
+    panel.append(button('Keep manual selections',()=>{invalidateSuggestion();setStatus('Manual selections unchanged.');redraw();btn.focus({preventScroll:true});}));
+   }
+   if(proposal.limitedFiles)panel.append(line('fr-proposal-copy',proposal.limitedFiles+' '+(proposal.limitedFiles===1?'file was':'files were')+' not fully inspected; matches may be incomplete.'));
+  }
+  async function suggest(){
+   if(!allowed()||pending||failed||suggestionBusy)return;
+   const ticket=++suggestionEpoch,activeGeneration=generation,taskAtStart=task,requestNote=note.value;
+   proposal=null;proposed.clear();suggestionBusy=true;setStatus('Matching words and headings…');renderProposal();el('[data-continue]').disabled=true;
+   try{
+    const result=await api.request('/api/workspace/tasks/'+encodeURIComponent(taskAtStart.id)+'/fast-recheck/suggestions?revision='+taskAtStart.revision,{
+     method:'POST',body:JSON.stringify({objective:String(base?.objective||''),instructions:requestNote})
+    });
+    if(ticket!==suggestionEpoch||activeGeneration!==generation||!allowed()||note.value!==requestNote)return;
+    proposal=validateSuggestions(result,taskAtStart,files);proposed=new Set(proposal.matches.map(m=>m.id));
+    setStatus(proposal.status==='matched'?'Preliminary matches ready. Your selection has not changed.':'Your selection has not changed.');
+   }catch(e){
+    if(ticket===suggestionEpoch&&activeGeneration===generation&&allowed())setStatus(e?.message||'Suggestions unavailable. Manual selections unchanged.');
+   }finally{
+    if(ticket===suggestionEpoch&&activeGeneration===generation&&allowed()){suggestionBusy=false;redraw();if(proposal){if(innerHeight>=720)el('.fr-body').scrollTop=0;else el('.fr-proposal').scrollIntoView({block:'nearest'});}}
+   }
+  }
   const redraw=()=>{
    if(!allowed())return;
    const focused=document.activeElement?.dataset?.frFocus;
@@ -119,13 +204,14 @@
    el('[data-back]').disabled=pending||depth===0;
    el('[data-all]').disabled=pending||!allKeys(files).length;
    el('[data-none]').disabled=pending||!selected.size;
-   el('[data-continue]').disabled=pending||failed||!selected.size;
+   el('[data-continue]').disabled=pending||failed||suggestionBusy||proposal?.status==='matched'||!selected.size;
    el('[data-recheck]').disabled=pending;
    if(focused){const replacement=Array.from(list.querySelectorAll('[data-fr-focus]')).find(node=>node.dataset.frFocus===focused);replacement?.focus({preventScroll:true});}
+   renderProposal();
    el('.fr-summary').textContent=pending?'Reading saved attachments…':depth?'Refine the selected areas.':'Choose the sections that matter to this task.';
   };
   async function load(){
-   const ticket=++generation;pending=true;failed=false;setStatus('Inspecting saved attachments…');redraw();
+   const ticket=++generation;invalidateSuggestion();undo=null;pending=true;failed=false;setStatus('Inspecting saved attachments…');redraw();
    try{
     const result=await api.request('/api/workspace/tasks/'+encodeURIComponent(task.id)+'/fast-recheck?revision='+task.revision);
     if(ticket!==generation||!allowed())return;
@@ -140,18 +226,18 @@
   }
   function remember(){
    if(!identity||!cacheOwner||cacheOwner!==api.uid())return;
-   drafts.delete(identity);drafts.set(identity,{files,selected:new Set(selected),collapsed:new Set(collapsed),depth,failed,note:note.value});
+   drafts.delete(identity);drafts.set(identity,{files,selected:new Set(selected),collapsed:new Set(collapsed),depth,failed,note:note.value,undo:undo?snapshotSelection(undo.selected,undo.depth,undo.collapsed):null});
    while(drafts.size>4)drafts.delete(drafts.keys().next().value);
   }
   function restore(id){
    const state=drafts.get(id);if(!state)return;
    drafts.delete(id);drafts.set(id,state);
-   files=state.files;selected=new Set(state.selected);collapsed=new Set(state.collapsed);depth=state.depth;failed=state.failed;note.value=state.note;
+   files=state.files;selected=new Set(state.selected);collapsed=new Set(state.collapsed);depth=state.depth;failed=state.failed;note.value=state.note;undo=state.undo?snapshotSelection(state.undo.selected,state.undo.depth,state.undo.collapsed):null;
   }
   function close(clear=false){
-   generation++;pending=false;
+   generation++;invalidateSuggestion();pending=false;
    if(dialog.open)dialog.close();
-   if(clear){files=[];selected=new Set();collapsed=new Set();depth=0;identity='';note.value='';failed=false;setStatus('');}
+   if(clear){undo=null;files=[];selected=new Set();collapsed=new Set();depth=0;identity='';note.value='';failed=false;setStatus('');}
    task=base=callback=guard=null;api.resize?.();
   }
   function fit(){
@@ -162,6 +248,9 @@
   window.visualViewport?.addEventListener('resize',fit);window.visualViewport?.addEventListener('scroll',fit);
   el('[data-close]').onclick=el('[data-chat]').onclick=()=>close();
   dialog.oncancel=e=>{e.preventDefault();close();};
+  el('[data-suggest]').onclick=suggest;
+  el('[data-undo]').onclick=()=>{if(!allowed()||!undo)return;selected=new Set(undo.selected);depth=undo.depth;collapsed=new Set(undo.collapsed);undo=null;invalidateSuggestion();setStatus('Previous selection restored.');redraw();el('[data-suggest]').focus({preventScroll:true});};
+  note.addEventListener('input',()=>{if(proposal||suggestionBusy){invalidateSuggestion();setStatus('Instructions changed. Suggest again if needed.');redraw();}});
   el('[data-all]').onclick=()=>{selected=new Set(allKeys(files));redraw();};
   el('[data-none]').onclick=()=>{selected.clear();redraw();};
   el('[data-back]').onclick=()=>{if(depth>0)depth--;redraw();};
@@ -173,7 +262,7 @@
    setStatus('Inspection reused. Your selection is preserved. Reopen after changing the task files.');redraw();
   };
   el('[data-continue]').onclick=()=>{
-   if(!allowed()||pending)return;
+   if(!allowed()||pending||suggestionBusy||proposal?.status==='matched')return;
    let result,selection,summary;try{
     selection=buildSelection(files,selected);result=applyFocus(base,files,selected,note.value);
     summary={...sectionCounts(files,selected),fileCount:selection.sources.length,focus:focusPlan(files,selected).focus};
@@ -199,5 +288,5 @@
    else{close(true);drafts.clear();cacheOwner='';}
   }};
  }
- return {mount,allKeys,sectionCounts,checked,toggle,frontier,keepSelections,focusPlan,buildSelection,applyFocus};
+ return {mount,allKeys,sectionCounts,checked,toggle,frontier,keepSelections,focusPlan,buildSelection,applyFocus,validateSuggestions,snapshotSelection};
 });

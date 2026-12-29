@@ -57,3 +57,26 @@
 #fastRecheck .fr-group[hidden]{display:none!important}
 @media(max-width:540px){#fastRecheck .fr-file-head{gap:6px}#fastRecheck .fr-fold{min-width:34px}#fastRecheck .fr-file-icon{width:36px;height:40px}}
 @media(prefers-reduced-motion:reduce){#fastRecheck .fr-chevron{transition:none}}
+
+/* TEXTER-assisted suggestions: small, local review panel; no animation or model UI. */
+#fastRecheck .fr-suggest-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+#fastRecheck .fr-texter{display:inline-flex;gap:7px;align-items:center;color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,var(--border))}
+#fastRecheck .fr-texter svg{flex:none}
+#fastRecheck .fr-suggest-hint{font-size:12px;color:var(--text-muted);flex:1 1 150px;min-width:0}
+#fastRecheck [data-undo]{margin-left:auto}
+#fastRecheck .fr-proposal[hidden],#fastRecheck [data-undo][hidden]{display:none!important}
+#fastRecheck .fr-proposal{border:1px solid color-mix(in srgb,var(--accent) 38%,var(--border));border-radius:14px;padding:12px;margin-bottom:12px;background:var(--surface-2)}
+#fastRecheck .fr-proposal-title{font-weight:750;font-size:15px;margin-bottom:3px}
+#fastRecheck .fr-proposal-copy{color:var(--text-muted);font-size:12px;margin:5px 0;overflow-wrap:anywhere}
+#fastRecheck .fr-proposal-count{color:var(--accent);font-size:12px;font-weight:700;margin:8px 0 4px}
+#fastRecheck .fr-proposal-list{max-height:260px;overflow:auto;overscroll-behavior:contain;border-block:1px solid var(--border)}
+#fastRecheck .fr-proposal-row{display:flex;gap:10px;padding:9px 1px;cursor:pointer;align-items:flex-start}
+#fastRecheck .fr-proposal-row+.fr-proposal-row{border-top:1px solid var(--border)}
+#fastRecheck .fr-proposal-row input{width:18px;height:18px;accent-color:var(--accent);margin:3px 0 0;flex:none}
+#fastRecheck .fr-proposal-file{font-size:11px;color:var(--text-muted);font-weight:650}
+#fastRecheck .fr-reason{font-size:12px;color:var(--accent);margin-top:4px}
+#fastRecheck .fr-proposal-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+#fastRecheck .fr-apply{background:var(--accent);color:var(--surface);border-color:transparent}
+@media(max-width:540px),(max-height:560px){#fastRecheck .fr-proposal{padding:10px}#fastRecheck .fr-proposal-list{max-height:180px}#fastRecheck .fr-proposal-actions button{flex:1 1 auto}#fastRecheck .fr-suggest-hint{flex-basis:120px}}
+
+@media(max-height:560px){#fastRecheck .fr-proposal-list{max-height:106px}#fastRecheck .fr-proposal-copy{margin:4px 0}#fastRecheck .fr-proposal-actions{gap:5px;margin-top:6px}#fastRecheck .fr-proposal-actions button{flex:1 1 110px;padding-inline:5px}}
