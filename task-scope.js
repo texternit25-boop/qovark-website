@@ -177,7 +177,8 @@
         if(task?.id!==id||!task.scope_confirmed_at||!task.scope_brief)throw Error();
         closeDock();onSaved(task);api.toast('Scope brief confirmed');
       }catch(error){
-        if(ticket===epoch)status.textContent=error.status===409?
+        if(ticket===epoch)status.textContent=error.code==='FAST_RECHECK_SELECTION'&&[400,403,409,422].includes(error.status)&&typeof error.payload?.error==='string'?
+          error.payload.error+' Your edits are still here.':error.status===409?
           'This task changed. Copy your edits, then reopen the latest version.':
           'Scope not saved. Your edits and selection are still here. Check your connection and retry.';
       }finally{

@@ -7,7 +7,7 @@ const originalFiles=[
  {id:'a1111111-1111-1111-1111-111111111111',label:'Quarterly-operations.txt',media_type:'text/plain',bytes:Buffer.from('# 2026 CURRENT SALES\nSales TZS 1200.\n# 2026 CURRENT OPERATING EXPENSES\nExpenses TZS 300.\n# 2025 HISTORICAL REVENUE\nRevenue TZS 800.\n# 2026 REVENUE\nRevenue TZS 1500; status not stated.\n# MARKETING\nCampaign visits increased by 12%.')},
  {id:'a2222222-2222-2222-2222-222222222222',label:'Supporting-inventory.csv',media_type:'text/csv',bytes:Buffer.from('Team,Delivered units,Period\nWholesale,120,Q1\nRetail,95,Q1')}
 ];
-let files=[...originalFiles],revision=7;
+let files=[...originalFiles],revision=7,scopeFailure=true;
 const task={id:taskId,chat_id:'chat',revision:7,name:'Quarterly operations',category:'Business'};
 const brief={objective:'Compare current 2026 revenue and costs.',category:'Business',requirements:'Retain source references.',files:files.map(f=>f.label).join('\n'),output:'Report'};
 const traces=[];
@@ -23,7 +23,7 @@ Object.assign(process.env,{QOVARK_WORKSPACE_MODE:'test',QOVARK_FAST_RECHECK_PREV
  app.use(express.json());app.use((req,res,next)=>{if(req.url.startsWith('/api/'))traces.push({p:req.url,method:req.method,body:req.body});next();});
  register(app,db,(req,res,next)=>{req.dbUser={id:req.headers.authorization};next();});
  app.post('/api/workspace/tasks/scope/generate',(req,res)=>res.json({id:taskId,revision,labels:files.map(f=>f.label),source:'fixture',brief,fastRecheckAvailable:true}));
- app.post('/api/workspace/tasks/scope',(req,res)=>res.json({task:{...task,revision,scope_confirmed_at:'test-date',scope_brief:req.body.brief}}));
+ app.post('/api/workspace/tasks/scope',(req,res)=>{if(scopeFailure){scopeFailure=false;return res.status(409).json({error:'A selected original changed or cannot be read. Reinspect the file.',code:'FAST_RECHECK_SELECTION'});}return res.json({task:{...task,revision,scope_confirmed_at:'test-date',scope_brief:req.body.brief}});});
  const html=fs.readFileSync(path.join(web,'qovark-workspace.html'),'utf8'),css=['task-scope.css','fast-recheck.css'].map(f=>fs.readFileSync(path.join(web,f),'utf8')).join('\n');
  const styles=':root'+html.match(/:root\s*(\{[^}]+\})/)[1]+'\n'+css;
  app.get('/',(req,res)=>res.type('html').send('<html><meta name="viewport" content="width=device-width, initial-scale=1"><style>'+styles+'body{background:#090d10;color:var(--text);font:14px system-ui}#appContent{min-height:100vh;padding:20px}#feed{display:flex;flex-direction:column}#inputArea{margin-top:20px}</style><main id="appContent"><strong style="color:var(--accent)">QOVARK · Tasks</strong><h1>Quarterly operations</h1><div id="feed"></div><div id="inputArea">Fast Chat</div></main></html>'));
@@ -32,14 +32,14 @@ Object.assign(process.env,{QOVARK_WORKSPACE_MODE:'test',QOVARK_FAST_RECHECK_PREV
  const browser=await chromium.launch({headless:true,...(bundled?{executablePath:await bundled.executablePath(),args:bundled.args}:{})});
  try{
  for(const [width,height] of [[1440,900],[390,844],[320,560]]){
-  files=[...originalFiles];revision=7;
+  files=[...originalFiles];revision=7;scopeFailure=true;
   const page=await browser.newPage({viewport:{width,height},colorScheme:'dark'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port+'/');
   for(const f of ['workspace-input-limits.js','scope-intake.js','fast-recheck.js','task-scope.js'])await page.addScriptTag({path:path.join(web,f)});
   await page.evaluate(({task})=>{
    window.user='A';window.trace=[];window.testTask=task;window.delaySuggestions=0;
    const api={uid:()=>window.user,active:()=>task.chat_id,busy:()=>false,turns:()=>[{sender:'user',text:'Compare current 2026 revenue and costs. I have provided everything.'}],feed:document.getElementById('feed'),hud(){},hide(){},resize(){},stop(){},speak(){},toast(){},
-    request:async(p,opts)=>{const start=performance.now();const resp=await fetch(p,{...opts,headers:{Authorization:window.user,'Content-Type':'application/json'}});const data=await resp.json();if(p.includes('/suggestions?')&&window.delaySuggestions)await new Promise(r=>setTimeout(r,window.delaySuggestions));trace.push({p,opts,ms:performance.now()-start,status:resp.status});if(!resp.ok)throw Object.assign(Error(data.error),{status:resp.status});return data;}}
+    request:async(p,opts)=>{const start=performance.now();const resp=await fetch(p,{...opts,headers:{Authorization:window.user,'Content-Type':'application/json'}});const data=await resp.json();if(p.includes('/suggestions?')&&window.delaySuggestions)await new Promise(r=>setTimeout(r,window.delaySuggestions));trace.push({p,opts,ms:performance.now()-start,status:resp.status});if(!resp.ok)throw Object.assign(Error(data.error),{status:resp.status,code:data.code,payload:data});return data;}}
    window.scope=mountTaskScope(api,t=>window.confirmed=t);scope.sync(task,'A');
   },{task});
   const open=async()=>{await page.getByRole('button',{name:'Create Scope Brief'}).click();await page.locator('#fastRecheck .fr-file').first().waitFor();};
@@ -120,11 +120,18 @@ Object.assign(process.env,{QOVARK_WORKSPACE_MODE:'test',QOVARK_FAST_RECHECK_PREV
   assert.match(await page.locator('#taskScope .qs-period-review').innerText(),/outside the requested period/);
   assert.equal(await page.evaluate(()=>trace.some(x=>x.p.endsWith('/scope'))),false);
   assert.equal(await page.locator('#taskScope button[type=submit]').isVisible(),false);
+  await page.locator('#taskScope [data-period-continue]').click();
+  await page.locator('#taskScope [role=status]').getByText('A selected original changed or cannot be read. Reinspect the file. Your edits are still here.').waitFor();
+  assert.equal(await page.locator('#taskScope [name=objective]').inputValue(),'Historical costs in 2025');
+  assert.equal(await page.evaluate(()=>!!window.confirmed),false);
+  await page.locator('#taskScope button[type=submit]').click();await page.locator('#taskScope .qs-period-review').waitFor();
   await page.locator('#taskScope [data-period-continue]').click();await page.waitForFunction(()=>!!window.confirmed);
+  const attempts=await page.evaluate(()=>trace.filter(t=>t.p.endsWith('/scope')).map(t=>({status:t.status,body:JSON.parse(t.opts.body)})));
+  assert.deepEqual(attempts.map(x=>x.status),[409,200]);assert.deepEqual(attempts[0].body,attempts[1].body);
   const sent=await page.evaluate(()=>JSON.parse(trace.find(t=>t.p.endsWith('/scope')).opts.body));assert.equal(sent.fastRecheckSelection.sources.length,1);assert.equal(sent.fastRecheckSelection.sources[0].sectionIds.length,1);assert.doesNotMatch(JSON.stringify(sent.fastRecheckSelection),/reason|suggest|fileName|Costs/);
   assert.equal(sent.revision,9);assert.match(sent.brief.requirements,/Costs/);
   const requests=await page.evaluate(()=>trace.filter(x=>x.p.includes('/suggestions?')).map(x=>Math.round(x.ms)));assert.deepEqual(errors,[]);
-  console.log(width+' × '+height+' local API: period warning/review/continue, stale Undo, exclusions and revisions passed',JSON.stringify(requests));await page.close();
+  console.log(width+' × '+height+' local API: validation error/preserved edits, period warning, stale Undo, exclusions and revisions passed',JSON.stringify(requests));await page.close();
  }
  assert.equal(traces.some(t=>t.p.includes('/analysis')),false);console.log('All viewports: no analysis endpoint, provider or credit call.');
  }finally{await browser.close();await new Promise(r=>server.close(r));}
