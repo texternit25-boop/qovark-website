@@ -98,3 +98,7 @@
 #fastRecheck .fr-why summary::before{content:"";display:inline-block;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);flex:none}
 #fastRecheck .fr-why[open] summary::before{transform:rotate(45deg)}
 @media(max-width:340px){#fastRecheck .fr-proposal-actions{flex-wrap:nowrap}#fastRecheck .fr-proposal-actions button{flex:1 1 0;min-width:0;padding-inline:4px;font-size:11px}}
+
+#fastRecheck .fr-replace {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 8px;min-width:0}
+#fastRecheck .fr-replace .fr-meta{flex-basis:100%;overflow-wrap:anywhere}
+#fastRecheck .fr-replace button{white-space:normal;max-width:100%;overflow-wrap:anywhere}

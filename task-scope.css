@@ -98,3 +98,48 @@ qovark-tasks button .qs-tick{color:var(--success);margin-left:8px;font-weight:bo
 #taskScope .qs-period-review>div{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 #taskScope .qs-period-review button{border:1px solid var(--qs-line);border-radius:10px;white-space:normal;flex:1 1 auto;padding:6px 10px}
 @media(max-width:540px),(max-height:560px){#taskScope .qs-period-review{margin:6px 10px;padding:8px;max-height:60vh}#taskScope .qs-period-review ul{max-height:60px}}
+
+/* Optional compatibility guidance stays within the existing Scope Brief. */
+#taskScope .qs-compat{margin:8px 0 18px;padding:12px;min-width:0;border:1px solid var(--qs-line);border-radius:14px;background:var(--qs-control)}
+#taskScope .qs-compat-head,.qs-compat-doc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#taskScope .qs-compat-head strong{font-size:15px;line-height:44px}
+#taskScope .qs-compat p{margin:6px 0;overflow-wrap:anywhere;font-size:13px}
+#taskScope .qs-compat button:not(.qs-action){border:1px solid var(--qs-line);background:var(--qs-panel);white-space:normal}
+#taskScope .qs-compat-doc{border-top:1px solid var(--qs-line);padding:10px 0;min-width:0}
+#taskScope .qs-compat-doc-head strong{min-width:0;overflow-wrap:anywhere;font-size:14px}
+#taskScope .qs-compat-badge{max-width:100%;padding:3px 8px;border-radius:999px;border:1px solid var(--qs-line);font-size:11px;line-height:1.35;color:var(--qs-note)}
+#taskScope .qs-compat-doc[data-status="relevant"] .qs-compat-badge{color:#35a77a}
+#taskScope .qs-compat-doc[data-status="partial"] .qs-compat-badge,#taskScope .qs-compat-warning{color:#c49346}
+#taskScope .qs-compat-doc[data-status="unrelated"] .qs-compat-badge{color:#ca7373}
+#taskScope .qs-compat-inclusion,#taskScope .qs-compat small{white-space:normal;overflow-wrap:anywhere;color:var(--qs-note);font-size:12px}
+#taskScope .qs-compat-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#taskScope .qs-compat-explain{margin-top:7px}
+#taskScope .qs-compat textarea{margin:8px 0 4px}
+@media(max-width:369px){#taskScope .qs-compat{padding:9px}#taskScope .qs-compat-actions button{width:100%}}
+
+#taskScope [data-compat-figure]{flex-basis:100%;padding:8px 0;min-width:0}
+#taskScope [data-compat-figure] input,#taskScope [data-compat-figure] select{box-sizing:border-box;width:100%;min-width:0;margin:4px 0;padding:10px;border:1px solid var(--qs-line);border-radius:10px;background:var(--qs-panel);color:inherit;font:inherit}
+#taskScope .qs-figure-field{margin:8px 0;overflow-wrap:anywhere}
+#taskScope footer button[type=submit]{white-space:normal}
+
+#taskScope button.qs-blocked{opacity:.55;cursor:not-allowed;filter:saturate(.4)}
+
+/* Combined selection, topic coverage and reporting period are distinct cues. */
+#taskScope .qs-compat-combined{margin:10px 0 14px;padding:10px;border:1px solid var(--qs-line);border-radius:12px;background:var(--qs-panel);min-width:0;overflow-wrap:anywhere}
+#taskScope .qs-compat-section-title{display:block;font-size:13px;font-weight:650;line-height:1.4}
+#taskScope .qs-compat-doc-title{margin:10px 0 6px}
+#taskScope .qs-compat-completeness{font-weight:650}
+#taskScope .qs-compat-combined[data-completeness="complete"] .qs-compat-completeness{color:#35a77a}
+#taskScope .qs-compat-combined:not([data-completeness="complete"]) .qs-compat-completeness{color:#c49346}
+#taskScope .qs-compat-doc .qs-compat-period{display:inline-block;max-width:100%;box-sizing:border-box;margin:2px 0 5px;padding:3px 8px;border:1px solid var(--qs-line);border-radius:8px;color:#c49346;line-height:1.4}
+#taskScope .qs-compat-doc .qs-compat-period[data-period="matching"]{color:#35a77a}
+#taskScope .qs-compat-doc .qs-compat-period[data-period="outside"]{color:#e39a73}
+#taskScope footer{flex-wrap:wrap}
+#taskScope footer > .qs-action{max-width:100%;min-width:0;overflow-wrap:anywhere}
+#taskScope .qs-tools{flex-wrap:wrap;max-width:100%}
+@media(max-width:540px){
+  #taskScope footer{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+  #taskScope footer > .qs-action{width:100%;margin:0;min-height:44px}
+  #taskScope .qs-tools{justify-content:flex-start}
+  #taskScope .qs-period-review>div{display:grid;grid-template-columns:minmax(0,1fr)}
+}
