@@ -86,3 +86,26 @@
 @media(max-width:390px){.qa-plan-review{width:100%}}
 
 .qa-plan-identity{font-size:.85rem;line-height:1.4;color:#f2c27d;margin:8px 0!important}
+
+/* Task 4.1: compact recommendation-only controls, inside the existing plan. */
+.qa-resource-recommendation {min-width:0;border-top:1px solid var(--border,rgba(127,146,175,.3));padding-top:12px;margin-top:12px}
+.qa-resource-prefs {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+.qa-resource-choice {min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 5px!important;border:1px solid var(--border,rgba(127,146,175,.35));border-radius:9px;text-align:center}
+.qa-resource-choice[aria-pressed=true] {border-color:var(--accent,#00d9ff);box-shadow:inset 0 0 0 1px var(--accent,#00d9ff);color:var(--accent,#00d9ff)}
+.qa-resource-choice small {color:var(--muted,#a7b5c5);font-size:.7rem}
+.qa-resource-choice:focus-visible,.qa-resource-details summary:focus-visible {outline:2px solid var(--accent,#00d9ff);outline-offset:2px}
+.qa-resource-desc,.qa-resource-note,.qa-resource-cost,.qa-resource-warning {font-size:.83rem;line-height:1.4;margin:5px 0!important;overflow-wrap:anywhere}
+.qa-resource-note {color:var(--muted,#a7b5c5)}
+.qa-resource-warning {color:#f2c27d}
+.qa-resource-cost {font-weight:650}
+.qa-resource-details summary {min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none}
+.qa-resource-details summary::-webkit-details-marker {display:none}
+.qa-resource-details summary::after {content:"";width:8px;height:8px;flex:none;border-right:1.7px solid var(--accent,#00d9ff);border-bottom:1.7px solid var(--accent,#00d9ff);transform:rotate(45deg);margin-right:5px}
+.qa-resource-details[open] summary::after {transform:rotate(225deg)}
+.qa-resource-list {list-style:none;padding:0;margin:0}
+.qa-resource-list li {border-top:1px solid var(--border,rgba(127,146,175,.2));padding:8px 0}
+.qa-resource-list li p {font-size:.84rem;margin:4px 0!important;line-height:1.4;overflow-wrap:anywhere}
+.qa-resource-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start;font-size:.85rem;overflow-wrap:anywhere}
+.qa-resource-row strong {font-weight:650;text-align:right;color:var(--accent,#00d9ff)}
+.qa-resource-list small {display:block}
+@media(max-width:540px) {.qa-resource-prefs {grid-template-columns:repeat(2,minmax(0,1fr))}}

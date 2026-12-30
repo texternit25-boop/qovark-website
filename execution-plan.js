@@ -59,9 +59,12 @@
   }
  };
  const copy=lang=>labels[lang==='sw'?'sw':'en'];
- function render(host,plan,{refresh,onRefresh,onReview,loading=false,error='',stale=false}={}){
-  const c=copy(plan?.language),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
-  const open=host.querySelector('details')?.open===true,restoreFocus=host.contains(document.activeElement)&&document.activeElement.classList.contains('qa-plan-refresh');host.replaceChildren();host.hidden=false;
+ // The app's resolved interface setting is separate from the objective's
+ // detected language. Do not change the server plan or recommendation.
+ const displayLanguage=plan=>{const chosen=document.documentElement?.getAttribute('data-qovark-language');return chosen==='en'||chosen==='sw'?chosen:plan?.language==='sw'?'sw':'en';};
+ function render(host,plan,{refresh,onRefresh,onReview,onPreference,preference,loading=false,error='',stale=false}={}){
+  const lang=displayLanguage(plan),c=copy(lang),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
+  const open=host.querySelector('.qa-plan-details')?.open===true,resourceOpen=host.querySelector('.qa-resource-details')?.open??host.dataset.resourceOpen==='true',resourceFocus=host.contains(document.activeElement)?document.activeElement.dataset.preference:null,restoreFocus=host.contains(document.activeElement)&&document.activeElement.classList.contains('qa-plan-refresh');host.dataset.resourceOpen=String(resourceOpen);host.replaceChildren();host.hidden=false;
   const header=el('div',null,'qa-plan-header'),titles=el('div');
   const title=el('h2',c.heading);title.id='qa-plan-heading';titles.append(title,el('small',c.readOnly));header.append(titles);
   const button=el('button',c.refresh,'page-action-btn qa-plan-refresh');button.type='button';button.disabled=loading;button.hidden=plan?.existing===true;button.onclick=onRefresh||refresh;header.append(button);host.append(header);if(restoreFocus&&!loading&&!button.hidden)button.focus({preventScroll:true});
@@ -70,10 +73,10 @@
   const state=el('div',plan.existing?c.existing:plan.canSubmit&&!stale&&!error?c.ready:c.blocked,'qa-plan-badge');state.dataset.planState=plan.existing?'existing':plan.canSubmit&&!stale&&!error?'ready':'blocked';host.append(state,el('small',plan.processing==='simulated'?c.simulated:c.unavailable,'qa-plan-mode'));
   const info=el('dl',null,'qa-plan-grid');
   const add=(label,value)=>info.append(el('dt',label),el('dd',value));
-  const translatedPlain=plan.language==='sw'&&plan.format==='txt'&&/^plain text report(?:\s*\(txt\))?$/i.test(String(plan.output).trim());
+  const translatedPlain=lang==='sw'&&plan.format==='txt'&&/^plain text report(?:\s*\(txt\))?$/i.test(String(plan.output).trim());
   add(c.output,translatedPlain?'Ripoti ya maandishi (TXT)':[plan.output,plan.format?'('+plan.format.toUpperCase()+')':''].filter(Boolean).join(' '));
-  const e=plan.evidence,fileWord=n=>plan.language!=='sw'&&n===1?'file':c.files.toLowerCase(),coverage=e.mode==='selected'?e.confirmedFiles+' / '+e.originalFiles+' '+fileWord(e.originalFiles)+(e.selectedSections!==null?' · '+e.selectedSections+' / '+e.availableSections+' '+c.sections.toLowerCase():''):e.confirmedFiles+' '+fileWord(e.confirmedFiles);
-  add(c.resources,(e.manualFiguresProvided&&!e.confirmedFiles&&!e.additionalFiles?c.manualProvided:coverage)+(e.additionalFiles?' + '+e.additionalFiles+' '+(plan.language!=='sw'&&e.additionalFiles===1?'additional file':c.extra.toLowerCase()):''));
+  const e=plan.evidence,fileWord=n=>lang!=='sw'&&n===1?'file':c.files.toLowerCase(),coverage=e.mode==='selected'?e.confirmedFiles+' / '+e.originalFiles+' '+fileWord(e.originalFiles)+(e.selectedSections!==null?' · '+e.selectedSections+' / '+e.availableSections+' '+c.sections.toLowerCase():''):e.confirmedFiles+' '+fileWord(e.confirmedFiles);
+  add(c.resources,(e.manualFiguresProvided&&!e.confirmedFiles&&!e.additionalFiles?c.manualProvided:coverage)+(e.additionalFiles?' + '+e.additionalFiles+' '+(lang!=='sw'&&e.additionalFiles===1?'additional file':c.extra.toLowerCase()):''));
   if(e.requiredFiles&&!plan.existing){
    const count=e.identityPending&&e.possibleDocuments!==e.availableDocuments?e.availableDocuments+'–'+e.possibleDocuments:e.availableDocuments;
    add(c.requiredFiles,e.manualAlternativeSatisfied?c.manualAlternative:count+' / '+e.requiredFiles);
@@ -84,6 +87,10 @@
   host.append(info);
   const badges=el('div',null,'qa-plan-ops');badges.setAttribute('aria-label',c.operations);
   plan.operations.forEach(op=>badges.append(el('span',c[op]||op)));host.append(el('h3',c.operations,'qa-plan-approach'),badges);
+  if(plan.resourceRecommendation&&root.QovarkResourceRecommendations){
+   root.QovarkResourceRecommendations.render(host,plan.resourceRecommendation,{onPreference,loading,preference,opened:resourceOpen,language:lang});
+   if(resourceFocus&&!loading)host.querySelector('[data-preference='+resourceFocus+']')?.focus({preventScroll:true});
+  }
   if(e.identityPending&&!plan.existing){const note=el('p',c.identityPending,'qa-plan-identity');note.setAttribute('role','status');host.append(note);}
   const blockers=plan.outstanding.filter(item=>item.blocking),advisories=plan.outstanding.filter(item=>!item.blocking&&item.id!=='identityPending');
   const addIssues=(parent,items)=>{const list=el('ul');for(const item of items){const row=el('li',c[item.id==='output'?'outputIssue':item.id]||item.id);row.dataset.blocking=String(item.blocking);row.dataset.issue=item.id;list.append(row);}parent.append(list);};
@@ -91,7 +98,7 @@
    const scopeRequired=blockers.some(x=>['instructionsConflict','external','missingData','unsupportedOperation','missingFiles','selection','extraSelective','scope'].includes(x.id));
    if(scopeRequired){section.append(el('p',c.scopeCorrection,'qa-plan-correction'));if(onReview){const review=el('button',c.reviewTask,'page-action-btn qa-plan-review');review.type='button';review.disabled=loading;review.onclick=onReview;section.append(review);}}
    host.append(section);}
-  const details=el('details',null,'qa-plan-details');details.open=open;details.append(el('summary',c.details+(advisories.length?' · '+advisories.length+' '+(plan.language==='sw'?'hiari':'optional') :'')));
+  const details=el('details',null,'qa-plan-details');details.open=open;details.append(el('summary',c.details+(advisories.length?' · '+advisories.length+' '+(lang==='sw'?'hiari':'optional') :'')));
   if(advisories.length){details.append(el('h3',c.optionalHeading));addIssues(details,advisories);}
   details.append(el('p',e.readiness==='previous-selection'?c.prior:c.unread));
   if(e.inspectionComplete===false)details.append(el('p',c.partial));
@@ -100,5 +107,5 @@
   if(plan.advice.length){details.append(el('h3',c.recommendations));const list=el('ul');for(const key of plan.advice)list.append(el('li',c[key==='existing'?'existingAdvice':key]));details.append(list);}
   details.append(el('p',c.simulationNote),el('p',c.policy));host.append(details);
  }
- root.QovarkExecutionPlan={render,copy};
+ root.QovarkExecutionPlan={render,copy,displayLanguage};
 })(window);
