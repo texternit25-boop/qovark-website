@@ -1,6 +1,7 @@
 (function(root){
   const {inspect,questions,buildBrief}=typeof module!=='undefined'&&module.exports?require('./scope-intake'):root.taskIntake;
   const draft=buildBrief;
+  const canReview=(task,info)=>task?.document_compatibility_available===true&&!!(info.goal&&info.output&&info.complete&&!info.waiting&&info.files.length&&['evidence','mismatch','salesEvidence','costsEvidence'].includes(info.missing));
   const intakeSignature=info=>JSON.stringify([info.goal,info.output,info.missing,info.notes,info.files,info.period,info.ready]);
   if(typeof module!=='undefined' && module.exports){module.exports={inspect,draft};return}
 
@@ -21,6 +22,17 @@
         <label>Supporting files<textarea name="files" rows="2" maxlength="8000" placeholder="No files supplied"></textarea></label>
         <section class="qs-selected-evidence" hidden aria-label="Selected evidence"><strong>Selected evidence</strong><div data-fr-summary></div><small>Original files stay intact. Excluded areas may contain important context.</small></section>
         <label>Expected output<textarea name="output" rows="2" maxlength="4000" placeholder="Describe the deliverable and format" required></textarea></label>
+        <section class="qs-compat" hidden aria-label="Document compatibility">
+          <div class="qs-compat-head"><strong data-compat-title>Document compatibility</strong><button type="button" data-compat-check>Check again</button></div>
+          <p data-compat-status aria-live="polite"></p>
+          <div data-compat-coverage></div><div data-compat-docs></div>
+          <div class="qs-compat-actions">
+            <button type="button" data-compat-category hidden></button>
+            <button type="button" data-compat-selection>Review selection</button>
+            <button type="button" data-compat-chat>Add files in chat</button><button type="button" data-compat-manual hidden>Supply figures manually</button><div data-compat-figure hidden></div>
+            <button type="button" class="qs-action" data-compat-review hidden>Keep reviewed selection</button>
+          </div>
+        </section>
       </div>
       <div role="status"></div>
       <section class="qs-period-review" hidden aria-label="Reporting period warning">
@@ -42,6 +54,164 @@
     const periodPanel=form.querySelector('.qs-period-review');
     const periodReview=periodPanel.querySelector('[data-period-review]'),periodContinue=periodPanel.querySelector('[data-period-continue]');
     let preparedSelection=null,preparedSource='',periodApproval=null;
+    const compatPanel=form.querySelector('.qs-compat'),ce=s=>compatPanel.querySelector(s);
+    let compatibilityActive=false,compatibilityState=null,compatibilityTicket=0,compatibilityBusy=false;
+    const compatSignature=()=>JSON.stringify([api.uid(),editing?.id,editing?.revision,current?.revision,intakeSignature(inspect(api.turns(),{category:current?.category})),values(),preparedSelection]);
+    const sayCompat=t=>{ce('[data-compat-status]').textContent=t;};
+    const clearCompatibility=(message='Check the current supporting documents.')=>{
+      compatibilityTicket++;compatibilityBusy=false;compatibilityState=null;save.classList.remove('qs-blocked');save.removeAttribute('aria-disabled');
+      ce('[data-compat-docs]').replaceChildren();ce('[data-compat-coverage]').replaceChildren();
+      ce('[data-compat-category]').hidden=true;ce('[data-compat-review]').hidden=true;ce('[data-compat-manual]').hidden=true;ce('[data-compat-figure]').hidden=true;ce('[data-compat-figure]').replaceChildren();
+      ce('[data-compat-check]').disabled=false;sayCompat(message);
+    };
+    const isSw=()=>compatibilityActive&&/\b(?:linganisha|andaa|chambua|hakiki|mauzo|gharama|ripoti|mwaka|nyaraka|faili|wanafunzi|mahudhurio|alama|matengenezo|vipimo|ghala|utafiti|mazingira|taarifa|wasilisho)\b/i.test(form.elements.objective.value+' '+form.elements.output.value);
+    const local=(en,sw)=>isSw()?sw:en;
+    const mk=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=value;return n;};
+    function validateCompatibility(result,task,brief,selection){
+      const a=result?.assessment;
+      if(!a||result.id!==task.id||result.revision!==task.revision||a.version!==1||
+        !/^[a-f0-9]{64}$/.test(a.fingerprint||'')||!['en','sw'].includes(a.language)||a.category!==brief.category||
+        typeof a.blocking!=='boolean'||typeof a.needsReview!=='boolean'||typeof a.outputWarning!=='boolean'||typeof a.ambiguous!=='boolean'||
+        !Array.isArray(a.documents)||a.documents.length>5||
+        (a.recommendedCategory!==null&&(!Object.keys(questions).includes(a.recommendedCategory)||a.recommendedCategory===brief.category)))
+        throw Error('Invalid document review.');
+      const selected=new Map(selection.sources.map(s=>[s.attachmentId,s.sha256])),seen=new Set();
+      for(const d of a.documents){
+        if(typeof d.attachmentId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(d.attachmentId)||
+          seen.has(d.attachmentId)||(d.sha256!==null&&!/^[a-f0-9]{64}$/.test(d.sha256||''))||
+          typeof d.name!=='string'||d.name.length>180||!Number.isSafeInteger(d.fileNumber)||d.fileNumber<1||d.fileNumber>5||!['not-applicable','not-requested','matching','outside','unknown','mixed'].includes(d.periodStatus)||!Array.isArray(d.periodYears)||d.periodYears.some(y=>!Number.isSafeInteger(y))||!['relevant','partial','unrelated','unable'].includes(d.status)||
+          typeof d.label!=='string'||d.label.length>60||typeof d.reason!=='string'||d.reason.length>500||
+          typeof d.included!=='boolean'||d.included!==selected.has(d.attachmentId)||d.included&&selected.get(d.attachmentId)!==d.sha256||
+          typeof d.ocr!=='boolean'||!Array.isArray(d.selectedLabels)||d.selectedLabels.length>20||d.selectedLabels.some(t=>typeof t!=='string'||t.length>100))
+          throw Error('The supporting documents changed. Reopen Fast Recheck.');
+        seen.add(d.attachmentId);
+      }
+      if([...selected.keys()].some(id=>!seen.has(id)))throw Error('Selected documents changed.');
+      for(const k of ['requested','present','missing','available','missingData'])if(!Array.isArray(a.coverage?.[k])||a.coverage[k].length>20||a.coverage[k].some(t=>typeof t!=='string'||t.length>100))throw Error('Invalid document coverage.');
+      return a;
+    }
+    function renderCompatibility(a){
+      const sw=a.language==='sw',t=(en,swText)=>sw?swText:en;
+      ce('[data-compat-title]').textContent=t('Document compatibility','Uhusiano wa nyaraka');
+      ce('[data-compat-check]').textContent=t('Check again','Kagua tena');
+      ce('[data-compat-selection]').textContent=t('Review selection','Kagua uteuzi');
+      ce('[data-compat-chat]').textContent=t('Add files in chat','Ongeza faili kwenye mazungumzo');
+      ce('[data-compat-manual]').textContent=t('Supply figures manually','Weka takwimu mwenyewe');
+      ce('[data-compat-manual]').hidden=!a.coverage.missingData.length;
+      save.textContent=t('Confirm Scope Brief','Thibitisha muhtasari wa kazi');
+      ce('[data-compat-review]').textContent=t('Acknowledge notes','Kubali maelezo');
+      const coverage=ce('[data-compat-coverage]');coverage.replaceChildren();
+      const complete=!a.blocking&&!a.coverage.missing.length&&!a.coverage.missingData.length;
+      coverage.className='qs-compat-combined';coverage.dataset.completeness=complete?'complete':a.blocking?'blocked':'review';
+      coverage.append(mk('strong','qs-compat-section-title',t('Combined selected evidence','Ushahidi wa pamoja uliochaguliwa')));
+      coverage.append(mk('p','qs-compat-completeness',complete?t('Required topics and figures identified in the selection.','Mada na takwimu zinazohitajika zimetambuliwa kwenye uteuzi.'):a.blocking?t('Required evidence incomplete','Ushahidi unaohitajika haujakamilika'):t('Coverage needs review','Ukamilifu wa ushahidi unahitaji ukaguzi')));
+      if(a.coverage.present.length)coverage.append(mk('p','qs-compat-coverage',t('Identified across selection: ','Zimetambuliwa katika uteuzi: ')+a.coverage.present.join(', ')));
+      if(a.coverage.missing.length)coverage.append(mk('p','qs-compat-warning',t('Not clearly identified in selection: ','Hazijaonekana wazi kwenye uteuzi: ')+a.coverage.missing.join(', ')));
+      if(a.coverage.missingData.length)coverage.append(mk('p','qs-compat-warning',t('Figures not clearly identified: ','Takwimu hazijaonekana wazi: ')+a.coverage.missingData.join(', ')));
+      if(a.blocking)coverage.append(mk('p','qs-compat-warning',t('Required evidence is missing or the reporting period is unclear. Add matching evidence or supply attributed figures before confirming.','Ushahidi unaohitajika haupo au kipindi hakijaeleweka. Ongeza ushahidi unaolingana au weka takwimu zenye chanzo kabla ya kuthibitisha.')));
+      if(a.periodConflict)coverage.append(mk('p','qs-compat-warning',t('Clarify the requested reporting period.','Fafanua kipindi cha taarifa kinachohitajika.')));
+      for(const f of a.manualFigures||[])coverage.append(mk('p','qs-compat-inclusion',t('User-supplied, not document-verified: ','Takwimu za mtumiaji, hazijathibitishwa kwa nyaraka: ')+(f.metric==='sales'?t('Sales','Mauzo'):t('Expenses','Gharama'))+' · '+f.value+' · '+f.period+' · '+f.source));
+      if(a.outputWarning)coverage.append(mk('p','qs-compat-warning',t('Check that the expected output matches your objective.','Hakiki kama matokeo yanayotarajiwa yanaendana na lengo.')));
+      if(a.ambiguous)coverage.append(mk('p','qs-compat-warning',t('Some objective wording needs manual review.','Baadhi ya maneno ya lengo yanahitaji uhakiki.')));
+      if(a.recommendedCategory)coverage.append(mk('p','qs-compat-warning',t('Suggested category: ','Kategoria inayopendekezwa: ')+a.recommendedCategory));
+      const list=ce('[data-compat-docs]');list.replaceChildren(mk('strong','qs-compat-section-title qs-compat-doc-title',t('Individual document contributions','Michango ya kila nyaraka')));
+      
+      for(const d of [...a.documents].sort((x,y)=>x.fileNumber-y.fileNumber)){
+        const article=mk('article','qs-compat-doc','');article.dataset.status=d.status;
+        const heading=mk('div','qs-compat-doc-head','');
+        const topicLabel=d.status==='partial'&&d.selectedLabels.length?t('Topic match · partial coverage','Mada husika · sehemu ya ushahidi'):d.label;
+        heading.append(mk('strong','',t('File ','Faili ')+d.fileNumber+' · '+d.name),mk('span','qs-compat-badge',topicLabel));
+        article.append(heading,mk('p','qs-compat-reason',d.reason));
+        if(!['not-applicable','not-requested'].includes(d.periodStatus)){
+          const labels={matching:t('Period matches','Kipindi kinaendana'),outside:t('Outside reporting period','Nje ya kipindi cha taarifa'),unknown:t('Period unclear','Kipindi hakieleweki'),mixed:t('Mixed periods','Vipindi tofauti')};
+          const periodBadge=mk('small','qs-compat-period',labels[d.periodStatus]+(d.periodYears.length?' · '+d.periodYears.join(', '):''));
+          periodBadge.dataset.period=d.periodStatus;article.append(periodBadge);
+          if(d.included&&d.selectedPeriodStatus&&d.selectedPeriodStatus!==d.periodStatus&&labels[d.selectedPeriodStatus]){
+            const selectedBadge=mk('small','qs-compat-period',t('Selected sections: ','Sehemu zilizochaguliwa: ')+labels[d.selectedPeriodStatus]);selectedBadge.dataset.period=d.selectedPeriodStatus;article.append(selectedBadge);
+          }
+        }
+        article.append(
+          mk('small','qs-compat-inclusion',d.included?t('Included in evidence selection','Imejumuishwa kwenye uteuzi'):t('Not selected · original retained','Haijachaguliwa · asili imehifadhiwa')));
+        if(d.included&&d.selectedLabels.length){
+          const period=d.selectedPeriodStatus||d.periodStatus;
+          const topicText=['outside','unknown','mixed'].includes(period)?t('Topics detected (check period): ','Mada zilizopatikana (hakiki kipindi): '):t('Topics in selected sections: ','Mada katika sehemu zilizochaguliwa: ');
+          article.append(mk('small','qs-compat-inclusion',topicText+d.selectedLabels.join(', ')));
+        }
+        if(d.ocr)article.append(mk('small','qs-compat-warning',t('OCR text: review original if unsure.','Maandishi ya OCR: hakiki asili.')));
+        if(d.included&&d.status!=='relevant'){
+          const explain=mk('button','qs-compat-explain',t('Explain relevance','Eleza uhusiano'));explain.type='button';
+          explain.onclick=()=>{
+            if(!active()||!compatibilityState)return;
+            explain.hidden=true;const field=document.createElement('textarea');field.maxLength=600;field.rows=2;
+            field.setAttribute('aria-label',t('Your explanation for ','Maelezo yako kuhusu ')+d.name);field.placeholder=t('How does this document support the task?','Nyaraka hii inasaidiaje kazi?');
+            const add=mk('button','qs-compat-explain',t('Save explanation','Hifadhi maelezo'));add.type='button';
+            add.onclick=()=>{const v=field.value.trim().replace(/[\r\n]+/g,' ');if(!v)return;
+              const requirements=form.elements.requirements;const next=[requirements.value,t('Explanation for attachment File ','Maelezo ya nyaraka Faili ')+d.fileNumber+' · '+d.name+' (ref '+d.attachmentId.slice(-6)+'): '+v].filter(Boolean).join('\n');
+              if(next.length>24000){sayCompat(t('Requirements are too long. Shorten the explanation.','Mahitaji ni marefu mno. Fupisha maelezo.'));return;}
+              requirements.value=next;requirements.dispatchEvent(new Event('input',{bubbles:true}));
+            };article.append(field,add);field.focus();
+          };article.append(explain);
+        }
+        list.append(article);
+      }
+      const category=ce('[data-compat-category]');category.hidden=!a.recommendedCategory;
+      if(a.recommendedCategory){category.textContent=t('Use ','Tumia ')+a.recommendedCategory;
+        category.onclick=()=>{if(!active()||compatibilityState?.assessment!==a)return;form.elements.category.value=a.recommendedCategory;form.elements.category.dispatchEvent(new Event('input',{bubbles:true}));};}
+      ce('[data-compat-review]').hidden=!a.needsReview||a.blocking;save.classList.toggle('qs-blocked',a.blocking);if(a.blocking)save.setAttribute('aria-disabled','true');else save.removeAttribute('aria-disabled');
+      sayCompat(a.blocking?t('Resolve missing evidence before confirming.','Kamilisha ushahidi unaokosekana kabla ya kuthibitisha.'):a.needsReview?t('Review the notes, adjust your evidence, or deliberately keep it.','Hakiki maelezo, rekebisha uteuzi, au uendelee kwa hiari.'):
+        t('No clear compatibility concern found in the inspected content.','Hakuna tatizo wazi la uhusiano katika maudhui yaliyokaguliwa.'));
+    }
+    async function checkDocuments(){
+      if(!compatibilityActive||!active()||compatibilityBusy||!preparedSelection)return;
+      const ticket=++compatibilityTicket,epochAtStart=epoch,task=editing,brief=values(),selection=preparedSelection,sig=compatSignature();
+      compatibilityState=null;compatibilityBusy=true;save.classList.remove('qs-blocked');save.removeAttribute('aria-disabled');ce('[data-compat-check]').disabled=true;
+      ce('[data-compat-review]').hidden=true;ce('[data-compat-category]').hidden=true;
+      sayCompat(local('Checking saved documents…','Inakagua nyaraka zilizohifadhiwa…'));
+      try{
+        const r=await api.request('/api/workspace/tasks/'+encodeURIComponent(task.id)+'/document-compatibility?revision='+task.revision,{
+          method:'POST',body:JSON.stringify({brief,selection})
+        });
+        if(ticket!==compatibilityTicket||epochAtStart!==epoch||!active()||sig!==compatSignature())return;
+        const a=validateCompatibility(r,task,brief,selection);
+        compatibilityState={assessment:a,signature:sig,reviewed:false};renderCompatibility(a);
+      }catch(e){if(ticket===compatibilityTicket&&active()){clearCompatibility('Document review unavailable. Check again without changing your selection.');}}
+      finally{if(ticket===compatibilityTicket){compatibilityBusy=false;ce('[data-compat-check]').disabled=false;}}
+    }
+    ce('[data-compat-check]').onclick=checkDocuments;
+    ce('[data-compat-review]').onclick=()=>{
+      if(!active()||!compatibilityState||compatibilityState.signature!==compatSignature()||compatibilityState.assessment.blocking)return;
+      compatibilityState.reviewed=true;ce('[data-compat-review]').hidden=true;
+      sayCompat(local('Notes acknowledged. Confirm the Scope Brief when ready.','Maelezo yamekubaliwa. Thibitisha muhtasari wa kazi ukiwa tayari.'));
+    };
+    ce('[data-compat-manual]').onclick=()=>{
+      if(!active()||!compatibilityState)return;
+      const box=ce('[data-compat-figure]');box.hidden=false;box.replaceChildren();
+      const addField=(label,placeholder)=>{const row=mk('div','qs-figure-field',''),caption=mk('span','',label),field=document.createElement('input');field.type='text';field.placeholder=placeholder;field.setAttribute('aria-label',label);row.append(caption,field);box.append(row);return field;};
+      box.append(mk('p','qs-compat-inclusion',local('Provide an actual figure and its source. It will be marked as user-supplied, not verified from documents.','Weka takwimu halisi na chanzo chake. Zitawekwa kama takwimu za mtumiaji, si zilizothibitishwa kwa nyaraka.')));
+      const metric=document.createElement('select');metric.setAttribute('aria-label',local('Figure type','Aina ya takwimu'));
+      for(const [k,en,kis] of [['sales','Sales','Mauzo'],['expenses','Expenses','Gharama']])metric.add(new Option(local(en,kis),k));
+      box.append(metric);
+      const value=addField(local('Value and unit','Thamani na kipimo'),'9000 TZS'),period=addField(local('Reporting period','Kipindi cha taarifa'),'2026'),source=addField(local('Source of figure','Chanzo cha takwimu'),local('Cashbook, page 2','Daftari la fedha, ukurasa 2'));
+      value.maxLength=60;period.maxLength=80;source.maxLength=300;
+      const add=mk('button','qs-compat-explain',local('Save supplied figure','Hifadhi takwimu'));add.type='button';box.append(add);
+      add.onclick=()=>{
+        const v=value.value.trim(),p=period.value.trim(),src=source.value.trim().replace(/[\r\n]+/g,' ');
+        if(!/^[-+]?\d[\d,.]*(?:\s+(?:TZS|USD|KES|units?|vipande|shilingi|milioni|million))?$/i.test(v)||!p||!src||/[|\r\n]/.test(p+src)){sayCompat(local('Enter a number, reporting period and source.','Weka namba, kipindi cha taarifa na chanzo.'));return;}
+        const field=form.elements.requirements,k=metric.value==='sales'?local('sales','mauzo'):local('expenses','gharama');
+        const line=local('User-supplied figure: ','Takwimu alizotoa mtumiaji: ')+k+' | '+v+' | '+p+' | '+local('Source: ','Chanzo: ')+src;
+        const next=[field.value,line].filter(Boolean).join('\n');if(next.length>24000)return;
+        field.value=next;field.dispatchEvent(new Event('input',{bubbles:true}));checkDocuments();
+      };
+      metric.focus();
+    };
+    ce('[data-compat-chat]').onclick=()=>{if(active()&&!saving)closeDock();};
+    ce('[data-compat-selection]').onclick=()=>{
+      if(!active()||saving||!fastRecheck)return;
+      const nextTask=editing,brief=values(),source=preparedSource,ticket=epoch;
+      closeDock();
+      fastRecheck.open(nextTask,brief,()=>ticket===epoch&&valid()&&current.id===nextTask.id&&!dialog.open,
+        (prepared,selection,summary)=>show(nextTask,prepared,source,selection,summary),{clearNote:true});
+    };
     const clearPeriod=()=>{periodApproval=null;periodPanel.hidden=true;save.hidden=!!editing?.scope_confirmed_at;};
     const periodSignature=(task,brief,selection)=>JSON.stringify([api.uid(),task.id,task.revision,brief,selection]);
     let current,owner,editing,saving=false,processing=false,epoch=0,signature='',blockedComposer=false;
@@ -62,6 +232,8 @@
     window.visualViewport?.addEventListener('scroll',fit);
     function show(task,brief,source='',selection=null,summary=null){
       editing=task;preparedSelection=selection;preparedSource=source;clearPeriod();
+      compatibilityActive=task.document_compatibility_available===true&&!!selection&&!task.scope_confirmed_at;
+      clearCompatibility();compatPanel.hidden=!compatibilityActive;
       const evidence=form.querySelector('.qs-selected-evidence');
       const savedSummary=summary||task.fast_recheck_summary;
       evidence.hidden=!savedSummary;
@@ -76,17 +248,35 @@
       save.hidden=confirmed;
       form.querySelector('small').textContent=task.name;
       for(const [key,value] of Object.entries(brief))if(form.elements.namedItem(key))form.elements.namedItem(key).value=value;
-      status.textContent=source==='fallback'?'Draft from this conversation · Review before saving.':
-        source==='mock'?'Simulated draft · Review before saving.':confirmed?'Confirmed scope':'Continue saves and confirms this scope.';
+      {
+        const labels={objective:['Objective','Lengo'],category:['Category','Kategoria'],requirements:['Requirements','Mahitaji'],files:[compatibilityActive?'Selected supporting files':'Supporting files','Faili za ushahidi zilizochaguliwa'],output:['Expected output','Matokeo yanayotarajiwa']};
+        for(const [key,words] of Object.entries(labels))form.elements[key].parentElement.firstChild.textContent=local(...words);
+        form.elements.files.readOnly=confirmed||compatibilityActive;dialog.querySelector('#qsHeading').textContent=local('Scope Brief','Muhtasari wa kazi');
+        save.textContent=local(compatibilityActive?'Confirm Scope Brief':'Continue →','Thibitisha muhtasari wa kazi');
+        evidence.querySelector('strong').textContent=local('Selected evidence','Ushahidi uliochaguliwa');
+        evidence.querySelector('small').textContent=local('Original files stay intact. Excluded areas may contain important context.','Faili asili zinahifadhiwa. Sehemu zilizoondolewa zinaweza kuwa na muktadha muhimu.');
+        if(savedSummary?.originalCount)details.append(mk('p','qs-compat-inclusion',local('Original files retained: ','Faili asili zimehifadhiwa: ')+savedSummary.originalCount));
+        periodPanel.querySelector('strong').textContent=local('Review the reporting period','Hakiki kipindi cha taarifa');
+        periodReview.textContent=local('Review selection','Kagua uteuzi');
+        periodContinue.textContent=local(compatibilityActive?'Confirm with reviewed evidence':'Continue with selection','Thibitisha kwa ushahidi uliokaguliwa');
+        const catLabels={Education:'Elimu',Business:'Biashara',Engineering:'Uhandisi','Work & Operations':'Kazi na uendeshaji',Other:'Nyingine'};
+        for(const opt of form.elements.category.options)opt.textContent=local(opt.value,catLabels[opt.value]||opt.value);
+        copy.querySelector('span').textContent=local('Copy','Nakili');read.querySelector('span').textContent=local('Read Aloud','Soma kwa sauti');
+        copy.setAttribute('aria-label',copy.querySelector('span').textContent);read.setAttribute('aria-label',read.querySelector('span').textContent);
+        if(savedSummary&&isSw()){const fc=savedSummary.fileCount??savedSummary.selectedFileCount;details.firstElementChild.textContent=(savedSummary.selected??savedSummary.selectedSectionCount)+' kati ya '+(savedSummary.available??savedSummary.availableSectionCount)+' sehemu zimechaguliwa katika faili '+fc+'.';}
+
+      }
+      status.textContent=source==='fallback'?local('Draft from this conversation · Review before saving.','Rasimu kutoka kwenye mazungumzo · Kagua kabla ya kuhifadhi.'):source==='mock'?local('Simulated draft · Review before saving.','Rasimu ya majaribio · Kagua kabla ya kuhifadhi.'):confirmed?local('Confirmed scope','Muhtasari umethibitishwa'):local('Review before confirming.','Kagua kabla ya kuthibitisha.');
       api.texter?.minimize?.();
       api.suppressAssistant?.();
       fit();app.dataset.scopeDock='open';
       const composer=document.getElementById('inputArea');if(composer&&!composer.inert){composer.inert=true;blockedComposer=true;}
       if(!dialog.open)dialog.show();
       api.resize?.();form.querySelector('.qs-body').scrollTop=0;
+      if(compatibilityActive)checkDocuments();
     }
     function closeDock(){
-      clearPeriod();
+      clearPeriod();compatibilityActive=false;clearCompatibility();compatPanel.hidden=true;
       if(dialog.open)dialog.close();
       delete app.dataset.scopeDock;
       if(blockedComposer){const composer=document.getElementById('inputArea');if(composer)composer.inert=false;blockedComposer=false;}
@@ -109,26 +299,27 @@
       catch{status.textContent='Copy unavailable. Select the text to copy it manually.'}
     };
     read.onclick=()=>{if(active())api.speak(plain())};
-    form.addEventListener('input',()=>{if(periodApproval){clearPeriod();status.textContent='Scope changed. Review the reporting period again.';}});
+    form.addEventListener('input',e=>{if(periodApproval){clearPeriod();status.textContent='Scope changed. Review the reporting period again.';}
+      if(compatibilityActive&&['objective','category','requirements','files','output'].includes(e.target.name))clearCompatibility(local('Scope changed. Check documents again before continuing.','Maelezo yamebadilika. Kagua nyaraka tena.'));});
     const showPeriodWarning=(check,signature)=>{
       const {outside,uncertain,conflict,issues}=check;
       const total=preparedSelection.sources.reduce((n,s)=>n+s.sectionIds.length,0),known=new Set(preparedSelection.sources.flatMap(s=>s.sectionIds.map(id=>s.attachmentId+':'+s.sha256+':'+id)));
       if(!Number.isSafeInteger(outside)||outside<0||!Number.isSafeInteger(uncertain)||uncertain<0||outside+uncertain>total||typeof conflict!=='boolean'||!Array.isArray(issues)||issues.length>8||issues.length!==Math.min(8,outside+uncertain)||new Set(issues.map(i=>i.attachmentId+':'+i.sha256+':'+i.sectionId)).size!==issues.length||issues.some(i=>!known.has(i.attachmentId+':'+i.sha256+':'+i.sectionId)||!['outside','uncertain'].includes(i.kind)))throw Error('Invalid period check');
       if(!outside&&!uncertain&&!conflict)return false;
       const copy=[];
-      if(conflict)copy.push('Your objective and requirements specify different reporting periods.');
-      if(outside)copy.push(outside+' selected '+(outside===1?'section appears':'sections appear')+' outside the requested period.');
-      if(uncertain)copy.push(uncertain+' selected '+(uncertain===1?'section has':'sections have')+' an unclear or mixed period.');
-      periodPanel.querySelector('[data-period-message]').textContent=copy.join(' ')+' Review your choices, or deliberately keep them.';
+      if(conflict)copy.push(local('Your objective and requirements specify different reporting periods.','Lengo na mahitaji yanataja vipindi tofauti.'));
+      if(outside)copy.push(local(outside+' selected '+(outside===1?'section appears':'sections appear')+' outside the requested period.','Sehemu '+outside+' ziko nje ya kipindi kinachohitajika.'));
+      if(uncertain)copy.push(local(uncertain+' selected '+(uncertain===1?'section has':'sections have')+' an unclear or mixed period.','Sehemu '+uncertain+' zina kipindi kisichoeleweka au vipindi tofauti.'));
+      periodPanel.querySelector('[data-period-message]').textContent=copy.join(' ')+local(' Review your choices, or deliberately keep them.',' Kagua uteuzi wako au ukubali kwa hiari.');
       // File name and location come from the already inspected selection; no raw text or HTML.
       const list=periodPanel.querySelector('[data-period-issues]');list.replaceChildren();
       for(const issue of issues){
         const label=fastRecheck?.describeReference(issue);
         if(!label)continue;
-        const row=document.createElement('li');row.textContent=label+' · '+(issue.kind==='outside'?'Outside period':'Period unclear');list.append(row);
+        const row=document.createElement('li');row.textContent=label+' · '+(issue.kind==='outside'?local('Outside period','Nje ya kipindi'):local('Period unclear','Kipindi hakieleweki'));list.append(row);
       }
       if(outside+uncertain>issues.length){const row=document.createElement('li');row.textContent='And '+(outside+uncertain-issues.length)+' more. Review the selection.';list.append(row);}
-      periodApproval=signature;periodPanel.hidden=false;save.hidden=true;status.textContent='Selection has not been saved.';
+      periodApproval=signature;periodPanel.hidden=false;save.hidden=true;status.textContent=local('Selection has not been saved.','Uteuzi bado haujahifadhiwa.');
       periodReview.focus({preventScroll:true});return true;
     };
     periodReview.onclick=()=>{
@@ -146,6 +337,12 @@
       if(!brief.objective.trim()||!brief.output.trim()){
         status.textContent='Add an objective and expected output.';return;
       }
+      if(compatibilityActive&&(!compatibilityState||compatibilityState.signature!==compatSignature()||
+        (compatibilityState.assessment.blocking||compatibilityState.assessment.needsReview&&!compatibilityState.reviewed))){
+        status.textContent=compatibilityBusy?local('Wait for document review.','Subiri ukaguzi wa nyaraka.'):compatibilityState?.assessment.blocking?local('Supply required evidence first.','Kamilisha ushahidi unaohitajika kwanza.'):local('Review the current documents first.','Kagua nyaraka za sasa kwanza.');
+        compatPanel.scrollIntoView({block:'nearest'});return;
+      }
+      const documentApproval=compatibilityActive?{version:1,fingerprint:compatibilityState.assessment.fingerprint,reviewed:compatibilityState.reviewed}:null;
       saving=save.disabled=close.disabled=true;
       form.querySelector('.qs-body').inert=true;
       const signature=periodSignature(editing,brief,preparedSelection);
@@ -155,7 +352,7 @@
       try{
         if(preparedSelection&&!bypass){
           const check=await api.request('/api/workspace/tasks/'+encodeURIComponent(id)+'/fast-recheck/period-review?revision='+revision,{
-            method:'POST',body:JSON.stringify({objective:brief.objective,instructions:brief.requirements,selection:preparedSelection})
+            method:'POST',body:JSON.stringify({objective:brief.objective,instructions:compatibilityActive?brief.requirements.split('\n').filter(line=>!/^(?:Explanation for attachment|Maelezo ya nyaraka|User-supplied figure|Takwimu alizotoa mtumiaji):? /i.test(line)).join('\n'):brief.requirements,selection:preparedSelection})
           });
           if(ticket!==epoch||!active()||signature!==periodSignature(editing,values(),preparedSelection))return;
           if(check.id!==id||check.revision!==revision)throw Error('Invalid period check');
@@ -163,13 +360,15 @@
         }
         status.textContent='Saving scope…';
         const {task}=await api.request('/api/workspace/tasks/scope',{
-          method:'POST',body:JSON.stringify({id,revision,brief,ready:true,...(preparedSelection?{fastRecheckSelection:preparedSelection}:{})})
+          method:'POST',body:JSON.stringify({id,revision,brief,ready:true,...(preparedSelection?{fastRecheckSelection:preparedSelection}:{}),...(documentApproval?{documentCompatibilityApproval:documentApproval}:{})})
         });
         if(ticket!==epoch||!active())return;
         if(task?.id!==id||!task.scope_confirmed_at||!task.scope_brief)throw Error();
         closeDock();onSaved(task);api.toast('Scope brief confirmed');
       }catch(error){
-        if(ticket===epoch)status.textContent=error.code==='FAST_RECHECK_SELECTION'&&[400,403,409,422].includes(error.status)&&typeof error.payload?.error==='string'?
+        if(ticket===epoch&&error.code==='DOCUMENT_COMPATIBILITY_REVIEW'){clearCompatibility('Document review changed. Check again.');status.textContent='Review the current documents before saving.';}
+        else if(ticket===epoch&&error.code==='TASK_INTAKE_INCOMPLETE'&&typeof error.payload?.error==='string')status.textContent=error.payload.error+' Return to chat to supply the missing information.';
+        else if(ticket===epoch)status.textContent=error.code==='FAST_RECHECK_SELECTION'&&[400,403,409,422].includes(error.status)&&typeof error.payload?.error==='string'?
           error.payload.error+' Your edits are still here.':error.status===409?
           'This task changed. Copy your edits, then reopen the latest version.':
           'Scope not saved. Your edits and selection are still here. Check your connection and retry.';
@@ -183,7 +382,7 @@
       if(current.scope_brief)return show(current,current.scope_brief);
       const info=inspect(api.turns(),{category:current.category}),ticket=epoch,task=current;
       const requestedIntake=intakeSignature(info);
-      if(!info.ready)return;
+      if(!info.ready&&!canReview(task,info))return;
       processing=true;api.hud('Creating scope brief…');
       try{
         const result=await api.request('/api/workspace/tasks/scope/generate',{
@@ -191,10 +390,10 @@
         });
         if(ticket!==epoch||!valid()||api.busy()||task.id!==current.id||dialog.open)return;
         const latest=inspect(api.turns(),{category:task.category});
-        if(!latest.ready||result.id!==task.id||intakeSignature(latest)!==requestedIntake){api.toast('Task details changed. Reopen Create Scope Brief.');return}
+        if((!latest.ready&&!canReview(task,latest))||result.id!==task.id||intakeSignature(latest)!==requestedIntake){api.toast('Task details changed. Reopen Create Scope Brief.');return}
         const brief=result.brief||draft(task,latest);
         if(result.source==='fallback'&&result.labels?.length)brief.files=result.labels.join('\n');
-        const nextTask={...task,revision:result.revision};
+        const nextTask={...task,revision:result.revision,document_compatibility_available:result.documentCompatibilityAvailable===true};
         if(result.fastRecheckAvailable===true&&fastRecheck){
           fastRecheck.open(nextTask,brief,()=>ticket===epoch&&valid()&&task.id===current.id&&!dialog.open,(prepared,selection,summary)=>show(nextTask,prepared,result.source,selection,summary));
         }else show(nextTask,brief,result.source);
@@ -208,13 +407,17 @@
       if(!valid()||api.busy()){card.remove();signature='';return}
       const turns=api.turns(),last=turns.at(-1);
       const info=inspect(turns,{category:task.category});
+      if(compatibilityActive&&compatibilityState&&dialog.open&&compatibilityState.signature!==compatSignature()){
+        clearCompatibility('Task details or supporting files changed. Reopen the current scope or check again.');
+      }
       const key=[task.id,task.revision,turns.length,last?.text,intakeSignature(info)].join('|');
       if(key===signature && (card.isConnected||!turns.length&&!task.scope_brief))return;
       signature=key;
       if(!turns.length&&!task.scope_brief){card.remove();return}
       const confirmed=!!task.scope_confirmed_at&&!!task.scope_brief;
-      create.hidden=!confirmed&&!info.ready;
-      create.textContent=confirmed?'View Scope Brief':'Create Scope Brief';
+      const reviewEarly=canReview(task,info);
+      create.hidden=!confirmed&&!info.ready&&!reviewEarly;
+      create.textContent=confirmed?'View Scope Brief':reviewEarly?'Review supporting documents':'Create Scope Brief';
       ask.textContent=confirmed?'':info.ready?
         'Create a Scope Brief when you are ready.':info.lastKind==='ordinary'?'':info.question;
       // Do not echo a question that TEXTER has just asked in the transcript.
