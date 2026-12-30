@@ -233,3 +233,13 @@ body:not(.dark-theme) .tc-panel :is(.tc-model-offer,.tc-model-result) .tc-propos
 
 .tc-dock:is([data-state=thinking],[data-state=checking],[data-state=audio])::after{content:"";position:absolute;inset:-4px;border:2px solid transparent;border-top-color:var(--tc-accent);border-right-color:#9a78d8;border-radius:50%;animation:tc-work-spin 1.6s linear infinite;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.tc-dock::after{animation:none!important}}
+
+/* Use the existing proposal card and footer rhythm; keep the exact request
+   readable on compact phones without widening the dialog. */
+.tc-panel .tc-handoff{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.tc-panel .tc-handoff-original{white-space:pre-wrap;overflow-wrap:anywhere;max-height:9rem;overflow:auto;border-left:2px solid var(--tc-accent);padding-left:9px}
+.tc-panel .tc-handoff .tc-proposal-actions button{min-height:44px;min-width:0;overflow-wrap:anywhere}
+@media(max-width:360px){.tc-panel .tc-handoff .tc-proposal-actions{display:grid;grid-template-columns:minmax(0,1fr)}.tc-panel .tc-handoff .tc-proposal-actions button{width:100%}}
+
+/* Contextual guidance reuses the existing workspace action style. */
+.tc-panel .tc-workspace-guide{min-height:44px;overflow-wrap:anywhere}

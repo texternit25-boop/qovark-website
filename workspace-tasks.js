@@ -314,6 +314,17 @@ customElements.define('qovark-tasks',class extends HTMLElement {
     };
     this.conversationQuery=()=>railMode==='conversations'?railSearch.value.trim().toLowerCase():null;
     this.isTaskIndexReady=uid=>Boolean(taskIndexReady&&uid===owner&&uid===api.uid());
+    // Read-only binding for TEXTER handoff. Never infer task identity from a
+    // filename, title or ID supplied by the question. Archived work is blocked.
+    this.assistantChatBinding=(uid,chatId)=>{
+      if(!this.isTaskIndexReady(uid)||!chatId)return {ready:false};
+      const matches=tasks.filter(t=>t.chat_id===chatId),deleted=trashed.some(t=>t.chat_id===chatId);
+      if(deleted||matches.length>1)return {ready:false};
+      const task=matches[0];
+      return {ready:true,task:task?{id:task.id,revision:task.revision,stage:task.stage,confirmed:Boolean(task.scope_confirmed_at),completed:Boolean(task.completed),label:task.name}:null};
+    };
+    this.refreshAssistantChatBinding=async uid=>uid===owner&&uid===api.uid()&&await refresh()===true&&uid===owner&&uid===api.uid();
+
     rootNav.querySelectorAll('button').forEach(button=>button.onclick=()=>enterMode(button.dataset.context));
     contextHead.querySelector('[data-context-back]').onclick=showHistory;blank.querySelector('button').onclick=showHistory;
     mobile.querySelector('[data-mobile-context]').onclick=()=>{mobileOpen=true;paintRail();contextHead.querySelector('[data-context-back]').focus({preventScroll:true});};
