@@ -32,6 +32,8 @@
     const usageButton=panel.querySelector('.qa-meter-details');usageButton.onclick=()=>api.quota?.open();
     let selectiveEvidence=false;
     let planSupported=false,plan=null,planLoading=false,planError='',planNotice='',planEpoch=0,planScopeStale=false,preparedFiles=null;
+    let recommendationSupported=false,processingPreference='automatic';
+    const displayLanguage=value=>window.QovarkExecutionPlan?.displayLanguage?.(value)||value?.language||'en';
     const planBlocks=()=>planSupported&&(!plan||planLoading||!!planError||planScopeStale||!plan.canSubmit);
     function clearCredit(){
       confirmation.hidden=true;form.elements.credit.checked=false;form.elements.credit.required=false;
@@ -41,37 +43,41 @@
       const host=panel.querySelector('.qa-plan');
       const ui=window.QovarkExecutionPlan;
       if(!ui){planError='Execution plan could not load. Reopen Deep Analysis.';return;}
-      ui.render(host,plan,{onRefresh:()=>refreshPlan(),onReview:()=>{if(current&&valid(ticket)&&!pending){clearCredit();api.back(current);}},loading:planLoading,error:error||planError||planNotice,stale:planScopeStale});
+      ui.render(host,plan,{onRefresh:()=>refreshPlan(),preference:processingPreference,onPreference:recommendationSupported?changePreference:undefined,onReview:()=>{if(current&&valid(ticket)&&!pending){clearCredit();api.back(current);}},loading:planLoading,error:error||planError||planNotice,stale:planScopeStale});
+    }
+    async function changePreference(next){
+      if(!recommendationSupported||!['automatic','fast','balanced','precision'].includes(next)||next===processingPreference||pending||planLoading||!valid(ticket))return;
+      const epoch=ticket;processingPreference=next;clearCredit();await refreshPlan();
+      if(valid(epoch)&&processingPreference===next&&!pending)panel.querySelector('[data-preference='+next+']')?.focus({preventScroll:true});
     }
     function localizeShell(){
       if(!planSupported||!plan)return;
-      const sw=plan.language==='sw';
+      const sw=displayLanguage(plan)==='sw';
       panel.querySelector('h1').textContent=sw?'Uchambuzi wa kina':'Deep Analysis';
       panel.querySelector('#qa-brief-heading').textContent=sw?'Wigo uliothibitishwa':'Confirmed scope';
       panel.querySelector('.qa-support h3').textContent=sw?'Faili za ushahidi zilizothibitishwa':'Verified supporting files';
       const terms=[...panel.querySelectorAll('.qa-brief dt')];
       const dictionary={'Category':'Aina ya kazi','Objective':'Lengo','Requirements':'Mahitaji','Expected output':'Matokeo yanayotarajiwa','Supporting file notes':'Maelezo ya faili'};
-      if(sw)for(const term of terms)term.textContent=dictionary[term.textContent]||term.textContent;
-      if(sw&&plan.format==='txt'&&/^plain text report(?:\s*\(txt\))?$/i.test(String(plan.output).trim())){
-        const outputTerm=terms.find(term=>term.textContent==='Matokeo yanayotarajiwa');
-        if(outputTerm?.nextElementSibling)outputTerm.nextElementSibling.textContent='Ripoti ya maandishi (TXT)';
-      }
-      const back=panel.querySelector('[data-back]');
-      if(sw)back.textContent=window.isQovarkStandaloneAnalysis?.(current)?'← Uchambuzi wa kina':'← Mazungumzo';
-      const noFiles=panel.querySelector('.qa-support li');if(sw&&noFiles?.textContent==='No verified files')noFiles.textContent='Hakuna faili zilizothibitishwa';
+      for(const term of terms){const label=term.dataset.scopeLabel||term.textContent;term.textContent=sw?(dictionary[label]||label):label;}
+      const outputTerm=terms.find(term=>term.dataset.scopeLabel==='Expected output');
+      if(outputTerm?.nextElementSibling&&plan.format==='txt'&&/^plain text report(?:\s*\(txt\))?$/i.test(String(plan.output).trim()))
+        outputTerm.nextElementSibling.textContent=sw?'Ripoti ya maandishi (TXT)':current.scope_brief.output;
+      const back=panel.querySelector('[data-back]'),standalone=window.isQovarkStandaloneAnalysis?.(current);
+      back.textContent=sw?(standalone?'← Uchambuzi wa kina':'← Mazungumzo'):(standalone?'← Deep Analysis':'← Fast Chat');
+      const noFiles=panel.querySelector('.qa-support li[data-empty-files]');if(noFiles)noFiles.textContent=sw?'Hakuna faili zilizothibitishwa':'No verified files';
       const add=panel.querySelector('.workspace-upload > button span');if(add)add.textContent=sw?'Ongeza faili za ushahidi':'Add supporting files';
-    }
-    function setPlan(next){
-      plan=next;localizeShell();
-      const brief=current?.scope_brief;
-      planScopeStale=!next.existing&&((Number.isSafeInteger(current?.revision)&&next.revision!==current.revision)||
-        (brief&&[next.objective,next.requirements,next.output,next.filesNote,next.category].some((v,i)=>v!==[brief.objective,brief.requirements,brief.output,brief.files,brief.category][i])));
-      if(planScopeStale)planError=window.QovarkExecutionPlan?.copy(next.language).scopeChanged||'The confirmed scope changed. Reopen Deep Analysis.';
-      if(!next.existing&&next.credit?.kind==='simulated'&&Number.isSafeInteger(next.credit.units)){
-        const sw=next.language==='sw',units=next.credit.units;
+      if(!plan.existing&&plan.credit?.kind==='simulated'&&Number.isSafeInteger(plan.credit.units)){
+        const units=plan.credit.units;
         confirmation.querySelector('legend').textContent=sw?'Thibitisha salio la majaribio':'Confirm simulated credits';
         confirmation.querySelector('[data-credit-label]').textContent=sw?'Hifadhi salio '+units+' la majaribio kwa uchambuzi huu':'Reserve '+units+' simulated credit'+(units===1?'':'s')+' for this analysis';
       }
+    }
+    function setPlan(next){
+      plan=next;if(next.resourceRecommendation?.mode==='recommendation-only')recommendationSupported=true;localizeShell();
+      const brief=current?.scope_brief;
+      planScopeStale=!next.existing&&((Number.isSafeInteger(current?.revision)&&next.revision!==current.revision)||
+        (brief&&[next.objective,next.requirements,next.output,next.filesNote,next.category].some((v,i)=>v!==[brief.objective,brief.requirements,brief.output,brief.files,brief.category][i])));
+      if(planScopeStale)planError=window.QovarkExecutionPlan?.copy(displayLanguage(next)).scopeChanged||'The confirmed scope changed. Reopen Deep Analysis.';
       if(!next.existing){
         canProcess=Boolean(api.processing&&next.processing==='simulated');
         // Existing selective mode and pilot restrictions remain in force.
@@ -93,28 +99,29 @@
     async function refreshPlan({beforeSubmit=false}={}){
       if(!planSupported||!current||!valid(ticket)||pending||loaded!==true)return false;
       if(uploadStatus.ready?.()===false)return false;
-      const epoch=ticket,seq=++planEpoch,old=plan?.fingerprint,wasConfirmed=form.elements.credit.checked;
+      const epoch=ticket,seq=++planEpoch,old=plan?.fingerprint,oldRecommendation=plan?.resourceRecommendation?.fingerprint,wasConfirmed=form.elements.credit.checked;
       planLoading=true;planError='';planNotice='';paintPlan();applyQuota();
       try{
         const files=await descriptors();
         if(!valid(epoch)||seq!==planEpoch)return false;
-        const result=await api.request('/api/workspace/tasks/'+current.id+'/analysis/plan',{method:'POST',body:JSON.stringify({files})});
+        const result=await api.request('/api/workspace/tasks/'+current.id+'/analysis/plan',{method:'POST',body:JSON.stringify({files,...(recommendationSupported?{processingPreference}:{})})});
         if(!valid(epoch)||seq!==planEpoch)return false;
         const next=result.executionPlan;
         if(next?.version!==1||!next.fingerprint)throw Error('Missing plan.');
+        if(recommendationSupported&&next.resourceRecommendation?.preference!==processingPreference)throw Error('Resource recommendation changed.');
         if(next.existing){
           // Ambiguous response / repeated submission: recover the existing job,
           // not another reservation or another submit.
           await open(current,{review:reviewOnly});return false;
         }
         setPlan(next);
-        const changed=old!==next.fingerprint;
+        const changed=old!==next.fingerprint||(recommendationSupported&&oldRecommendation!==next.resourceRecommendation?.fingerprint);
         if(changed||!next.canSubmit||planScopeStale)clearCredit();
-        if(beforeSubmit&&changed){planNotice=window.QovarkExecutionPlan.copy(plan.language).refreshNeeded;return false;}
+        if(beforeSubmit&&changed){planNotice=window.QovarkExecutionPlan.copy(displayLanguage(plan)).refreshNeeded;return false;}
         return !planScopeStale&&next.canSubmit&&(!beforeSubmit||!wasConfirmed||form.elements.credit.checked);
       }catch(error){
         if(valid(epoch)&&seq===planEpoch){
-          planError=window.QovarkExecutionPlan?.copy(plan?.language).refreshNeeded||'Execution plan unavailable. Refresh before confirming.';
+          planError=window.QovarkExecutionPlan?.copy(displayLanguage(plan)).refreshNeeded||'Execution plan unavailable. Refresh before confirming.';
           clearCredit();
         }return false;
       }finally{
@@ -125,7 +132,7 @@
     // names and byte counts are identical. Match the actual bytes on submit.
     form.elements.files.addEventListener?.('change',()=>{
       if(!planSupported)return;
-      planEpoch++;planLoading=false;preparedFiles=null;planNotice='';planError=window.QovarkExecutionPlan.copy(plan?.language).refreshNeeded;
+      planEpoch++;planLoading=false;preparedFiles=null;planNotice='';planError=window.QovarkExecutionPlan.copy(displayLanguage(plan)).refreshNeeded;
       clearCredit();paintPlan();applyQuota();
     });
     let current, owner, ticket = 0, pending = false, loaded = false, reviewOnly=false, canProcess=false, pilot=false, submissionId=null,quotaBlocked=false,productionBeta=false,baseNotice="";
@@ -139,12 +146,12 @@
       owner = current = null;
       pending = loaded = canProcess = pilot = false;selectiveEvidence=false;
       if(planSupported){
-        const host=panel.querySelector('.qa-plan');host.hidden=true;host.replaceChildren();
+        const host=panel.querySelector('.qa-plan');host.hidden=true;delete host.dataset.resourceOpen;host.replaceChildren();
         panel.querySelector('h1').textContent='Deep Analysis';panel.querySelector('#qa-brief-heading').textContent='Confirmed scope';
         panel.querySelector('.qa-support h3').textContent='Verified supporting files';
         const add=panel.querySelector('.workspace-upload > button span');if(add)add.textContent='Add supporting files';
       }
-      planEpoch++;planSupported=false;plan=null;planLoading=false;planError='';planNotice='';planScopeStale=false;preparedFiles=null;
+      planEpoch++;planSupported=false;recommendationSupported=false;processingPreference='automatic';plan=null;planLoading=false;planError='';planNotice='';planScopeStale=false;preparedFiles=null;
       submissionId=null;quotaBlocked=productionBeta=false;baseNotice="";usageButton.hidden=true;form.elements.credit.disabled=false;
       page.classList.remove('active');
       form.reset();
@@ -189,8 +196,8 @@
         if (!value) continue;
         const term = document.createElement('dt');
         const definition = document.createElement('dd');
-        term.textContent = label;
-        definition.textContent = value;
+        term.setAttribute?.('data-scope-label',label);term.textContent = label;
+        definition.setAttribute?.('data-qovark-user-content','');definition.textContent = value;
         details.append(term,definition);
       }
       confirmation.hidden = true;
@@ -215,6 +222,7 @@
         for (const file of result.files?.length ? result.files : ['No verified files']) {
           const item = document.createElement('li');
           item.textContent = file;
+          if(result.files?.length)item.setAttribute?.('data-qovark-user-content','');else item.setAttribute?.('data-empty-files','true');
           list.append(item);
         }
         status.textContent = '';
@@ -247,7 +255,7 @@
         }
         if(result.executionPlan){
           planSupported=true;setPlan(result.executionPlan);paintPlan();applyQuota();
-          if(stored&&plan.language==='sw')submit.textContent='Fungua rasimu katika Pages';
+          if(stored&&displayLanguage(plan)==='sw')submit.textContent='Fungua rasimu katika Pages';
 
         }
       } catch(error) {
@@ -270,13 +278,18 @@
       if(planSupported&&blocked&&!wasBlocked)clearCredit();
       submit.disabled=!canProcess||blocked||intakeBlocked||planBlocks();
       submit.textContent=!canProcess||blocked?'Analysis unavailable':intakeBlocked?'Check supporting files':planBlocks()?'Review execution plan':confirmation.hidden?'Submit for Deep Analysis':'Confirm and submit';
-      if(planSupported&&plan?.language==='sw')submit.textContent=!canProcess||blocked?'Uchambuzi haupatikani':intakeBlocked?'Hakiki faili za ushahidi':planBlocks()?'Hakiki mpango wa uchambuzi':confirmation.hidden?'Wasilisha kwa uchambuzi':'Thibitisha na uwasilishe';
+      if(planSupported&&displayLanguage(plan)==='sw')submit.textContent=!canProcess||blocked?'Uchambuzi haupatikani':intakeBlocked?'Hakiki faili za ushahidi':planBlocks()?'Hakiki mpango wa uchambuzi':confirmation.hidden?'Wasilisha kwa uchambuzi':'Thibitisha na uwasilishe';
       status.textContent=blocked?api.quota.reason('analysis'):intakeBlocked?(confirmedIssue||uploadStatus.issue?.()||'Preparing files…'):baseNotice;
-      if(planSupported&&plan?.language==='sw'&&!blocked&&!intakeBlocked){
+      if(planSupported&&displayLanguage(plan)==='sw'&&!blocked&&!intakeBlocked){
         if(!canProcess)status.textContent='Uchambuzi mpya haupatikani. Unaweza kuhakiki wigo.';
         else if(selectiveEvidence)status.textContent='Ushahidi uliochaguliwa na muktadha muhimu pekee vitatumika. Faili asili zitahifadhiwa.';
       }
     }
+    document.addEventListener?.('qovark:ui-language-changed',()=>{
+      if(!planSupported||!plan||!current||!valid(ticket))return;
+      localizeShell();paintPlan();applyQuota();
+      if(loaded&&loaded!==true)submit.textContent=displayLanguage(plan)==='sw'?'Fungua rasimu katika Pages':'Open draft in Pages';
+    });
     api.quota?.subscribe(applyQuota);
     form.onsubmit = async event => {
       event.preventDefault();
@@ -293,7 +306,7 @@
       }
       if (confirmation.hidden) {
         confirmation.hidden = false;
-        submit.textContent = planSupported&&plan?.language==='sw'?'Thibitisha na uwasilishe':'Confirm and submit';
+        submit.textContent = planSupported&&displayLanguage(plan)==='sw'?'Thibitisha na uwasilishe':'Confirm and submit';
         form.elements.credit.required = true;
         form.elements.credit.focus();
         return;
@@ -329,7 +342,7 @@
             if(error.code==='EXECUTION_PLAN_DUPLICATE_EVIDENCE'&&error.payload?.executionPlan?.version===1){
               planError='';planNotice='';setPlan(error.payload.executionPlan);paintPlan();
             }else{
-              planError=window.QovarkExecutionPlan.copy(plan?.language).refreshNeeded;paintPlan();
+              planError=window.QovarkExecutionPlan.copy(displayLanguage(plan)).refreshNeeded;paintPlan();
             }
           }
         }
