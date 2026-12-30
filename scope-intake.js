@@ -39,6 +39,18 @@
   ];
   const formats=/\b(?:pdf|docx?|word|xlsx|excel|csv|pptx?|powerpoint|html|txt|plain text)\b/gi;
   const outputLabel=/^(?:expected output|deliverable|output|format|matokeo yanayotarajiwa|muundo)\s*[:–-]\s*/i;
+  const outputCorrection=/^(?:actually|correction|sahihisha|badilisha|samahani)[:, ]+\s*/i;
+  const outputText=t=>String(t).replace(outputCorrection,'');
+  // A bare deliverable statement continues the current objective, not a second
+  // task. Do not mistake instructions to include a chart/table for output.
+  const bareDeliverable=/^(?:prepare|create|write|produce|andaa|tengeneza|andika)\s+(?:(?:a|an|the)\s+)?(?:(?:plain text|short|concise|detailed|two-page|pdf|word|excel)\s+)*(?:report|summary|presentation|spreadsheet|memo|ripoti(?: ya maandishi)?|muhtasari|wasilisho|jedwali)(?:\s+(?:in|as|kwa muundo wa)\s+(?:pdf|docx?|word|xlsx|excel|csv|pptx?|txt|plain text))?[.!]?$/i;
+  const audienceContinuation=/^(?:(?:actually|correction|instead|sahihisha|badilisha|samahani|sasa|badala yake)[:, ]+)?(?:prepare|write|create|make|andaa|andika|tengeneza)\s+(?:(?:a|an|the)\s+)?(?:report|brief|document|presentation|summary|ripoti|muhtasari|wasilisho)\s+(?:for|kwa ajili ya|kwa)\s+[^.!?]+[.!]?$/i;
+  // A short audience instruction continues the current objective. Avoid
+  // interpreting words such as "research" or "summary" in recipient names
+  // as a new output or objective; the scope engine resolves replacement.
+  const shortAudienceContinuation=/^(?:(?:actually|correction|instead|sahihisha|badilisha|samahani|sasa|badala yake|and also|also|additionally|pia|maybe|perhaps|probably|labda|huenda|pengine|please|tafadhali)[:, ]+)*(?:(?:write|prepare|create|andika|andaa|tengeneza)(?:\s+it)?(?:\s+(?:also|pia))?|make\s+it)\s+(?:for|kwa ajili ya|kwa)\s+[^.!?]+[.!?]?$/i;
+  const scopeDetailCorrection=/^(?:(?:actually|correction|instead|sahihisha|samahani|sasa)[:, ]+)?(?:replace|change|badilisha)\s+(?:the\s+)?(?:charts?|tables?|diagrams?|pictures?|graphs?|chati|jedwali|mchoro|picha|audience|hadhira|walengwa)\b/i;
+  const supportingDirective=/^(?:use|include|add|show|tumia|jumuisha|ongeza|onyesha)\s+(?:(?:a|an|the)\s+)?(?:charts?|tables?|diagrams?|pictures?|graphs?|chati|jedwali|mchoro|picha)\b/i;
   const tokens=v=>norm(v).match(/[\p{L}\p{N}]+/gu)||[];
   const stop=new Set(tokens("i we a an the to please can could you my me for about help with some this that it on in as how do would like make want need give create prepare write produce draft detailed short long professional brief report proposal essay pdf memo presentation project output format file attached document work task build design compare analysis analyze analyse calculate review check explain summarize summary plan create table spreadsheet code chart list deliver objective goal data information something anything thing and or of from is be at year 2026 2025 2024 2027 linganisha andaa tengeneza andika chambua hakiki hesabu eleza tafiti nataka ninahitaji nisaidie kagua panga fupisha tafsiri buni rekebisha thibitisha bainisha tathmini toa ripoti muhtasari mpango jedwali wasilisho na ya za la wa cha kwa katika mwaka mwezi miezi hii huo hiyo sasa taarifa faili nyaraka kitu kazi mradi vizuri tafadhali kuhusu moja yote"));
   const subject=t=>tokens(t).filter(x=>!stop.has(x)&&!/^\d+$/.test(x)&&x.length>1).length>0;
@@ -125,7 +137,7 @@
   function inspect(turns,options={}){
     const files=new Set(),notes=[], historyObjectives=[];
     let goal='',output='',language='en',complete=false,waiting=false,asked=false,lastKind='ordinary',vague='',formatConflict=false,periodConflict=false,objectiveConflict=false;
-    let types=[], conflictCandidates=[], period='', acknowledgedMismatch=false, lastAssistant='', unresolvedMismatch=false, periodCorrection='', originalPeriod='', supersededPeriods=[], supersededNotes=[], periodNotes=[], goalFromVague=false, pendingCoverage=new Set();
+    let explicitDeliverable='', types=[], conflictCandidates=[], period='', acknowledgedMismatch=false, lastAssistant='', unresolvedMismatch=false, periodCorrection='', originalPeriod='', supersededPeriods=[], supersededNotes=[], periodNotes=[], goalFromVague=false, pendingCoverage=new Set();
     for(const turn of (Array.isArray(turns)?turns:[])){
       if(turn.sender!=='user'){
         lastAssistant=String(turn.text||'').trim().replace(/^Mock Fast Chat · [^\n]*\n\n/,'');
@@ -160,7 +172,9 @@
       else {complete=false;waiting=false;lastKind='detail'}
       asked=false;
       if(!input)continue;
-      const explicitOutput=outputLabel.test(input);
+      const explicitOutput=outputLabel.test(outputText(input));
+      const deliverableContinuation=!!goal&&bareDeliverable.test(outputText(input));
+      const scopeDetail=!!goal&&(audienceContinuation.test(input)||shortAudienceContinuation.test(input)||scopeDetailCorrection.test(input));
       const corrected=correction.test(input)||/^(?:Which objective|Ni lengo lipi)/.test(lastAssistant);
       // User wording remains exact in the conversation; corrections are kept as separate requirements.
       if(/\b(?:file is relevant|use (?:it|this file) anyway|keep (?:it|these files)|faili (?:hii )?inahusika|tumia faili hii)\b/i.test(input)){acknowledgedMismatch=true;unresolvedMismatch=false;}
@@ -172,21 +186,21 @@
       const yearRefs=periodRefs(input,{answer:expectingPeriod||correctionWithBareYear,objective:!goal||corrected&&actionFound&&kind.label});
       const positiveYear=corrected&&yearRefs.find(r=>/\b(?:use|tumia|iwe)\s+(?:the year |mwaka )?$/i.test(input.slice(0,r.index)));
       const years=positiveYear?[positiveYear.year]:[...new Set(yearRefs.map(r=>r.year))];
-      const replacement=corrected&&actionFound&&kind.label&&subjectEnough&&
+      const replacement=corrected&&!scopeDetail&&!explicitOutput&&!supportingDirective.test(outputText(input))&&actionFound&&kind.label&&subjectEnough&&
         (!/^(?:make it|badilisha|change)\b/i.test(input)||/\b(?:objective|goal|lengo|prepare|write|create|andaa|andika|tengeneza|chambua|linganisha)\b/i.test(input));
-      if(!explicitOutput && (actionFound||kind.label) && subjectEnough && (!goal||replacement)){
+      if(!explicitOutput && !deliverableContinuation && !scopeDetail && (actionFound||kind.label) && subjectEnough && (!goal||replacement)){
         if(goal&&norm(goal)!==norm(input)){historyObjectives.push(goal);supersededNotes.push(...notes);}
         for(const rejected of conflictCandidates)if(norm(rejected)!==norm(input)){historyObjectives.push(rejected);supersededNotes.push(rejected);}
         conflictCandidates=[];
-        objectiveConflict=false;periodCorrection='';supersededPeriods=[];periodNotes=[];goalFromVague=false;pendingCoverage.clear();
+        objectiveConflict=false;if(corrected)explicitDeliverable='';periodCorrection='';supersededPeriods=[];periodNotes=[];goalFromVague=false;pendingCoverage.clear();
         goal=input;vague='';lastKind='objective';
-        const priorExplicitOutput=notes.some(x=>outputLabel.test(x)&&!supersededNotes.includes(x))&&!corrected;
+        const priorExplicitOutput=notes.some(x=>outputLabel.test(outputText(x))&&!supersededNotes.includes(x))&&!corrected;
         if(kind.label&&!priorExplicitOutput)output=kind.label;
         if(!priorExplicitOutput){
           types=kind.formats;formatConflict=types.length>1&&!/\b(?:both|and also|both formats|zote mbili)\b/i.test(input);
         }
         period=years.length===1?years[0]:'';originalPeriod=period;periodConflict=false;
-      }else if(goal&&actionFound&&kind.label&&subjectEnough&&!corrected&&
+      }else if(goal&&!scopeDetail&&!deliverableContinuation&&!explicitOutput&&actionFound&&kind.label&&subjectEnough&&!corrected&&
         /^(?:prepare|create|write|build|design|andaa|tengeneza|andika|linganisha|compare|chambua)\b/i.test(input)&&
         !/\b(?:also|include|add|pia|ongeza)\b/i.test(input)&&norm(input)!==norm(goal)&&
         (!targetOverlap(goal,input)||(kind.label!==typeOf(goal,language).label&&!/\b(?:chart|table|appendix|section|chati|jedwali|sehemu)\b/i.test(input)))){
@@ -195,13 +209,25 @@
         vague=input;lastKind='vague';if(kind.label)output=kind.label;
       }else if(!goal&&vague&&subjectEnough&&!ordinary.test(input)){
         goal=vague+'\n'+input;lastKind='objective';vague='';goalFromVague=true;
-      }else if(!goal){lastKind='ordinary';continue}
-      if(explicitOutput){output=input.replace(outputLabel,'').trim();types=kind.formats;formatConflict=types.length>1&&!/\b(?:both|and also|zote mbili)\b/i.test(input)}
-      else if(goal&&input!==goal&&kind.label&&(corrected||/^(?:as a |as |in |iwe |kwa muundo wa )/i.test(input)||tokens(input).length<=3&&kind.formats.length)){
+      }else if(!goal&&!explicitOutput){lastKind='ordinary';continue}
+      if(explicitOutput||deliverableContinuation){
+        const next=explicitOutput?outputText(input).replace(outputLabel,'').trim():outputText(input).replace(/^(?:prepare|create|write|produce|andaa|tengeneza|andika)\s+(?:(?:a|an|the)\s+)?/i,'').trim();
+        const additive=/\b(?:both|and also|zote mbili)\b/i.test(input);
+        const previous=norm(explicitDeliverable).replace(/[.!]$/,''),incoming=norm(next).replace(/[.!]$/,'');
+        const previousType=typeOf(explicitDeliverable,language),nextType=typeOf(next,language);
+        const formatCompatible=previousType.formats.length>0&&nextType.formats.length>0&&previousType.formats.slice().sort().join(',')===nextType.formats.slice().sort().join(',')&&
+          (previousType.label===nextType.label||previousType.formats.includes(previousType.label)||nextType.formats.includes(nextType.label));
+        const refinement=previous&&(incoming===previous||incoming.startsWith(previous+' ')||incoming.endsWith(' '+previous)||formatCompatible);
+        formatConflict=Boolean(explicitDeliverable&&!refinement&&!outputCorrection.test(input)&&!additive);
+        output=next;explicitDeliverable=next;types=kind.formats;
+        if(types.length>1&&!additive)formatConflict=true;
+      }
+      else if(goal&&!scopeDetail&&input!==goal&&kind.label&&!supportingDirective.test(input)&&(corrected||/^(?:as a |as |in |iwe |kwa muundo wa )/i.test(input)||tokens(input).length<=3&&kind.formats.length)){
         output=kind.label+(kind.formats.length?' ('+kind.formats.join(', ')+')':'');types=kind.formats;
         formatConflict=types.length>1&&!/\b(?:both|and also|zote mbili)\b/i.test(input);
       }
-      if(goal&&years.length===1&&input!==goal){
+      const figureDetail=concreteValues(input)||/\b(?:sales|revenue|expenses?|costs?|mauzo|mapato|gharama|matumizi|attendance|mahudhurio|stock|inventory|bidhaa|quantity|idadi|marks|alama)\b(?:\s+(?:figure|amount|total|kiasi|takwimu))?\s*(?:[:=]|\b(?:should be|should read|to|kuwa|ni|iwe|yawe|ziwe)\b)\s*(?:TZS|USD|KES|EUR|GBP|shilingi)?\s*[-+]?\d/i.test(input);
+      if(goal&&years.length===1&&input!==goal&&(!figureDetail||!corrected||!period)){
         if(corrected||expectingPeriod||correctionWithBareYear){
           if(period&&period!==years[0]){
             periodCorrection=years[0];supersededPeriods.push(...periodNotes.filter(x=>periodInstruction(x)));
@@ -292,8 +318,8 @@
     const lines=effective.split(/\n+|(?<=[.!?])\s+/).filter(Boolean);
     const objective=info.goalFromVague?effective:lines.shift()||effective;
     const supporting=info.goalFromVague?[]:lines;
-    const extra=info.notes.filter(x=>x!==info.goal&&!info.historyObjectives.includes(x)&&!info.supersededNotes.includes(x)&&!outputLabel.test(x)&&!info.supersededPeriods.includes(x))
-      .flatMap(x=>x.split(/\n+|(?<=[.!?])\s+/)).filter(x=>x!==objective&&!outputLabel.test(x));
+    const extra=info.notes.filter(x=>x!==info.goal&&!info.historyObjectives.includes(x)&&!info.supersededNotes.includes(x)&&!outputLabel.test(outputText(x))&&!bareDeliverable.test(outputText(x))&&!info.supersededPeriods.includes(x))
+      .flatMap(x=>x.split(/\n+|(?<=[.!?])\s+/)).filter(x=>x!==objective&&!outputLabel.test(outputText(x)));
     const requirements=[...new Set([...supporting,...extra])].join('\n');
     // Original words remain in chat. Only identified reporting-year spans are
     // changed after a deliberate correction; amounts and quantities are intact.

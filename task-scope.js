@@ -16,6 +16,11 @@
       <header><div><h2 id="qsHeading">Scope Brief</h2><small></small></div>
         <button type="button" aria-label="Close scope brief">×</button></header>
       <div class="qs-body">
+        <section class="qs-generation" hidden aria-label="Scope preparation">
+          <strong data-generation-title></strong>
+          <p data-generation-summary></p>
+          <details><summary data-generation-detail></summary><ul data-generation-notes></ul></details>
+        </section>
         <label>Objective<textarea name="objective" rows="2" maxlength="4000" required></textarea></label>
         <label>Category<select name="category"></select></label>
         <label>Requirements<textarea name="requirements" rows="3" maxlength="24000" placeholder="Constraints, audience and priorities"></textarea></label>
@@ -53,7 +58,8 @@
     for(const name of Object.keys(questions))form.elements.category.add(new Option(name,name));
     const periodPanel=form.querySelector('.qs-period-review');
     const periodReview=periodPanel.querySelector('[data-period-review]'),periodContinue=periodPanel.querySelector('[data-period-continue]');
-    let preparedSelection=null,preparedSource='',periodApproval=null;
+    let preparedSelection=null,preparedSource='',periodApproval=null,preparedGeneration=null;
+    const generationPanel=form.querySelector('.qs-generation');
     const compatPanel=form.querySelector('.qs-compat'),ce=s=>compatPanel.querySelector(s);
     let compatibilityActive=false,compatibilityState=null,compatibilityTicket=0,compatibilityBusy=false;
     const compatSignature=()=>JSON.stringify([api.uid(),editing?.id,editing?.revision,current?.revision,intakeSignature(inspect(api.turns(),{category:current?.category})),values(),preparedSelection]);
@@ -64,7 +70,7 @@
       ce('[data-compat-category]').hidden=true;ce('[data-compat-review]').hidden=true;ce('[data-compat-manual]').hidden=true;ce('[data-compat-figure]').hidden=true;ce('[data-compat-figure]').replaceChildren();
       ce('[data-compat-check]').disabled=false;sayCompat(message);
     };
-    const isSw=()=>compatibilityActive&&/\b(?:linganisha|andaa|chambua|hakiki|mauzo|gharama|ripoti|mwaka|nyaraka|faili|wanafunzi|mahudhurio|alama|matengenezo|vipimo|ghala|utafiti|mazingira|taarifa|wasilisho)\b/i.test(form.elements.objective.value+' '+form.elements.output.value);
+    const isSw=()=>document.documentElement.lang==='sw'||preparedGeneration?.language==='sw'||/\b(?:linganisha|andaa|chambua|hakiki|mauzo|gharama|ripoti|mwaka|nyaraka|faili|wanafunzi|mahudhurio|alama|matengenezo|vipimo|ghala|utafiti|mazingira|taarifa|wasilisho)\b/i.test(form.elements.objective.value+' '+form.elements.output.value);
     const local=(en,sw)=>isSw()?sw:en;
     const mk=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=value;return n;};
     function validateCompatibility(result,task,brief,selection){
@@ -174,7 +180,7 @@
         if(ticket!==compatibilityTicket||epochAtStart!==epoch||!active()||sig!==compatSignature())return;
         const a=validateCompatibility(r,task,brief,selection);
         compatibilityState={assessment:a,signature:sig,reviewed:false};renderCompatibility(a);
-      }catch(e){if(ticket===compatibilityTicket&&active()){clearCompatibility('Document review unavailable. Check again without changing your selection.');}}
+      }catch(e){if(ticket===compatibilityTicket&&active()){clearCompatibility(local('Document review unavailable. Check again without changing your selection.','Ukaguzi wa nyaraka haupatikani. Kagua tena bila kubadilisha uteuzi wako.'));}}
       finally{if(ticket===compatibilityTicket){compatibilityBusy=false;ce('[data-compat-check]').disabled=false;}}
     }
     ce('[data-compat-check]').onclick=checkDocuments;
@@ -207,10 +213,10 @@
     ce('[data-compat-chat]').onclick=()=>{if(active()&&!saving)closeDock();};
     ce('[data-compat-selection]').onclick=()=>{
       if(!active()||saving||!fastRecheck)return;
-      const nextTask=editing,brief=values(),source=preparedSource,ticket=epoch;
+      const nextTask=editing,brief=values(),source=preparedSource,generation=preparedGeneration,ticket=epoch;
       closeDock();
       fastRecheck.open(nextTask,brief,()=>ticket===epoch&&valid()&&current.id===nextTask.id&&!dialog.open,
-        (prepared,selection,summary)=>show(nextTask,prepared,source,selection,summary),{clearNote:true});
+        (prepared,selection,summary)=>show(nextTask,prepared,source,selection,summary,generation),{clearNote:true});
     };
     const clearPeriod=()=>{periodApproval=null;periodPanel.hidden=true;save.hidden=!!editing?.scope_confirmed_at;};
     const periodSignature=(task,brief,selection)=>JSON.stringify([api.uid(),task.id,task.revision,brief,selection]);
@@ -230,8 +236,8 @@
     }
     window.visualViewport?.addEventListener('resize',fit);
     window.visualViewport?.addEventListener('scroll',fit);
-    function show(task,brief,source='',selection=null,summary=null){
-      editing=task;preparedSelection=selection;preparedSource=source;clearPeriod();
+    function show(task,brief,source='',selection=null,summary=null,generation=null){
+      editing=task;preparedSelection=selection;preparedSource=source;preparedGeneration=generation;clearPeriod();
       compatibilityActive=task.document_compatibility_available===true&&!!selection&&!task.scope_confirmed_at;
       clearCompatibility();compatPanel.hidden=!compatibilityActive;
       const evidence=form.querySelector('.qs-selected-evidence');
@@ -249,8 +255,24 @@
       form.querySelector('small').textContent=task.name;
       for(const [key,value] of Object.entries(brief))if(form.elements.namedItem(key))form.elements.namedItem(key).value=value;
       {
-        const labels={objective:['Objective','Lengo'],category:['Category','Kategoria'],requirements:['Requirements','Mahitaji'],files:[compatibilityActive?'Selected supporting files':'Supporting files','Faili za ushahidi zilizochaguliwa'],output:['Expected output','Matokeo yanayotarajiwa']};
+        const labels={objective:['Objective','Lengo'],category:['Category','Kategoria'],requirements:['Requirements','Mahitaji'],files:[compatibilityActive?'Selected supporting files':'Supporting files',compatibilityActive?'Faili za ushahidi zilizochaguliwa':'Faili za ushahidi'],output:['Expected output','Matokeo yanayotarajiwa']};
         for(const [key,words] of Object.entries(labels))form.elements[key].parentElement.firstChild.textContent=local(...words);
+        form.elements.requirements.placeholder=local('Constraints, audience and priorities','Vikwazo, hadhira na vipaumbele');
+        form.elements.files.placeholder=local('No files supplied','Hakuna faili zilizotolewa');
+        form.elements.output.placeholder=local('Describe the deliverable and format','Eleza matokeo yanayotarajiwa na muundo wake');
+        close.setAttribute('aria-label',local('Close scope brief','Funga muhtasari wa kazi'));
+        generationPanel.setAttribute('aria-label',local('Scope preparation','Maandalizi ya muhtasari'));
+        evidence.setAttribute('aria-label',local('Selected evidence','Ushahidi uliochaguliwa'));
+        compatPanel.setAttribute('aria-label',local('Document compatibility','Uhusiano wa nyaraka'));
+        periodPanel.setAttribute('aria-label',local('Reporting period warning','Onyo kuhusu kipindi cha taarifa'));
+        ce('[data-compat-title]').textContent=local('Document compatibility','Uhusiano wa nyaraka');
+        ce('[data-compat-check]').textContent=local('Check again','Kagua tena');
+        ce('[data-compat-selection]').textContent=local('Review selection','Kagua uteuzi');
+        ce('[data-compat-chat]').textContent=local('Add files in chat','Ongeza faili kwenye mazungumzo');
+        ce('[data-compat-manual]').textContent=local('Supply figures manually','Weka takwimu mwenyewe');
+        ce('[data-compat-review]').textContent=local('Keep reviewed selection','Hifadhi uteuzi uliokaguliwa');
+        if(compatibilityActive)sayCompat(local('Check the current supporting documents.','Kagua nyaraka za ushahidi zilizopo.'));
+
         form.elements.files.readOnly=confirmed||compatibilityActive;dialog.querySelector('#qsHeading').textContent=local('Scope Brief','Muhtasari wa kazi');
         save.textContent=local(compatibilityActive?'Confirm Scope Brief':'Continue →','Thibitisha muhtasari wa kazi');
         evidence.querySelector('strong').textContent=local('Selected evidence','Ushahidi uliochaguliwa');
@@ -262,11 +284,30 @@
         const catLabels={Education:'Elimu',Business:'Biashara',Engineering:'Uhandisi','Work & Operations':'Kazi na uendeshaji',Other:'Nyingine'};
         for(const opt of form.elements.category.options)opt.textContent=local(opt.value,catLabels[opt.value]||opt.value);
         copy.querySelector('span').textContent=local('Copy','Nakili');read.querySelector('span').textContent=local('Read Aloud','Soma kwa sauti');
-        copy.setAttribute('aria-label',copy.querySelector('span').textContent);read.setAttribute('aria-label',read.querySelector('span').textContent);
+        copy.setAttribute('aria-label',copy.querySelector('span').textContent);read.setAttribute('aria-label',read.querySelector('span').textContent);copy.title=copy.querySelector('span').textContent;read.title=read.querySelector('span').textContent;
         if(savedSummary&&isSw()){const fc=savedSummary.fileCount??savedSummary.selectedFileCount;details.firstElementChild.textContent=(savedSummary.selected??savedSummary.selectedSectionCount)+' kati ya '+(savedSummary.available??savedSummary.availableSectionCount)+' sehemu zimechaguliwa katika faili '+fc+'.';}
 
       }
-      status.textContent=source==='fallback'?local('Draft from this conversation · Review before saving.','Rasimu kutoka kwenye mazungumzo · Kagua kabla ya kuhifadhi.'):source==='mock'?local('Simulated draft · Review before saving.','Rasimu ya majaribio · Kagua kabla ya kuhifadhi.'):confirmed?local('Confirmed scope','Muhtasari umethibitishwa'):local('Review before confirming.','Kagua kabla ya kuthibitisha.');
+      const gen=preparedGeneration,hasGen=gen?.version===1;
+      generationPanel.hidden=confirmed||!hasGen;
+      if(hasGen&&!confirmed){
+        const method=gen.method;
+        generationPanel.querySelector('[data-generation-title]').textContent=method==='ai-assisted'?local('AI-assisted organization','Mpangilio uliosaidiwa na AI'):method==='simulated'?local('Simulated organization','Mpangilio wa majaribio'):local('Organized from your conversation','Yamepangwa kutoka mazungumzo yako');
+        generationPanel.querySelector('[data-generation-summary]').textContent=method==='ai-assisted'?(gen.generationMode==='rewrite'?local('AI consolidated requirements using validated source wording. Review before confirming.','AI iliunganisha mahitaji kwa kutumia maelekezo ya chanzo yaliyokaguliwa. Kagua kabla ya kuthibitisha.'):local('Your instructions and figures are preserved. AI only helped arrange them.','Maelekezo na takwimu zako zimehifadhiwa. AI ilisaidia mpangilio pekee.')):method==='simulated'?local('Fictional organizer, not a live model.','Mpangilio wa mfano, si modeli halisi.'):local('Prepared locally, without AI generation. Review and edit before confirming.','Yameandaliwa ndani ya mfumo, bila uzalishaji wa AI. Kagua na hariri kabla ya kuthibitisha.');
+        const details=generationPanel.querySelector('details');details.open=false;
+        generationPanel.querySelector('[data-generation-detail]').textContent=local('Preparation notes','Maelezo ya maandalizi');
+        const notes=generationPanel.querySelector('[data-generation-notes]');notes.replaceChildren();
+        if(gen.abandoned)notes.append(mk('li','',local('Earlier replaced instructions were omitted.','Maelekezo yaliyobadilishwa yameondolewa.')));
+        const warnings=Array.isArray(gen.warnings)?gen.warnings:[];
+        if(warnings.includes('assistant-suggestions-not-applied')||warnings.includes('user-recommendation-not-applied'))notes.append(mk('li','',local('Suggestions are not confirmed instructions. Restate any suggestion you wish to adopt.','Mapendekezo si maelekezo yaliyothibitishwa. Taja pendekezo unalotaka kutumia.')));
+        if(warnings.includes('possible-conflicting-figures')){notes.append(mk('li','',local('Possible conflicting figures were retained. Check their sources and reporting period.','Takwimu zinazoweza kukinzana zimehifadhiwa. Kagua vyanzo na kipindi chake.')));details.open=true;}
+        if(warnings.includes('duplicate-filenames'))notes.append(mk('li','',local('Files sharing a name remain separate attachments. Review them in supporting documents.','Faili zenye jina moja bado ni nyaraka tofauti. Zikague kwenye nyaraka za ushahidi.')));
+        if(warnings.some(w=>String(w).startsWith('intake-'))||warnings.includes('review-supporting-files')){notes.append(mk('li','',local('Supporting information still needs review.','Taarifa za ushahidi bado zinahitaji ukaguzi.')));details.open=true;}
+        if(method==='local'&&gen.reason&&!['local-preparation','local-sufficient','supporting-evidence-review'].includes(gen.reason))notes.append(mk('li','',local('Intelligent generation was unavailable or could not be validated. The local draft keeps your wording.','Uzalishaji wa AI haukupatikana au haukuthibitishwa. Rasimu ya mfumo imehifadhi maneno yako.')));
+        if(!notes.childElementCount)notes.append(mk('li','',local('No suggestions were added as confirmed requirements.','Hakuna mapendekezo yaliyoongezwa kama mahitaji yaliyothibitishwa.')));
+      }
+      status.textContent=confirmed?local('Confirmed scope','Muhtasari umethibitishwa'):hasGen?local('Review before confirming.','Kagua kabla ya kuthibitisha.'):source==='fallback'?local('Draft from this conversation · No AI generation.','Rasimu kutoka kwenye mazungumzo · Bila uzalishaji wa AI.'):source==='mock'?local('Simulated draft · Review before saving.','Rasimu ya majaribio · Kagua kabla ya kuhifadhi.'):local('Review before confirming.','Kagua kabla ya kuthibitisha.');
+
       api.texter?.minimize?.();
       api.suppressAssistant?.();
       fit();app.dataset.scopeDock='open';
@@ -284,7 +325,7 @@
     }
     function reset(nextOwner=null){
       const preserve=Boolean(owner&&owner===nextOwner&&api.uid()===owner);
-      epoch++;signature='';card.remove();current=null;owner=null;editing=null;preparedSelection=null;
+      epoch++;signature='';card.remove();current=null;owner=null;editing=null;preparedSelection=null;preparedGeneration=null;
       fastRecheck?.reset({preserve});
       closeDock();
       form.reset();status.textContent='';form.querySelector('small').textContent='';
@@ -295,11 +336,11 @@
     dialog.onclose=()=>{if(dialog.open)return;closeDock();api.stop();editing=null;};
     copy.onclick=async()=>{
       if(!active())return;
-      try{await navigator.clipboard.writeText(plain());status.textContent='Copied.'}
-      catch{status.textContent='Copy unavailable. Select the text to copy it manually.'}
+      try{await navigator.clipboard.writeText(plain());status.textContent=local('Copied.','Imenakiliwa.')}
+      catch{status.textContent=local('Copy unavailable. Select the text to copy it manually.','Haikuweza kunakiliwa. Chagua maandishi ili kuyanakili mwenyewe.')}
     };
     read.onclick=()=>{if(active())api.speak(plain())};
-    form.addEventListener('input',e=>{if(periodApproval){clearPeriod();status.textContent='Scope changed. Review the reporting period again.';}
+    form.addEventListener('input',e=>{if(periodApproval){clearPeriod();status.textContent=local('Scope changed. Review the reporting period again.','Muhtasari umebadilika. Kagua kipindi cha taarifa tena.');}
       if(compatibilityActive&&['objective','category','requirements','files','output'].includes(e.target.name))clearCompatibility(local('Scope changed. Check documents again before continuing.','Maelezo yamebadilika. Kagua nyaraka tena.'));});
     const showPeriodWarning=(check,signature)=>{
       const {outside,uncertain,conflict,issues}=check;
@@ -318,16 +359,16 @@
         if(!label)continue;
         const row=document.createElement('li');row.textContent=label+' · '+(issue.kind==='outside'?local('Outside period','Nje ya kipindi'):local('Period unclear','Kipindi hakieleweki'));list.append(row);
       }
-      if(outside+uncertain>issues.length){const row=document.createElement('li');row.textContent='And '+(outside+uncertain-issues.length)+' more. Review the selection.';list.append(row);}
+      if(outside+uncertain>issues.length){const row=document.createElement('li');row.textContent=local('And '+(outside+uncertain-issues.length)+' more. Review the selection.','Na nyingine '+(outside+uncertain-issues.length)+'. Kagua uteuzi.');list.append(row);}
       periodApproval=signature;periodPanel.hidden=false;save.hidden=true;status.textContent=local('Selection has not been saved.','Uteuzi bado haujahifadhiwa.');
       periodReview.focus({preventScroll:true});return true;
     };
     periodReview.onclick=()=>{
       if(!active()||saving||!periodApproval||!fastRecheck)return;
-      const nextTask=editing,brief=values(),source=preparedSource,ticket=epoch;
+      const nextTask=editing,brief=values(),source=preparedSource,generation=preparedGeneration,ticket=epoch;
       closeDock();
       fastRecheck.open(nextTask,brief,()=>ticket===epoch&&valid()&&current.id===nextTask.id&&!dialog.open,
-        (prepared,selection,summary)=>show(nextTask,prepared,source,selection,summary),{clearNote:true});
+        (prepared,selection,summary)=>show(nextTask,prepared,source,selection,summary,generation),{clearNote:true});
     };
     periodContinue.onclick=()=>{if(periodApproval)submitScope(true);};
     form.onsubmit=e=>{e.preventDefault();submitScope(false);};
@@ -335,7 +376,7 @@
       if(!active()||saving||editing.scope_confirmed_at)return;
       const brief=values(),{id,revision}=editing,ticket=epoch;
       if(!brief.objective.trim()||!brief.output.trim()){
-        status.textContent='Add an objective and expected output.';return;
+        status.textContent=local('Add an objective and expected output.','Ongeza lengo na matokeo yanayotarajiwa.');return;
       }
       if(compatibilityActive&&(!compatibilityState||compatibilityState.signature!==compatSignature()||
         (compatibilityState.assessment.blocking||compatibilityState.assessment.needsReview&&!compatibilityState.reviewed))){
@@ -348,7 +389,7 @@
       const signature=periodSignature(editing,brief,preparedSelection);
       const bypass=deliberate&&periodApproval===signature;
       clearPeriod();
-      status.textContent=preparedSelection&&!bypass?'Checking reporting period…':'Saving scope…';
+      status.textContent=preparedSelection&&!bypass?local('Checking reporting period…','Inakagua kipindi cha taarifa…'):local('Saving scope…','Inahifadhi muhtasari…');
       try{
         if(preparedSelection&&!bypass){
           const check=await api.request('/api/workspace/tasks/'+encodeURIComponent(id)+'/fast-recheck/period-review?revision='+revision,{
@@ -358,20 +399,21 @@
           if(check.id!==id||check.revision!==revision)throw Error('Invalid period check');
           if(showPeriodWarning(check,signature))return;
         }
-        status.textContent='Saving scope…';
+        status.textContent=local('Saving scope…','Inahifadhi muhtasari…');
         const {task}=await api.request('/api/workspace/tasks/scope',{
-          method:'POST',body:JSON.stringify({id,revision,brief,ready:true,...(preparedSelection?{fastRecheckSelection:preparedSelection}:{}),...(documentApproval?{documentCompatibilityApproval:documentApproval}:{})})
+          method:'POST',body:JSON.stringify({id,revision,brief,ready:true,...(preparedSelection?{fastRecheckSelection:preparedSelection}:{}),...(documentApproval?{documentCompatibilityApproval:documentApproval}:{}),...(preparedGeneration?.fingerprint?{generationFingerprint:preparedGeneration.fingerprint}:{})})
         });
         if(ticket!==epoch||!active())return;
         if(task?.id!==id||!task.scope_confirmed_at||!task.scope_brief)throw Error();
-        closeDock();onSaved(task);api.toast('Scope brief confirmed');
+        closeDock();onSaved(task);api.toast(local('Scope brief confirmed','Muhtasari wa kazi umethibitishwa'));
       }catch(error){
-        if(ticket===epoch&&error.code==='DOCUMENT_COMPATIBILITY_REVIEW'){clearCompatibility('Document review changed. Check again.');status.textContent='Review the current documents before saving.';}
-        else if(ticket===epoch&&error.code==='TASK_INTAKE_INCOMPLETE'&&typeof error.payload?.error==='string')status.textContent=error.payload.error+' Return to chat to supply the missing information.';
+        if(ticket===epoch&&error.code==='DOCUMENT_COMPATIBILITY_REVIEW'){clearCompatibility(local('Document review changed. Check again.','Ukaguzi wa nyaraka umebadilika. Kagua tena.'));status.textContent=local('Review the current documents before saving.','Kagua nyaraka zilizopo kabla ya kuhifadhi.');}
+        else if(ticket===epoch&&error.code==='SCOPE_GENERATION_STALE')status.textContent=local('Conversation or supporting files changed. Copy your edits and reopen the Scope Brief.','Mazungumzo au nyaraka zimebadilika. Nakili marekebisho yako kisha fungua muhtasari tena.');
+        else if(ticket===epoch&&error.code==='TASK_INTAKE_INCOMPLETE'&&typeof error.payload?.error==='string')status.textContent=error.payload.error+local(' Return to chat to supply the missing information.',' Rudi kwenye mazungumzo kutoa taarifa zinazohitajika.');
         else if(ticket===epoch)status.textContent=error.code==='FAST_RECHECK_SELECTION'&&[400,403,409,422].includes(error.status)&&typeof error.payload?.error==='string'?
-          error.payload.error+' Your edits are still here.':error.status===409?
-          'This task changed. Copy your edits, then reopen the latest version.':
-          'Scope not saved. Your edits and selection are still here. Check your connection and retry.';
+          error.payload.error+local(' Your edits are still here.',' Marekebisho yako bado yapo.'):error.status===409?
+          local('This task changed. Copy your edits, then reopen the latest version.','Kazi hii imebadilika. Nakili marekebisho yako kisha fungua toleo jipya.'):
+          local('Scope not saved. Your edits and selection are still here. Check your connection and retry.','Muhtasari haujahifadhiwa. Marekebisho na uteuzi wako bado vipo. Kagua muunganisho wako na ujaribu tena.');
       }finally{
         saving=save.disabled=close.disabled=false;
         form.querySelector('.qs-body').inert=false;
@@ -383,22 +425,24 @@
       const info=inspect(api.turns(),{category:current.category}),ticket=epoch,task=current;
       const requestedIntake=intakeSignature(info);
       if(!info.ready&&!canReview(task,info))return;
-      processing=true;api.hud('Creating scope brief…');
+      const uiSw=info.language==='sw'||document.documentElement.lang==='sw';const t=(en,sw)=>uiSw?sw:en;
+      processing=true;api.hud(t('Creating scope brief…','Inaandaa muhtasari wa kazi…'));
       try{
         const result=await api.request('/api/workspace/tasks/scope/generate',{
           method:'POST',body:JSON.stringify({id:task.id,ready:true})
         });
         if(ticket!==epoch||!valid()||api.busy()||task.id!==current.id||dialog.open)return;
         const latest=inspect(api.turns(),{category:task.category});
-        if((!latest.ready&&!canReview(task,latest))||result.id!==task.id||intakeSignature(latest)!==requestedIntake){api.toast('Task details changed. Reopen Create Scope Brief.');return}
-        const brief=result.brief||draft(task,latest);
+        if((!latest.ready&&!canReview(task,latest))||result.id!==task.id||intakeSignature(latest)!==requestedIntake){api.toast(t('Task details changed. Reopen Create Scope Brief.','Taarifa za kazi zimebadilika. Fungua tena maandalizi ya muhtasari.'));return}
+        const brief=result.brief;
+        if(!brief||typeof brief.objective!=='string'||typeof brief.requirements!=='string'||typeof brief.output!=='string'||typeof brief.files!=='string'||brief.category!==task.category)throw Error('Scope draft could not be validated.');
         if(result.source==='fallback'&&result.labels?.length)brief.files=result.labels.join('\n');
         const nextTask={...task,revision:result.revision,document_compatibility_available:result.documentCompatibilityAvailable===true};
         if(result.fastRecheckAvailable===true&&fastRecheck){
-          fastRecheck.open(nextTask,brief,()=>ticket===epoch&&valid()&&task.id===current.id&&!dialog.open,(prepared,selection,summary)=>show(nextTask,prepared,result.source,selection,summary));
-        }else show(nextTask,brief,result.source);
+          fastRecheck.open(nextTask,brief,()=>ticket===epoch&&valid()&&task.id===current.id&&!dialog.open,(prepared,selection,summary)=>show(nextTask,prepared,result.source,selection,summary,result.generation));
+        }else show(nextTask,brief,result.source,null,null,result.generation);
       }catch(error){
-        if(ticket===epoch)api.toast(error.code==='TASK_INTAKE_INCOMPLETE'&&typeof error.payload?.error==='string'?error.payload.error:error.message||'Could not prepare scope. Please retry.');
+        if(ticket===epoch)api.toast(error.code==='TASK_INTAKE_INCOMPLETE'&&typeof error.payload?.error==='string'?error.payload.error:error.message||t('Could not prepare scope. Please retry.','Muhtasari haukuandaliwa. Jaribu tena.'));
       }finally{processing=false;api.hide()}
     };
     function sync(task,uid){
@@ -408,7 +452,7 @@
       const turns=api.turns(),last=turns.at(-1);
       const info=inspect(turns,{category:task.category});
       if(compatibilityActive&&compatibilityState&&dialog.open&&compatibilityState.signature!==compatSignature()){
-        clearCompatibility('Task details or supporting files changed. Reopen the current scope or check again.');
+        clearCompatibility(local('Task details or supporting files changed. Reopen the current scope or check again.','Taarifa za kazi au faili za ushahidi zimebadilika. Fungua muhtasari tena au kagua upya.'));
       }
       const key=[task.id,task.revision,turns.length,last?.text,intakeSignature(info)].join('|');
       if(key===signature && (card.isConnected||!turns.length&&!task.scope_brief))return;
@@ -417,9 +461,10 @@
       const confirmed=!!task.scope_confirmed_at&&!!task.scope_brief;
       const reviewEarly=canReview(task,info);
       create.hidden=!confirmed&&!info.ready&&!reviewEarly;
-      create.textContent=confirmed?'View Scope Brief':reviewEarly?'Review supporting documents':'Create Scope Brief';
+      const t=(en,sw)=>info.language==='sw'||document.documentElement.lang==='sw'?sw:en;
+      create.textContent=confirmed?t('View Scope Brief','Fungua muhtasari wa kazi'):reviewEarly?t('Review supporting documents','Kagua nyaraka za ushahidi'):t('Create Scope Brief','Andaa muhtasari wa kazi');
       ask.textContent=confirmed?'':info.ready?
-        'Create a Scope Brief when you are ready.':info.lastKind==='ordinary'?'':info.question;
+        t('Create a Scope Brief when you are ready.','Andaa muhtasari wa kazi ukiwa tayari.'):info.lastKind==='ordinary'?'':info.question;
       // Do not echo a question that TEXTER has just asked in the transcript.
       if(last?.sender==='ai'&&ask.textContent&&String(last.text||'').includes(ask.textContent))ask.textContent='';
       ask.hidden=!ask.textContent;
