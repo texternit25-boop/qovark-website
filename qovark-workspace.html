@@ -8633,14 +8633,15 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 <link rel="stylesheet" href="./workspace-reports.css?v=20261223.manual-edit">
 <link rel="stylesheet" href="./texter.css?v=20261226.direct-source">
 <script src="./texter.js?v=20261228.actions"></script>
-<link rel="stylesheet" href="./workspace-copilot.css?v=20261225.list-fallback">
+<link rel="stylesheet" href="./workspace-copilot.css?v=20261230.workspace-guidance">
 <script src="./vendor/markdown-it-15.2.2.min.js"></script>
 <script src="./vendor/katex-0.19.4.min.js"></script>
 <script src="./workspace-markdown.js?v=20261228.rich-replies"></script>
 <link rel="stylesheet" href="./workspace-markdown.css?v=20261228.rich-replies">
-<script src="./workspace-copilot.js?v=20261228.rich-replies"></script>
+<script src="./texter-workspace-intent.js?v=20261230.workspace-guidance"></script>
+<script src="./workspace-copilot.js?v=20261230.workspace-guidance"></script>
 <script src="./workspace-reports.js?v=20261228.intake"></script>
-<script src="./workspace-tasks.js?v=20261228.workspace-guide"></script>
+<script src="./workspace-tasks.js?v=20261230.workspace-guidance"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261224.expanded-access">
 <link rel="stylesheet" href="./workspace-final-polish.css?v=20261224.bottom-pace">
 <link rel="stylesheet" href="./workspace-attachments.css?v=20261228.intake">
@@ -10977,6 +10978,8 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
   let activeFastChatSendToken = 0;
   // Synchronous lock blocks double taps / keyboard-plus-button races before any await.
   let activeFastChatSendLock = null;
+  let activeTexterDraft = null;
+  let texterHandoffs = null;
 
   function createQovarkClientRequestId() {
     try {
@@ -10994,7 +10997,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     return /\b(?:analy[sz]e|explain|compare|summari[sz]e|review|debug|rewrite|draft|write|generate|calculate|reason|step[- ]by[- ]step|detailed|comprehensive|plan|outline|design|create|build|refactor|translate|transcribe|extract|research|evaluate|assess|recommend|investigate|walk me through)\b/i.test(text);
   }
 
-  async function getAIResponse(userMessage, imageData = null, clientRequestId = null, onDelta = null, attachedFile = null, forceStreaming = null) {
+  async function getAIResponse(userMessage, imageData = null, clientRequestId = null, onDelta = null, attachedFile = null, forceStreaming = null, routedHandoff = false) {
     const requestUser = auth.currentUser;
     const requestUid = requestUser?.uid || null;
     const requestToken = ++activeFastChatRequestToken;
@@ -11096,7 +11099,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
         const processingClosed = String(failure.code || "") === "BETA_PROCESSING_NOT_ENABLED";
         const providerBusy = !processingClosed && ([429, 502, 503, 504].includes(response.status) ||
           ["RATE_LIMITED", "PROVIDER_BUSY"].includes(String(failure.code || "")));
-        if (!meteredBeta && useStreaming && providerBusy && isCurrentRequest()) {
+        if (!routedHandoff && !meteredBeta && useStreaming && providerBusy && isCurrentRequest()) {
           try {
             const fallbackAnswer = await fetchStaticChatFallback();
             if (fallbackAnswer) return fallbackAnswer;
@@ -11202,7 +11205,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       if (buffer.trim()) dispatch(buffer);
       if (!isCurrentRequest()) return null;
       if (streamFailure) {
-        const canUseStaticBackup = !meteredBeta && answer.length === 0 &&
+        const canUseStaticBackup = !routedHandoff && !meteredBeta && answer.length === 0 &&
           ["RATE_LIMITED", "PROVIDER_BUSY"].includes(String(streamFailure.code || ""));
         if (canUseStaticBackup && isCurrentRequest()) {
           try {
@@ -11582,7 +11585,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
   }
 
   async function sendMessage() {
-    if (isTyping || activeFastChatSendLock !== null) return;
+    if (isTyping || activeFastChatSendLock !== null || activeTexterDraft?.checking) return;
     if(paintFastChatIntake())return;
     if(!qovarkIsOnline()){window.QovarkFeedback?.setConnectionState("offline");return;}
     if(qovarkBetaUsage?.blocked('chat')){qovarkBetaUsage.open();return;}
@@ -11606,9 +11609,37 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       (attachedImage?caps.chatFileIssue({name:attachedImageName,type:"image/jpeg",size:caps.dataUrlBytes(attachedImage)||0},fastChatMetered(),preparedChatPolicy?.imageBytes,preparedChatPolicy?.fileBytes):"");
     if(submissionIssue){showToast(submissionIssue);return;}
 
+    // A routed draft uses one stable request identifier. An explicit edit
+    // before first send is an ordinary user-authored draft, never a hidden retry.
+    let handoffClaim=null;
+    if(activeTexterDraft?.owner===sendingUid&&activeTexterDraft?.chatId===sendingChatId){
+      if(activeTexterDraft.request===message){
+        // Revalidate the owned task index at the actual Send boundary, not
+        // just when staging. Route-specific synchronous lock fences double taps
+        // during this read; no credit has been reserved.
+        const route=activeTexterDraft;
+        if(route.attempted){showToast('This TEXTER request was already submitted. Review the saved conversation; no automatic retry.');return;}
+        route.checking=true;actionBtn.disabled=true;
+        let fresh=false;
+        try{fresh=await taskSidebar?.refreshAssistantChatBinding?.(sendingUid)===true;}
+        catch{}finally{route.checking=false;updateActionButton();}
+        if(!fresh||activeTexterDraft!==route||auth.currentUser?.uid!==sendingUid||activeFastChatId!==sendingChatId||userInput.value.trim()!==message||isTyping||activeFastChatSendLock!==null){
+          showToast('The prepared Fast Chat context changed. Nothing was sent.');return;
+        }
+        if(qovarkBetaUsage?.blocked('chat')){qovarkBetaUsage.open();return;}
+        if(paintFastChatIntake())return;
+        const context=readTexterFastChatContext();
+        if(!context.allowed||context.view!=='chat'||texterSendBinding(context)!==activeTexterDraft.sendBinding||editingId){
+          showToast('The prepared Fast Chat context changed. Review or edit the request before sending.');return;
+        }
+        handoffClaim=texterHandoffs?.claim({id:activeTexterDraft.id,owner:sendingUid,chatId:sendingChatId,request:message,sendBinding:activeTexterDraft.sendBinding});
+        if(!handoffClaim?.ok){showToast('This TEXTER request was already sent or is no longer current. Check the saved conversation; no automatic retry.');return;}
+      }else if(!activeTexterDraft.attempted){activeTexterDraft=null;}
+    }
+    if(handoffClaim?.ok)activeTexterDraft.attempted=true;
     // Lock synchronously before the edit/truncate request or any other await.
     const sendToken = ++activeFastChatSendToken;
-    const clientRequestId = createQovarkClientRequestId();
+    const clientRequestId = handoffClaim?.requestId || createQovarkClientRequestId();
     activeFastChatSendLock = sendToken;
     let streamedMessageNode = null, streamedAnswerText = "", streamPaintTimer = null;
     const paintStream=()=>{
@@ -11685,7 +11716,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
         streamedMessageNode.classList.add("is-streaming");
         streamedAnswerText += delta;
         if(streamPaintTimer===null)streamPaintTimer=setTimeout(paintStream,80);
-      }, attachedFile, useStreaming);
+      }, attachedFile, useStreaming, Boolean(handoffClaim?.ok));
       clearTimeout(streamPaintTimer);streamPaintTimer=null;
       if ((auth.currentUser?.uid || null) !== sendingUid || activeFastChatId !== sendingChatId || sendToken !== activeFastChatSendToken) {
         streamedMessageNode?.remove();
@@ -15483,6 +15514,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   const QOVARK_ACTIVE_CHAT_STATE_ID = "__qovark_active_state__";
   function qovarkChatCollection(uid) { return collection(db, "users", uid, "chats"); }
   function createFastChatId() {
+    try{if(window.crypto?.randomUUID)return "chat_"+window.crypto.randomUUID().replace(/-/g,"");}catch{}
     return "chat_" + Date.now() + "_" + Math.random().toString(36).slice(2, 9);
   }
   function fastChatMessageKey(item, index = 0) {
@@ -15572,6 +15604,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   function activateFastChatIdentity(uid,{freshGuest=false}={}) {
     const identity=uid||null;
     if(activeFastChatOwnerUid!==undefined&&activeFastChatOwnerUid===identity)return;
+    if(activeTexterDraft&&activeTexterDraft.owner!==identity){
+      userInput.value='';updateActionButton();
+      activeTexterDraft=null;texterHandoffs?.reset();
+    }else if(activeFastChatOwnerUid!==identity)texterHandoffs?.reset();
     ++chatSelectionRevision;
     if(activeFastChatOwnerUid!==undefined){saveLocalFastChatFor(activeFastChatOwnerUid);resetChatAttachment();}
     try {
@@ -15721,7 +15757,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
           return;
         }
       }
-      if(activeFastChatId!==target)resetChatAttachment();
+      if(activeFastChatId!==target){
+        if(activeTexterDraft){userInput.value='';}
+        activeTexterDraft=null;resetChatAttachment();
+      }
       activeFastChatId=target;
       activeFastChatOwnerUid=uid;
       clearQovarkNewChatPending(uid);
@@ -15837,7 +15876,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const uid = auth.currentUser?.uid || null;
     persistFastChat();
     ++chatSelectionRevision;
-    resetChatAttachment();
+    if(activeTexterDraft)userInput.value='';
+    activeTexterDraft=null;resetChatAttachment();
     activeFastChatId = createFastChatId();
     chatHistory = [];
     latestAIText = "";
@@ -18903,7 +18943,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const uid = auth.currentUser?.uid || null;
     persistFastChat();
     ++chatSelectionRevision;
-    resetChatAttachment();
+    if(activeTexterDraft)userInput.value='';
+    activeTexterDraft=null;resetChatAttachment();
     activeFastChatId = createFastChatId();
     try{localStorage.setItem(qovarkNewChatPendingKey(uid),"true");}catch{}
     leaveWelcomeGuide();
@@ -19407,8 +19448,63 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     onAuthStateChanged(auth,user=>{if(user?.uid!==initialUid)taskReports.close(false);});
     if (localStorage.getItem("texter_last_workspace_tab")==="0") taskReports.restore();
   }
+  // TEXTER only stages an editable draft in the existing Fast Chat composer.
+  // The context is a memory-only owner/revision binding, not a transcript or
+  // provider prompt. Confirmation never invokes sendMessage or a model.
+  function readTexterFastChatContext(){
+    const uid=auth.currentUser?.uid||null;
+    const app=document.getElementById('appContent');
+    const view=welcomeGuideActive()?'welcome':!isDeepModeActive&&![deepWorkPage,standaloneAnalysisPage,taskAnalysisPage,pagesView,filesView,alertsView,servicesView].some(x=>x?.classList.contains('active'))?'chat':'other';
+    const binding=view==='welcome'?{ready:taskSidebar?.isTaskIndexReady?.(uid)===true,task:null}:taskSidebar?.assistantChatBinding?.(uid,activeFastChatId)||{ready:false};
+    let history=2166136261;
+    // Bounded local check; no transcript is duplicated, stored or transmitted.
+    for(const row of chatHistory.slice(-4)){
+      const value=String(row.id||row.timestamp||'')+'|'+String(row.sender||'')+'|'+String(row.text||'');
+      for(let i=0;i<value.length;i++){history^=value.charCodeAt(i);history=Math.imul(history,16777619);}
+    }
+    const attachment=pendingFastChatFile?{revision:chatAttachmentRevision,label:pendingFastChatFile.name,size:pendingFastChatFile.size,kind:'file'}:pendingAttachment?{revision:chatAttachmentRevision,label:pendingAttachment.name,size:window.QovarkInputLimits.dataUrlBytes(pendingAttachment.dataUrl),kind:'image'}:null;
+    const allowed=Boolean(uid&&auth.currentUser?.emailVerified&&texterProfile&&activeFastChatOwnerUid===uid&&!organizerLocked()&&(!texterSecurityScopes.deepWork||texterSecurityPin)&&binding.ready&&
+      !document.hidden&&!app?.matches('[data-smart-recheck],[data-scope-dock]')&&!document.querySelector('.custom-modal-overlay.active,dialog[open]:not(.tc-panel),#texterPinOverlay[style*="display: flex"]')&&
+      !isTyping&&activeFastChatSendLock===null&&!editingUserMessageId&&qovarkIsOnline()&&['chat','welcome'].includes(view)&&
+      (!binding.task||(!binding.task.completed&&!binding.task.confirmed&&binding.task.stage==='chat'))&&
+      ['empty','ready'].includes(fastChatAttachmentPhase)&&!(view==='welcome'&&(attachment||userInput.value.trim())));
+    return {owner:uid,chatId:activeFastChatId,selection:chatSelectionRevision,task:binding.task||null,history:chatHistory.length+':'+(history>>>0),attachment,draft:userInput.value.trim(),view,destinationLabel:binding.task?.label||(!welcomeGuideActive()?deriveChatTitle(chatHistory):null),limitVersion:fastChatMetered()?'beta':'standard',allowed};
+  }
+  function texterSendBinding(c){return JSON.stringify([c.owner,c.chatId,c.selection,c.task,c.history,c.attachment,c.limitVersion]);}
+  const texterIntent=window.QovarkTexterIntelligence;
+  if(texterIntent)texterHandoffs=texterIntent.createHandoffs({
+    read:readTexterFastChatContext,uuid:createQovarkClientRequestId,
+    stage:async({id,request,context,current})=>{
+      if(!current()||!await taskSidebar?.refreshAssistantChatBinding?.(context.owner)||!current())return {ok:false,code:'stale'};
+      if(fastChatIntakeIssue(request)||window.QovarkInputLimits.chatTextIssue(request,fastChatMetered()))return {ok:false,code:'refused'};
+      if(/\b(?:this (?:file|document|attachment)|attached (?:file|document)|selected (?:file|attachment)|faili (?:hii|iliyochaguliwa)|nyaraka hizi)\b/i.test(request)&&!context.attachment)return {ok:false,code:'refused'};
+      if(fastChatMetered()&&context.attachment&&!context.task)return {ok:false,code:'refused'};
+      if(context.view==='welcome'){
+        if(!current())return {ok:false,code:'stale'};
+        const previous=activeFastChatId;
+        const button=document.getElementById('newChatBtn');if(!button||button.disabled)return {ok:false,code:'refused'};
+        button.click();
+        if(auth.currentUser?.uid!==context.owner||activeFastChatId===previous||welcomeGuideActive()||chatHistory.length||pendingFastChatFile||pendingAttachment)return {ok:false,uncertain:true};
+      }else if(!current())return {ok:false,code:'stale'};
+      const live=readTexterFastChatContext();
+      if(!live.allowed||live.owner!==context.owner||live.view!=='chat'||(context.view!=='welcome'&&texterSendBinding(live)!==texterSendBinding(context)))return {ok:false,code:'stale'};
+      if(fastChatMetered()&&!/^chat_[a-f0-9]{32}$/.test(live.chatId))return {ok:false,code:'refused'};
+      // Synchronous commit: preserve the prepared attachment object in place.
+      // No AI call or file serialization is performed here.
+      userInput.value=request;updateActionButton();resizeFastChatComposer();
+      const sendBinding=texterSendBinding(live);
+      activeTexterDraft={id,request,owner:live.owner,chatId:live.chatId,sendBinding,attempted:false};
+      userInput.focus({preventScroll:true});
+      return {ok:true,owner:live.owner,chatId:live.chatId,sendBinding};
+    }
+  });
   workspaceCopilot=window.mountWorkspaceCopilot?.({
     trigger:speakToggle,chatTrigger:navTexterDesktop,mobileChatTrigger:navTexterMobile,request:pxxlRequest,quota:qovarkBetaUsage,
+    language:()=>document.documentElement.lang==='sw'?'sw':currentLanguage==='sw'?'sw':'en',
+    offerFastChat:(request,language)=>texterHandoffs?.offer(request,language),
+    confirmFastChat:(id,approved)=>texterHandoffs?.confirm(id,approved),
+    cancelFastChat:id=>texterHandoffs?.cancel(id),
+    hasSelectedFastChatFile:()=>Boolean(readTexterFastChatContext().allowed&&readTexterFastChatContext().attachment),
     voiceAccess:(target,uid)=>{
       if(!uid||uid!==auth.currentUser?.uid||!auth.currentUser?.emailVerified||texterProfile?.role!=='admin'||organizerLocked())return 'Voice commands are available only in your signed-in administrator workspace.';
       const app=document.getElementById('appContent');

@@ -40,6 +40,6 @@ test('actual workspace gates send before history truncation and disables legacy 
  assert.match(html,/actuallySubmitDeepAnalysis\(\) \{[\s\S]{0,220}qovarkBetaUsage\?\.blocked\('legacy'\)/);
  assert.match(u,/\/api\/workspace\/beta\/usage/);assert.match(u,/fresh\.firebase_uid===uid/);assert.doesNotMatch(u,/\/api\/workspace\/qwen-beta/);
  assert.match(t,/production-beta/);assert.match(t,/api.quota\?\.blocked\('analysis'\)/);
- assert.match(c,/clientRequestId:crypto.randomUUID\(\)/);assert.match(c,/if\(!canSubmit\(question\)\)/);
+ assert.match(c,/clientVersion:intelligence\?\.VERSION/);assert.match(c,/function canSubmit\(q\)/);assert.doesNotMatch(c.slice(c.indexOf('function canSubmit'),c.indexOf('function controls')),/quota|canAsk/);assert.match(send,/handoffClaim\?\.requestId/);
  for(const script of [u,t,c])new vm.Script(script);
 });
