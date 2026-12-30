@@ -123,3 +123,28 @@
 .qa-sim-draft{max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.84rem;line-height:1.45;padding:10px;border:1px solid var(--border,rgba(127,146,175,.3));border-radius:8px}
 .qa-sim-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;color:var(--muted,#a7b5c5);font-size:.8rem;overflow-wrap:anywhere}
 @media(max-width:390px){.qa-sim-run{width:100%}.qa-sim-stats{grid-template-columns:1fr}}
+
+/* Task 4.3 isolated supervision controls. Same compact plan; no extra stage. */
+.qa-supervision{min-width:0;margin:10px 0;padding:10px;border:1px solid var(--border,rgba(127,146,175,.3));border-radius:9px;overflow-wrap:anywhere}
+.qa-supervision h4{margin:0 0 5px;font-size:.93rem}
+.qa-supervision-modes,.qa-supervision-actions{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0}
+.qa-supervision-mode,.qa-supervision-action{min-height:44px;white-space:normal;overflow-wrap:anywhere;flex:1 1 125px;max-width:100%;padding:8px!important}
+.qa-supervision-mode[aria-pressed=true]{border:1px solid var(--accent,#00d9ff);color:var(--accent,#00d9ff);box-shadow:inset 0 0 0 1px var(--accent,#00d9ff)}
+.qa-supervision progress{width:100%;height:10px;accent-color:var(--accent,#00d9ff)}
+.qa-supervision-option,.qa-supervision-warning{padding:9px;margin:8px 0;border:1px solid var(--border,rgba(127,146,175,.3));border-radius:7px;font-size:.84rem}
+.qa-supervision-warning{border-color:#f2c27d;color:#f2c27d}
+.qa-supervision-option button,.qa-supervision-warning button{width:100%}
+.qa-supervision-finance summary,.qa-supervision-options summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:.84rem}
+.qa-supervision-finance dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;margin:4px 0;font-size:.81rem}
+.qa-supervision-finance dd{margin:0;text-align:right}
+@media(max-width:390px){.qa-supervision-modes,.qa-supervision-actions{display:grid;grid-template-columns:1fr 1fr}.qa-supervision-mode:last-child,.qa-supervision-action:last-child:nth-child(odd){grid-column:1/-1}.qa-supervision-mode,.qa-supervision-action{min-width:0}}
+
+/* Focused compact-phone correction: long Swahili actions use full rows. */
+.qa-supervision-owner summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:.84rem}
+.qa-supervision-owner dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;margin:4px 0;font-size:.81rem}
+.qa-supervision-owner dd{margin:0;text-align:right}
+.qa-supervision-mode,.qa-supervision-action{line-height:1.35;box-sizing:border-box;word-break:normal;overflow-wrap:break-word}
+@media(max-width:390px){
+ .qa-supervision-modes,.qa-supervision-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .qa-supervision-actions>[data-supervision-action=resume],.qa-supervision-actions>[data-supervision-action=cancel-warning]{grid-column:1/-1}
+}

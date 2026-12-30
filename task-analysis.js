@@ -33,7 +33,9 @@
     let selectiveEvidence=false;
     let planSupported=false,plan=null,planLoading=false,planError='',planNotice='',planEpoch=0,planScopeStale=false,preparedFiles=null;
     let recommendationSupported=false,processingPreference='automatic';
-    let simulationState=null,simulationEpoch=0;
+    let simulationState=null,simulationEpoch=0,supervisionMode='monitor';
+    const simulationTerminal=['completed','failed','blocked','cancelled'];
+    const supervisionLocked=()=>!!simulationState&&(simulationState.retireOnly||!!plan?.multiResourceSimulation?.supervisionAvailable&&!simulationTerminal.includes(simulationState.status));
     const displayLanguage=value=>window.QovarkExecutionPlan?.displayLanguage?.(value)||value?.language||'en';
     const planBlocks=()=>planSupported&&(!plan||planLoading||!!planError||planScopeStale||!plan.canSubmit);
     function clearCredit(){
@@ -44,40 +46,136 @@
       const host=panel.querySelector('.qa-plan');
       const ui=window.QovarkExecutionPlan;
       if(!ui){planError='Execution plan could not load. Reopen Deep Analysis.';return;}
-      ui.render(host,plan,{simulationState,onSimulation:plan?.multiResourceSimulation?runSimulation:undefined,onRefresh:()=>refreshPlan(),preference:processingPreference,onPreference:recommendationSupported?changePreference:undefined,onReview:()=>{if(current&&valid(ticket)&&!pending){clearCredit();api.back(current);}},loading:planLoading,error:error||planError||planNotice,stale:planScopeStale});
+      if(simulationState?.retireOnly){
+        const open=host.querySelector('.qa-supervision-finance')?.open===true;
+        host.hidden=false;host.replaceChildren();
+        window.QovarkMultiResourceSimulation?.render(host,{version:1,mode:'fictional-simulation',supervisionAvailable:true,retireOnly:true,nodes:[],snapshot:simulationState.snapshot},{language:displayLanguage(plan),state:simulationState,onRun:runSimulation,onControl:simulationControl,financeOpen:open});
+        const b=document.createElement('button');b.type='button';b.className='page-action-btn';
+        const terminal=simulationTerminal.includes(simulationState.status),sw=displayLanguage(plan)==='sw';
+        b.textContent=terminal?(sw?'Rudi kwenye mpango':'Return to plan'):(sw?'Hakiki wigo wa sasa':'Recheck current scope');b.disabled=!!simulationState.controlPending;b.onclick=()=>openTaskAfterRetirement();host.append(b);
+        applyQuota();return;
+      }
+      ui.render(host,plan,{simulationState,onSimulation:plan?.multiResourceSimulation?runSimulation:undefined,supervisionMode,onSupervisionMode:changeSupervisionMode,onSimulationControl:simulationControl,onRefresh:()=>refreshPlan(),preference:processingPreference,onPreference:recommendationSupported&&!supervisionLocked()?changePreference:undefined,onReview:()=>{if(current&&valid(ticket)&&!pending){clearCredit();api.back(current);}},loading:planLoading,error:error||planError||planNotice,stale:planScopeStale});
+      if(plan?.multiResourceSimulation?.supervisionAvailable)applyQuota();
+    }
+    function simulationParams(){return {processingPreference,executionPlanFingerprint:plan.fingerprint,recommendationFingerprint:plan.resourceRecommendation.fingerprint,simulationSnapshot:plan.multiResourceSimulation.snapshot};}
+    function applySimulationResponse(r){
+      if(r.mode!=='fictional-simulation')throw Error('Simulation unavailable.');
+      for(const e of r.events||[]){
+        if(e.sequence<=(simulationState.after||0))continue;
+        simulationState.after=e.sequence;
+        if(e.type==='operation')simulationState.statuses[e.nodeId]=e.status;
+        if(e.type==='report-delta')simulationState.report=e.draft;
+      }
+      simulationState.status=r.state;simulationState.report=typeof r.report==='string'?r.report:simulationState.report;
+      if(r.stats)simulationState.stats=r.stats;if(Object.hasOwn(r,'texter'))simulationState.texter=r.texter;
+      if(r.supervision){simulationState.supervision=r.supervision;supervisionMode=r.supervision.mode;if(r.nodeStatuses)simulationState.statuses={...r.nodeStatuses};}
+    }
+    const simulationContext=()=>{
+      const epoch=ticket,seq=++simulationEpoch,snapshot=simulationState?.retireOnly?simulationState.snapshot:plan.multiResourceSimulation.snapshot,base='/api/workspace/tasks/'+current.id+'/analysis/simulation';
+      return {base,snapshot,active:()=>valid(epoch)&&seq===simulationEpoch&&(simulationState?.retireOnly?simulationState.snapshot===snapshot:plan?.multiResourceSimulation?.snapshot===snapshot)};
+    };
+    function enterOriginalControl(r){
+      if(r?.mode!=='fictional-simulation'||r.controlOnly!==true||!r.supervision||!(/^[a-f0-9]{64}$/.test(r.id||'')&&/^[a-f0-9]{64}$/.test(r.snapshot||'')))return false;
+      simulationState={snapshot:r.snapshot,runId:r.id,status:r.state,supervision:r.supervision,retireOnly:true,statuses:{},after:0,report:'',stats:null};
+      supervisionMode=r.supervision.mode;clearCredit();return true;
+    }
+    async function originalStatus(ctx){
+      const r=await api.request(ctx.base+'/'+simulationState.runId+'/control-state');
+      if(!ctx.active())return false;
+      if(!enterOriginalControl(r))throw Error('Original controls unavailable.');return true;
+    }
+    async function discoverOriginal(epoch){
+      if(!current||!valid(epoch))return false;
+      try{
+        const r=await api.request('/api/workspace/tasks/'+current.id+'/analysis/simulation/original-control');
+        if(!valid(epoch)||!r.original||!enterOriginalControl(r.original))return false;
+        simulationEpoch++;planSupported=true;clearCredit();paintPlan();return true;
+      }catch{return false;}
+    }
+    function openTaskAfterRetirement(){if(current&&valid(ticket)&&simulationState?.retireOnly&&!simulationState.controlPending)open(current,{review:reviewOnly});}
+    async function pollSimulation(ctx){
+      for(let n=0;n<1000&&ctx.active();n++){
+        const prior=simulationState.supervision?{version:simulationState.supervision.version,status:simulationState.status,retireOnly:!!simulationState.retireOnly}:null;
+        let r;
+        if(simulationState.retireOnly){if(!await originalStatus(ctx))return;r={state:simulationState.status};}
+        else{
+          try{r=await api.request(ctx.base+'/'+simulationState.runId+'/events?after='+(simulationState.after||0));}
+          catch(e){if(!ctx.active())return;if(plan?.multiResourceSimulation?.supervisionAvailable&&[404,409,503].includes(e?.status)){if(!await originalStatus(ctx))return;r={state:simulationState.status};}else throw e;}
+          if(!ctx.active())return;
+          if(!simulationState.retireOnly)applySimulationResponse(r);
+        }
+        const live=prior&&simulationState.supervision&&prior.version===simulationState.supervision.version&&prior.status===simulationState.status&&prior.retireOnly===!!simulationState.retireOnly&&stateLiveUpdate();
+        if(!live)paintPlan();
+        if((simulationState.retireOnly||(simulationState.after||0)>=r.latestSequence)&&['completed','interrupted','failed','blocked','paused','stopped','awaiting-recovery','cancelled'].includes(r.state))return;
+        await new Promise(r=>setTimeout(r,120));
+      }
+      if(ctx.active()){simulationState.status='error';paintPlan();}
+    }
+    function stateLiveUpdate(){
+      const spec=simulationState?.retireOnly?{supervisionAvailable:true,nodes:[]}:plan?.multiResourceSimulation;
+      return !!spec?.supervisionAvailable&&window.QovarkMultiResourceSimulation?.updateLive?.(panel.querySelector('.qa-plan'),spec,simulationState,displayLanguage(plan))===true;
     }
     async function runSimulation(){
+      if(simulationState?.retireOnly&&simulationState.runId&&current&&valid(ticket)&&!simulationState.controlPending){
+        const ctx=simulationContext();
+        try{if(await originalStatus(ctx)){paintPlan();await pollSimulation(ctx);}}catch{if(ctx.active()){simulationState.status='error';paintPlan();}}
+        return;
+      }
       const sim=plan?.multiResourceSimulation;
-      if(!sim||sim.blocked||planLoading||planScopeStale||planError||!current||!valid(ticket)||pending||['queued','running'].includes(simulationState?.status))return;
-      const epoch=ticket,seq=++simulationEpoch,snapshot=sim.snapshot,base='/api/workspace/tasks/'+current.id+'/analysis/simulation';
-      const requestId=simulationState?.snapshot===snapshot?simulationState.requestId:crypto.randomUUID();
-      simulationState={snapshot,requestId,status:'queued',statuses:{},report:'',stats:null};paintPlan();
-      const active=()=>valid(epoch)&&seq===simulationEpoch&&plan?.multiResourceSimulation?.snapshot===snapshot;
-      try{
-        const started=await api.request(base,{method:'POST',body:JSON.stringify({requestId,processingPreference,executionPlanFingerprint:plan.fingerprint,recommendationFingerprint:plan.resourceRecommendation.fingerprint,simulationSnapshot:snapshot})});
-        if(!active())return;
-        if(started.mode!=='fictional-simulation'||typeof started.runId!=='string')throw Error('Simulation unavailable.');
-        let after=0;
-        // Incremental event batches from real local operation/section checkpoints,
-        // not a fabricated progress timer. Cumulative draft prevents replay duplication.
-        for(let n=0;n<400&&active();n++){
-          const r=await api.request(base+'/'+started.runId+'/events?after='+after);
-          if(!active())return;
-          if(r.mode!=='fictional-simulation')throw Error('Simulation unavailable.');
-          for(const e of r.events||[]){
-            after=Math.max(after,e.sequence);
-            if(e.type==='operation')simulationState.statuses[e.nodeId]=e.status;
-            if(e.type==='report-delta')simulationState.report=e.draft;
+      if(!sim||sim.blocked||planLoading||planScopeStale||planError||!current||!valid(ticket)||pending||simulationState?.controlPending||['queued','running','pausing','stopping'].includes(simulationState?.status))return;
+      const ctx=simulationContext(),previous=simulationState?.snapshot===ctx.snapshot?simulationState:null;
+      const requestId=previous?.requestId||crypto.randomUUID(),supervised=sim.supervisionAvailable===true;
+      // Reconnect to the same immutable request/run ID. A lost response is
+      // never treated as consent to resume or switch resources.
+      if(supervised&&previous?.runId){
+        simulationState={...previous,status:'queued',actionError:false,controlPending:false};paintPlan();
+        try{
+          let r;
+          try{r=await api.request(ctx.base+'/'+previous.runId+'/events?after='+(previous.after||0));}
+          catch(e){if(ctx.active()&&[404,409,503].includes(e?.status)&&await originalStatus(ctx)){paintPlan();await pollSimulation(ctx);return;}throw e;}
+          if(!ctx.active())return;applySimulationResponse(r);
+          if(r.supervision&&['queued','running','pausing','stopping','failing','resuming'].includes(r.supervision.phase)){
+            const command={action:'recover-connection',version:r.supervision.version,commandId:crypto.randomUUID()};
+            const recovered=await api.request(ctx.base+'/'+previous.runId+'/control',{method:'POST',body:JSON.stringify({...simulationParams(),command})});
+            if(!ctx.active())return;applySimulationResponse(recovered);
           }
-          simulationState.status=r.state;simulationState.report=r.report||simulationState.report;simulationState.stats=r.stats;simulationState.texter=r.texter;paintPlan();
-          if(after>=r.latestSequence&&['completed','interrupted','failed','blocked'].includes(r.state))return;
-          await new Promise(r=>setTimeout(r,120));
+          paintPlan();await pollSimulation(ctx);
+        }catch{if(ctx.active()){simulationState.status='error';paintPlan();}}
+        return;
+      }
+      simulationState={snapshot:ctx.snapshot,requestId,status:'queued',statuses:{},after:0,report:previous?.report||'',stats:null,startMode:previous?.startMode||supervisionMode};paintPlan();
+      try{
+        const started=await api.request(ctx.base,{method:'POST',body:JSON.stringify({requestId,...simulationParams(),...(supervised?{supervisionMode:simulationState.startMode}:{})})});
+        if(!ctx.active())return;
+        if(started.mode!=='fictional-simulation'||typeof started.runId!=='string')throw Error('Simulation unavailable.');
+        simulationState.runId=started.runId;await pollSimulation(ctx);
+      }catch{if(ctx.active()){simulationState.status='error';paintPlan();}}
+    }
+    function changeSupervisionMode(next){
+      if(!plan?.multiResourceSimulation?.supervisionAvailable||!['monitor','assisted','automatic'].includes(next)||next===(simulationState?.supervision?.mode||supervisionMode))return;
+      if(!simulationState){supervisionMode=next;paintPlan();return;}
+      if(simulationState.supervision)simulationControl('set-mode',{mode:next});
+    }
+    async function simulationControl(action,extra={}){
+      const retreat=['stop','cancel-warning','cancel-confirm'].includes(action);
+      if(!simulationState?.runId||!simulationState.supervision||simulationState.controlPending||simulationState.status==='error'||!current||!valid(ticket)||
+        (!retreat&&(simulationState.retireOnly||!plan?.multiResourceSimulation?.supervisionAvailable||planScopeStale||planLoading)))return;
+      const ctx=simulationContext(),command={action,version:simulationState.supervision.version,commandId:crypto.randomUUID(),...extra};
+      simulationState.controlPending=true;simulationState.actionError=false;paintPlan();
+      try{
+        const r=await api.request(ctx.base+'/'+simulationState.runId+'/control',{method:'POST',body:JSON.stringify({...retreat?{simulationSnapshot:simulationState.snapshot}:simulationParams(),command})});
+        if(!ctx.active())return;simulationState.controlPending=false;if(simulationState.retireOnly)enterOriginalControl(r);else applySimulationResponse(r);paintPlan();await pollSimulation(ctx);
+      }catch{
+        if(ctx.active()){
+         // A rejection or lost response cannot imply that a switch occurred.
+         // Reconnect will observe server truth without replaying the command.
+         simulationState.controlPending=false;simulationState.actionError=true;simulationState.status='error';paintPlan();
         }
-        if(active()){simulationState.status='error';paintPlan();}
-      }catch{if(active()){simulationState.status='error';paintPlan();}}
+      }
     }
     async function changePreference(next){
-      if(!recommendationSupported||!['automatic','fast','balanced','precision'].includes(next)||next===processingPreference||pending||planLoading||!valid(ticket))return;
+      if(supervisionLocked()||!recommendationSupported||!['automatic','fast','balanced','precision'].includes(next)||next===processingPreference||pending||planLoading||!valid(ticket))return;
       const epoch=ticket;processingPreference=next;clearCredit();await refreshPlan();
       if(valid(epoch)&&processingPreference===next&&!pending)panel.querySelector('[data-preference='+next+']')?.focus({preventScroll:true});
     }
@@ -105,6 +203,11 @@
     }
     function setPlan(next){
       if(simulationState&&next.multiResourceSimulation?.snapshot!==simulationState.snapshot){simulationEpoch++;simulationState=null;}
+      const ext=next.multiResourceSimulation,original=next.originalSupervisedRun;
+      if(original&&(!ext||ext.snapshot!==original.snapshot)){simulationEpoch++;enterOriginalControl(original);}
+      if(!simulationState&&ext?.supervisionAvailable&&/^[a-f0-9]{64}$/.test(ext.existingRunId||'')){
+        simulationState={snapshot:ext.snapshot,runId:ext.existingRunId,requestId:crypto.randomUUID(),status:'error',reconnectExisting:true,statuses:{},after:0,report:'',stats:null};
+      }
       plan=next;if(next.resourceRecommendation?.mode==='recommendation-only')recommendationSupported=true;localizeShell();
       const brief=current?.scope_brief;
       planScopeStale=!next.existing&&((Number.isSafeInteger(current?.revision)&&next.revision!==current.revision)||
@@ -155,6 +258,7 @@
         if(valid(epoch)&&seq===planEpoch){
           planError=window.QovarkExecutionPlan?.copy(displayLanguage(plan)).refreshNeeded||'Execution plan unavailable. Refresh before confirming.';
           clearCredit();
+          await discoverOriginal(epoch);
         }return false;
       }finally{
         if(valid(epoch)&&seq===planEpoch){planLoading=false;paintPlan();applyQuota();}
@@ -183,7 +287,7 @@
         panel.querySelector('.qa-support h3').textContent='Verified supporting files';
         const add=panel.querySelector('.workspace-upload > button span');if(add)add.textContent='Add supporting files';
       }
-      planEpoch++;simulationEpoch++;simulationState=null;planSupported=false;recommendationSupported=false;processingPreference='automatic';plan=null;planLoading=false;planError='';planNotice='';planScopeStale=false;preparedFiles=null;
+      planEpoch++;simulationEpoch++;simulationState=null;supervisionMode='monitor';planSupported=false;recommendationSupported=false;processingPreference='automatic';plan=null;planLoading=false;planError='';planNotice='';planScopeStale=false;preparedFiles=null;
       submissionId=null;quotaBlocked=productionBeta=false;baseNotice="";usageButton.hidden=true;form.elements.credit.disabled=false;
       page.classList.remove('active');
       form.reset();
@@ -293,6 +397,7 @@
       } catch(error) {
         if (!valid(epoch)) return;
         status.textContent = error.message || 'Could not load this task.';
+        if(await discoverOriginal(epoch)){submit.hidden=true;submit.disabled=true;return;}
         submit.hidden = false;
         submit.textContent = 'Retry';
         submit.disabled = false;
@@ -308,11 +413,16 @@
       const confirmedIssue=!pilot&&window.QovarkInputLimits?.deepFileIssue(confirmedSourceSizes,{...effectiveLimits,allowUnknown:true});
       const intakeBlocked=!pilot&&(Boolean(confirmedIssue)||uploadStatus.ready?.()===false);
       if(planSupported&&blocked&&!wasBlocked)clearCredit();
-      submit.disabled=!canProcess||blocked||intakeBlocked||planBlocks();
+      submit.disabled=!canProcess||blocked||intakeBlocked||planBlocks()||supervisionLocked();
       submit.textContent=!canProcess||blocked?'Analysis unavailable':intakeBlocked?'Check supporting files':planBlocks()?'Review execution plan':confirmation.hidden?'Submit for Deep Analysis':'Confirm and submit';
       if(planSupported&&displayLanguage(plan)==='sw')submit.textContent=!canProcess||blocked?'Uchambuzi haupatikani':intakeBlocked?'Hakiki faili za ushahidi':planBlocks()?'Hakiki mpango wa uchambuzi':confirmation.hidden?'Wasilisha kwa uchambuzi':'Thibitisha na uwasilishe';
       status.textContent=blocked?api.quota.reason('analysis'):intakeBlocked?(confirmedIssue||uploadStatus.issue?.()||'Preparing files…'):baseNotice;
-      if(planSupported&&displayLanguage(plan)==='sw'&&!blocked&&!intakeBlocked){
+      if(plan?.multiResourceSimulation?.supervisionAvailable||simulationState?.retireOnly){
+        const locked=supervisionLocked();
+        form.elements.files.disabled=locked||reviewOnly||!canProcess||pilot||selectiveEvidence;
+        if(locked){clearCredit();status.textContent=displayLanguage(plan)==='sw'?'Kamilisha au ghairi jaribio la usimamizi kwanza.':'Finish or cancel the supervised simulation first.';}
+      }
+      if(planSupported&&displayLanguage(plan)==='sw'&&!blocked&&!intakeBlocked&&!supervisionLocked()){
         if(!canProcess)status.textContent='Uchambuzi mpya haupatikani. Unaweza kuhakiki wigo.';
         else if(selectiveEvidence)status.textContent='Ushahidi uliochaguliwa na muktadha muhimu pekee vitatumika. Faili asili zitahifadhiwa.';
       }
@@ -328,7 +438,7 @@
       if (!valid(ticket) || pending) return;
       if (!loaded) return open(current,{review:reviewOnly});
       if (loaded !== true) return showPages(loaded);
-      if (reviewOnly || !canProcess) return;
+      if (reviewOnly || !canProcess || supervisionLocked()) return;
       if(api.quota?.blocked('analysis')){api.quota.open();applyQuota();return;}
       if(!pilot&&(window.QovarkInputLimits?.deepFileIssue(confirmedSourceSizes,{...effectiveLimits,allowUnknown:true})||uploadStatus.ready?.()===false)){applyQuota();return;}
       if(planSupported){
