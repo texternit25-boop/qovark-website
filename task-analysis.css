@@ -30,7 +30,9 @@
 .qa-support {margin-top:var(--qa-gap);border-top:1px solid var(--border);padding-top:var(--qa-gap)}
 .qa-support ul {margin:6px 0 0;padding-inline-start:18px;overflow-wrap:anywhere}
 .qa-add:not([hidden]) {display:grid;gap:6px;font-weight:600;margin:0 0 var(--qa-gap)}
-.qa-add input {color:inherit;width:100%;min-width:0}
+.qa-add {position:relative}
+.qa-add input:not(.workspace-upload-input) {color:inherit;width:100%;min-width:0}
+.qa-add .workspace-upload-input {width:1px;height:1px;position:absolute;left:0;bottom:0}
 .qa-task-pane legend {padding-inline:4px;font-weight:700}
 .qa-task-pane p:empty {display:none}
 .qa-submit-row {display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
@@ -40,3 +42,47 @@
 @media(max-width:599px){
   .qa-task-pane .primary-submit {width:100%}
 }
+
+/* Execution plan is an in-flow card, not a new stage or floating panel. */
+.qa-plan {box-sizing:border-box;min-width:0;margin:0 0 var(--qa-gap);padding:clamp(12px,2vw,18px);border:1px solid var(--border,rgba(127,146,175,.3));background:var(--surface,transparent);border-radius:14px;overflow-wrap:anywhere;}
+.qa-plan[hidden]{display:none!important}
+.qa-plan-header {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.qa-plan-header>div {flex:1 1 175px;min-width:0}
+.qa-plan h2 {margin:0 0 3px}
+.qa-plan small,.qa-plan-mode {color:var(--muted,#a7b5c5);font-size:.8rem}
+.qa-plan-refresh {min-height:44px;white-space:normal;max-width:100%;flex:0 1 auto}
+.qa-plan-badge {display:inline-block;border:1px solid var(--border,#42505b);border-radius:7px;padding:4px 8px;font-weight:650;font-size:.82rem;margin:0 8px 8px 0;color:#a9ddd2}
+.qa-plan-badge[data-plan-state=blocked] {color:#f2c27d}
+.qa-plan-mode {display:inline-block;margin-bottom:8px}
+.qa-task-pane .qa-plan-grid {display:grid;grid-template-columns:minmax(100px,1fr) minmax(0,2fr);gap:7px 14px;margin:8px 0 12px;font-size:.9rem}
+.qa-task-pane .qa-plan-grid dt,.qa-task-pane .qa-plan-grid dd {margin:0;min-width:0}
+.qa-plan-approach{font-size:.83rem!important;margin:8px 0 5px!important;color:var(--text-muted,#a7b5c5)}
+.qa-plan-ops {display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.qa-plan-ops span {border-radius:8px;padding:4px 8px;background:rgba(116,146,163,.12);border:1px solid var(--border,#42505b);font-size:.8rem}
+.qa-plan-status {font-size:.88rem;color:#efc082;margin:6px 0}
+.qa-plan-warnings {border-inline-start:2px solid #d1a05c;padding:5px 0 5px 10px;margin:12px 0}
+.qa-plan-warnings ul,.qa-plan-details ul,.qa-plan-details ol {padding-inline-start:20px;margin:8px 0}
+.qa-plan-warnings li,.qa-plan-details li {font-size:.86rem;margin:5px 0;line-height:1.42}
+.qa-plan-warnings [data-blocking=true] {font-weight:650;color:#f2c27d}
+.qa-plan-details {border-top:1px solid var(--border,#42505b);margin-top:8px;padding-top:2px}
+.qa-plan-details summary {min-height:44px;cursor:pointer;padding:12px 0;font-size:.9rem;font-weight:650}
+.qa-plan-details p {font-size:.85rem;line-height:1.45;margin:6px 0 12px}
+.qa-plan-step-state {display:block}
+@media(max-width:390px){
+ .qa-plan-header>div {flex-basis:100%}
+ .qa-plan-refresh {width:100%;flex:1}
+ .qa-task-pane .qa-plan-grid {grid-template-columns:minmax(0,1fr);gap:4px}
+ .qa-task-pane .qa-plan-grid dd {margin-bottom:6px}
+}
+
+.qa-plan-details summary {list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.qa-plan-details summary::-webkit-details-marker {display:none}
+.qa-plan-details summary::after {content:"";flex:0 0 8px;height:8px;border-right:1.7px solid var(--accent,#00d9ff);border-bottom:1.7px solid var(--accent,#00d9ff);transform:rotate(45deg);margin-right:4px;margin-top:-4px}
+.qa-plan-details[open] summary::after {transform:rotate(225deg);margin-top:4px}
+.qa-plan-details summary:focus-visible,.qa-plan-refresh:focus-visible {outline:2px solid var(--accent,#00d9ff);outline-offset:2px}
+
+.qa-plan-review{min-height:44px;white-space:normal;max-width:100%;margin-top:3px}
+.qa-plan-correction{font-size:.85rem!important;line-height:1.4;margin:8px 0!important;color:var(--muted,#a7b5c5)}
+@media(max-width:390px){.qa-plan-review{width:100%}}
+
+.qa-plan-identity{font-size:.85rem;line-height:1.4;color:#f2c27d;margin:8px 0!important}

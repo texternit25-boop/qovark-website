@@ -9,6 +9,7 @@
         <h2 id="qa-brief-heading">Confirmed scope</h2><dl></dl>
         <div class="qa-support"><h3>Verified supporting files</h3><ul></ul></div>
       </section>
+      <section class="qa-plan" aria-labelledby="qa-plan-heading" hidden></section>
       <form><div class="qa-add"><input type="file" name="files" multiple></div>
         <fieldset hidden><legend>Confirm simulated credits</legend>
           <label><input type="checkbox" name="credit"> <span data-credit-label>Reserve 1 simulated credit for this analysis</span></label>
@@ -27,9 +28,106 @@
       onState:()=>applyQuota()
     });
     const confirmation = form.querySelector('fieldset');
-    const status = form.querySelector('[role=status]');
+    const status = form.querySelector('.qa-submit-row [role=status]');
     const usageButton=panel.querySelector('.qa-meter-details');usageButton.onclick=()=>api.quota?.open();
     let selectiveEvidence=false;
+    let planSupported=false,plan=null,planLoading=false,planError='',planNotice='',planEpoch=0,planScopeStale=false,preparedFiles=null;
+    const planBlocks=()=>planSupported&&(!plan||planLoading||!!planError||planScopeStale||!plan.canSubmit);
+    function clearCredit(){
+      confirmation.hidden=true;form.elements.credit.checked=false;form.elements.credit.required=false;
+    }
+    function paintPlan(error=''){
+      if(!planSupported)return;
+      const host=panel.querySelector('.qa-plan');
+      const ui=window.QovarkExecutionPlan;
+      if(!ui){planError='Execution plan could not load. Reopen Deep Analysis.';return;}
+      ui.render(host,plan,{onRefresh:()=>refreshPlan(),onReview:()=>{if(current&&valid(ticket)&&!pending){clearCredit();api.back(current);}},loading:planLoading,error:error||planError||planNotice,stale:planScopeStale});
+    }
+    function localizeShell(){
+      if(!planSupported||!plan)return;
+      const sw=plan.language==='sw';
+      panel.querySelector('h1').textContent=sw?'Uchambuzi wa kina':'Deep Analysis';
+      panel.querySelector('#qa-brief-heading').textContent=sw?'Wigo uliothibitishwa':'Confirmed scope';
+      panel.querySelector('.qa-support h3').textContent=sw?'Faili za ushahidi zilizothibitishwa':'Verified supporting files';
+      const terms=[...panel.querySelectorAll('.qa-brief dt')];
+      const dictionary={'Category':'Aina ya kazi','Objective':'Lengo','Requirements':'Mahitaji','Expected output':'Matokeo yanayotarajiwa','Supporting file notes':'Maelezo ya faili'};
+      if(sw)for(const term of terms)term.textContent=dictionary[term.textContent]||term.textContent;
+      if(sw&&plan.format==='txt'&&/^plain text report(?:\s*\(txt\))?$/i.test(String(plan.output).trim())){
+        const outputTerm=terms.find(term=>term.textContent==='Matokeo yanayotarajiwa');
+        if(outputTerm?.nextElementSibling)outputTerm.nextElementSibling.textContent='Ripoti ya maandishi (TXT)';
+      }
+      const back=panel.querySelector('[data-back]');
+      if(sw)back.textContent=window.isQovarkStandaloneAnalysis?.(current)?'← Uchambuzi wa kina':'← Mazungumzo';
+      const noFiles=panel.querySelector('.qa-support li');if(sw&&noFiles?.textContent==='No verified files')noFiles.textContent='Hakuna faili zilizothibitishwa';
+      const add=panel.querySelector('.workspace-upload > button span');if(add)add.textContent=sw?'Ongeza faili za ushahidi':'Add supporting files';
+    }
+    function setPlan(next){
+      plan=next;localizeShell();
+      const brief=current?.scope_brief;
+      planScopeStale=!next.existing&&((Number.isSafeInteger(current?.revision)&&next.revision!==current.revision)||
+        (brief&&[next.objective,next.requirements,next.output,next.filesNote,next.category].some((v,i)=>v!==[brief.objective,brief.requirements,brief.output,brief.files,brief.category][i])));
+      if(planScopeStale)planError=window.QovarkExecutionPlan?.copy(next.language).scopeChanged||'The confirmed scope changed. Reopen Deep Analysis.';
+      if(!next.existing&&next.credit?.kind==='simulated'&&Number.isSafeInteger(next.credit.units)){
+        const sw=next.language==='sw',units=next.credit.units;
+        confirmation.querySelector('legend').textContent=sw?'Thibitisha salio la majaribio':'Confirm simulated credits';
+        confirmation.querySelector('[data-credit-label]').textContent=sw?'Hifadhi salio '+units+' la majaribio kwa uchambuzi huu':'Reserve '+units+' simulated credit'+(units===1?'':'s')+' for this analysis';
+      }
+      if(!next.existing){
+        canProcess=Boolean(api.processing&&next.processing==='simulated');
+        // Existing selective mode and pilot restrictions remain in force.
+      }
+    }
+    async function descriptors(){
+      const files=Array.from(form.elements.files.files);
+      if(preparedFiles&&preparedFiles.files.length===files.length&&files.every((f,i)=>f===preparedFiles.files[i]))return preparedFiles.values;
+      const values=[];
+      for(const file of files){
+        const bytes=await file.arrayBuffer();
+        if(bytes.byteLength!==file.size||!bytes.byteLength)throw Error('Unreadable file.');
+        const digest=await crypto.subtle.digest('SHA-256',bytes);
+        values.push({name:file.name,type:file.type||'application/octet-stream',size:file.size,sha256:Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')});
+      }
+      preparedFiles={files,values};
+      return values;
+    }
+    async function refreshPlan({beforeSubmit=false}={}){
+      if(!planSupported||!current||!valid(ticket)||pending||loaded!==true)return false;
+      if(uploadStatus.ready?.()===false)return false;
+      const epoch=ticket,seq=++planEpoch,old=plan?.fingerprint,wasConfirmed=form.elements.credit.checked;
+      planLoading=true;planError='';planNotice='';paintPlan();applyQuota();
+      try{
+        const files=await descriptors();
+        if(!valid(epoch)||seq!==planEpoch)return false;
+        const result=await api.request('/api/workspace/tasks/'+current.id+'/analysis/plan',{method:'POST',body:JSON.stringify({files})});
+        if(!valid(epoch)||seq!==planEpoch)return false;
+        const next=result.executionPlan;
+        if(next?.version!==1||!next.fingerprint)throw Error('Missing plan.');
+        if(next.existing){
+          // Ambiguous response / repeated submission: recover the existing job,
+          // not another reservation or another submit.
+          await open(current,{review:reviewOnly});return false;
+        }
+        setPlan(next);
+        const changed=old!==next.fingerprint;
+        if(changed||!next.canSubmit||planScopeStale)clearCredit();
+        if(beforeSubmit&&changed){planNotice=window.QovarkExecutionPlan.copy(plan.language).refreshNeeded;return false;}
+        return !planScopeStale&&next.canSubmit&&(!beforeSubmit||!wasConfirmed||form.elements.credit.checked);
+      }catch(error){
+        if(valid(epoch)&&seq===planEpoch){
+          planError=window.QovarkExecutionPlan?.copy(plan?.language).refreshNeeded||'Execution plan unavailable. Refresh before confirming.';
+          clearCredit();
+        }return false;
+      }finally{
+        if(valid(epoch)&&seq===planEpoch){planLoading=false;paintPlan();applyQuota();}
+      }
+    }
+    // Every new upload/removal invalidates the reviewed preview, even when
+    // names and byte counts are identical. Match the actual bytes on submit.
+    form.elements.files.addEventListener?.('change',()=>{
+      if(!planSupported)return;
+      planEpoch++;planLoading=false;preparedFiles=null;planNotice='';planError=window.QovarkExecutionPlan.copy(plan?.language).refreshNeeded;
+      clearCredit();paintPlan();applyQuota();
+    });
     let current, owner, ticket = 0, pending = false, loaded = false, reviewOnly=false, canProcess=false, pilot=false, submissionId=null,quotaBlocked=false,productionBeta=false,baseNotice="";
 
     function valid(epoch) {
@@ -40,6 +138,13 @@
       ticket++;
       owner = current = null;
       pending = loaded = canProcess = pilot = false;selectiveEvidence=false;
+      if(planSupported){
+        const host=panel.querySelector('.qa-plan');host.hidden=true;host.replaceChildren();
+        panel.querySelector('h1').textContent='Deep Analysis';panel.querySelector('#qa-brief-heading').textContent='Confirmed scope';
+        panel.querySelector('.qa-support h3').textContent='Verified supporting files';
+        const add=panel.querySelector('.workspace-upload > button span');if(add)add.textContent='Add supporting files';
+      }
+      planEpoch++;planSupported=false;plan=null;planLoading=false;planError='';planNotice='';planScopeStale=false;preparedFiles=null;
       submissionId=null;quotaBlocked=productionBeta=false;baseNotice="";usageButton.hidden=true;form.elements.credit.disabled=false;
       page.classList.remove('active');
       form.reset();
@@ -140,6 +245,11 @@
           baseNotice=status.textContent;submit.disabled = !canProcess || review;
           applyQuota();
         }
+        if(result.executionPlan){
+          planSupported=true;setPlan(result.executionPlan);paintPlan();applyQuota();
+          if(stored&&plan.language==='sw')submit.textContent='Fungua rasimu katika Pages';
+
+        }
       } catch(error) {
         if (!valid(epoch)) return;
         status.textContent = error.message || 'Could not load this task.';
@@ -157,9 +267,15 @@
       form.elements.credit.disabled=blocked;
       const confirmedIssue=!pilot&&window.QovarkInputLimits?.deepFileIssue(confirmedSourceSizes,{...effectiveLimits,allowUnknown:true});
       const intakeBlocked=!pilot&&(Boolean(confirmedIssue)||uploadStatus.ready?.()===false);
-      submit.disabled=!canProcess||blocked||intakeBlocked;
-      submit.textContent=!canProcess||blocked?'Analysis unavailable':intakeBlocked?'Check supporting files':confirmation.hidden?'Submit for Deep Analysis':'Confirm and submit';
+      if(planSupported&&blocked&&!wasBlocked)clearCredit();
+      submit.disabled=!canProcess||blocked||intakeBlocked||planBlocks();
+      submit.textContent=!canProcess||blocked?'Analysis unavailable':intakeBlocked?'Check supporting files':planBlocks()?'Review execution plan':confirmation.hidden?'Submit for Deep Analysis':'Confirm and submit';
+      if(planSupported&&plan?.language==='sw')submit.textContent=!canProcess||blocked?'Uchambuzi haupatikani':intakeBlocked?'Hakiki faili za ushahidi':planBlocks()?'Hakiki mpango wa uchambuzi':confirmation.hidden?'Wasilisha kwa uchambuzi':'Thibitisha na uwasilishe';
       status.textContent=blocked?api.quota.reason('analysis'):intakeBlocked?(confirmedIssue||uploadStatus.issue?.()||'Preparing files…'):baseNotice;
+      if(planSupported&&plan?.language==='sw'&&!blocked&&!intakeBlocked){
+        if(!canProcess)status.textContent='Uchambuzi mpya haupatikani. Unaweza kuhakiki wigo.';
+        else if(selectiveEvidence)status.textContent='Ushahidi uliochaguliwa na muktadha muhimu pekee vitatumika. Faili asili zitahifadhiwa.';
+      }
     }
     api.quota?.subscribe(applyQuota);
     form.onsubmit = async event => {
@@ -170,9 +286,14 @@
       if (reviewOnly || !canProcess) return;
       if(api.quota?.blocked('analysis')){api.quota.open();applyQuota();return;}
       if(!pilot&&(window.QovarkInputLimits?.deepFileIssue(confirmedSourceSizes,{...effectiveLimits,allowUnknown:true})||uploadStatus.ready?.()===false)){applyQuota();return;}
+      if(planSupported){
+        const confirmationEpoch=ticket;
+        if(planBlocks()||!await refreshPlan({beforeSubmit:true}))return;
+        if(!valid(confirmationEpoch)||pending||loaded!==true||planBlocks()||api.quota?.blocked('analysis'))return;
+      }
       if (confirmation.hidden) {
         confirmation.hidden = false;
-        submit.textContent = 'Confirm and submit';
+        submit.textContent = planSupported&&plan?.language==='sw'?'Thibitisha na uwasilishe':'Confirm and submit';
         form.elements.credit.required = true;
         form.elements.credit.focus();
         return;
@@ -183,6 +304,7 @@
       body.delete('credit');
       if (!form.elements.files.files.length) body.delete('files');
       body.set('creditConfirmed','true');
+      if(planSupported)body.set('executionPlanFingerprint',plan.fingerprint);
       submissionId ||= crypto.randomUUID();
       body.set('requestId',submissionId);
       pending = submit.disabled = form.elements.files.disabled = true;
@@ -202,6 +324,14 @@
         if (valid(epoch)) {
           status.textContent = error.message || 'Could not confirm submission. Retry to check the saved job.';
           uploadStatus('Upload could not be confirmed. Files are still selected.');
+          if(planSupported){
+            clearCredit();
+            if(error.code==='EXECUTION_PLAN_DUPLICATE_EVIDENCE'&&error.payload?.executionPlan?.version===1){
+              planError='';planNotice='';setPlan(error.payload.executionPlan);paintPlan();
+            }else{
+              planError=window.QovarkExecutionPlan.copy(plan?.language).refreshNeeded;paintPlan();
+            }
+          }
         }
       } finally {
         if (valid(epoch)) {
