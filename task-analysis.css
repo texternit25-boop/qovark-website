@@ -109,3 +109,17 @@
 .qa-resource-row strong {font-weight:650;text-align:right;color:var(--accent,#00d9ff)}
 .qa-resource-list small {display:block}
 @media(max-width:540px) {.qa-resource-prefs {grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Isolated fictional distribution preview; normal worker interface unchanged. */
+.qa-multi-simulation{min-width:0;border-top:1px solid var(--border,rgba(127,146,175,.3));margin-top:12px;padding-top:12px}
+.qa-sim-note,.qa-sim-status,.qa-sim-warning{font-size:.83rem;line-height:1.4;margin:6px 0!important;color:var(--muted,#a7b5c5);overflow-wrap:anywhere}
+.qa-sim-warning{color:#f2c27d}
+.qa-sim-run{min-height:44px;white-space:normal;max-width:100%}
+.qa-sim-details summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.qa-sim-ops{padding-inline-start:24px;margin:4px 0 10px}
+.qa-sim-ops li{border-top:1px solid var(--border,rgba(127,146,175,.22));padding:7px 0;font-size:.85rem;overflow-wrap:anywhere}
+.qa-sim-ops li small{display:block;color:var(--muted,#a7b5c5)}
+.qa-sim-ops li[data-node-state=complete] small,.qa-sim-ops li[data-node-state=reused] small{color:#82d6ba}
+.qa-sim-draft{max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.84rem;line-height:1.45;padding:10px;border:1px solid var(--border,rgba(127,146,175,.3));border-radius:8px}
+.qa-sim-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;color:var(--muted,#a7b5c5);font-size:.8rem;overflow-wrap:anywhere}
+@media(max-width:390px){.qa-sim-run{width:100%}.qa-sim-stats{grid-template-columns:1fr}}

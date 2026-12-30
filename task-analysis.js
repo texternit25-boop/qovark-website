@@ -33,6 +33,7 @@
     let selectiveEvidence=false;
     let planSupported=false,plan=null,planLoading=false,planError='',planNotice='',planEpoch=0,planScopeStale=false,preparedFiles=null;
     let recommendationSupported=false,processingPreference='automatic';
+    let simulationState=null,simulationEpoch=0;
     const displayLanguage=value=>window.QovarkExecutionPlan?.displayLanguage?.(value)||value?.language||'en';
     const planBlocks=()=>planSupported&&(!plan||planLoading||!!planError||planScopeStale||!plan.canSubmit);
     function clearCredit(){
@@ -43,7 +44,37 @@
       const host=panel.querySelector('.qa-plan');
       const ui=window.QovarkExecutionPlan;
       if(!ui){planError='Execution plan could not load. Reopen Deep Analysis.';return;}
-      ui.render(host,plan,{onRefresh:()=>refreshPlan(),preference:processingPreference,onPreference:recommendationSupported?changePreference:undefined,onReview:()=>{if(current&&valid(ticket)&&!pending){clearCredit();api.back(current);}},loading:planLoading,error:error||planError||planNotice,stale:planScopeStale});
+      ui.render(host,plan,{simulationState,onSimulation:plan?.multiResourceSimulation?runSimulation:undefined,onRefresh:()=>refreshPlan(),preference:processingPreference,onPreference:recommendationSupported?changePreference:undefined,onReview:()=>{if(current&&valid(ticket)&&!pending){clearCredit();api.back(current);}},loading:planLoading,error:error||planError||planNotice,stale:planScopeStale});
+    }
+    async function runSimulation(){
+      const sim=plan?.multiResourceSimulation;
+      if(!sim||sim.blocked||planLoading||planScopeStale||planError||!current||!valid(ticket)||pending||['queued','running'].includes(simulationState?.status))return;
+      const epoch=ticket,seq=++simulationEpoch,snapshot=sim.snapshot,base='/api/workspace/tasks/'+current.id+'/analysis/simulation';
+      const requestId=simulationState?.snapshot===snapshot?simulationState.requestId:crypto.randomUUID();
+      simulationState={snapshot,requestId,status:'queued',statuses:{},report:'',stats:null};paintPlan();
+      const active=()=>valid(epoch)&&seq===simulationEpoch&&plan?.multiResourceSimulation?.snapshot===snapshot;
+      try{
+        const started=await api.request(base,{method:'POST',body:JSON.stringify({requestId,processingPreference,executionPlanFingerprint:plan.fingerprint,recommendationFingerprint:plan.resourceRecommendation.fingerprint,simulationSnapshot:snapshot})});
+        if(!active())return;
+        if(started.mode!=='fictional-simulation'||typeof started.runId!=='string')throw Error('Simulation unavailable.');
+        let after=0;
+        // Incremental event batches from real local operation/section checkpoints,
+        // not a fabricated progress timer. Cumulative draft prevents replay duplication.
+        for(let n=0;n<400&&active();n++){
+          const r=await api.request(base+'/'+started.runId+'/events?after='+after);
+          if(!active())return;
+          if(r.mode!=='fictional-simulation')throw Error('Simulation unavailable.');
+          for(const e of r.events||[]){
+            after=Math.max(after,e.sequence);
+            if(e.type==='operation')simulationState.statuses[e.nodeId]=e.status;
+            if(e.type==='report-delta')simulationState.report=e.draft;
+          }
+          simulationState.status=r.state;simulationState.report=r.report||simulationState.report;simulationState.stats=r.stats;simulationState.texter=r.texter;paintPlan();
+          if(after>=r.latestSequence&&['completed','interrupted','failed','blocked'].includes(r.state))return;
+          await new Promise(r=>setTimeout(r,120));
+        }
+        if(active()){simulationState.status='error';paintPlan();}
+      }catch{if(active()){simulationState.status='error';paintPlan();}}
     }
     async function changePreference(next){
       if(!recommendationSupported||!['automatic','fast','balanced','precision'].includes(next)||next===processingPreference||pending||planLoading||!valid(ticket))return;
@@ -73,6 +104,7 @@
       }
     }
     function setPlan(next){
+      if(simulationState&&next.multiResourceSimulation?.snapshot!==simulationState.snapshot){simulationEpoch++;simulationState=null;}
       plan=next;if(next.resourceRecommendation?.mode==='recommendation-only')recommendationSupported=true;localizeShell();
       const brief=current?.scope_brief;
       planScopeStale=!next.existing&&((Number.isSafeInteger(current?.revision)&&next.revision!==current.revision)||
@@ -151,7 +183,7 @@
         panel.querySelector('.qa-support h3').textContent='Verified supporting files';
         const add=panel.querySelector('.workspace-upload > button span');if(add)add.textContent='Add supporting files';
       }
-      planEpoch++;planSupported=false;recommendationSupported=false;processingPreference='automatic';plan=null;planLoading=false;planError='';planNotice='';planScopeStale=false;preparedFiles=null;
+      planEpoch++;simulationEpoch++;simulationState=null;planSupported=false;recommendationSupported=false;processingPreference='automatic';plan=null;planLoading=false;planError='';planNotice='';planScopeStale=false;preparedFiles=null;
       submissionId=null;quotaBlocked=productionBeta=false;baseNotice="";usageButton.hidden=true;form.elements.credit.disabled=false;
       page.classList.remove('active');
       form.reset();

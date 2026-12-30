@@ -62,7 +62,7 @@
  // The app's resolved interface setting is separate from the objective's
  // detected language. Do not change the server plan or recommendation.
  const displayLanguage=plan=>{const chosen=document.documentElement?.getAttribute('data-qovark-language');return chosen==='en'||chosen==='sw'?chosen:plan?.language==='sw'?'sw':'en';};
- function render(host,plan,{refresh,onRefresh,onReview,onPreference,preference,loading=false,error='',stale=false}={}){
+ function render(host,plan,{refresh,onRefresh,onReview,onPreference,preference,simulationState,onSimulation,loading=false,error='',stale=false}={}){
   const lang=displayLanguage(plan),c=copy(lang),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
   const open=host.querySelector('.qa-plan-details')?.open===true,resourceOpen=host.querySelector('.qa-resource-details')?.open??host.dataset.resourceOpen==='true',resourceFocus=host.contains(document.activeElement)?document.activeElement.dataset.preference:null,restoreFocus=host.contains(document.activeElement)&&document.activeElement.classList.contains('qa-plan-refresh');host.dataset.resourceOpen=String(resourceOpen);host.replaceChildren();host.hidden=false;
   const header=el('div',null,'qa-plan-header'),titles=el('div');
@@ -90,6 +90,9 @@
   if(plan.resourceRecommendation&&root.QovarkResourceRecommendations){
    root.QovarkResourceRecommendations.render(host,plan.resourceRecommendation,{onPreference,loading,preference,opened:resourceOpen,language:lang});
    if(resourceFocus&&!loading)host.querySelector('[data-preference='+resourceFocus+']')?.focus({preventScroll:true});
+  }
+  if(plan.multiResourceSimulation&&root.QovarkMultiResourceSimulation){
+   root.QovarkMultiResourceSimulation.render(host,plan.multiResourceSimulation,{language:lang,state:simulationState,onRun:onSimulation,disabled:loading||stale||!!error});
   }
   if(e.identityPending&&!plan.existing){const note=el('p',c.identityPending,'qa-plan-identity');note.setAttribute('role','status');host.append(note);}
   const blockers=plan.outstanding.filter(item=>item.blocking),advisories=plan.outstanding.filter(item=>!item.blocking&&item.id!=='identityPending');
