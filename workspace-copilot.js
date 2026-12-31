@@ -11,10 +11,10 @@
     min:icon('<path d="M6 12h12"/>'),close:icon('<path d="m6 6 12 12M18 6 6 18"/>'),
     sound:icon('<path d="M4 9v6h4l5 4V5L8 9H4m12 0a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>')
   };
-  const navigationLabels=Object.freeze({workspace:'Workspace',projects:'Projects',tasks:'Tasks',conversations:'Conversations',chat:'Fast Chat',pages:'Pages',analysis:'Deep Analysis',files:'Files',alerts:'Alerts',services:'Services'});
+  const navigationLabels=Object.freeze({workspace:'Workspace',projects:'Projects',tasks:'Tasks',conversations:'Conversations',chat:'Fast Chat',pages:'Pages',analysis:'Deep Analysis',files:'Files',alerts:'Alerts',services:'Smart Recheck'});
   function navigationTarget(text){
-    const match=String(text||'').trim().toLowerCase().replace(/[.!?]+$/,'').match(/^(?:please\s+)?(?:open|go to|take me to|navigate to|show me)\s+(?:(?:my|the)\s+)?(workspace|projects|tasks|conversations|fast chat|pages|deep analysis|files|alerts|services)(?:\s+please)?$/);
-    return match?({'fast chat':'chat','deep analysis':'analysis'}[match[1]]||match[1]):null;
+    const match=String(text||'').trim().toLowerCase().replace(/[.!?]+$/,'').match(/^(?:please\s+)?(?:open|go to|take me to|navigate to|show me)\s+(?:(?:my|the)\s+)?(workspace|projects|tasks|conversations|fast chat|pages|deep analysis|files|alerts|services|smart recheck)(?:\s+please)?$/);
+    return match?({'fast chat':'chat','deep analysis':'analysis','smart recheck':'services'}[match[1]]||match[1]):null;
   }
   function namedWorkspaceTarget(text){
     const q=String(text||'').trim().replace(/[?!]+$/,'').replace(/^please\s+/i,'');
@@ -67,7 +67,7 @@
       ['pages',/^(?:pages|reports|saved reports|drafts|final reports|report history|export report|export a report|download report|download a report)$/,'Open Pages, select a saved report, and use its Export control when available.'],
       ['files',/^(?:files|my files|file manager|uploaded files|file storage|attachments)$/,'Files contains the supporting materials saved in your workspace.'],
       ['alerts',/^(?:alerts|notifications|activity alerts)$/,'Alerts contains important workspace updates.'],
-      ['services',/^(?:services|smart recheck|recheck|verification|check history)$/,'Services contains Smart Recheck. Start or review checks using the available controls.'],
+      ['services',/^(?:services|smart recheck|recheck|verification|check history)$/,'Open Smart Recheck to start or review checks using the available controls.'],
       ['chat',/^(?:fast chat|chat|new chat)$/,'Fast Chat is where you explore the objective and attach supporting files.'],
       ['analysis',/^(?:deep analysis|analysis|analysis workspace)$/,'Deep Analysis works from a confirmed scope and supporting files; submission remains your choice.']
     ];
@@ -82,7 +82,7 @@
       [/^(?:how (?:do|can) i|how to) (?:create|start|make) (?:a |new )?project$/,'Open Workspace → Projects → New project. Enter a name and save it.'],
       [/^(?:how (?:do|can) i|how to) (?:upload|attach|add) (?:a |my )?(?:file|files|document|documents)$/,'Use the + button in Fast Chat to attach material, or open Files to organize saved files. For Deep Analysis, review the scope and supporting files before submitting.'],
       [/^(?:what is|explain|how does) (?:a |the )?deep analysis(?: work)?$/,'Deep Analysis turns a confirmed Scope Brief and supporting files into a draft report. Review the draft and sources before approving a final version.'],
-      [/^(?:what is|explain|how does) (?:a |the )?smart recheck(?: work)?$/,'Smart Recheck supports verification of work. Open Services or a saved task’s Recheck history. Output still needs your review.'],
+      [/^(?:what is|explain|how does) (?:a |the )?smart recheck(?: work)?$/,'Smart Recheck supports verification of work. Open Smart Recheck or a saved task’s Recheck history. Output still needs your review.'],
       [/^(?:how (?:do|can) i|how to) (?:approve|finalize|finalise) (?:a |my |the )?(?:draft|report|final report)$/,'Open the draft in Pages, review it and choose the existing approval control. TEXTER will not approve the report on your behalf.'],
       [/^(?:how (?:do|can) i|how to) (?:export|download) (?:a |my |the )?(?:report|final report|draft)$/,'Open your report in Pages, choose Export, then select an available format.'],
       [/^(?:how do|how are|explain how) (?:analysis )?credits (?:work|reset|renew)$/,'Deep Analysis reserves a credit before work starts. Complete validated reports settle the reservation; failed reports release it. Usage shows your actual balance and reset time.'],
@@ -93,7 +93,7 @@
   }
   function assistedWorkspaceIntent(command,original){
     const canonical=String(command||'').trim();
-    if(!/^(?:Open (?:Settings|Appearance|Account|Profile|Usage|Voice Settings|App Language|Privacy & Security|Feedback|Help|About QOVARK|Workspace|Projects|Tasks|Conversations|Pages|Files|Alerts|Services|Fast Chat|Deep Analysis)|Set theme to (?:dark|light|system))$/i.test(canonical))return null;
+    if(!/^(?:Open (?:Settings|Appearance|Account|Profile|Usage|Voice Settings|App Language|Privacy & Security|Feedback|Help|About QOVARK|Workspace|Projects|Tasks|Conversations|Pages|Files|Alerts|Services|Smart Recheck|Fast Chat|Deep Analysis)|Set theme to (?:dark|light|system))$/i.test(canonical))return null;
     if(/^Open Workspace$/i.test(canonical))return {kind:'route',route:'workspace',message:'Here is your workspace.'};
     const intent=workspaceKnowledge(canonical);
     if(intent?.kind==='theme'){

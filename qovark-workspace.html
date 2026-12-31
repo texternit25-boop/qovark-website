@@ -6987,7 +6987,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
         <button type="button" data-qovark-desktop-target="pages"><i class="fa-solid fa-layer-group"></i><span><strong>Pages</strong><small>Read analysis and completed work</small></span></button>
         <button type="button" data-qovark-desktop-target="files"><i class="fa-solid fa-folder-open"></i><span><strong>Files</strong><small>Browse and preview your files</small></span></button>
         <button type="button" data-qovark-desktop-target="alerts"><i class="fa-solid fa-bolt"></i><span><strong>Alerts</strong><small>Track workspace updates</small></span></button>
-        <button type="button" data-qovark-desktop-target="services"><i class="qv-services-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="4" rx="1.4"/><path d="m8 14 3 3 5-6"/></svg></i><span><strong>Smart Recheck</strong><small>Check claims and supporting evidence</small></span></button>
+        <button type="button" data-qovark-desktop-target="services"><i class="qv-services-icon" aria-hidden="true"><img class="qv-recheck-mark" src="./smart-recheck.svg" alt="" width="20" height="20" aria-hidden="true"></i><span><strong>Smart Recheck</strong><small>Check claims and supporting evidence</small></span></button>
       </div>
     </div>
   </div>
@@ -7153,8 +7153,8 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       <span class="nav-badge" id="badgeAlerts" style="display: none;"></span>
     </div>
     <div class="nav-item" id="navServices">
-      <i class="qv-services-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="4" rx="1.4"/><path d="m8 14 3 3 5-6"/></svg></i>
-      <span>Services</span>
+      <i class="qv-services-icon" aria-hidden="true"><img class="qv-recheck-mark" src="./smart-recheck.svg" alt="" width="20" height="20" aria-hidden="true"></i>
+      <span>Smart Recheck</span>
       <span class="nav-badge" id="badgeServices" style="display: none;"></span>
     </div>
     <button type="button" class="nav-item" id="navTexterDesktop" aria-label="Open TEXTER assistant" title="TEXTER" aria-haspopup="dialog">
@@ -7908,7 +7908,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
           <article><strong>Files</strong><p>Organise the materials supporting your work.</p></article>
           <article><strong>Pages</strong><p>Find saved drafts and approved reports.</p></article>
           <article><strong>Alerts</strong><p>See important updates about your work.</p></article>
-          <article><strong>Services</strong><p>Use Smart Recheck for source-based verification when available.</p></article>
+          <article><strong>Smart Recheck</strong><p>Use Smart Recheck for source-based verification when available.</p></article>
           <article><strong>TEXTER</strong><p>Ask the workspace assistant about your tasks and progress when enabled.</p></article>
         </div>
       </section>
@@ -7989,7 +7989,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       <div class="help-step-card"><span class="help-step-number">01</span><div><strong>Fast Chat</strong><p>Ask everyday questions, draft text and get quick explanations in the chat area.</p></div></div>
       <div class="help-step-card"><span class="help-step-number">02</span><div><strong>Deep Analysis</strong><p>Use the centre workspace for more involved tasks, detailed reasoning and supported document analysis.</p></div></div>
       <div class="help-step-card"><span class="help-step-number">03</span><div><strong>Pages and Files</strong><p>Open Pages to revisit reports and completed work. Open Files to find and organise saved documents.</p></div></div>
-      <div class="help-step-card"><span class="help-step-number">04</span><div><strong>Services</strong><p>Use Smart Recheck to compare claims and calculations against supporting files. Review findings before changing a report.</p></div></div>
+      <div class="help-step-card"><span class="help-step-number">04</span><div><strong>Smart Recheck</strong><p>Use Smart Recheck to compare claims and calculations against supporting files. Review findings before changing a report.</p></div></div>
       <div class="help-tip-card"><i class="fa-solid fa-lightbulb"></i><p>Start with a clear instruction. Include the goal, relevant context and the output you need.</p></div>
     </div>
   </div>
@@ -8627,13 +8627,13 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 <script src="./standalone-analysis.js?v=20261228.actions"></script>
 <link rel="stylesheet" href="./workspace-reports.css?v=20261223.manual-edit">
 <link rel="stylesheet" href="./texter.css?v=20261226.direct-source">
-<script src="./texter.js?v=20261228.actions"></script>
+<script src="./texter.js?v=20261231.main-visual1"></script>
 <link rel="stylesheet" href="./workspace-copilot.css?v=20261225.list-fallback">
 <script src="./vendor/markdown-it-15.2.2.min.js"></script>
 <script src="./vendor/katex-0.19.4.min.js"></script>
 <script src="./workspace-markdown.js?v=20261228.rich-replies"></script>
 <link rel="stylesheet" href="./workspace-markdown.css?v=20261228.rich-replies">
-<script src="./workspace-copilot.js?v=20261228.rich-replies"></script>
+<script src="./workspace-copilot.js?v=20261231.main-visual1"></script>
 <script src="./workspace-reports.js?v=20261228.intake"></script>
 <script src="./workspace-tasks.js?v=20261228.workspace-guide"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261224.expanded-access">
@@ -8646,6 +8646,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 <link rel="stylesheet" href="./workspace-beta-usage.css?v=20261224.locked-ledger">
 <script src="./workspace-beta-usage.js?v=20261225.customer-copy"></script>
 <link rel="stylesheet" href="./workspace-interaction-polish.css?v=20261225.outline-hints">
+<link rel="stylesheet" href="./workspace-iris.css?v=20261231.main-visual1">
 <script src="./workspace-interaction-polish.js?v=20261225.outline-hints"></script>
 <script type="module">
 
@@ -20231,11 +20232,319 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   let preference = storedPreference();
   let uiLanguage = preference === "system" ? systemLanguage() : preference;
 
-  function translateText(value, language) {
+  // UI-only additions. Never translate report content, source names or user messages.
+  const scopedSw = Object.freeze({
+  "GUIDED EVIDENCE REVIEW": "UKAGUZI WA USHAHIDI UNAOONGOZWA",
+  "Review before you rely on it.": "Kagua kabla ya kutegemea.",
+  "Choose what to check. Review every finding with its evidence.": "Chagua cha kukagua. Kagua kila hitimisho pamoja na ushahidi wake.",
+  "How verification works": "Jinsi uhakiki unavyofanya kazi",
+  "Start guided review": "Anza ukaguzi unaoongozwa",
+  "View guided review": "Tazama ukaguzi unaoongozwa",
+  "Continue review": "Endelea na ukaguzi",
+  "Open review": "Fungua ukaguzi",
+  "Review saved.": "Ukaguzi umehifadhiwa.",
+  "Checklist ready.": "Orodha ya ukaguzi iko tayari.",
+  "Saved review status.": "Hali ya ukaguzi uliohifadhiwa.",
+  "Choose your document and evidence.": "Chagua hati na ushahidi wako.",
+  "New reviews are currently restricted. Saved reviews are available.": "Ukaguzi mpya umezuiwa kwa sasa. Ukaguzi uliohifadhiwa unapatikana.",
+  "New reviews are currently restricted.": "Ukaguzi mpya umezuiwa kwa sasa.",
+  "Document checks": "Ukaguzi wa hati",
+  "Reports, files & calculations": "Ripoti, faili na hesabu",
+  "Saved checks": "Ukaguzi uliohifadhiwa",
+  "Web evidence history": "Historia ya ushahidi wa wavuti",
+  "Saved public sources": "Vyanzo vya umma vilivyohifadhiwa",
+  "Restricted": "Imezuiwa",
+  "YOUR REVIEWS": "UKAGUZI WAKO",
+  "Saved document checks": "Ukaguzi wa hati uliohifadhiwa",
+  "Open a saved review.": "Fungua ukaguzi uliohifadhiwa.",
+  "No saved document checks yet": "Bado hakuna ukaguzi wa hati uliohifadhiwa",
+  "Once a document review is saved, its findings will appear here.": "Ukaguzi wa hati ukihifadhiwa, matokeo yake yataonekana hapa.",
+  "No matching reviews": "Hakuna ukaguzi unaolingana",
+  "Adjust the search or status filter to see more checks.": "Badilisha utafutaji au kichujio cha hali kuona ukaguzi mwingine.",
+  "Saved checks unavailable": "Ukaguzi uliohifadhiwa haupatikani",
+  "Document findings will appear here when the workspace is available.": "Matokeo ya hati yataonekana hapa eneo la kazi likipatikana.",
+  "Your review history is private": "Historia yako ya ukaguzi ni ya faragha",
+  "Unlock the workspace to view saved checks.": "Fungua eneo la kazi kwa PIN ili kuona ukaguzi uliohifadhiwa.",
+  "Sign in to view your saved reviews.": "Ingia ili kuona ukaguzi wako uliohifadhiwa.",
+  "Loading saved reviews": "Inapakia ukaguzi uliohifadhiwa",
+  "Retrieving your account’s review history.": "Inaleta historia ya ukaguzi ya akaunti yako.",
+  "Could not load saved reviews": "Ukaguzi uliohifadhiwa haukupatikana",
+  "Saved reviews are currently unavailable.": "Ukaguzi uliohifadhiwa haupatikani kwa sasa.",
+  "Check your connection and try again.": "Hakiki muunganisho kisha ujaribu tena.",
+  "Unlock workspace": "Fungua eneo la kazi kwa PIN",
+  "Try again": "Jaribu tena",
+  "Saved Smart Recheck findings will appear here when available.": "Matokeo ya Smart Recheck yaliyohifadhiwa yataonekana hapa yakipatikana.",
+  "Smart Recheck · Evidence review": "Smart Recheck · Ukaguzi wa ushahidi",
+  "Guided Smart Recheck": "Smart Recheck inayoongozwa",
+  "Guided Smart Recheck workflow": "Hatua za Smart Recheck inayoongozwa",
+  "Minimize Smart Recheck": "Punguza Smart Recheck",
+  "Restore Smart Recheck": "Rejesha Smart Recheck",
+  "Check claims and supporting evidence": "Kagua madai na ushahidi unaoyaunga mkono",
+  "Review areas": "Sehemu za ukaguzi",
+  "Web evidence workspace": "Eneo la ushahidi wa wavuti",
+  "Document checks workspace": "Eneo la ukaguzi wa hati",
+  "Review selected corrections": "Kagua marekebisho yaliyochaguliwa",
+  "Cancel check": "Ghairi ukaguzi",
+  "Keep checking": "Endelea kukagua",
+  "Stop and release credit": "Simamisha na uachilie mkopo",
+  "Confirm and start check": "Thibitisha na uanze ukaguzi",
+  "Reserve 1 simulated credit": "Tenga mkopo 1 wa majaribio",
+  "Correction instructions": "Maelekezo ya marekebisho",
+  "Claims examined": "Madai yaliyokaguliwa",
+  "Checking activity": "Shughuli za ukaguzi",
+  "Private review": "Ukaguzi wa faragha",
+  "Open from Smart Recheck": "Fungua kupitia Smart Recheck",
+  "Sign into your approved owner account and open this trial from the workspace.": "Ingia kwenye akaunti ya mmiliki iliyoidhinishwa kisha ufungue jaribio hili kutoka eneo la kazi.",
+  "Category": "Kategoria",
+  "Files": "Faili",
+  "Checklist": "Orodha ya ukaguzi",
+  "Verification": "Uhakiki",
+  "Results": "Matokeo",
+  "Choose a category": "Chagua kategoria",
+  "Add your files": "Ongeza faili zako",
+  "Approve checks": "Idhinisha ukaguzi",
+  "Verifying evidence": "Inahakiki ushahidi",
+  "Review findings": "Kagua matokeo",
+  "Pick the document type.": "Chagua aina ya hati.",
+  "Add supporting files if needed.": "Ongeza faili za ushahidi zikihitajika.",
+  "Select the checks you want.": "Chagua ukaguzi unaoutaka.",
+  "Checking the approved scope.": "Inakagua wigo ulioidhinishwa.",
+  "Open a number or expand its sources.": "Fungua namba au panua vyanzo vyake.",
+  "01 · Category": "01 · Kategoria",
+  "02 · Attach files": "02 · Ambatisha faili",
+  "02 · Files": "02 · Faili",
+  "03 · Checklist": "03 · Orodha ya ukaguzi",
+  "04 · Verify": "04 · Hakiki",
+  "05 · Results": "05 · Matokeo",
+  "What are you checking?": "Unakagua nini?",
+  "Choose the closest category.": "Chagua kategoria inayofaa zaidi.",
+  "Academic & research": "Masomo na utafiti",
+  "Research, statistics, citations.": "Utafiti, takwimu, marejeo.",
+  "Business & reports": "Biashara na ripoti",
+  "Budgets, reports, operations.": "Bajeti, ripoti, shughuli.",
+  "Technical & specifications": "Ufundi na vipimo",
+  "Measurements and specifications.": "Vipimo na maelezo ya kiufundi.",
+  "News & information": "Habari na taarifa",
+  "Articles and public facts.": "Makala na ukweli wa umma.",
+  "General documents": "Hati za jumla",
+  "Other factual documents.": "Hati nyingine za taarifa.",
+  "Legal and medical verification are unavailable.": "Uhakiki wa kisheria na kitabibu haupatikani.",
+  "Authenticity and professional advice are not assessed.": "Uhalisi na ushauri wa kitaalamu havitathminiwi.",
+  "Choose one category": "Chagua kategoria moja",
+  "Continue →": "Endelea →",
+  "‹ Back": "‹ Rudi",
+  "Add the document and evidence": "Ongeza hati na ushahidi",
+  "Choose the server-provided sample. This owner-only trial does not accept private file uploads yet.": "Chagua sampuli iliyotolewa. Jaribio hili la mmiliki halikubali kupakia faili za faragha bado.",
+  "Document & supporting evidence": "Hati na ushahidi unaoiunga mkono",
+  "The files you supply will determine what can actually be verified.": "Faili unazotoa zitaamua kinachoweza kuhakikiwa.",
+  "File upload unavailable in this trial": "Upakiaji wa faili haupatikani katika jaribio hili",
+  "Use sample files": "Tumia faili za sampuli",
+  "Preview sample document": "Hakiki sampuli ya hati",
+  "No file contents have been read or sent. Choose the sample bundle to test the complete workflow.": "Hakuna maudhui ya faili yaliyosomwa au kutumwa. Chagua sampuli kujaribu hatua zote.",
+  "Example: Check the figures and verify the dates.": "Mfano: Kagua takwimu na uhakiki tarehe.",
+  "Your optional focus stays within QOVARK. In this trial the AI planner receives only fixed fictional sample text and approved checklist categories.": "Maelekezo yako ya hiari hubaki QOVARK. Katika jaribio hili mpangaji wa AI hupokea tu maandishi ya sampuli ya kubuni na kategoria zilizoidhinishwa.",
+  "One AI planning attempt. Selecting Generate checklist authorizes sending only this fictional sample, not private files, account details or your typed focus. Verification then runs locally and uses no document credit.": "Jaribio moja la kupanga kwa AI. Kuchagua Unda orodha kunaruhusu kutuma sampuli hii ya kubuni pekee, si faili binafsi, taarifa za akaunti au maelekezo uliyoandika. Uhakiki hufanyika hapa bila kutumia mkopo wa hati.",
+  "Preparing…": "Inaandaa…",
+  "Generate checklist · 1 AI attempt": "Unda orodha · jaribio 1 la AI",
+  "Prepare checklist →": "Andaa orodha →",
+  "Preparing checklist…": "Inaandaa orodha…",
+  "Add document and sources": "Ongeza hati na vyanzo",
+  "One report and up to three supporting files.": "Ripoti moja na hadi faili tatu za ushahidi.",
+  "Upload files": "Pakia faili",
+  "Choose document": "Chagua hati",
+  "Replace document": "Badilisha hati",
+  "Add supporting files": "Ongeza faili za ushahidi",
+  "Remove": "Ondoa",
+  "Document": "Hati",
+  "Supporting evidence": "Ushahidi wa ziada",
+  "Up to three sources. Remove a file first.": "Hadi vyanzo vitatu. Ondoa faili kwanza.",
+  "Anything specific to check? (Optional)": "Kuna cha kukagua hasa? (Si lazima)",
+  "e.g. Compare the reported amounts with the source table.": "Mfano: Linganisha kiasi kilichoripotiwa na jedwali la chanzo.",
+  "Focus changed. Read the selected files again before authorizing AI.": "Maelekezo yamebadilika. Soma faili tena kabla ya kuidhinisha AI.",
+  "I confirm this is public or fictional information.": "Nathibitisha hizi ni taarifa za umma au za kubuni.",
+  "No personal, confidential, legal or medical content.": "Hakuna maudhui binafsi, ya siri, kisheria au kitabibu.",
+  "Reading and screening selected files…": "Inasoma na kuchuja faili ulizochagua…",
+  "No AI request is used to read the files.": "Hakuna ombi la AI linalotumika kusoma faili.",
+  "Read files again": "Soma faili tena",
+  "Read selected files": "Soma faili ulizochagua",
+  "Review extracted report before AI planning": "Kagua ripoti iliyotolewa kabla ya kupanga kwa AI",
+  "The report text, category and focus go to an external AI service (Groq). Source files, filenames and account data stay in QOVARK.": "Maandishi ya ripoti, kategoria na maelekezo huenda kwa huduma ya nje ya AI (Groq). Faili za chanzo, majina yake na taarifa za akaunti hubaki QOVARK.",
+  "I approve this text for one AI planning request. No document credit or web search.": "Ninaidhinisha maandishi haya kwa ombi moja la kupanga kwa AI. Hakuna mkopo wa hati wala utafutaji wa wavuti.",
+  "Text ready for review.": "Maandishi yako tayari kukaguliwa.",
+  "Approve the verification checklist": "Idhinisha orodha ya uhakiki",
+  "Select checks. Results keep these numbers.": "Chagua ukaguzi. Matokeo yatatumia namba hizi.",
+  "Select all": "Chagua zote",
+  "Clear": "Ondoa uteuzi",
+  "View original statements": "Tazama taarifa asili",
+  "Add a missing check (optional)": "Ongeza ukaguzi unaokosekana (si lazima)",
+  "e.g. Check whether dates are consistent": "Mfano: Kagua kama tarehe zinaendana",
+  "Original statement for this check": "Taarifa asili ya ukaguzi huu",
+  "Choose original statement (optional)": "Chagua taarifa asili (si lazima)",
+  "No original statement": "Hakuna taarifa asili",
+  "+ Add": "+ Ongeza",
+  "Limit: 24 checklist items.": "Kikomo: vipengele 24.",
+  "This check is already included.": "Ukaguzi huu tayari umejumuishwa.",
+  "Limit: 4 additional checks.": "Kikomo: ukaguzi 4 wa ziada.",
+  "Checklist saved for this trial": "Orodha imehifadhiwa kwa jaribio hili",
+  "Verify selected items →": "Hakiki vipengele vilivyochaguliwa →",
+  "Checking approved items": "Inakagua vipengele vilivyoidhinishwa",
+  "Comparing selected statements with supplied evidence.": "Inalinganisha taarifa zilizochaguliwa na ushahidi uliotolewa.",
+  "Sending approved scope": "Inatuma wigo ulioidhinishwa",
+  "Pending": "Inasubiri",
+  "Waiting for confirmed progress. No additional credit.": "Inasubiri maendeleo yaliyothibitishwa. Hakuna mkopo wa ziada.",
+  "View results →": "Tazama matokeo →",
+  "Approved scope saved": "Wigo ulioidhinishwa umehifadhiwa",
+  "Done": "Imekamilika",
+  "Document evidence compared": "Ushahidi wa hati umelinganishwa",
+  "Sample evidence compared": "Ushahidi wa sampuli umelinganishwa",
+  "Numbered report saved": "Ripoti yenye namba imehifadhiwa",
+  "Results saved. No document credit deducted.": "Matokeo yamehifadhiwa. Hakuna mkopo wa hati uliokatwa.",
+  "Not confirmed": "Haijathibitishwa",
+  "Public evidence": "Ushahidi wa umma",
+  "Saved follow-up": "Ufuatiliaji uliohifadhiwa",
+  "Other pages": "Kurasa nyingine",
+  "No matching passage was found. This does not establish that the claim is false.": "Hakuna kifungu kinacholingana kilichopatikana. Hii haithibitishi kwamba dai ni la uongo.",
+  "Choose a public claim": "Chagua dai la umma",
+  "Only listed public statements are eligible.": "Taarifa za umma zilizoorodheshwa pekee ndizo zinazokubalika.",
+  "Official source group": "Kundi la vyanzo rasmi",
+  "Choose source group": "Chagua kundi la vyanzo",
+  "Reading source…": "Inasoma chanzo…",
+  "One search credit. Original pages must substantiate the claim.": "Mkopo mmoja wa utafutaji. Kurasa asili lazima ziunge mkono dai.",
+  "I confirm this claim is public and approve one search.": "Nathibitisha dai hili ni la umma na ninaidhinisha utafutaji mmoja.",
+  "Search public sources": "Tafuta vyanzo vya umma",
+  "Verify an official link": "Hakiki kiungo rasmi",
+  "Paste the original article from the selected source group. No search credit is used.": "Bandika makala asili kutoka kundi la vyanzo lililochaguliwa. Hakuna mkopo wa utafutaji unaotumika.",
+  "Official source URL": "Kiungo cha chanzo rasmi",
+  "I confirm this is a public statement and permit QOVARK to read this official page.": "Nathibitisha hii ni taarifa ya umma na ninairuhusu QOVARK kusoma ukurasa huu rasmi.",
+  "Verify official link": "Hakiki kiungo rasmi",
+  "Eligible public claim": "Dai la umma linalokubalika",
+  "Choose a claim": "Chagua dai",
+  "The original document finding is unchanged.": "Hitimisho la awali la hati halijabadilika.",
+  "Verification report": "Ripoti ya uhakiki",
+  "Review complete": "Ukaguzi umekamilika",
+  "Eligible for public research": "Inakubalika kwa utafiti wa umma",
+  "View sources & evidence": "Tazama vyanzo na ushahidi",
+  "‹ Previous": "‹ Iliyotangulia",
+  "Next ›": "Inayofuata ›",
+  "Saved review": "Ukaguzi uliohifadhiwa",
+  "Print report": "Chapisha ripoti",
+  "Supported": "Inaungwa mkono",
+  "Correction needed": "Inahitaji marekebisho",
+  "Unconfirmed": "Haijathibitishwa",
+  "Mixed findings": "Matokeo mchanganyiko",
+  "Not checked": "Haijakaguliwa",
+  "Add sources": "Ongeza vyanzo",
+  "Select check": "Chagua ukaguzi",
+  "Item": "Kipengele",
+  "Corrections needed": "Marekebisho yanahitajika",
+  "Further evidence needed": "Ushahidi zaidi unahitajika",
+  "Supported by supplied evidence": "Inaungwa mkono na ushahidi uliotolewa",
+  "Issues": "Masuala",
+  "Mixed": "Mchanganyiko",
+  "Official link verification": "Uhakiki wa kiungo rasmi",
+  "Public source search": "Utafutaji wa vyanzo vya umma",
+  "Check incomplete. No automatic retry.": "Ukaguzi haukukamilika. Hakuna jaribio la kiotomatiki.",
+  "Check recorded. Reopen this review to check its status.": "Ukaguzi umerekodiwa. Fungua tena kuona hali yake.",
+  "Public source match": "Chanzo cha umma kinalingana",
+  "Not confirmed by this source": "Chanzo hiki hakijathibitisha dai",
+  "No search credit used": "Hakuna mkopo wa utafutaji uliotumika",
+  "Unavailable": "Haipatikani",
+  "No match": "Hakuna kinacholingana",
+  "Source agreement is not proof of truth or authenticity.": "Kulingana na chanzo si uthibitisho wa ukweli au uhalisi.",
+  "One AI planning attempt used.": "Jaribio moja la kupanga kwa AI limetumika.",
+  "uploaded document review": "ukaguzi wa hati iliyopakiwa",
+  "sample evidence review": "ukaguzi wa ushahidi wa sampuli",
+  "QOVARK falcon logo": "Nembo ya falconi ya QOVARK",
+  "Excluded before verification.": "Iliondolewa kabla ya uhakiki.",
+  "Source:": "Chanzo:",
+  "Supplied evidence": "Ushahidi uliotolewa",
+  "Evidence not provided": "Ushahidi haukutolewa",
+  "Close and reopen saved status before trying again.": "Funga kisha fungua hali iliyohifadhiwa kabla ya kujaribu tena.",
+  "ACCOUNT OVERVIEW": "MUHTASARI WA AKAUNTI",
+  "Usage & credits": "Matumizi na krediti",
+  "Details": "Maelezo",
+  "Usage": "Matumizi",
+  "QOVARK · ACCOUNT USAGE": "QOVARK · MATUMIZI YA AKAUNTI",
+  "Your allowances": "Viwango vyako vya matumizi",
+  "Close usage details": "Funga maelezo ya matumizi",
+  "Daily replies": "Majibu ya kila siku",
+  "Fast Chat + TEXTER": "Gumzo la Haraka + TEXTER",
+  "Weekly analysis": "Uchambuzi wa kila wiki",
+  "Successful reports": "Ripoti zilizokamilika",
+  "Report credits": "Krediti za ripoti",
+  "Available balance": "Salio linalopatikana",
+  "Checking account": "Inakagua akaunti",
+  "Usage unavailable": "Matumizi hayapatikani",
+  "Processing unavailable": "Uchakataji haupatikani",
+  "Administrator access": "Ufikiaji wa msimamizi",
+  "Sign in to view usage": "Ingia ili kuona matumizi",
+  "One or more allowances are limited": "Kiwango kimoja au zaidi kimewekewa kikomo",
+  "Allowances available · limited beta": "Viwango vinapatikana · beta yenye mipaka",
+  "Not issued": "Haijatolewa",
+  "Availability confirmed on first submission": "Upatikanaji utathibitishwa wakati wa uwasilishaji wa kwanza",
+  "Successful validated reports use 1 credit.": "Ripoti iliyokamilika na kuthibitishwa hutumia krediti 1.",
+  "Planned daily limit · not active": "Kikomo cha kila siku kilichopangwa · hakijaanza",
+  "Planned weekly limit · not active": "Kikomo cha kila wiki kilichopangwa · hakijaanza",
+  "Not available": "Haipatikani",
+  "No credits available for this account": "Hakuna krediti zinazopatikana kwa akaunti hii",
+  "No reset scheduled": "Hakuna muda wa kuweka upya uliopangwa",
+  "Separate": "Tofauti",
+  "Managed": "Inasimamiwa",
+  "Separate administrator allowance": "Kiwango tofauti cha msimamizi",
+  "Existing access rules apply": "Masharti ya sasa ya ufikiaji yanatumika",
+  "No automatic credit allocation": "Hakuna mgao wa krediti wa moja kwa moja",
+  "Not verified": "Haijathibitishwa",
+  "How credits work": "Jinsi krediti zinavyofanya kazi",
+  "Fast Chat and model-powered TEXTER share daily replies. Checking saved workspace information does not use a model reply when available.": "Gumzo la Haraka na TEXTER inayotumia modeli hushiriki majibu ya kila siku. Kukagua taarifa zilizohifadhiwa hakutumii jibu la modeli inapowezekana.",
+  "Deep Analysis reserves a credit before starting and settles it only after a complete validated report. Failed reports release their reservation. Shared capacity and account eligibility still apply.": "Uchambuzi wa Kina hutenga krediti kabla ya kuanza na kuitumia tu baada ya ripoti kamili kuthibitishwa. Ripoti zikishindwa, krediti iliyotengwa huachiliwa. Uwezo wa pamoja na ustahiki wa akaunti bado vinatumika.",
+  "Allowances reset at the server-provided time. Planned allowances are not available until access is enabled.": "Viwango huwekwa upya wakati uliotolewa na seva. Viwango vilivyopangwa havipatikani hadi ufikiaji uruhusiwe.",
+  "Open usage and credits": "Fungua matumizi na krediti",
+  "Replies unavailable": "Majibu hayapatikani",
+  "Checking allowances…": "Inakagua viwango…",
+  "Checking…": "Inakagua…",
+  "Access unavailable": "Ufikiaji haupatikani",
+  "Refresh": "Onyesha upya",
+  "Checking account usage…": "Inakagua matumizi ya akaunti…",
+  "Usage could not be verified. Refresh to continue.": "Matumizi hayakuweza kuthibitishwa. Onyesha upya ili kuendelea.",
+  "Your account is not eligible for the current limited beta. Your saved work remains available.": "Akaunti yako haistahiki beta hii yenye mipaka. Kazi yako iliyohifadhiwa bado inapatikana.",
+  "No available analysis credit.": "Hakuna krediti ya uchambuzi inayopatikana.",
+  "Your credit is reserved for a report in progress.": "Krediti yako imetengwa kwa ripoti inayoendelea."
+});
+  const smartUi = '#servicesView .tx-intro,#servicesView .tx-guided-steps,#servicesView .tx-review-modes,#servicesView .tx-library-top,#servicesView .tx-library-controls,#servicesView .tx-library-empty,#servicesView .tx-web-unavailable,.tx-guided-dialog > header,.tx-panel > header,.tx-panel > form,.tx-panel > footer,.tx-panel .tx-identity > div > small,.tx-panel .tx-cancel,.tx-panel [data-dock-status]';
+  const usageUi = '.bu-account,.bu-dialog,.bu-badge,.bu-composer-note,.tc-usage';
+  function scopedSwText(clean, element) {
+    if (!(element instanceof Element)) return undefined;
+    const usage = Boolean(element.closest(usageUi));
+    if (!usage && !element.closest(smartUi)) return undefined;
+    if (Object.hasOwn(scopedSw,clean)) return scopedSw[clean];
+    if (element.closest('.tx-library-count')) {
+      let n=clean.match(/^(\d+) (?:review|reviews)(?: of (\d+))?(?: shown)?$/);
+      if(n)return 'Ukaguzi '+n[1]+(n[2]?' kati ya '+n[2]:'')+' umeonyeshwa';
+    }
+    if (usage) {
+      let m=clean.match(/^Open usage and credits: (.+)$/);
+      if(m)return 'Fungua matumizi na krediti: '+(scopedSwText(m[1],element)||m[1]);
+      m=clean.match(/^(\d+) \/ (\d+) replies$/);
+      if(m)return 'Majibu '+m[1]+' / '+m[2];
+      m=clean.match(/^(\d+) reserved · (\d+) used$/);
+      if(m)return 'Zimetengwa '+m[1]+' · Zimetumika '+m[2];
+      m=clean.match(/^(\d+) reserved · used not reported$/);
+      if(m)return 'Zimetengwa '+m[1]+' · Zilizotumika hazijaripotiwa';
+      m=clean.match(/^Resets in (\d+)m$/);
+      if(m)return 'Inawekwa upya baada ya dakika '+m[1];
+      m=clean.match(/^Resets in (\d+)h (\d+)m$/);
+      if(m)return 'Inawekwa upya baada ya saa '+m[1]+' na dakika '+m[2];
+      m=clean.match(/^Resets in (\d+)d (\d+)h$/);
+      if(m)return 'Inawekwa upya baada ya siku '+m[1]+' na saa '+m[2];
+    }
+    return undefined;
+  }
+
+  function translateText(value, language, element) {
     if (!SUPPORTED.has(language) || language === "en") return value;
     const clean = value.trim();
     const pack = language === "sw" ? translations : (extraLanguagePacks[language] || null);
-    const translated = pack ? pack[clean] : undefined;
+    const translated = (language === "sw" ? scopedSwText(clean, element) : undefined) ?? (pack ? pack[clean] : undefined);
     if (!translated) return value;
     const start = value.match(/^\s*/)?.[0] || "";
     const end = value.match(/\s*$/)?.[0] || "";
@@ -20259,7 +20568,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       original = current;
       savedOriginals.set(node, original);
     }
-    const next = translateText(original, uiLanguage);
+    const next = translateText(original, uiLanguage, node.parentElement);
     if (next !== original) {
       lastApplied.set(node, next);
       node.nodeValue = next;
@@ -20284,7 +20593,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       const current = el.getAttribute(attr) || "";
       if (applied[attr] === current) continue;
       if (originals[attr] === undefined || (current !== originals[attr] && current !== applied[attr])) originals[attr] = current;
-      const next = translateText(originals[attr], uiLanguage);
+      const next = translateText(originals[attr], uiLanguage, el);
       if (next !== originals[attr]) {
         applied[attr] = next;
         el.setAttribute(attr, next);

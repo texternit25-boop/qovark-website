@@ -26,7 +26,7 @@ test('resilient boot runs before imports without referencing module-only binding
  assert.ok(boot);
  assert.doesNotMatch(boot,/workspaceCopilot\s*=|mountWorkspaceCopilot\?\./);
  assert.equal((html.match(/workspaceCopilot=window\.mountWorkspaceCopilot/g)||[]).length,1);
- assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261228\.rich-replies"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
+ assert.match(html,/<script src="\.\/workspace-copilot\.js\?v=20261231\.main-visual1"><\/script>[\s\S]*?workspaceCopilot=window\.mountWorkspaceCopilot/);
 });
 test('live states follow observed speech and request lifecycle, not a simulated timer',()=>{
  const js=read('workspace-copilot.js'),css=read('workspace-copilot.css'),html=read('qovark-workspace.html');new vm.Script(js);
@@ -193,11 +193,11 @@ test('HUD has a contrasting visible backdrop without blocking Fast Chat stop or 
  assert.match(css,/textarea,\[contenteditable="true"\]\)\{-webkit-user-select:text;user-select:text\}/);
 });
 
-test('settings header stays anchored, all rows align and Services has its own verification icon',()=>{
+test('settings header stays anchored, rows align and Smart Recheck has its lens',()=>{
  const html=read('qovark-workspace.html'),css=read('workspace-final-polish.css');
  assert.match(css,/#settingsPanel \.settings-header\{position:sticky!important;top:0!important/);
  assert.match(css,/#settingsPanel #aboutSettingsBtn\{margin:0!important/);
- assert.match(html,/id="navServices">\s*<i class="qv-services-icon" aria-hidden="true"><svg/);
+ assert.match(html,/id="navServices">\s*<i class="qv-services-icon" aria-hidden="true"><img[^>]+smart-recheck\.svg/);
  assert.match(html,/data-qovark-desktop-target="services"><i class="qv-services-icon"/);
  assert.match(css,/#hud #hudText\{box-sizing:border-box;font-size:clamp/);
  assert.match(html,/hudText\.innerText = "Listening…"/);

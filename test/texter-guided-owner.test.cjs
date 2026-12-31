@@ -66,7 +66,8 @@ test('one dedicated public evidence area is driven by server eligibility and pre
 test('guided file picker appends source selections up to three and has separately labeled controls',()=>{
  const html=read('qovark-guided-recheck.html');
  assert.match(html,/const next=\[\.\.\.uploadSources\]/);assert.match(html,/if\(next.length>3\)/);
- assert.match(html,/box.setAttribute\('aria-label','Select check '/);
+ assert.match(html,/box.setAttribute\('aria-label',ui\('Select check'\)\+' '/);
+ assert.match(html,/"Select check": "Chagua ukaguzi"/);
  assert.match(html,/name.htmlFor=box.id/);
  for(const x of ['tx-robot-head','tx-robot-arm-left','tx-robot-arm-right','tx-robot-blink'])assert.ok(html.includes(x));
 });

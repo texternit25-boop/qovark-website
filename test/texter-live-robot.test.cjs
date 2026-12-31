@@ -3,16 +3,19 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
-test('TEXTER renders independent articulated layers in both existing robot containers',()=>{
- const js=read('texter.js'),css=read('texter.css'),html=read('qovark-workspace.html');
- assert.equal((js.match(/\$\{robotMarkup\}/g)||[]).length,2);
- for(const layer of ['stage','torso','arm-left','arm-right','head','blink'])assert.ok(js.includes('tx-robot-'+layer));
- assert.match(js,/tx-robot--live" aria-hidden="true"/);
+test('Smart Recheck uses the lens while TEXTER retains the original articulated robot',()=>{
+ const js=read('texter.js'),assistant=read('workspace-copilot.js'),css=read('texter.css'),html=read('qovark-workspace.html');
+ assert.equal((js.match(/\$\{reviewMark\}/g)||[]).length,2);
+ assert.match(js,/class="qv-recheck-mark" src="\.\/smart-recheck\.svg"/);
+ assert.doesNotMatch(js,/\$\{robotMarkup\}/);
+ for(const layer of ['stage','torso','arm-left','arm-right','head','blink'])assert.ok(assistant.includes('tx-robot-'+layer));
+ assert.match(assistant,/tx-robot--live" aria-hidden="true"/);
  assert.match(css,/@supports \(clip-path:polygon/);
  assert.match(css,/background:url\('\.\/texter\.webp'\) no-repeat 0 0\/200% 200%/);
  assert.match(html,/texter\.css\?v=[^"\s]+/);
- assert.match(html,/texter\.js\?v=20261228\.actions/);
+ assert.match(html,/texter\.js\?v=20261231\.main-visual1/);
 });
+
 test('live motion is decorative, controlled by existing states, and respects visibility and reduced motion',()=>{
  const css=read('texter.css'),js=read('texter.js');
  for(const key of ['float','head','arm-left','arm-right','blink','focus','nod','complete','acknowledge'])assert.ok(css.includes('@keyframes tx-mascot-'+key),key);

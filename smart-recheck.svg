@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+<defs><linearGradient id="qv-lens" x1="7" y1="5" x2="55" y2="58" gradientUnits="userSpaceOnUse"><stop stop-color="#00e4ea"/><stop offset=".49" stop-color="#279dfd"/><stop offset="1" stop-color="#9136f4"/></linearGradient></defs>
+<path fill="url(#qv-lens)" fill-rule="evenodd" d="M29 3a26 26 0 0 1 20.65 41.8L61 56.15V61h-5.1L44.6 49.8A26 26 0 1 1 29 3Zm0 5.5a20.5 20.5 0 1 0 0 41 20.5 20.5 0 1 0 0-41Z"/>
+<path fill="url(#qv-lens)" d="m14.6 31 4.2-4.2 7.1 7.1Q36 21 44 18L26 42.5Z"/>
+</svg>
