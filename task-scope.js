@@ -27,9 +27,15 @@
         <label>Category<select name="category"></select></label>
         <label>Requirements<textarea name="requirements" rows="3" maxlength="24000" placeholder="Constraints, audience and priorities"></textarea></label>
         <label>Supporting files<textarea name="files" rows="2" maxlength="8000" placeholder="No files supplied"></textarea></label>
+        <section class="qs-selected-evidence" hidden aria-label="Selected evidence"><strong>Selected evidence</strong><div data-fr-summary></div><small>Original files stay intact. Excluded areas may contain important context.</small></section>
         <label>Expected output<textarea name="output" rows="2" maxlength="4000" placeholder="Describe the deliverable and format" required></textarea></label>
       </div>
       <div role="status"></div>
+      <section class="qs-period-review" hidden aria-label="Reporting period warning">
+        <strong>Review the reporting period</strong>
+        <p data-period-message></p><ul data-period-issues></ul>
+        <div><button type="button" data-period-review>Review selection</button><button type="button" class="qs-action" data-period-continue>Continue with selection</button></div>
+      </section>
       <footer><div class="qs-tools">
         <button type="button" aria-label="Copy" title="Copy"><i class="fa-solid fa-copy" aria-hidden="true"></i><span>Copy</span></button>
         <button type="button" aria-label="Read Aloud" title="Read Aloud"><i class="fa-solid fa-volume-high" aria-hidden="true"></i><span>Read Aloud</span></button>
@@ -37,9 +43,15 @@
     </form>`;
     const app=document.getElementById('appContent');
     app.append(dialog);
+    const fastRecheck=window.QovarkFastRecheck?.mount(api,app);
     const form=dialog.querySelector('form'),status=form.querySelector('[role=status]');
-    const [close,copy,read,save]=form.querySelectorAll('button');
+    const close=form.querySelector('header button'),[copy,read]=form.querySelectorAll('.qs-tools button'),save=form.querySelector('button[type=submit]');
     for(const name of Object.keys(questions))form.elements.category.add(new Option(name,name));
+    const periodPanel=form.querySelector('.qs-period-review');
+    const periodReview=periodPanel.querySelector('[data-period-review]'),periodContinue=periodPanel.querySelector('[data-period-continue]');
+    let preparedSelection=null,preparedSource='',periodApproval=null;
+    const clearPeriod=()=>{periodApproval=null;periodPanel.hidden=true;save.hidden=!!editing?.scope_confirmed_at;};
+    const periodSignature=(task,brief,selection)=>JSON.stringify([api.uid(),task.id,task.revision,brief,selection]);
     let current,owner,editing,saving=false,processing=false,epoch=0,signature='',blockedComposer=false;
     const valid=()=>owner && api.uid()===owner && current && api.active()===current.chat_id;
     const active=()=>valid() && editing && current.id===editing.id && dialog.open;
@@ -56,8 +68,16 @@
     }
     window.visualViewport?.addEventListener('resize',fit);
     window.visualViewport?.addEventListener('scroll',fit);
-    function show(task,brief,source=''){
-      editing=task;
+    function show(task,brief,source='',selection=null,summary=null){
+      editing=task;preparedSelection=selection;preparedSource=source;clearPeriod();
+      const evidence=form.querySelector('.qs-selected-evidence');
+      const savedSummary=summary||task.fast_recheck_summary;
+      evidence.hidden=!savedSummary;
+      const details=evidence.querySelector('[data-fr-summary]');details.replaceChildren();
+      if(savedSummary){
+        const count=document.createElement('p'),fileCount=savedSummary.fileCount??savedSummary.selectedFileCount;count.textContent=(savedSummary.selected??savedSummary.selectedSectionCount)+' of '+(savedSummary.available??savedSummary.availableSectionCount)+' sections selected across '+fileCount+' '+(fileCount===1?'file.':'files.');details.append(count);
+        for(const entry of savedSummary.focus||[]){const item=document.createElement('p');item.textContent=entry.file+': '+entry.references.map(r=>r.section+' ('+r.location+')').join('; ');details.append(item);}
+      }
       const confirmed=!!task.scope_confirmed_at;
       for(const input of form.querySelectorAll('textarea'))input.readOnly=confirmed;
       form.elements.category.disabled=confirmed;
@@ -74,13 +94,16 @@
       api.resize?.();form.querySelector('.qs-body').scrollTop=0;
     }
     function closeDock(){
+      clearPeriod();
       if(dialog.open)dialog.close();
       delete app.dataset.scopeDock;
       if(blockedComposer){const composer=document.getElementById('inputArea');if(composer)composer.inert=false;blockedComposer=false;}
       api.resize?.();
     }
-    function reset(){
-      epoch++;signature='';card.remove();current=null;owner=null;editing=null;
+    function reset(nextOwner=null){
+      const preserve=Boolean(owner&&owner===nextOwner&&api.uid()===owner);
+      epoch++;signature='';card.remove();current=null;owner=null;editing=null;preparedSelection=null;
+      fastRecheck?.reset({preserve});
       closeDock();
       form.reset();status.textContent='';form.querySelector('small').textContent='';
     }
@@ -94,8 +117,38 @@
       catch{status.textContent='Copy unavailable. Select the text to copy it manually.'}
     };
     read.onclick=()=>{if(active())api.speak(plain())};
-    form.onsubmit=async e=>{
-      e.preventDefault();
+    form.addEventListener('input',()=>{if(periodApproval){clearPeriod();status.textContent='Scope changed. Review the reporting period again.';}});
+    const showPeriodWarning=(check,signature)=>{
+      const {outside,uncertain,conflict,issues}=check;
+      const total=preparedSelection.sources.reduce((n,s)=>n+s.sectionIds.length,0),known=new Set(preparedSelection.sources.flatMap(s=>s.sectionIds.map(id=>s.attachmentId+':'+s.sha256+':'+id)));
+      if(!Number.isSafeInteger(outside)||outside<0||!Number.isSafeInteger(uncertain)||uncertain<0||outside+uncertain>total||typeof conflict!=='boolean'||!Array.isArray(issues)||issues.length>8||issues.length!==Math.min(8,outside+uncertain)||new Set(issues.map(i=>i.attachmentId+':'+i.sha256+':'+i.sectionId)).size!==issues.length||issues.some(i=>!known.has(i.attachmentId+':'+i.sha256+':'+i.sectionId)||!['outside','uncertain'].includes(i.kind)))throw Error('Invalid period check');
+      if(!outside&&!uncertain&&!conflict)return false;
+      const copy=[];
+      if(conflict)copy.push('Your objective and requirements specify different reporting periods.');
+      if(outside)copy.push(outside+' selected '+(outside===1?'section appears':'sections appear')+' outside the requested period.');
+      if(uncertain)copy.push(uncertain+' selected '+(uncertain===1?'section has':'sections have')+' an unclear or mixed period.');
+      periodPanel.querySelector('[data-period-message]').textContent=copy.join(' ')+' Review your choices, or deliberately keep them.';
+      // File name and location come from the already inspected selection; no raw text or HTML.
+      const list=periodPanel.querySelector('[data-period-issues]');list.replaceChildren();
+      for(const issue of issues){
+        const label=fastRecheck?.describeReference(issue);
+        if(!label)continue;
+        const row=document.createElement('li');row.textContent=label+' · '+(issue.kind==='outside'?'Outside period':'Period unclear');list.append(row);
+      }
+      if(outside+uncertain>issues.length){const row=document.createElement('li');row.textContent='And '+(outside+uncertain-issues.length)+' more. Review the selection.';list.append(row);}
+      periodApproval=signature;periodPanel.hidden=false;save.hidden=true;status.textContent='Selection has not been saved.';
+      periodReview.focus({preventScroll:true});return true;
+    };
+    periodReview.onclick=()=>{
+      if(!active()||saving||!periodApproval||!fastRecheck)return;
+      const nextTask=editing,brief=values(),source=preparedSource,ticket=epoch;
+      closeDock();
+      fastRecheck.open(nextTask,brief,()=>ticket===epoch&&valid()&&current.id===nextTask.id&&!dialog.open,
+        (prepared,selection,summary)=>show(nextTask,prepared,source,selection,summary),{clearNote:true});
+    };
+    periodContinue.onclick=()=>{if(periodApproval)submitScope(true);};
+    form.onsubmit=e=>{e.preventDefault();submitScope(false);};
+    async function submitScope(deliberate=false){
       if(!active()||saving||editing.scope_confirmed_at)return;
       const brief=values(),{id,revision}=editing,ticket=epoch;
       if(!brief.objective.trim()||!brief.output.trim()){
@@ -103,23 +156,36 @@
       }
       saving=save.disabled=close.disabled=true;
       form.querySelector('.qs-body').inert=true;
-      status.textContent='Saving scope…';
+      const signature=periodSignature(editing,brief,preparedSelection);
+      const bypass=deliberate&&periodApproval===signature;
+      clearPeriod();
+      status.textContent=preparedSelection&&!bypass?'Checking reporting period…':'Saving scope…';
       try{
+        if(preparedSelection&&!bypass){
+          const check=await api.request('/api/workspace/tasks/'+encodeURIComponent(id)+'/fast-recheck/period-review?revision='+revision,{
+            method:'POST',body:JSON.stringify({objective:brief.objective,instructions:brief.requirements,selection:preparedSelection})
+          });
+          if(ticket!==epoch||!active()||signature!==periodSignature(editing,values(),preparedSelection))return;
+          if(check.id!==id||check.revision!==revision)throw Error('Invalid period check');
+          if(showPeriodWarning(check,signature))return;
+        }
+        status.textContent='Saving scope…';
         const {task}=await api.request('/api/workspace/tasks/scope',{
-          method:'POST',body:JSON.stringify({id,revision,brief,ready:true})
+          method:'POST',body:JSON.stringify({id,revision,brief,ready:true,...(preparedSelection?{fastRecheckSelection:preparedSelection}:{})})
         });
         if(ticket!==epoch||!active())return;
         if(task?.id!==id||!task.scope_confirmed_at||!task.scope_brief)throw Error();
         closeDock();onSaved(task);api.toast('Scope brief confirmed');
       }catch(error){
-        if(ticket===epoch)status.textContent=error.status===409?
+        if(ticket===epoch)status.textContent=error.code==='FAST_RECHECK_SELECTION'&&[400,403,409,422].includes(error.status)&&typeof error.payload?.error==='string'?
+          error.payload.error+' Your edits are still here.':error.status===409?
           'This task changed. Copy your edits, then reopen the latest version.':
-          'Scope not saved. Your edits are still here. Check your connection and retry.';
+          'Scope not saved. Your edits and selection are still here. Check your connection and retry.';
       }finally{
         saving=save.disabled=close.disabled=false;
         form.querySelector('.qs-body').inert=false;
       }
-    };
+    }
     create.onclick=async()=>{
       if(!valid()||api.busy()||processing||dialog.open)return;
       if(current.scope_brief)return show(current,current.scope_brief);
@@ -135,13 +201,16 @@
         if(!latest.goal||result.id!==task.id)return;
         const brief=result.source==='fallback'?draft(task,latest):result.brief;
         if(result.source==='fallback'&&result.labels?.length)brief.files=result.labels.join('\n');
-        show({...task,revision:result.revision},brief,result.source);
+        const nextTask={...task,revision:result.revision};
+        if(result.fastRecheckAvailable===true&&fastRecheck){
+          fastRecheck.open(nextTask,brief,()=>ticket===epoch&&valid()&&task.id===current.id&&!dialog.open,(prepared,selection,summary)=>show(nextTask,prepared,result.source,selection,summary));
+        }else show(nextTask,brief,result.source);
       }catch(error){
         if(ticket===epoch)api.toast(error.message||'Could not prepare scope. Please retry.');
       }finally{processing=false;api.hide()}
     };
     function sync(task,uid){
-      if(owner!==uid||current?.id!==task?.id)reset();
+      if(owner!==uid||current?.id!==task?.id)reset(uid);
       owner=uid;current=task;
       if(!valid()||api.busy()){card.remove();signature='';return}
       const turns=api.turns(),last=turns.at(-1);

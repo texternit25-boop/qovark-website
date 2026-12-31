@@ -85,3 +85,16 @@ qovark-tasks button .qs-tick{color:var(--success);margin-left:8px;font-weight:bo
 }
 @media(max-height:365px){#taskScope header small{display:none}#taskScope header{padding-block:2px}}
 @media(prefers-reduced-motion:reduce){#taskScope[open]{animation:none}}
+
+#taskScope .qs-selected-evidence{border:1px solid var(--qs-line);border-radius:12px;padding:12px;margin:0 0 16px;background:var(--qs-control);overflow-wrap:anywhere}
+#taskScope .qs-selected-evidence p{margin:6px 0;color:var(--qs-fg);font-size:13px}
+#taskScope .qs-selected-evidence small{white-space:normal;color:var(--qs-note);font-size:12px}
+
+/* Final selection period warning, at the point of scope confirmation. */
+#taskScope .qs-period-review{flex:none;max-height:42vh;overflow:auto;box-sizing:border-box;margin:8px 18px;padding:10px 12px;border:1px solid #b58c4d;border-radius:12px;background:var(--qs-control);font-size:13px;overflow-wrap:anywhere}
+#taskScope .qs-period-review strong{color:#f2b970}
+#taskScope .qs-period-review p,#taskScope .qs-period-review ul{margin:5px 0}
+#taskScope .qs-period-review ul{padding-inline-start:20px;max-height:95px;overflow:auto}
+#taskScope .qs-period-review>div{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#taskScope .qs-period-review button{border:1px solid var(--qs-line);border-radius:10px;white-space:normal;flex:1 1 auto;padding:6px 10px}
+@media(max-width:540px),(max-height:560px){#taskScope .qs-period-review{margin:6px 10px;padding:8px;max-height:60vh}#taskScope .qs-period-review ul{max-height:60px}}
