@@ -27,12 +27,12 @@
     services.dataset.texter='';
     services.querySelector('.view-title').textContent='Smart Recheck';
     services.querySelector('.view-subtitle')?.remove();
-    // Decorative layers share one original sprite pose; no processing behavior is attached.
-    const robotMarkup='<span class="tx-robot tx-robot--live" aria-hidden="true"><span class="tx-robot-stage"><span class="tx-robot-layer tx-robot-torso"></span><span class="tx-robot-layer tx-robot-arm-left"></span><span class="tx-robot-layer tx-robot-arm-right"></span><span class="tx-robot-layer tx-robot-head"><span class="tx-robot-blink"></span></span></span></span>';
+    // The verification lens is separate from the TEXTER assistant artwork.
+    const reviewMark='<img class="qv-recheck-mark" src="./smart-recheck.svg" alt="" width="24" height="24">';
     const entry=document.createElement('section');
     entry.className='tx-entry';
     entry.innerHTML=`<section class="tx-intro">
-      ${robotMarkup}
+      ${reviewMark}
       <div class="tx-intro-copy"><span class="tx-eyebrow">GUIDED EVIDENCE REVIEW</span>
       <h2>Review before you rely on it.</h2>
       <p>Choose what to check. Review every finding with its evidence.</p><a class="tx-methodology" href="/trust.html" target="_blank" rel="noopener noreferrer">How verification works</a></div>
@@ -76,7 +76,7 @@
     root.setAttribute('aria-labelledby','tx-heading');
     root.innerHTML=`<header><div class="tx-dock-title"><strong id="tx-heading">Smart Recheck</strong><small data-dock-status hidden></small></div>
       <div class="tx-dock-controls"><button class="reader-back-btn" data-minimize aria-label="Minimize Smart Recheck" aria-expanded="true" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M15 5v14"/></svg></button><button class="reader-back-btn" data-close aria-label="Close check" type="button">×</button></div></header>
-      <section><div class="tx-identity">${robotMarkup}
+      <section><div class="tx-identity">${reviewMark}
       <div><h3></h3><small>Simulated credits · No live external research. Source matches show agreement with supplied text only.</small></div></div>
       <div class="tx-history"></div>
       <form><div><input type="file" name="document"></div>
@@ -116,6 +116,7 @@
     guidedTitle.textContent='Smart Recheck';guidedClose.className='tx-guided-back reader-back-btn';guidedClose.type='button';
     guidedClose.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';guidedClose.setAttribute('aria-label','Close guided review');guidedClose.title='Back to Smart Recheck';guidedHeader.append(guidedClose,guidedTitle);guidedDialog.append(guidedHeader);services.append(guidedDialog);
     const guidedPath=path+'/guided',uploadPath=path+'/guided-upload';
+    const guidedLanguage=()=>window.QovarkLocalization?.getLanguage()==='sw'?'sw':'en';
     const savedSampleEntry=document.createElement('button');savedSampleEntry.type='button';savedSampleEntry.className='page-action-btn tx-saved-sample';savedSampleEntry.hidden=true;savedSampleEntry.textContent='View previous guided sample';
     entry.querySelector('.tx-library-top').after(savedSampleEntry);
     let guidedOwner=null,guidedState=null,sampleState=null,uploadState=null,guidedRoute=guidedPath,guidedFrame=null,guidedToken=null,guidedEpoch=0,guidedBusy=false;
@@ -151,7 +152,7 @@
         guidedRoute=route;if(route===uploadPath)uploadState=state;else sampleState=state;guidedState=state;guidedToken=crypto.randomUUID();
         guidedFrame=document.createElement('iframe');guidedFrame.title='Guided Smart Recheck workflow';
         guidedFrame.setAttribute('sandbox','allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox');
-        guidedFrame.src='./qovark-guided-recheck.html?v=20261228.actions';
+        guidedFrame.src='./qovark-guided-recheck.html?v=20261231.main-visual1';
         if(guidedDialog.open)return;
         if(root.open)close();
         guidedDialog.append(guidedFrame);api.suppressAssistant?.();services.scrollTop=0;services.dataset.guidedOpen='true';app.dataset.guidedRecheck='true';guidedDialog.show();guidedClose.focus({preventScroll:true});
@@ -159,11 +160,14 @@
     });
     guidedEntry.onclick=()=>openGuided(guidedState?.mode==='upload'?uploadPath:guidedPath);
     savedSampleEntry.onclick=()=>openGuided(guidedPath);
+    document.addEventListener('qovark:ui-language-changed',()=>{
+      if(guidedFrame&&guidedToken&&guidedDialog.open)guidedFrame.contentWindow.postMessage({type:'qovark-guided-locale',token:guidedToken,language:guidedLanguage()},'*');
+    });
     window.addEventListener('message',async e=>{
       if(!guidedFrame||e.source!==guidedFrame.contentWindow||e.origin!=='null'||!guidedDialog.open||!guidedValid(guidedEpoch,guidedOwner))return;
       const m=e.data||{};
       if(m.type==='qovark-guided-ready'){
-        guidedFrame.contentWindow.postMessage({type:'qovark-guided-init',token:guidedToken,state:guidedState,theme:document.body.classList.contains('dark-theme')?'dark':'light'},'*');return;
+        guidedFrame.contentWindow.postMessage({type:'qovark-guided-init',token:guidedToken,state:guidedState,language:guidedLanguage(),theme:document.body.classList.contains('dark-theme')?'dark':'light'},'*');return;
       }
       if(m.type==='qovark-guided-close'&&m.token===guidedToken){closeGuided();return;}
       if(m.type!=='qovark-guided-request'||m.token!==guidedToken||!Number.isSafeInteger(m.requestId)||guidedBusy||!(guidedRoute===uploadPath?['prepare','plan','run','web','direct']:['plan','run']).includes(m.action))return;

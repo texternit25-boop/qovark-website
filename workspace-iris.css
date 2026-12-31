@@ -1,0 +1,105 @@
+/* QOVARK visual theme. Screen-only, scoped to the existing main-branch
+   workspace. No application state, source text, or status palette is changed. */
+@media screen {
+ body {
+  --qv-iris:#b5a4ff;--qv-tint:rgba(168,143,255,.12);--qv-line:#504278;
+  --qv-action:linear-gradient(108deg,#6947df 0%,#405fd7 100%);
+  --qv-action-hover:linear-gradient(108deg,#5837c6 0%,#324fc0 100%);
+ }
+ body.light-theme {--qv-iris:#5939b6;--qv-tint:#eee9ff;--qv-line:#c9baf0}
+ @media (prefers-color-scheme:light) {
+  body:not(.dark-theme){--qv-iris:#5939b6;--qv-tint:#eee9ff;--qv-line:#c9baf0}
+ }
+ /* Tokens are inherited only by workspace chrome and existing dialogs. */
+ body :is(.top-bar,.bottom-nav,#qovarkDesktopNavModal,#historySidebar,#settingsPanel,
+   #accountProfileOverlay,#profileOverlay,#securityOverlay,#securityScopesModal,
+   #accountOverlay,#registrationPolicyOverlay,#emailVerificationOverlay,#agreementOverlay,
+   #finishOverlay,#voiceModalOverlay,#pagesView,#alertsView,#filesView,#folderOverlayView,
+   #taskScope,.qs-prompt,#deepWorkPage,#taskAnalysisPage,#standaloneAnalysisPage,
+   #servicesView,.tx-panel,.tc-panel,.tc-dock,.bu-account,.bu-dialog,.bu-badge,
+   .qv-picker-dialog,#taskCategoryModal,#reportFormatModal,#reportExportModal,
+   #folderModalOverlay,#redirectModalOverlay,#filePreviewModal,#fileViewerOverlay,
+   #webResearchModal,#qovarkConfirmOverlay,#helpOverlay,#aboutOverlay,.help-detail-overlay,
+   .qovark-language-overlay,.qovark-share-overlay,
+   #reportReaderModal .report-reader-header,#reportReaderModal .report-reader-details,
+   #reportReaderModal .report-reader-actions,#readerReportPreviewLabel) {
+  --accent:var(--qv-iris);--accent-2:var(--qv-iris);--primary:var(--qv-iris);
+  --primary-soft:var(--qv-tint);--bu-accent:var(--qv-iris);--qs-accent:var(--qv-iris);
+  --task-neon:var(--qv-iris);scrollbar-color:var(--qv-line) transparent;
+ }
+ #appContent #welcomeCard {--accent:var(--qv-iris);--primary-soft:var(--qv-tint)}
+ #appContent #welcomeCard .welcome-divider {background:linear-gradient(90deg,var(--qv-iris),#718bfa)!important}
+ :is(#hud,.qovark-export-hud-orbit,.welcome-stationary-hud) {
+  --qv-hud-cyan:var(--qv-iris);--qv-hud-glow:color-mix(in srgb,var(--qv-iris) 20%,transparent);
+ }
+ .tc-panel,.tc-dock {
+  --tc-accent:var(--qv-iris);--tc-soft:var(--qv-tint);--tc-blue:#7054d3;
+  --tc-blue-soft:color-mix(in srgb,var(--qv-iris) 13%,var(--tc-surface));
+ }
+ #appContent .top-bar :is(.icon,.brand-name span) {color:var(--qv-iris)!important}
+ body:is(.dark-theme,.light-theme) #appContent .top-bar .brand-copy .brand-glow {
+  box-shadow:none!important;background:linear-gradient(90deg,var(--qv-iris),#718bfa,transparent)!important;
+ }
+ #readerReportContent .ai-heading,#viewerFileContent .ai-heading {color:var(--qv-iris)}
+ /* Only primary actions use a gradient. Preserve destructive and disabled states. */
+ body :is(.dw-btn.primary-submit,.page-action-btn.accent,.qovark-confirm-primary,
+   .qovark-share-action.primary,.qovark-feedback-submit,.qs-action,.qt-add,.folder-fab,
+   .tx-guided-entry,.tc-approve,#editProfileBtn,#saveProfileBtn,#createFolderConfirmBtn,
+   #confirmRedirectBtn,#confirmPreviewBtn,#viewerAttachDeepBtn,#runWebSearchBtn,
+   #insertResearchToPromptBtn,.main-btn):not(.danger,.destructive,[data-danger],:disabled,
+   [aria-disabled="true"],.btn-disabled,#googleSignInBtn,#logoutBtn,#skipProfileBtn,#logoutBtn2) {
+  background:var(--qv-action)!important;color:#fff!important;border-color:transparent!important;box-shadow:none!important;
+ }
+ @media (hover:hover) {
+  body :is(.dw-btn.primary-submit,.page-action-btn.accent,.qovark-confirm-primary,
+    .qovark-share-action.primary,.qovark-feedback-submit,.qs-action,.qt-add,.folder-fab,
+    .tx-guided-entry,.tc-approve,#editProfileBtn,#saveProfileBtn,#createFolderConfirmBtn,
+    #confirmRedirectBtn,#confirmPreviewBtn,#viewerAttachDeepBtn,#runWebSearchBtn,
+    #insertResearchToPromptBtn,.main-btn):not(.danger,.destructive,[data-danger],:disabled,
+    [aria-disabled="true"],.btn-disabled,#googleSignInBtn,#logoutBtn,#skipProfileBtn,#logoutBtn2):hover {
+   background:var(--qv-action-hover)!important;color:#fff!important;border-color:transparent!important;
+  }
+ }
+ body :is(.dw-btn.primary-submit,.page-action-btn.accent,.qovark-confirm-primary,.qs-action,
+   .qt-add,.tx-guided-entry,.main-btn,.tc-approve):is(:disabled,[aria-disabled="true"],.btn-disabled) {
+  background:var(--surface-2)!important;color:var(--text-muted)!important;
+  border-color:var(--border)!important;box-shadow:none!important;
+ }
+ #qovarkConfirmAccept.danger,#logoutBtn,#logoutBtn2,.recording-mode {
+  /* Existing destructive/recording styles remain authoritative. */
+ }
+ #appContent #inputArea .input-box:focus-within {border-color:var(--qv-iris)!important}
+ #appContent #inputArea .plus-btn {color:var(--qv-iris)!important}
+ #appContent #inputArea .input-tools .tool-btn {
+  color:var(--qv-iris)!important;background:var(--qv-tint)!important;border-color:var(--qv-line)!important;
+ }
+ #appContent #inputArea #actionBtn.send-mode:not(:disabled,[aria-disabled="true"]),
+ .tc-panel .tc-send:not(:disabled,[aria-disabled="true"]) {
+  background:var(--qv-action)!important;border-color:transparent!important;color:#fff!important;
+ }
+ #appContent .qv-services-icon img,.qovark-desktop-nav-grid .qv-services-icon img {display:block;width:20px;height:20px}
+ #appContent #navServices .qv-services-icon img {width:1.12em;height:1.12em}
+ #appContent .bottom-nav #navServices > span:not(.nav-badge) {
+  white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+  line-height:1.15!important;text-align:center;
+ }
+ #servicesView[data-texter] .tx-intro .qv-recheck-mark {
+  grid-area:robot;display:block;width:clamp(72px,10vw,112px);height:auto;aspect-ratio:1;
+  align-self:center;justify-self:center;flex:none;
+ }
+ .tx-identity .qv-recheck-mark {display:block;width:72px;height:72px;object-fit:contain}
+ @media(max-width:899px) {
+  #servicesView[data-texter] .tx-intro .qv-recheck-mark {width:100%;max-width:104px}
+ }
+ @media(max-width:540px) {
+  .bu-account .bu-card .bu-value {
+   font-size:clamp(15px,4.1vw,20px)!important;max-width:clamp(90px,32vw,140px)!important;
+   overflow-wrap:normal!important;word-break:normal!important;line-height:1.2;
+  }
+ }
+ body :is(.top-bar,.bottom-nav,#settingsPanel,#accountProfileOverlay,#securityOverlay,
+   #servicesView,.tx-panel,.tc-panel,#taskScope,#pagesView,#filesView,#taskAnalysisPage,
+   #reportFormatModal,#reportExportModal,.qv-picker-dialog) :focus-visible {
+  outline:2px solid var(--qv-iris);outline-offset:3px;
+ }
+}
