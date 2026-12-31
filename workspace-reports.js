@@ -86,6 +86,39 @@
     const review=get('.task-review');
     const status=review.querySelector('[role=status]');
     const meter=review.querySelector('progress');
+    // Version-bound approval checks stay in the existing report reader.
+    const integrityPanel=document.createElement('section');
+    integrityPanel.className='tr-integrity';
+    integrityPanel.hidden=true;
+    integrityPanel.setAttribute('aria-label','Final approval review');
+    review.insertBefore(integrityPanel,status);
+    const sw=()=>String(window.QovarkLocalization?.getLanguage?.()||document.documentElement.lang).toLowerCase().startsWith('sw');
+    const tr=(en,swText)=>sw()?swText:en;
+    function clearIntegrity(){integrityPanel.hidden=true;integrityPanel.replaceChildren();}
+    function element(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e;}
+    const issueLabel=code=>{
+      const k=String(code).split(':')[0];
+      const labels={
+       missing_requirement:['A required section or item is missing.','Sehemu au kipengele kinachohitajika hakipo.'],
+       structured_output:['The requested table is incomplete.','Jedwali lililoombwa halijakamilika.'],
+       core_arithmetic:['A core calculation does not balance.','Hesabu muhimu hailingani.'],
+       source_figure_conflict:['A figure conflicts with the selected source.','Takwimu inakinzana na chanzo kilichochaguliwa.'],
+       source_evidence_conflict:['Selected sources disagree on a figure.','Vyanzo vilivyochaguliwa vinakinzana kuhusu takwimu.'],
+       known_conflict:['A known contradiction remains unresolved.','Tofauti iliyobainishwa bado haijatatuliwa.'],
+       core_unconfirmed:['A core finding is unconfirmed.','Tokeo muhimu halijathibitishwa.'],
+       unmarked_unresolved:['Move the unresolved finding to Needs Review or correct it.','Hamishia tokeo lisilotatuliwa kwenye Yanayohitaji ukaguzi au ulisahihishe.'],
+       stale_basis:['The confirmed scope or evidence changed.','Wigo uliothibitishwa au ushahidi umebadilika.'],
+       selection_unverified:['The selected sections could not be verified. Reopen Fast Recheck.','Sehemu zilizochaguliwa hazikuweza kuhakikiwa. Fungua tena Fast Recheck.'],
+       evidence_unverified:['The original evidence could not be verified.','Ushahidi wa awali haukuweza kuhakikiwa.'],
+       missing_evidence:['A required supporting file is missing.','Faili muhimu ya ushahidi haipo.'],
+       incomplete_marker:['An unfinished placeholder remains.','Alama ya sehemu ambayo haijakamilika bado ipo.'],
+       open_fence:['A code block is not closed.','Kipande cha msimbo hakijafungwa.'],
+       empty:['The draft is too short.','Rasimu ni fupi sana.'],
+       structure_limit:['The report has too many sections to check safely.','Ripoti ina sehemu nyingi mno kukaguliwa kwa usalama.'],
+       scope_limit:['The confirmed requirements exceed the check limit. Shorten the scope.','Mahitaji yaliyothibitishwa yanazidi kikomo cha ukaguzi. Fupisha wigo.'],
+       finding_limit:['Too many saved findings to check safely.','Matokeo yaliyohifadhiwa ni mengi mno kukaguliwa kwa usalama.']
+      };return (labels[k]||['This item needs review.','Kipengele hiki kinahitaji ukaguzi.'])[sw()?1:0];
+    };
     function placeActions(taskReader){
       // Swap the contents of the existing reader toolbar. Keep the original nodes
       // and their listeners for standalone reports, including the Analyst workflow.
@@ -165,6 +198,7 @@
     function note(text) { status.textContent=text; }
     function resetForms() {
       expandTools(false);
+      clearIntegrity();
       meter.hidden=true;
       revision.reset();
       revision.hidden=true;
@@ -228,7 +262,7 @@
       editButton.disabled=!canEdit()||manualSaving||!manual.hidden;
       reviseButton.hidden=!api.processing;
       reviseButton.disabled=pending || !api.processing || !manual.hidden;
-      approveButton.disabled=pending;
+      approveButton.disabled=pending||approvePending||!manual.hidden;
       if(canApprove()){
         if(!approveButton.isConnected) reviseButton.after(approveButton);
       } else {
@@ -477,7 +511,7 @@
 
     editButton.onclick=()=>{
       if(!canEdit()||manualSaving||submitting||approvePending)return;
-      expandTools(false); revision.hidden=true;
+      expandTools(false); revision.hidden=true;clearIntegrity();
       manualRequest=null; manualInput.value=state.report.content;
       manual.hidden=false; showActions(); manualInput.focus();
     };
@@ -514,29 +548,99 @@
       revision.hidden=!revision.hidden;
       if(!revision.hidden)revision.elements.correction.focus();
     };
-    approveButton.onclick=async()=>{
-      if (!current(state.epoch)||!canApprove()||approveButton.disabled||approvePending) return;
-      const epoch=state.epoch, selection=state.selection, number=state.version;
-      expandTools(false);
-      revision.hidden=true;
-      const confirmed=await api.confirm('Save version '+number+' as an approved final report?',{
-        title:'Approve Final Report', confirmText:'Approve version '+number
-      });
+    async function submitApproved(info,reviewed,included,epoch,selection,number){
+      if(!current(epoch)||selection!==state.selection||!canApprove()||approvePending)return;
+      const confirmed=await api.confirm(
+        included.length?tr('Approve this version with the selected unverified findings visibly marked?','Uidhinishe toleo hili pamoja na matokeo yaliyochaguliwa ambayo yatawekewa onyo?'):
+          tr('Save version '+number+' as an approved final report?','Hifadhi toleo '+number+' kama ripoti ya mwisho iliyoidhinishwa?'),
+        {title:tr('Approve Final Report','Idhinisha ripoti ya mwisho'),confirmText:tr('Approve version '+number,'Idhinisha toleo '+number)});
       if(!confirmed||!current(epoch)||selection!==state.selection||!canApprove()||approvePending)return;
       approvePending=approveButton.disabled=true;
-      try {
-        await api.request(endpoint()+'/'+number+'/approve',{method:'POST',body:JSON.stringify({confirmApproval:true})});
-        if (!current(epoch)) return;
-        if(selection!==state.selection) { changed(); await load(); return; }
-        state.kind='final';
-        changed();
-        await load(number);
-        if(current(epoch)) note('Version '+number+' approved and saved.');
-      } catch (error) {
-        if(current(epoch)&&selection===state.selection)note(error.message || 'Could not confirm approval.');
-      } finally {
-        if (current(epoch)&&selection===state.selection){approvePending=false;showActions();}
+      try{
+        await api.request(endpoint()+'/'+number+'/approve',{method:'POST',body:JSON.stringify({
+          confirmApproval:true,fingerprint:info.fingerprint,reviewed,included,confirmUnresolved:included.length>0
+        })});
+        if(!current(epoch))return;
+        if(selection!==state.selection){changed();await load();return;}
+        clearIntegrity();state.kind='final';changed();await load(number);
+        if(current(epoch))note(tr('Version '+number+' approved and saved.','Toleo '+number+' limeidhinishwa na kuhifadhiwa.'));
+      }catch(error){
+        if(current(epoch)&&selection===state.selection){
+          clearIntegrity();note(tr('Approval was not confirmed. Reopen the check or view Final Reports.','Idhini haijathibitishwa. Fungua ukaguzi tena au uone ripoti za mwisho.'));
+        }
+      }finally{if(current(epoch)&&selection===state.selection){approvePending=false;showActions();}}
+    }
+    function presentIntegrity(info,epoch,selection,number){
+      clearIntegrity();integrityPanel.hidden=false;
+      const title=element('strong',tr('Before final approval','Kabla ya idhini ya mwisho'));
+      integrityPanel.append(title,element('p',tr('The working draft remains available. Only confirmed requirements are checked here; factual accuracy still needs your review.',
+        'Rasimu bado inapatikana. Mahitaji yaliyothibitishwa pekee yanakaguliwa hapa; usahihi wa taarifa bado unahitaji ukaguzi wako.')));
+      const blockers=Array.isArray(info.blockers)?info.blockers:[];
+      if(blockers.length){
+        const list=element('ul');for(const b of blockers){
+          const li=element('li',issueLabel(b.code));
+          if(String(b.code).startsWith('missing_requirement'))li.append(' '+String(b.message||'').slice(0,220));
+          list.append(li);
+        }integrityPanel.append(list);
       }
+      const reviews=[],choices=[];
+      if(!blockers.length){
+        for(const r of info.review||[]){
+          const label=element('label'),box=element('input');box.type='checkbox';box.value=r.id;
+          const reviewText=r.kind==='objective'?tr('Objective: ','Lengo: ')+r.text:
+              r.kind==='calculation'?tr('Check the calculation, units and reporting periods.','Kagua hesabu, vipimo na vipindi vya taarifa.'):
+              r.kind==='quality'?tr('The existing quality check did not confirm this draft. Review its claims and sources.','Ukaguzi wa awali haukuthibitisha rasimu hii. Kagua madai na vyanzo vyake.'):
+              r.kind==='source'?tr('Check supporting evidence that the local checker could not read completely.','Kagua ushahidi ambao mfumo wa ndani haukuweza kuusoma kikamilifu.'):r.text;
+            label.append(box,element('span',tr('I checked: ','Nimekagua: ')+String(reviewText)));
+          integrityPanel.append(label);reviews.push(box);
+        }
+        if(info.optional?.length&&info.warningFormatRestricted){
+          integrityPanel.append(element('p',tr('Unverified findings are excluded. This export format cannot preserve their warning.',
+            'Matokeo yasiyothibitishwa yameondolewa. Aina hii ya faili haiwezi kuhifadhi onyo lake.')));
+        }else if(info.optional?.length){
+          integrityPanel.append(element('p',tr('Unverified findings are excluded by default. Select only if you want them included with a visible warning.',
+            'Matokeo yasiyothibitishwa yanaondolewa kwa kawaida. Chagua tu ikiwa unataka yajumuishwe pamoja na onyo linaloonekana.')));
+          for(const r of info.optional){
+            const label=element('label'),box=element('input');box.type='checkbox';box.value=r.id;
+            const labelText=r.status==='discrepancy'?tr('Include unresolved discrepancy: ','Jumuisha tofauti isiyotatuliwa: '):tr('Include as unverified: ','Jumuisha kama halijathibitishwa: ');
+            const excerpt=String(r.text).replace(/^#{1,6}\s+[^\n]*\n?/,'').trim().slice(0,200);
+            label.append(box,element('span',labelText+excerpt));
+            integrityPanel.append(label);choices.push(box);
+          }
+        }
+      }
+      const controls=element('div');controls.className='tr-integrity-actions';
+      const back=element('button',tr('Back to draft','Rudi kwenye rasimu'));back.type='button';back.className='page-action-btn';
+      back.onclick=()=>{clearIntegrity();approveButton.focus();};controls.append(back);
+      if(!blockers.length){
+        const next=element('button',tr('Continue to approval','Endelea kuidhinisha'));next.type='button';next.className='page-action-btn accent';
+        const ready=()=>{next.disabled=reviews.some(b=>!b.checked);};
+        for(const box of reviews)box.onchange=ready;ready();
+        next.onclick=()=>{if(next.disabled)return;return submitApproved(info,reviews.filter(b=>b.checked).map(b=>b.value),
+          choices.filter(b=>b.checked).map(b=>b.value),epoch,selection,number);};
+        controls.append(next);
+      }
+      integrityPanel.append(controls);back.focus();
+    }
+    approveButton.onclick=async()=>{
+      if(!current(state.epoch)||!canApprove()||approveButton.disabled||approvePending)return;
+      const epoch=state.epoch,selection=state.selection,number=state.version;
+      expandTools(false);revision.hidden=true;clearIntegrity();
+      approvePending=approveButton.disabled=true;
+      note(tr('Checking this version…','Inakagua toleo hili…'));
+      try{
+        const {integrity:info}=await api.request(endpoint()+'/'+number+'/integrity');
+        if(!current(epoch)||selection!==state.selection)return;
+        if(!info?.fingerprint)throw Error('No validation');
+        note('');approvePending=false;showActions();
+        if(info.blockers?.length||info.review?.length||info.optional?.length){
+          presentIntegrity(info,epoch,selection,number);return;
+        }
+        await submitApproved(info,[],[],epoch,selection,number);
+      }catch{
+        if(current(epoch)&&selection===state.selection)note(tr('Could not check this draft. Your saved work is unchanged.',
+          'Rasimu haikuweza kukaguliwa. Kazi yako iliyohifadhiwa haijabadilika.'));
+      }finally{if(current(epoch)&&selection===state.selection){approvePending=false;showActions();}}
     };
 
     revision.onsubmit=async event=>{
