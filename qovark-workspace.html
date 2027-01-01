@@ -14264,8 +14264,17 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     reader.classList.add('active');
   }
 
+  function unlockListedWorkspaceItem(id,kind) {
+    requestPinAccess({reason:"open this protected item",alwaysVerify:true,onSuccess:async()=>{
+      await loadPxxlWorkspace({quiet:true});
+      const item=(kind==="report"?myPagesData:myFilesData).find(x=>String(x.id)===String(id));
+      if(!item || item.pin_locked){showToast("This item could not be unlocked. Refresh and try again.");return;}
+      if(kind==="report")showReportReader(item);else await openFileViewer(item);
+    }});
+  }
   function openReportReader(page) {
     if (!page) return;
+    if(page.pin_locked){unlockListedWorkspaceItem(page.id,"report");return;}
     const show = () => showReportReader(page);
     if (page.is_secured || page.secured || texterSecurityScopes.pages || texterSecurityScopes.reports) {
       requestPinAccess({ reason: `open the protected report “${page.title || "report"}”`, alwaysVerify: true, onSuccess: show });
@@ -14841,6 +14850,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
         if (isDeepSelected) div.classList.add('deep-selected');
       }
       div.addEventListener('click', e => {
+        if(item.pin_locked){unlockListedWorkspaceItem(item.id,"file");return;}
         if (isSelectingFilesForDeepWork && item.type === 'file' && !e.target.classList.contains('fa-ellipsis-vertical')) {
           toggleDeepFileSelection(item);
           return;
@@ -14928,28 +14938,22 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     return template.innerHTML;
   }
 
-  // Revisiting a file should not re-download its preview. Protected files are never cached,
-  // so a locked PIN always applies; entries are per account, expire after 5 minutes, max 8.
-  const qovarkPreviewCache = new Map();
+  // Revalidate each preview against current server protection; never reuse cached content.
+  const qovarkPreviewCache = new Map(); // Legacy entries are cleared on lock; previews are no longer cached.
   async function qovarkFetchStoredPreview(item, page = 1) {
     const user = auth.currentUser;
     if (!user) throw new Error("Sign in to preview this saved file.");
     const startPage = Math.max(1, Number.parseInt(String(page || 1), 10) || 1);
-    const cacheKey = item.is_secured ? "" : [user.uid, item.id, item.size || "", item.status || "", startPage].join("|");
-    const cached = cacheKey && qovarkPreviewCache.get(cacheKey);
-    if (cached && Date.now() - cached.at < 300000) return JSON.parse(JSON.stringify(cached.value));
+    const epoch = qovarkPinEpoch; // Always reauthorize against the current document state.
     const headers = { Authorization:"Bearer "+await user.getIdToken() };
     if (texterSecurityPin) headers["x-security-pin"] = texterSecurityPin;
-    const response = await fetch(`${PXXL_BASE}/api/documents/${encodeURIComponent(item.id)}/preview?sourceIndex=0&page=${startPage}`,{headers});
+    const response = await fetch(`${PXXL_BASE}/api/documents/${encodeURIComponent(item.id)}/preview?sourceIndex=0&page=${startPage}`,{headers,cache:"no-store"});
     if (!response.ok) {
       let detail=""; try { detail=(await response.json()).error||""; } catch {}
       throw new Error(detail || (response.status===403 ? "Unlock this protected file, then try again." : "QOVARK could not retrieve the saved file contents."));
     }
     const value = await response.json();
-    if (cacheKey && value && typeof value === "object") {
-      qovarkPreviewCache.set(cacheKey, { at: Date.now(), value: JSON.parse(JSON.stringify(value)) });
-      while (qovarkPreviewCache.size > 8) qovarkPreviewCache.delete(qovarkPreviewCache.keys().next().value);
-    }
+    if (auth.currentUser?.uid !== user.uid || epoch !== qovarkPinEpoch) throw new Error("Workspace access changed. Reopen this file.");
     return value;
   }
 
@@ -16032,6 +16036,41 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   let texterGoogleAccessToken = null;
   let texterPinMode = "verify";
   let texterSecurityPin = null;
+  let qovarkPinEpoch = 0, qovarkPinTimer = null;
+  const qovarkPinStreams = new Set();
+  // PINs remain in memory only. The server verifies the PIN on every protected
+  // request; this shorter client lifetime is not a server authorization grant.
+  function clearWorkspacePin({purgeStored=true,refresh=true}={}) {
+    texterSecurityPin = null;
+    ++qovarkPinEpoch;
+    clearTimeout(qovarkPinTimer); qovarkPinTimer = null;
+    qovarkPreviewCache.clear();
+    for(const controller of qovarkPinStreams)controller.abort();
+    qovarkPinStreams.clear();
+    const uid = auth.currentUser?.uid;
+    if (uid && purgeStored) {
+      try {
+        localStorage.removeItem("qovark_offline_workspace_v1__"+uid);
+        localStorage.removeItem("qovark_offline_workspace_v2__"+uid);
+      } catch {}
+    }
+    myPagesData = []; myFilesData = [];
+    if (activeReaderPage) {
+      activeReaderPage = null;
+      document.getElementById("reportReaderModal")?.classList.remove("active");
+      for (const id of ["readerReportContent","readerReportTitle","readerReportSummary","readerOverviewSource"])
+        document.getElementById(id)?.replaceChildren();
+    }
+    if (activeViewedFile) {
+      closeFileViewer(); activeViewedTextContent = "";
+      document.getElementById("viewerFileContent")?.replaceChildren();
+      document.getElementById("viewerFileTitle")?.replaceChildren();
+    }
+    window.dispatchEvent(new CustomEvent("qovark-workspace-locked",{detail:{uid}}));
+    if (refresh && uid && qovarkIsOnline()) setTimeout(()=>{
+      if(auth.currentUser?.uid===uid) loadPxxlWorkspace({quiet:true}).catch(()=>{});
+    },0);
+  }
   let texterAppWasBackgrounded = false;
   let pendingPinContinuation = null;
   let pinOnboardingFlow = false;
@@ -16044,7 +16083,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   let texterSecurityScopes = { ...defaultSecurityScopes };
   onAuthStateChanged(auth, user => {
     const nextUid = user?.uid || null;
-    if (!user) texterSecurityPin = null;
+    if (!user) clearWorkspacePin();
   });
 
   function pxxlErrorMessage(data, status) {
@@ -16052,7 +16091,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   }
 
   async function pxxlRequest(path, options = {}) {
-    const user = auth.currentUser;
+    const user = auth.currentUser, pinEpoch = qovarkPinEpoch;
     // securityPin is a client-only override used for the first verification request.
     // It is removed before fetch so it is never sent as an unknown RequestInit option.
     const { securityPin, onSnapshot, ...fetchOptions } = options;
@@ -16070,20 +16109,32 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     }
     const context=window.QovarkFeedback?.contextFor(path)||"general";
     let response;
-    try{response=await fetch(`${PXXL_BASE}${path}`,{...fetchOptions,headers});}
-    catch(error){if(error?.name==="AbortError")throw error;throw window.QovarkFeedback?.asError(error,{context,network:true,offline:!qovarkIsOnline()})||error;}
+    const streamController=onSnapshot?new AbortController():null;
+    if(streamController){
+      if(fetchOptions.signal?.aborted)streamController.abort();
+      else fetchOptions.signal?.addEventListener("abort",()=>streamController.abort(),{once:true});
+      fetchOptions.signal=streamController.signal;qovarkPinStreams.add(streamController);
+    }
+    try{response=await fetch(`${PXXL_BASE}${path}`,{...fetchOptions,headers,cache:"no-store"});}
+    catch(error){if(streamController)qovarkPinStreams.delete(streamController);if(error?.name==="AbortError")throw error;throw window.QovarkFeedback?.asError(error,{context,network:true,offline:!qovarkIsOnline()})||error;}
     const type = response.headers.get("content-type") || "";
     if (response.ok && onSnapshot && type.includes("text/event-stream")) {
-      return readDeepAnalysisSse(response,(event,value)=>{
-        if(event==="snapshot")onSnapshot(value);
-      },fetchOptions.signal);
+      try {
+        if(auth.currentUser?.uid!==user?.uid||pinEpoch!==qovarkPinEpoch)throw new Error("Workspace access changed.");
+        return await readDeepAnalysisSse(response,(event,value)=>{
+          if(event==="snapshot"&&auth.currentUser?.uid===user?.uid&&pinEpoch===qovarkPinEpoch)onSnapshot(value);
+        },fetchOptions.signal);
+      } finally {if(streamController)qovarkPinStreams.delete(streamController);}
     }
+    if(streamController)qovarkPinStreams.delete(streamController);
     let data={};
     try{data=type.includes("application/json")?await response.json():{message:await response.text()};}catch(error){if(response.ok)throw window.QovarkFeedback?.asError({code:"QOVARK_RESPONSE_INVALID"},{context})||new Error("The response could not be verified.");}
 
+    if (auth.currentUser?.uid !== user?.uid || pinEpoch !== qovarkPinEpoch)
+      throw new Error("Workspace access changed. Reopen this view.");
     if (!response.ok) {
       if (data?.code === "PIN_INVALID") {
-        texterSecurityPin = null;
+        clearWorkspacePin();
       }
       const message = response.status === 423
         ? (data?.message || data?.error || "Security PIN temporarily locked after repeated incorrect attempts. Try again after the 15-minute lockout.")
@@ -16798,6 +16849,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       }
       if (auth.currentUser?.uid !== pinUid) return;
       texterSecurityPin = pin;
+      ++qovarkPinEpoch; clearTimeout(qovarkPinTimer);
+      qovarkPinTimer = setTimeout(clearWorkspacePin,5*60*1000);
       const chosen = pendingOnboardingScopes;
       pendingOnboardingScopes = null;
       if (isCreating && pinOnboardingFlow && chosen) {
@@ -16820,7 +16873,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       else if (wasOnboarding) finishPinOnboarding();
     } catch (error) {
       errorEl.textContent = feedbackMessage(error,"pin","Could not save or verify the Security PIN.");
-      if (error.status === 423) texterSecurityPin = null;
+      if (error.status === 423) clearWorkspacePin();
     } finally { button.disabled = false; }
   }
 
@@ -17008,9 +17061,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       texterAppWasBackgrounded = true;
+      if (texterSecurityPin) clearWorkspacePin();
       if (qovarkAppLockEnabled()) {
         try { localStorage.setItem("texter_app_was_backgrounded", "true"); } catch {}
-        texterSecurityPin = null;
+        clearWorkspacePin();
         showQovarkAppLockShield();
         // Clear an interrupted PIN dialog so it cannot overlap the resume lock.
         const interruptedPinModal = document.getElementById("texterPinOverlay");
@@ -17098,7 +17152,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     try { localStorage.setItem(securityScopesCacheKey(uidAtStart), JSON.stringify(texterSecurityScopes)); } catch {}
     writeCachedProfile(uidAtStart, { ...texterProfile, security_scopes: texterSecurityScopes });
     applyCachedProfileToUI(userAtStart, texterProfile);
-    if (texterProfile.has_pin === false) texterSecurityPin = null;
+    if (texterProfile.has_pin === false && texterSecurityPin) clearWorkspacePin();
     refreshSecuritySummary();
     return texterProfile;
   }
@@ -17129,6 +17183,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   }
 
   function mapPxxlPage(page) {
+    if (page.pin_locked) return {id:page.id,title:"Protected report",fileName:"Protected report",
+      status:"in-progress",sourceStatus:"protected",is_secured:true,pin_required:true,pin_locked:true};
     const rawStatus = String(page.status || "queued").toLowerCase();
     const statusMap = { queued: "in-progress", processing: "in-progress", ai_completed: "ready", in_review: "in-progress", verified: "ready", completed: "ready", failed: "failed" };
     const created = page.created_at ? new Date(page.created_at).getTime() : Date.now();
@@ -17137,24 +17193,37 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     return { ...page, id: page.id, sourceStatus: rawStatus, title: page.file_name || page.source_file_name || page.title || "Untitled report", fileName: page.file_name || page.source_file_name || page.title || "Workspace file", category: page.category || "Research & Docs", status: mappedStatus, createdAt: created, submittedAt: formatRelativeTime(created), etaText, durationText: page.duration_seconds ? `${Math.round(page.duration_seconds / 60)} mins` : (mappedStatus === "ready" ? "Ready" : "Processing"), outputFormat: page.output_format || page.outputFormat || "pdf", is_secured: Boolean(page.is_secured || page.secured || page.secure_document || page.secureDocument), executive_summary: page.executive_summary || page.summary || page.overview || page.document_overview || "", file_url: page.file_url || page.download_url || page.output_url || page.export_url || "", content: rawStatus === "failed" ? "" : (page.final_report || page.content || ""), prompt: page.user_instructions || page.instructions || page.prompt || page.description || "" };
   }
 
-  function offlineWorkspaceCacheKey(uid) { return `qovark_offline_workspace_v1__${uid}`; }
+  function offlineWorkspaceCacheKey(uid) { return `qovark_offline_workspace_v2__${uid}`; }
+  function purgeLegacyWorkspaceSnapshots() {
+    try {
+      for(let i=localStorage.length-1;i>=0;i--){
+        const key=localStorage.key(i);
+        if(key?.startsWith("qovark_offline_workspace_v1__"))localStorage.removeItem(key);
+      }
+    } catch {}
+  }
+  purgeLegacyWorkspaceSnapshots();
+  function canCacheWorkspaceMetadata(item) {
+    return !item.pin_required && !item.pin_locked && !item.is_secured &&
+      !["pages","reports","files","deepWork"].some(k=>texterSecurityScopes[k]);
+  }
   function saveOfflineWorkspaceSnapshot(uid) {
     if (!uid) return;
     const snapshot = {
-      pages: myPagesData.map(page => ({
+      pages: myPagesData.filter(canCacheWorkspaceMetadata).map(page => ({
         id: page.id, title: page.title, fileName: page.fileName, category: page.category,
         status: page.status, submittedAt: page.submittedAt, createdAt: page.createdAt,
         etaText: page.etaText, durationText: page.durationText, outputFormat: page.outputFormat,
         is_secured: Boolean(page.is_secured), content: "", executive_summary: "", prompt: "", file_url: "", offlineMetadataOnly: true
       })),
-      files: myFilesData.map(file => ({
+      files: myFilesData.filter(canCacheWorkspaceMetadata).map(file => ({
         id: file.id, type: file.type, subType: file.subType, name: file.name,
         parentId: file.parentId || null, size: file.size || "Saved item", date: file.date || "Saved",
         status: file.status || "", mime_type: file.mime_type || "", offlineMetadataOnly: true
       })),
       alerts: myAlertsData.map(alert => ({
-        id: String(alert.id || ""), title: String(alert.title || "Workspace update").slice(0, 100),
-        desc: String(alert.desc || "Your workspace has an update.").slice(0, 180),
+        id: String(alert.id || ""), title: "Workspace update",
+        desc: "Open Alerts to check this update.",
         duration: String(alert.duration || ""), unread: Boolean(alert.unread),
         createdAt: Number(alert.createdAt || Date.now()), cachedOffline: true
       })),
@@ -17164,6 +17233,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
   }
   function restoreOfflineWorkspaceSnapshot(uid) {
     if (!uid) return false;
+    purgeLegacyWorkspaceSnapshots();
     try {
       const snapshot = JSON.parse(localStorage.getItem(offlineWorkspaceCacheKey(uid)) || "null");
       if (!snapshot || typeof snapshot !== "object") return false;
@@ -17186,7 +17256,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       if (auth.currentUser?.uid !== uidAtStart) return;
       const folders = Array.isArray(data.folders) ? data.folders : [];
       const files = Array.isArray(data.files) ? data.files : [];
-      const nextPages = files.filter(x => QOVARK_REPORT_STATUSES.includes(String(x.status || '').toLowerCase())).map(mapPxxlPage);
+      const nextPages = files.filter(x => (x.pin_locked && x.kind==="report") || QOVARK_REPORT_STATUSES.includes(String(x.status || '').toLowerCase())).map(mapPxxlPage);
       const newlyReady = nextPages.filter(page => page.status === 'ready' && previousPageStates.get(String(page.id)) === 'in-progress');
       myPagesData = nextPages;
       // Sending a saved file to Deep Analysis makes the backend add a second documents row (the report job)
@@ -17215,6 +17285,8 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       myFilesData = [
         ...folders.map(f => ({ id: f.id, type: "folder", name: f.name, parentId: f.parent_id || null, created_at: f.created_at })),
         ...filesForList.map(f => {
+          if(f.pin_locked)return {id:f.id,type:"file",name:"Protected item",parentId:null,
+            is_secured:true,pin_required:true,pin_locked:true};
           const source = Array.isArray(f.source_files) ? f.source_files[0] : null;
           const fileName = source?.file_name || source?.filename || f.file_name || f.title || "Document";
           const fileSize = source?.size || source?.size_bytes || f.size || 0;
@@ -17225,7 +17297,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
             source_type:f.source_type,status:f.status,file_url:f.file_url||f.download_url||f.signed_url||f.storage_url||"",
             mime_type:source?.mime_type||source?.content_type||f.mime_type||f.content_type||"",
             storage_path:f.storage_path||"",storage_bucket:f.storage_bucket||source?.storage_bucket||"contracts_bucket",
-            source_files:Array.isArray(f.source_files)?f.source_files:[],is_secured:Boolean(f.is_secured||f.secured||f.secure_document)
+            source_files:Array.isArray(f.source_files)?f.source_files:[],is_secured:Boolean(f.is_secured||f.secured||f.secure_document),pin_required:Boolean(f.pin_required)
           };
         })
       ];
@@ -18646,7 +18718,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     workEl("briefFormat").value = "pdf";
     resetDeepAnalysisDraft();
     texterProfile = null; texterWorkspaceLoaded = false; texterAlertsLoaded = false;
-    texterSecurityPin = null; texterGoogleAccessToken = null;
+    clearWorkspacePin({purgeStored:false,refresh:false}); texterGoogleAccessToken = null;
     texterSecurityScopes = { ...defaultSecurityScopes };
     if (identityChanged) {
       // Workspace navigation preferences are device-wide legacy keys; discard them
@@ -18700,7 +18772,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
       stopQovarkChatHistorySync();
       hideQovarkAppLockShield();
       texterProfile = null; texterWorkspaceLoaded = false; texterAlertsLoaded = false;
-      texterSecurityPin = null;
+      clearWorkspacePin();
       if (accountBtn) accountBtn.innerHTML = '<i class="qv-local-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></i>';
       document.getElementById("historyAccountStatus").textContent = "Sign in to sync chats across devices.";
       returnToGuestFastChat(identityChanged);

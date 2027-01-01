@@ -1,6 +1,5 @@
-// Regression tests for the desktop Files preview: it must not reload when the same file is
-// selected again, must keep the open file highlighted when the list is rebuilt by a workspace
-// refresh, and must not re-download recent previews (never for protected files).
+// Regression tests for the desktop Files preview: keep the open file highlighted on reselect,
+// but reauthorize each stored preview request and discard responses after a lock or account change.
 // Run with: node --test test/files-preview.test.cjs
 const fs = require("node:fs");
 const path = require("node:path");
@@ -10,34 +9,55 @@ const { test } = require("node:test");
 const html = fs.readFileSync(path.join(__dirname, "..", "qovark-workspace.html"), "utf8");
 const part = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i + a.length); assert.ok(i >= 0 && j > i, "source markers not found: " + a); return html.slice(i, j); };
 
-test("saved-file previews are cached per account, never for protected files, and stay bounded", async () => {
+test("stored previews reauthorize, never reuse protected data, and discard stale responses", async () => {
   const code = part("  const qovarkPreviewCache = new Map();", "  async function qovarkFetchLocalPreview(");
-  let fetches = 0, uid = "u1";
+  let fetches = 0, uid = "u1", secured = false, hold = null, entered = null;
   const ctx = vm.createContext({
-    auth: { get currentUser() { return { uid, getIdToken: async () => "token" }; } },
-    PXXL_BASE: "https://api.example.invalid", texterSecurityPin: "",
-    fetch: async () => { fetches++; return { ok: true, json: async () => ({ kind: "text", text: "n" + fetches, pages: ["p1"] }) }; },
+    auth: { get currentUser() { return { uid, getIdToken: async () => uid }; } },
+    PXXL_BASE: "https://api.example.invalid", texterSecurityPin: "", qovarkPinEpoch: 0,
+    fetch: async (_url, options) => {
+      fetches++;
+      assert.equal(options.cache, "no-store", "no intermediary/browser cache");
+      const authorized = options.headers.Authorization === "Bearer u1";
+      const unlocked = !secured || options.headers["x-security-pin"] === "1234";
+      const response = !authorized ? {ok:false,status:404,json:async()=>({error:"Not found"})}
+        : !unlocked ? {ok:false,status:403,json:async()=>({error:"PIN required"})}
+        : {ok:true,json:async()=>({kind:"text",text:"n"+fetches,pages:["p1"]})};
+      if (hold) { entered(); await hold; }
+      return response;
+    },
     encodeURIComponent, Date, Error, Math, Number, String, Map, JSON
   });
   vm.runInContext(code, ctx);
   const get = (item, page) => vm.runInContext("qovarkFetchStoredPreview", ctx)(item, page);
-  const a = { id: "a", size: "1 KB", status: "completed" };
-  const first = await get(a), second = await get(a);
-  assert.equal(fetches, 1, "second open comes from the cache");
-  assert.equal(JSON.stringify(second), JSON.stringify(first));
-  first.text = "changed"; first.pages.push("extra");
-  const third = await get(a);
-  assert.equal(third.text, "n1", "changing a result never changes the cached copy");
-  assert.equal(third.pages.length, 1, "nested data is copied too");
-  third.pages.push("extra");
-  assert.equal((await get(a)).pages.length, 1, "cache hits are copies as well");
-  await get(a, 2); assert.equal(fetches, 2, "other pages are cached separately");
-  await get({ ...a, is_secured: true }); await get({ ...a, is_secured: true });
-  assert.equal(fetches, 4, "protected files are never cached");
-  uid = "u2"; await get(a); assert.equal(fetches, 5, "another account never sees cached content"); uid = "u1";
-  for (let i = 0; i < 9; i++) await get({ id: "x" + i, size: "1", status: "s" });
-  const before = fetches; await get(a);
-  assert.equal(fetches, before + 1, "the cache keeps at most 8 entries");
+  const a = {id:"a",size:"1 KB",status:"completed"};
+  const first = await get(a); first.pages.push("modified");
+  assert.equal((await get(a)).pages.length,1,"no mutable cached copy");
+  await get(a,2); assert.equal(fetches,3,"each page/open is reauthorized");
+  secured = true;
+  await assert.rejects(get(a), /PIN required/, "a newly protected file is not reused");
+  ctx.texterSecurityPin = "1234";
+  await get({...a,is_secured:true}); await get({...a,is_secured:true});
+  assert.equal(fetches,6,"protected opens also reauthorize");
+  uid = "u2"; await assert.rejects(get(a), /Not found/, "another account cannot reuse the preview");
+  uid = "u1";
+  let release, started;
+  hold = new Promise(resolve=>{release=resolve});
+  const waiting = new Promise(resolve=>{entered=resolve});
+  const pending = get(a); await waiting;
+  ctx.texterSecurityPin = ""; ctx.qovarkPinEpoch++; release();
+  await assert.rejects(pending,/Workspace access changed/,"a late response cannot survive relock");
+  hold = null;
+  await assert.rejects(get(a), /PIN required/, "relock requires fresh authorization");
+  ctx.texterSecurityPin = "wrong";
+  await assert.rejects(get(a), /PIN required/, "an incorrect PIN cannot reuse an unlocked preview");
+  ctx.texterSecurityPin = "1234";
+  let releaseSwitch, startedSwitch;
+  hold = new Promise(resolve=>{releaseSwitch=resolve});
+  const switchWaiting = new Promise(resolve=>{startedSwitch=resolve}); entered=startedSwitch;
+  const switching = get(a); await switchWaiting; uid="u2"; releaseSwitch();
+  await assert.rejects(switching,/Workspace access changed/,"a previous account's in-flight preview is discarded");
+  assert.equal(vm.runInContext("qovarkPreviewCache.size",ctx),0,"no protected preview cache");
 });
 
 test("re-selecting the open file does not reload it; failed or different files still load", async () => {
