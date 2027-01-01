@@ -21,7 +21,7 @@ test('actual sign-in handler shows invalid credentials inline and does not attem
  await click('googleSignInBtn');assert.equal(calls,1);assert.match(ctx.authError.textContent,/offline.*sign in/i);assert.equal(ctx.qovarkAuthActionBusy,false);
 });
 test('actual request boundary keeps codes while removing raw error details, and rejects malformed success responses',async()=>{
- let response;const ctx=vm.createContext({auth:{currentUser:{uid:'fixture',getIdToken:async()=> 'fictional-token'}},texterSecurityPin:'000000',PXXL_BASE:'https://fixture.invalid',Headers,FormData,window:{QovarkFeedback:feedback},qovarkIsOnline:()=>true,fetch:async()=>response});
+ let response;const ctx=vm.createContext({qovarkPinEpoch:0,qovarkPinStreams:new Set(),clearWorkspacePin:()=>{ctx.texterSecurityPin=null;ctx.qovarkPinEpoch++},auth:{currentUser:{uid:'fixture',getIdToken:async()=> 'fictional-token'}},texterSecurityPin:'000000',PXXL_BASE:'https://fixture.invalid',Headers,FormData,window:{QovarkFeedback:feedback},qovarkIsOnline:()=>true,fetch:async()=>response});
  vm.runInContext(block('  function pxxlErrorMessage(data, status)','  // QOVARK secure chat/message sharing.'),ctx);
  response={status:403,ok:false,headers:{get:()=> 'application/json'},json:async()=>({code:'PIN_INVALID',error:'Incorrect Security PIN.'})};
  await assert.rejects(ctx.pxxlRequest('/api/workspace'),e=>e.code==='PIN_INVALID'&&e.status===403&&/Incorrect Security PIN/.test(e.message));assert.equal(ctx.texterSecurityPin,null);
@@ -29,4 +29,9 @@ test('actual request boundary keeps codes while removing raw error details, and 
  await assert.rejects(ctx.pxxlRequest('/api/auth/email-code/request'),e=>e.code==='UNKNOWN_FAILURE'&&e.status===503&&/verification/i.test(e.message)&&!/gsk_|provider token/.test(e.message));
  response={status:200,ok:true,headers:{get:()=> 'application/json'},json:async()=>{throw SyntaxError('Unexpected token')}};
  await assert.rejects(ctx.pxxlRequest('/api/workspace'),e=>e.code==='QOVARK_RESPONSE_INVALID'&&/incomplete response/.test(e.message));
+ let release,started;const waiting=new Promise(resolve=>{started=resolve});
+ ctx.fetch=async()=>{started();return await new Promise(resolve=>{release=resolve})};
+ const pending=ctx.pxxlRequest('/api/workspace');await waiting;
+ ctx.clearWorkspacePin();release({status:200,ok:true,headers:{get:()=> 'application/json'},json:async()=>({secret:'stale'})});
+ await assert.rejects(pending,/Workspace access changed/,'late responses are rejected after relock');
 });
