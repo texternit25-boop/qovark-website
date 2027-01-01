@@ -104,3 +104,23 @@ body:has(#reportReaderModal.task-reader.active) #reportExportModal .format-optio
     min-width:0;white-space:normal;
   }
 }
+
+/* Contextual manual-edit and original-file controls only. */
+#standaloneManualForm[hidden],#editStandaloneCopyBtn[hidden],
+#viewerDownloadOriginalBtn[hidden],#viewerOriginalSourceLabel[hidden],
+#standaloneManualForm details[hidden],.tr-recovered-copy[hidden]{display:none!important}
+#standaloneManualForm {
+  border:1px solid var(--border,rgba(127,146,175,.3));border-radius:12px;
+  padding:12px;min-width:0;background:var(--surface,transparent);color:var(--text);
+}
+#standaloneManualForm textarea,.tr-recovered-copy textarea {
+  box-sizing:border-box;width:100%;min-width:0;max-height:55dvh;resize:vertical;
+  padding:10px;border:1px solid var(--border);border-radius:10px;
+  background:var(--surface-2,var(--surface));color:var(--text);font:inherit;line-height:1.5;
+}
+#standaloneManualForm [role=status],.tr-save-status {color:var(--text-muted,var(--text));font-size:.88rem}
+#standaloneManualForm details,.tr-recovered-copy {margin:8px 0;overflow-wrap:anywhere}
+#standaloneManualForm summary,.tr-recovered-copy summary {cursor:pointer;min-height:36px}
+#viewerDownloadOriginalBtn,#editStandaloneCopyBtn {white-space:normal;min-width:0}
+#reportReaderModal.task-reader .task-review label,
+#reportReaderModal.task-reader .tr-manual-edit {color:var(--text)}

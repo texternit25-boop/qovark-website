@@ -7537,6 +7537,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       <p id="qovarkDeepReportPrinciple" class="qovark-ai-principle qovark-ai-principle--report" role="note" hidden>QOVARK supports your workflow. Verification matters.</p>
       <div id="deepReportRatingMount"></div>
       <div class="report-reader-actions">
+        <button type="button" id="editStandaloneCopyBtn" class="page-action-btn" hidden><i class="fa-solid fa-pen" aria-hidden="true"></i> <span>Edit a copy</span></button>
         <button type="button" id="copyReportBtn" class="page-action-btn"><i class="fa-solid fa-copy"></i> Copy</button>
         <button type="button" id="shareReportBtn" class="page-action-btn"><i class="fa-solid fa-share-nodes"></i> Share link</button>
         <button type="button" id="openReportExportModalBtn" class="report-export-picker" aria-haspopup="dialog" aria-controls="reportExportModal">
@@ -7549,6 +7550,20 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
         <button type="button" id="downloadReportBtn" class="page-action-btn accent"><i class="fa-solid fa-download"></i> Download PDF</button>
         <button type="button" id="openReportExternalBtn" class="page-action-btn"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open With</button>
       </div>
+      <form id="standaloneManualForm" hidden style="margin-top:12px;">
+        <label style="display:block;color:var(--text);">Report copy
+          <textarea name="content" required maxlength="320000" rows="10" style="display:block;width:100%;box-sizing:border-box;background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px;"></textarea>
+        </label>
+        <p role="status" aria-live="polite" style="color:var(--text-muted);font-size:12px;"></p>
+        <details hidden><summary>Earlier local edit</summary><textarea readonly rows="4" aria-label="Earlier local edit" style="width:100%;box-sizing:border-box;"></textarea>
+          <button type="button" class="page-action-btn" data-copy-stale>Copy edit</button>
+          <button type="button" class="page-action-btn" data-discard-stale>Discard local copy</button>
+        </details>
+        <div class="tr-manual-actions">
+          <button type="submit" class="page-action-btn accent">Save as new copy</button>
+          <button type="button" class="page-action-btn" data-cancel-copy>Cancel</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -7603,6 +7618,10 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
       <div class="report-reader-body" id="viewerFileContent" style="max-height: 44vh;"></div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <button type="button" id="viewerShareFileBtn" style="flex: 1; padding: 11px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 600; font-size: 12.5px; cursor: pointer;"><i class="fa-solid fa-share-nodes"></i> Share</button>
+        <label id="viewerOriginalSourceLabel" hidden style="width:100%;color:var(--text-muted);font-size:12px;">Original file
+          <select id="viewerOriginalSource" aria-label="Original file" style="width:100%;min-width:0;background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px;"></select>
+        </label>
+        <button type="button" id="viewerDownloadOriginalBtn" hidden style="flex:1;padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-weight:600;font-size:12.5px;cursor:pointer;"><i class="fa-solid fa-download" aria-hidden="true"></i> <span>Download original</span></button>
         <button type="button" id="openWithSystemAppBtn" style="flex: 1.3; padding: 11px; border-radius: 12px; border: 1px solid var(--accent); background: var(--primary-soft); color: var(--accent); font-weight: 600; font-size: 12.5px; cursor: pointer;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open with</button>
         <button type="button" id="viewerAttachDeepBtn" style="flex: 1; padding: 11px; border-radius: 12px; border: none; background: var(--accent); color: #000; font-weight: 700; font-size: 12.5px; cursor: pointer;"><i class="fa-solid fa-brain"></i> Analyze</button>
       </div>
@@ -8630,7 +8649,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 <script src="./task-analysis.js?v=20261230.texter-supervision-corrected"></script>
 <link rel="stylesheet" href="./standalone-analysis.css?v=20261226.standalone">
 <script src="./standalone-analysis.js?v=20261228.actions"></script>
-<link rel="stylesheet" href="./workspace-reports.css?v=20261223.manual-edit">
+<link rel="stylesheet" href="./workspace-reports.css?v=20270101.independence">
 <link rel="stylesheet" href="./texter.css?v=20261226.direct-source">
 <script src="./texter.js?v=20261228.actions"></script>
 <link rel="stylesheet" href="./workspace-copilot.css?v=20261230.workspace-guidance">
@@ -8640,7 +8659,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
 <link rel="stylesheet" href="./workspace-markdown.css?v=20261228.rich-replies">
 <script src="./texter-workspace-intent.js?v=20261230.workspace-guidance"></script>
 <script src="./workspace-copilot.js?v=20261230.workspace-guidance"></script>
-<script src="./workspace-reports.js?v=20261228.intake"></script>
+<script src="./workspace-reports.js?v=20270101.independence"></script>
 <script src="./workspace-tasks.js?v=20261230.workspace-guidance"></script>
 <link rel="stylesheet" href="./workspace-tasks.css?v=20261224.expanded-access">
 <link rel="stylesheet" href="./workspace-final-polish.css?v=20261224.bottom-pace">
@@ -10438,6 +10457,12 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
     return workEl("qovarkAppLockShield")?.style.display === "flex";
   }
   function lockOrganizer() {
+    // Preserve open edits only in memory while the workspace is locked.
+    const uid=auth.currentUser?.uid;
+    if(uid){
+      window.dispatchEvent?.(new CustomEvent("qovark-workspace-locked",{detail:{uid}}));
+      try{window.QovarkDraftRecovery?.create(sessionStorage).clearOwner(uid);}catch{}
+    }
     clearOrganizerStorage(sessionStorage);
     const w = organizer;
     if (!w || w.locked) return;
@@ -12964,6 +12989,7 @@ body.keyboard-open #qovarkConnectionStatus{display:none!important}
   let selectedReportOutputFormat = null;
   let pendingDeepAnalysisSubmit = false;
   let activeReaderPage = null;
+  let standaloneEditor = null;
   const isDesktopWorkspace = () => Boolean(window.matchMedia && window.matchMedia('(min-width: 900px)').matches);
   let fileToAnalyze = null;
   let contextTargetFile = null;
@@ -14255,6 +14281,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
 
   function showReportReader(page) {
     activeReaderPage = page;
+    standaloneEditor?.show(page);
     document.getElementById('reportReaderModal').classList.toggle('task-reader', !!page.taskReport);
     const ratingMount = document.getElementById("deepReportRatingMount");
     if (ratingMount) {
@@ -14270,9 +14297,13 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     const format = String(page.outputFormat || page.output_format || "pdf").toUpperCase();
     document.getElementById('readerFormatBadge').textContent = format;
     const previewLabel = document.getElementById("readerReportPreviewLabel");
-    if (previewLabel) previewLabel.textContent = page.taskReport ? "Report preview" : "Report preview · " + format + " export";
+    if (previewLabel) previewLabel.textContent = page.manualCopy
+      ? (window.QovarkLocalization?.getLanguage?.()==="sw"?"Rasimu inayoandaliwa":"Working draft")
+      : page.taskReport ? "Report preview" : "Report preview · " + format + " export";
     document.getElementById('readerOverviewCategory').textContent = page.category || "Not specified";
-    document.getElementById('readerOverviewStatus').textContent = (page.status === 'ready' || page.status === 'completed') ? 'Ready' : 'In Progress';
+    document.getElementById('readerOverviewStatus').textContent = page.manualCopy
+      ? (window.QovarkLocalization?.getLanguage?.()==="sw"?"Rasimu":"Working draft")
+      : (page.status === 'ready' || page.status === 'completed') ? 'Ready' : 'In Progress';
     document.getElementById('readerOverviewFormat').textContent = format;
     document.getElementById('readerOverviewSource').textContent = page.fileName || page.file_name || page.title || "Workspace file";
     const summaryNode = document.getElementById('readerReportSummary');
@@ -14642,7 +14673,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
     return name || fallback;
   }
 
-  function qovarkDownloadShareFile(file) {
+  function qovarkDownloadShareFile(file, message = "The file was downloaded. Attach that saved file to your message.") {
     try {
       const url = URL.createObjectURL(file);
       const anchor = document.createElement("a");
@@ -14654,7 +14685,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
       anchor.click();
       anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
-      showToast("The file was downloaded. Attach that saved file to your message.");
+      showToast(message);
       return true;
     } catch (error) {
       console.warn("QOVARK file download fallback failed:", error);
@@ -15009,11 +15040,55 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   async function qovarkFetchStoredSourceBlob(item, sourceIndex=0) {
     const user=auth.currentUser;
     if(!user)throw new Error("Sign in to open this saved file.");
-    const headers={Authorization:"Bearer "+await user.getIdToken()};
+    const token=await user.getIdToken();
+    if(auth.currentUser?.uid!==user.uid)throw new Error("Your account changed. Reopen the file.");
+    const headers={Authorization:"Bearer "+token};
     if(texterSecurityPin)headers["x-security-pin"]=texterSecurityPin;
-    const response=await fetch(`${PXXL_BASE}/api/documents/${encodeURIComponent(item.id)}/source?sourceIndex=${sourceIndex}`,{headers});
+    const response=await fetch(`${PXXL_BASE}/api/documents/${encodeURIComponent(item.id)}/source?sourceIndex=${sourceIndex}`,{headers,cache:"no-store"});
     if(!response.ok){let detail="";try{detail=(await response.json()).error||"";}catch{}throw new Error(detail||"The original saved file could not be retrieved.");}
-    return await response.blob();
+    const blob=await response.blob();
+    if(auth.currentUser?.uid!==user.uid)throw new Error("Your account changed. Reopen the file.");
+    return blob;
+  }
+
+  // File downloads use the original bytes, not a generated report or an AI
+  // request. Only the existing owned-source endpoint is used for saved files.
+  function qovarkOriginalName(item,index=0) {
+    const source=Array.isArray(item?.source_files)?item.source_files[index]:null;
+    return String(item?.rawFile?.name||source?.file_name||source?.filename||source?.fileName||item?.name||"QOVARK-file")
+      .split(/[\\/]/).pop().replace(/[\u0000-\u001f\u007f]/g,"_")||"QOVARK-file";
+  }
+  function qovarkOriginalIndexes(item) {
+    if(item?.rawFile instanceof File)return [0];
+    const sources=Array.isArray(item?.source_files)?item.source_files:[];
+    const indexes=sources.map((s,i)=>s&&(s.storage_path||s.path||s.file_path)&&
+      (s.storage_path||s.path||s.file_path)!=="prompt_only"&&i<10?i:null).filter(i=>i!==null);
+    if(indexes.length)return indexes;
+    return !sources.length&&item?.storage_path&&item.storage_path!=="prompt_only"?[0]:[];
+  }
+  function qovarkConfigureOriginalDownload(item) {
+    const button=document.getElementById("viewerDownloadOriginalBtn");
+    const label=document.getElementById("viewerOriginalSourceLabel"),select=document.getElementById("viewerOriginalSource");
+    if(!button||!label||!select)return;
+    const indexes=qovarkOriginalIndexes(item);
+    button.hidden=!(indexes.length&&(item.rawFile instanceof File||(item.id&&auth.currentUser&&!item.offlineMetadataOnly)));
+    button.disabled=false;
+    label.hidden=button.hidden||indexes.length<2;
+    select.replaceChildren(...indexes.map(i=>new Option(qovarkOriginalName(item,i),String(i))));
+    const sw=window.QovarkLocalization?.getLanguage?.()==="sw";
+    button.querySelector("span").textContent=sw?"Pakua faili asilia":"Download original";
+    label.firstChild.textContent=sw?"Faili asilia":"Original file";
+  }
+  async function qovarkDownloadOriginalFile(item,index=0) {
+    const owner=auth.currentUser?.uid||null;
+    if(!qovarkOriginalIndexes(item).includes(index))throw new Error("Original file unavailable.");
+    const blob=item.rawFile instanceof File?item.rawFile:await qovarkFetchStoredSourceBlob(item,index);
+    if((auth.currentUser?.uid||null)!==owner||activeViewedFile!==item)return false;
+    const file=new File([blob],qovarkOriginalName(item,index),{type:blob.type||item.mime_type||"application/octet-stream"});
+    if(window.TexterAndroid&&typeof window.TexterAndroid.openFileWithChooser==="function")
+      return await qovarkSaveReportFile(file);
+    const sw=window.QovarkLocalization?.getLanguage?.()==="sw";
+    return qovarkDownloadShareFile(file,sw?"Upakuaji wa faili asilia umeandaliwa.":"Original file download prepared.");
   }
 
   function qovarkRenderPdfPagePreview(target, pageImages, fallbackText = "", title = "PDF preview", options = {}) {
@@ -15216,6 +15291,7 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   async function qovarkOpenFileViewerNow(item) {
     if(activeViewedObjectUrl){URL.revokeObjectURL(activeViewedObjectUrl);activeViewedObjectUrl=null;}
     activeViewedFile=item;activeViewedTextContent="";
+    qovarkConfigureOriginalDownload(item);
     const title=document.getElementById("viewerFileTitle"),meta=document.getElementById("viewerFileMeta"),contentBox=document.getElementById("viewerFileContent");
     if(!contentBox)return;
     if(title)title.textContent=item.name||"File";
@@ -15269,6 +15345,17 @@ Hybrid WebView + Cloud Firestore pipeline separates heavy document processing fr
   }
 
   document.getElementById('closeFileViewerBtn')?.addEventListener('click', closeFileViewer);
+
+  document.getElementById("viewerDownloadOriginalBtn")?.addEventListener("click",async event=>{
+    const item=activeViewedFile,button=event.currentTarget,owner=auth.currentUser?.uid||null;
+    const index=Number(document.getElementById("viewerOriginalSource")?.value||0);
+    if(!item||button.disabled)return;
+    button.disabled=true;
+    try{await qovarkDownloadOriginalFile(item,index);}
+    catch(error){if(activeViewedFile===item&&(auth.currentUser?.uid||null)===owner)
+      showToast(error?.message||"Could not download the original file.");}
+    finally{if(activeViewedFile===item)button.disabled=false;}
+  });
 
   document.getElementById('openWithSystemAppBtn')?.addEventListener('click', () => {
     if (!activeViewedFile) return;
@@ -16890,7 +16977,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if (!saved || Object.keys(defaultSecurityScopes).some(key => Boolean(saved[key]) !== Boolean(updated[key]))) {
       throw new Error("Protection was not confirmed by the server. Reopen settings to check.");
     }
+    const wasDraftProtected=["pages","reports","files","deepWork"].some(scope=>texterSecurityScopes[scope]);
     texterSecurityScopes = {...defaultSecurityScopes,...saved};
+    if(!wasDraftProtected&&["pages","reports","files","deepWork"].some(scope=>texterSecurityScopes[scope]))
+      window.dispatchEvent?.(new CustomEvent("qovark-workspace-locked",{detail:{uid:uid}}));
+    window.dispatchEvent?.(new CustomEvent("qovark-security-scopes-changed",{detail:{uid}}));
     texterProfile = {...(texterProfile || {}), ...data.profile, security_scopes:texterSecurityScopes};
     if (texterSecurityScopes.deepWork) clearOrganizerStorage(sessionStorage);
     try {
@@ -17138,7 +17229,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         profileScopes = rawScopes ? JSON.parse(rawScopes) : null;
       } catch { profileScopes = null; }
     }
+    const wasDraftProtected=["pages","reports","files","deepWork"].some(scope=>texterSecurityScopes[scope]);
     texterSecurityScopes = { ...defaultSecurityScopes, ...(profileScopes && typeof profileScopes === "object" ? profileScopes : {}) };
+    if(!wasDraftProtected&&["pages","reports","files","deepWork"].some(scope=>texterSecurityScopes[scope]))
+      window.dispatchEvent?.(new CustomEvent("qovark-workspace-locked",{detail:{uid:uidAtStart}}));
+    window.dispatchEvent?.(new CustomEvent("qovark-security-scopes-changed",{detail:{uid:uidAtStart}}));
     try { localStorage.setItem(securityScopesCacheKey(uidAtStart), JSON.stringify(texterSecurityScopes)); } catch {}
     writeCachedProfile(uidAtStart, { ...texterProfile, security_scopes: texterSecurityScopes });
     applyCachedProfileToUI(userAtStart, texterProfile);
@@ -17176,9 +17271,11 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const rawStatus = String(page.status || "queued").toLowerCase();
     const statusMap = { queued: "in-progress", processing: "in-progress", ai_completed: "ready", in_review: "in-progress", verified: "ready", completed: "ready", failed: "failed" };
     const created = page.created_at ? new Date(page.created_at).getTime() : Date.now();
-    const mappedStatus = statusMap[rawStatus] || "in-progress";
-    const etaText = rawStatus === "queued" ? "Queued" : (rawStatus === "failed" ? "Try again" : (mappedStatus === "ready" ? "Ready" : "Processing"));
-    return { ...page, id: page.id, sourceStatus: rawStatus, title: page.file_name || page.source_file_name || page.title || "Untitled report", fileName: page.file_name || page.source_file_name || page.title || "Workspace file", category: page.category || "Research & Docs", status: mappedStatus, createdAt: created, submittedAt: formatRelativeTime(created), etaText, durationText: page.duration_seconds ? `${Math.round(page.duration_seconds / 60)} mins` : (mappedStatus === "ready" ? "Ready" : "Processing"), outputFormat: page.output_format || page.outputFormat || "pdf", is_secured: Boolean(page.is_secured || page.secured || page.secure_document || page.secureDocument), executive_summary: page.executive_summary || page.summary || page.overview || page.document_overview || "", file_url: page.file_url || page.download_url || page.output_url || page.export_url || "", content: rawStatus === "failed" ? "" : (page.final_report || page.content || ""), prompt: page.user_instructions || page.instructions || page.prompt || page.description || "" };
+    // A saved manual working copy is ready to read, not an active AI job.
+    const manualCopy=rawStatus==="in_review"&&String(page.title||"").endsWith(" (manual copy)");
+    const mappedStatus = manualCopy?"ready":(statusMap[rawStatus] || "in-progress");
+    const etaText = manualCopy?(window.QovarkLocalization?.getLanguage?.()==="sw"?"Rasimu inayoandaliwa":"Working draft"):rawStatus === "queued" ? "Queued" : (rawStatus === "failed" ? "Try again" : (mappedStatus === "ready" ? "Ready" : "Processing"));
+    return { ...page, id: page.id, sourceStatus: rawStatus, manualCopy, title: page.file_name || page.source_file_name || page.title || "Untitled report", fileName: page.file_name || page.source_file_name || page.title || "Workspace file", category: page.category || "Research & Docs", status: mappedStatus, createdAt: created, submittedAt: formatRelativeTime(created), etaText, durationText: manualCopy?etaText:page.duration_seconds ? `${Math.round(page.duration_seconds / 60)} mins` : (mappedStatus === "ready" ? "Ready" : "Processing"), outputFormat: page.output_format || page.outputFormat || "pdf", is_secured: Boolean(page.is_secured || page.secured || page.secure_document || page.secureDocument), executive_summary: page.executive_summary || page.summary || page.overview || page.document_overview || "", file_url: page.file_url || page.download_url || page.output_url || page.export_url || "", content: rawStatus === "failed" ? "" : (page.final_report || page.content || ""), prompt: page.user_instructions || page.instructions || page.prompt || page.description || "" };
   }
 
   function offlineWorkspaceCacheKey(uid) { return `qovark_offline_workspace_v1__${uid}`; }
@@ -18727,6 +18824,10 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     const identityChanged = previousUid !== nextUid && Boolean(previousUid || nextUid);
     if (lastLoadedAuthUid !== nextUid) {
       stopQovarkChatHistorySync();
+      if(identityChanged&&previousUid){
+        try{window.QovarkDraftRecovery?.create(sessionStorage).clearOwner(previousUid);}catch{}
+        closeFileViewer();
+      }
       clearAccountScopedWorkspace({ identityChanged });
       showWelcomeGuide();
       activateFastChatIdentity(nextUid,{freshGuest:!nextUid&&Boolean(previousUid||activeFastChatOwnerUid)});
@@ -18989,7 +19090,7 @@ Size: ${activeViewedFile.size || 'N/A'}`,
         if (auth.currentUser?.uid !== uidAtStart) return;
         const remote = data.page || data;
         const mappedRemote = mapPxxlPage(remote);
-        const merged = { ...page, ...mappedRemote, content: String(remote.status || '').toLowerCase() === 'failed' ? '' : (remote.final_report || remote.content || page.content), preview_url: data.preview_url,
+        const merged = { ...page, ...mappedRemote, manualCopyBasis:data.manual_copy?.basis||null, content: String(remote.status || '').toLowerCase() === 'failed' ? '' : (remote.final_report || remote.content || page.content), preview_url: data.preview_url,
           is_secured: Boolean(page.is_secured || page.secured || remote.is_secured || remote.secured),
           outputFormat: remote.output_format || remote.outputFormat || page.outputFormat };
         showReportReader(merged);
@@ -19259,9 +19360,25 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     focus:()=>document.querySelector('.tr-revision textarea')?.focus()
   })) || null;
   const texter = workspaceCapabilities.texter ? texterShell : null;
+  standaloneEditor=window.mountQovarkStandaloneEditor?.({
+    uid:()=>organizerLocked()?null:auth.currentUser?.uid,
+    canRecover:()=>!!auth.currentUser&&!organizerLocked()&&!qovarkAppLockEnabled()&&
+      !["pages","reports","files","deepWork"].some(scope=>texterSecurityScopes[scope]),
+    confirm:confirmInApp,
+    save:(id,body)=>pxxlRequest("/api/documents/"+encodeURIComponent(id)+"/manual-copy",{method:"POST",body:JSON.stringify(body)}),
+    open:doc=>{loadPxxlWorkspace({quiet:true}).catch(()=>{});openReportReader(doc);}
+  })||null;
+  let standaloneRecoveryUid=auth.currentUser?.uid||null;
+  onAuthStateChanged(auth,user=>{
+    const next=user?.uid||null;
+    if(standaloneRecoveryUid&&standaloneRecoveryUid!==next)standaloneEditor?.clearOwner(standaloneRecoveryUid);
+    standaloneRecoveryUid=next;
+  });
   const taskReports = (workspaceCapabilities.reports && window.mountWorkspaceReports?.({
     processing:workspaceCapabilities.processing.reports,
     uid:()=>organizerLocked()?null:auth.currentUser?.uid,
+    canRecoverDraft:()=>!!auth.currentUser&&!organizerLocked()&&!qovarkAppLockEnabled()&&
+      !["pages","reports","files","deepWork"].some(scope=>texterSecurityScopes[scope]),
     request:pxxlRequest,markdown:formatAIText,speak:speakText,stop:stopSpeechPlayback,
     confirm:confirmInApp,
     export:exportTaskReport,watch:watchTaskReport,
@@ -19444,8 +19561,13 @@ Size: ${activeViewedFile.size || 'N/A'}`,
     if(servicesView.classList.contains('active'))texterShell.servicesHistory();
   }
   if (taskReports) {
-    const initialUid=auth.currentUser?.uid;
-    onAuthStateChanged(auth,user=>{if(user?.uid!==initialUid)taskReports.close(false);});
+    let recoveryUid=auth.currentUser?.uid||null;
+    onAuthStateChanged(auth,user=>{
+      const next=user?.uid||null;
+      if(recoveryUid&&next!==recoveryUid)taskReports.clearRecovery(recoveryUid);
+      if(next!==recoveryUid)taskReports.close(false);
+      recoveryUid=next;
+    });
     if (localStorage.getItem("texter_last_workspace_tab")==="0") taskReports.restore();
   }
   // TEXTER only stages an editable draft in the existing Fast Chat composer.
