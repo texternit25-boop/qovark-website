@@ -1,4 +1,74 @@
-(function () {
+// Bounded, tab-local recovery for explicitly edited, unprotected report drafts.
+// This is never a source of authorization: the server still checks ownership,
+// revision and the idempotency key before creating a new version.
+(function (root) {
+  const prefix='qovark_manual_recovery_v1:';
+  const bytes=value=>new TextEncoder().encode(value).length;
+  const validId=value=>typeof value==='string'&&value.length>0&&value.length<=128;
+  const validVersion=value=>Number.isSafeInteger(value)&&value>0&&value<=2147483647;
+  const fingerprint=value=>{
+    const s=String(value);let a=2166136261,b=5381;
+    for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c;}
+    return s.length+':'+(a>>>0).toString(16)+':'+(b>>>0).toString(16);
+  };
+  function create(storage) {
+    const ownerPrefix=owner=>prefix+encodeURIComponent(owner)+':';
+    const key=(owner,task,version)=>ownerPrefix(owner)+encodeURIComponent(task)+':'+version;
+    function keys(owner) {
+      if(!storage||!validId(owner))return [];
+      const found=[];
+      try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k?.startsWith(ownerPrefix(owner)))found.push(k);}}catch{}
+      return found;
+    }
+    function decode(k,owner,task) {
+      try{
+        const v=JSON.parse(storage.getItem(k));
+        if(!v||v.owner!==owner||v.task!==task||!validVersion(v.version)||
+          k!==key(owner,task,v.version)||typeof v.content!=='string'||bytes(v.content)>320000||
+          typeof v.baseHash!=='string'||!Number.isFinite(v.at))return null;
+        return v;
+      }catch{return null;}
+    }
+    function read(owner,task,version) {
+      if(!storage||!validId(owner)||!validId(task)||!validVersion(version))return null;
+      return decode(key(owner,task,version),owner,task);
+    }
+    function list(owner,task) {
+      if(!validId(owner)||!validId(task))return [];
+      return keys(owner).map(k=>decode(k,owner,task)).filter(Boolean).sort((a,b)=>b.at-a.at);
+    }
+    function all(owner) {
+      return keys(owner).map(k=>{
+        try{const v=JSON.parse(storage.getItem(k));return validId(v?.task)?decode(k,owner,v.task):null;}catch{return null;}
+      }).filter(Boolean);
+    }
+    function write(v) {
+      if(!storage||!validId(v?.owner)||!validId(v?.task)||!validVersion(v.version)||
+        typeof v.content!=='string'||bytes(v.content)>320000||typeof v.baseHash!=='string')return false;
+      try{
+        const k=key(v.owner,v.task,v.version);
+        // Never evict a different unsaved edit to make room.
+        if(storage.getItem(k)===null&&keys(v.owner).length>=4)return false;
+        storage.setItem(k,JSON.stringify({...v,at:Date.now()}));return true;
+      }catch{return false;}
+    }
+    function remove(owner,task,version) {
+      if(!storage||!validId(owner)||!validId(task)||!validVersion(version))return;
+      try{storage.removeItem(key(owner,task,version));}catch{}
+    }
+    function removeMatching(owner,task,version,content,requestId) {
+      const v=read(owner,task,version);
+      if(v&&v.content===content&&v.requestId===requestId)remove(owner,task,version);
+    }
+    function clearOwner(owner) {for(const k of keys(owner)){try{storage.removeItem(k);}catch{}}}
+    return {read,list,all,write,remove,removeMatching,clearOwner};
+  }
+  const api={create,fingerprint};
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  if(root)root.QovarkDraftRecovery=api;
+})(typeof window==='undefined'?null:window);
+
+if(typeof window!=='undefined') (function () {
   // Presentation only: retain the server's credit-release and retry statements.
   function reportProgressLabel(snapshot) {
     const message=String(snapshot.message || '');
@@ -78,13 +148,19 @@
   <form class="tr-manual-edit" hidden>
     <label>Correct draft text<textarea name="content" required maxlength="320000" rows="12" spellcheck="true"></textarea></label>
     <p>Save a new version without AI or credits. The original report remains unchanged. Review the correction before approving it.</p>
+    <p class="tr-save-status" role="status" aria-live="polite"></p>
+    <details class="tr-recovered-copy" hidden>
+      <summary></summary><textarea readonly rows="5" aria-label="Previous unsaved edit"></textarea>
+      <div class="tr-manual-actions"><button class="page-action-btn" type="button" data-copy-recovered>Copy edit</button>
+      <button class="page-action-btn" type="button" data-discard-recovered>Discard local copy</button></div>
+    </details>
     <div class="tr-manual-actions"><button class="page-action-btn accent" type="submit">Save as new draft</button><button class="page-action-btn" type="button" data-cancel-edit>Cancel</button></div>
   </form>
   <p role="status" aria-live="polite"></p>
   <progress aria-label="Report preparation" hidden></progress>
 </div>`);
     const review=get('.task-review');
-    const status=review.querySelector('[role=status]');
+    const status=review.querySelector(':scope > [role=status]');
     const meter=review.querySelector('progress');
     // Version-bound approval checks stay in the existing report reader.
     const integrityPanel=document.createElement('section');
@@ -181,7 +257,137 @@
     const revision = get('.tr-revision');
     const manual=get('.tr-manual-edit');
     const manualInput=manual.elements.content;
-    let manualRequest=null,manualSaving=false;
+    let manualRequest=null,manualSaving=false,manualContext=null,manualTimer=null,staleCopy=null;
+    let recoveryStorage=null;try{recoveryStorage=window.sessionStorage;}catch{}
+    const recovery=window.QovarkDraftRecovery.create(recoveryStorage);
+    // Protected sections and storage failures use bounded memory only, never
+    // persistent browser storage. A new edit cannot evict another unsaved one.
+    const memoryDrafts=new Map(),memoryKey=(owner,task,version)=>JSON.stringify([owner,task,version]);
+    function removeLocal(owner,task,version){
+      recovery.remove(owner,task,version);memoryDrafts.delete(memoryKey(owner,task,version));
+    }
+    function copiesFor(owner,task,allowDisk){
+      const all=allowDisk?recovery.list(owner,task):[];
+      for(const v of memoryDrafts.values())if(v.owner===owner&&v.task===task){
+        const at=all.findIndex(x=>x.version===v.version);
+        if(at>=0)all.splice(at,1);all.push(v);
+      }
+      return all.sort((a,b)=>b.at-a.at);
+    }
+    function clearRecovery(owner){
+      recovery.clearOwner(owner);
+      for(const [k,v] of memoryDrafts)if(v.owner===owner)memoryDrafts.delete(k);
+    }
+    const manualStatus=manual.querySelector('.tr-save-status');
+    const recoveryDetails=manual.querySelector('.tr-recovered-copy');
+    const recoveryText=recoveryDetails.querySelector('textarea');
+    const mayRecover=()=>{try{return api.canRecoverDraft?.()===true&&state.item?.document?.is_secured!==true;}catch{return false;}};
+    const dirty=()=>!!manualContext&&manualInput.value!==manualContext.baseContent;
+    function updateManualStatus(localOK=true) {
+      if(!manualContext)return;
+      const offline=navigator.onLine===false;
+      manualStatus.textContent=manualSaving?tr('Saving…','Inahifadhi…'):
+        offline?tr('Offline · '+(dirty()?'Unsaved':'Saved'), 'Nje ya mtandao · '+(dirty()?'Haijahifadhiwa':'Imehifadhiwa')):
+        dirty()?tr('Unsaved','Haijahifadhiwa'):tr('Saved','Imehifadhiwa');
+      if(dirty()&&!localOK)manualStatus.textContent+=' · '+tr('Keep this tab open; local recovery is unavailable.',
+        'Acha kichupo hiki wazi; urejeshaji wa ndani haupatikani.');
+    }
+    function flushManual() {
+      if(manualTimer!==null){clearTimeout(manualTimer);manualTimer=null;}
+      if(!manualContext||manualContext.owner!==api.uid())return false;
+      const c=manualContext;
+      if(!dirty()){
+        removeLocal(c.owner,c.task,c.version);updateManualStatus();return true;
+      }
+      const v={owner:c.owner,task:c.task,version:c.version,baseHash:c.baseHash,
+        content:manualInput.value,requestId:manualRequest,at:Date.now()};
+      const k=memoryKey(c.owner,c.task,c.version);
+      if(mayRecover()&&recovery.write(v)){
+        memoryDrafts.delete(k);updateManualStatus();return true;
+      }
+      if(memoryDrafts.has(k)||memoryDrafts.size<4)memoryDrafts.set(k,v);
+      updateManualStatus(false);return false;
+    }
+    function showStaleCopy(copy) {
+      staleCopy=copy||null;recoveryDetails.hidden=!copy;recoveryDetails.open=false;
+      recoveryText.value=copy?.content||'';
+      if(copy){
+        recoveryDetails.querySelector('summary').textContent=tr('Earlier unsaved edit from v'+copy.version+' (review before copying)',
+          'Marekebisho ya awali yasiyohifadhiwa ya toleo '+copy.version+' (kagua kabla ya kunakili)');
+        recoveryText.setAttribute('aria-label',tr('Earlier unsaved edit','Marekebisho ya awali yasiyohifadhiwa'));
+      }
+    }
+    function startManual() {
+      manual.querySelector('label').firstChild.textContent=tr('Correct draft text','Rekebisha maandishi ya rasimu');
+      manual.querySelector('p:not([role])').textContent=tr(
+        'Save a new version without AI or credits. The original report remains unchanged. Review the correction before approving it.',
+        'Hifadhi toleo jipya bila AI au salio. Ripoti ya awali haitabadilika. Kagua marekebisho kabla ya kuyaidhinisha.');
+      manual.querySelector('button[type=submit]').textContent=tr('Save as new draft','Hifadhi kama rasimu mpya');
+      manual.querySelector('[data-cancel-edit]').textContent=tr('Cancel','Ghairi');
+      recoveryDetails.querySelector('[data-copy-recovered]').textContent=tr('Copy edit','Nakili marekebisho');
+      recoveryDetails.querySelector('[data-discard-recovered]').textContent=tr('Discard local copy','Tupa nakala ya ndani');
+      const owner=state.owner,task=state.id,version=Number(state.version),baseContent=state.report.content;
+      const k=memoryKey(owner,task,version);
+      if(memoryDrafts.size>=4&&!memoryDrafts.has(k)){
+        note(tr('Finish or discard an unsaved edit before starting another.',
+          'Kamilisha au tupa marekebisho yasiyohifadhiwa kabla ya kuanza mengine.'));return false;
+      }
+      manualContext={owner,task,version,baseContent,baseHash:window.QovarkDraftRecovery.fingerprint(baseContent)};
+      manualRequest=null;manualInput.value=baseContent;showStaleCopy(null);
+      const allowed=mayRecover();
+      if(!allowed)recovery.clearOwner(owner);
+      const copies=copiesFor(owner,task,allowed);
+      // A save may have succeeded before its response was lost.
+      for(const copy of copies)if(copy.content===baseContent)removeLocal(owner,task,copy.version);
+      const available=copiesFor(owner,task,allowed);
+      const same=available.find(x=>x.version===version&&x.baseHash===manualContext.baseHash);
+      if(same){manualInput.value=same.content;manualRequest=same.requestId||null;}
+      const stale=available.find(x=>x.version!==version||x.baseHash!==manualContext.baseHash);
+      showStaleCopy(stale);
+      updateManualStatus(!memoryDrafts.has(k));
+      return true;
+    }
+    recoveryDetails.querySelector('[data-copy-recovered]').onclick=async()=>{
+      if(!staleCopy||manualContext?.owner!==api.uid())return;
+      try{await navigator.clipboard.writeText(staleCopy.content);note(tr('Local edit copied.','Marekebisho ya ndani yamenakiliwa.'));}
+      catch{recoveryText.focus();recoveryText.select();note(tr('Select and copy the local edit.','Chagua na unakili marekebisho ya ndani.'));}
+    };
+    recoveryDetails.querySelector('[data-discard-recovered]').onclick=async()=>{
+      const copy=staleCopy;
+      if(!copy||manualContext?.owner!==api.uid()||!await api.confirm(tr('Discard this local copy? The saved report will not change.',
+        'Utupe nakala hii ya ndani? Ripoti iliyohifadhiwa haitabadilika.'),{title:tr('Discard local copy','Tupa nakala ya ndani'),confirmText:tr('Discard','Tupa')}))return;
+      if(!manualContext||manualContext.owner!==api.uid()||staleCopy!==copy)return;
+      removeLocal(copy.owner,copy.task,copy.version);
+      showStaleCopy(copiesFor(copy.owner,copy.task,mayRecover()).find(x=>x.version!==manualContext.version||x.baseHash!==manualContext.baseHash));
+    };
+    window.addEventListener('pagehide',flushManual);
+    window.addEventListener('beforeunload',event=>{
+      if(!manual.hidden&&dirty()){flushManual();event.preventDefault();event.returnValue='';}
+    });
+    window.addEventListener('qovark-workspace-locked',event=>{
+      const owner=event.detail?.uid;if(!owner)return;
+      // Move only this editor's records into memory before the lock clears
+      // browser storage. No protected text remains in sessionStorage.
+      if(manualContext?.owner===owner&&dirty()){
+        const c=manualContext;
+        memoryDrafts.set(memoryKey(owner,c.task,c.version),{owner,task:c.task,version:c.version,
+          baseHash:c.baseHash,content:manualInput.value,requestId:manualRequest,at:Date.now()});
+      }
+      for(const v of recovery.all(owner))if(!v.task.startsWith('standalone-')){
+        const k=memoryKey(owner,v.task,v.version);
+        if(!memoryDrafts.has(k)||memoryDrafts.get(k).at<v.at)memoryDrafts.set(k,v);
+        recovery.remove(owner,v.task,v.version);
+      }
+      if(manualContext?.owner===owner){
+        manualContext=null;if(manualTimer!==null){clearTimeout(manualTimer);manualTimer=null;}
+        manual.reset();manual.hidden=true;manualRequest=null;manualSaving=false;showStaleCopy(null);showActions();
+      }
+    });
+    window.addEventListener('qovark-security-scopes-changed',event=>{
+      if(event.detail?.uid&&!mayRecover())recovery.clearOwner(event.detail.uid);
+    });
+    window.addEventListener('online',()=>updateManualStatus());
+    window.addEventListener('offline',()=>updateManualStatus());
     const uploadStatus = window.mountWorkspaceUpload(revision.elements.files,'Add supporting files',{
       onState:({ready})=>{const button=revision.querySelector('[type=submit]');if(button&&!revision.hidden&&!submitting)button.disabled=!ready;}
     });
@@ -197,6 +403,8 @@
     const reading=()=>root.classList.contains('task-reader') && root.classList.contains('active');
     function note(text) { status.textContent=text; }
     function resetForms() {
+      if(manualContext)flushManual();
+      manualContext=null;showStaleCopy(null);
       expandTools(false);
       clearIntegrity();
       meter.hidden=true;
@@ -512,14 +720,24 @@
     editButton.onclick=()=>{
       if(!canEdit()||manualSaving||submitting||approvePending)return;
       expandTools(false); revision.hidden=true;clearIntegrity();
-      manualRequest=null; manualInput.value=state.report.content;
+      if(!startManual())return;
       manual.hidden=false; showActions(); manualInput.focus();
     };
-    manual.querySelector('[data-cancel-edit]').onclick=()=>{
+    manual.querySelector('[data-cancel-edit]').onclick=async()=>{
       if(manualSaving)return;
+      const c=manualContext;
+      if(dirty()&&!await api.confirm(tr('Discard these unsaved changes?','Utupe mabadiliko haya ambayo hayajahifadhiwa?'),
+        {title:tr('Discard changes','Tupa mabadiliko'),confirmText:tr('Discard','Tupa')}))return;
+      if(c!==manualContext)return;
+      if(c)removeLocal(c.owner,c.task,c.version);
+      manualContext=null;if(manualTimer!==null){clearTimeout(manualTimer);manualTimer=null;}
       manual.reset(); manual.hidden=true; manualRequest=null; note(''); showActions(); editButton.focus();
     };
-    manualInput.oninput=()=>{manualRequest=null;};
+    manualInput.oninput=()=>{
+      manualRequest=null;updateManualStatus(mayRecover());
+      if(manualTimer!==null)clearTimeout(manualTimer);
+      manualTimer=setTimeout(flushManual,300);
+    };
     manual.onsubmit=async event=>{
       event.preventDefault();
       if(manual.hidden||manualSaving||!current(state.epoch)||!state.report)return;
@@ -527,19 +745,43 @@
       const content=manualInput.value;
       if(content===state.report.content){note('No changes to save.');return;}
       if(content.trim().length<40||new TextEncoder().encode(content).length>320000){note('Enter at least 40 characters and no more than 320 KB.');return;}
-      const epoch=state.epoch, selection=state.selection, number=state.version;
+      if(navigator.onLine===false){flushManual();updateManualStatus();return;}
+      const epoch=state.epoch, selection=state.selection, number=state.version, c=manualContext;
       manualRequest ||= crypto.randomUUID(); manualSaving=true;
+      const requestId=manualRequest;
+      flushManual();updateManualStatus();
       for(const el of manual.elements)el.disabled=true;
-      note('Saving a new draft…');
+      note(tr('Saving a new draft…','Inahifadhi rasimu mpya…'));
       try{
-        const result=await api.request(endpoint()+'/'+number+'/manual-edit',{method:'POST',body:JSON.stringify({requestId:manualRequest,content})});
+        const result=await api.request(endpoint()+'/'+number+'/manual-edit',{method:'POST',body:JSON.stringify({requestId,content})});
+        if(!result?.revision?.version)throw Error('Save not confirmed');
+        if(c&&c.owner===api.uid()){
+          recovery.removeMatching(c.owner,c.task,c.version,content,requestId);
+          const k=memoryKey(c.owner,c.task,c.version),v=memoryDrafts.get(k);
+          if(v&&v.content===content&&v.requestId===requestId)memoryDrafts.delete(k);
+        }
         if(!current(epoch))return;
-        changed();
+        manualContext=null;changed();
         if(selection!==state.selection){await load();return;}
-        state.kind='draft'; await load(result.revision.version);
-        if(current(epoch))note('Corrected version '+result.revision.version+' saved. No credits used.');
-      }catch(error){if(current(epoch)&&selection===state.selection)note(error.message||'Save could not be confirmed. Retry the same correction.');}
-      finally{if(current(epoch)&&selection===state.selection){manualSaving=false;for(const el of manual.elements)el.disabled=false;showActions();}}
+        state.kind='draft';
+        try{
+          await load(result.revision.version);
+          if(current(epoch))note(tr('Corrected version '+result.revision.version+' saved. No credits used.',
+            'Toleo '+result.revision.version+' limehifadhiwa. Hakuna salio lililotumika.'));
+        }catch{
+          if(current(epoch))note(tr('Version '+result.revision.version+' was saved. Reopen to refresh.',
+            'Toleo '+result.revision.version+' limehifadhiwa. Fungua tena kusasisha.'));
+        }
+      }catch(error){
+        if(current(epoch)&&selection===state.selection){
+          flushManual();updateManualStatus();
+          note(error.message||tr('Save not confirmed. Retry the same edit.','Uhifadhi haujathibitishwa. Jaribu tena marekebisho hayo.'));
+        }
+      }finally{
+        if(current(epoch)&&selection===state.selection){
+          manualSaving=false;for(const el of manual.elements)el.disabled=false;showActions();updateManualStatus();
+        }
+      }
     };
 
     reviseButton.onclick=()=>{
@@ -801,7 +1043,8 @@
       state.category=task.category;
       if(reading())get('#readerOverviewCategory').textContent=task.category;
     }
-    return {open,openAll,close,download,leaveReader,revise,syncCategory,returnToPages(){
+    return {open,openAll,close,download,leaveReader,revise,syncCategory,
+      clearRecovery,returnToPages(){
       if(!backToAll)return false;
       openAll(state.kind);
       return true;
@@ -815,3 +1058,139 @@
   };
 })();
 
+
+// The legacy Pages reader has no task-version editor. Its optional edit creates
+// a separate, unapproved copy; task reports always keep the versioned workflow.
+if(typeof window!=='undefined') window.mountQovarkStandaloneEditor=function(api){
+  const button=document.getElementById('editStandaloneCopyBtn'),form=document.getElementById('standaloneManualForm');
+  if(!button||!form)return null;
+  const input=form.elements.content,status=form.querySelector('[role=status]');
+  const stale=form.querySelector('details'),staleText=stale.querySelector('textarea');
+  let page=null,edit=null,requestId=null,timer=null,saving=false;
+  const memory=new Map();
+  let storage=null;try{storage=window.sessionStorage;}catch{}
+  const recovery=window.QovarkDraftRecovery.create(storage);
+  const tr=(en,sw)=>window.QovarkLocalization?.getLanguage?.()==='sw'?sw:en;
+  const canDisk=()=>{try{return api.canRecover()===true;}catch{return false;}};
+  const key=id=>'standalone-'+id;
+  const memKey=(owner,id)=>JSON.stringify([owner,id]);
+  const dirty=()=>!!edit&&input.value!==edit.content;
+  function label(local=true){
+    if(!edit)return;
+    status.textContent=saving?tr('Saving…','Inahifadhi…'):
+      navigator.onLine===false?tr('Offline · '+(dirty()?'Unsaved':'Saved'),'Nje ya mtandao · '+(dirty()?'Haijahifadhiwa':'Imehifadhiwa')):
+      dirty()?tr('Unsaved','Haijahifadhiwa'):tr('Saved','Imehifadhiwa');
+    if(dirty()&&!local)status.textContent+=' · '+tr('Keep this tab open; local recovery is unavailable.',
+      'Acha kichupo hiki wazi; urejeshaji wa ndani haupatikani.');
+  }
+  function flush(){
+    if(timer!==null){clearTimeout(timer);timer=null;}
+    if(!edit||edit.owner!==api.uid())return false;
+    const k=memKey(edit.owner,edit.id);
+    if(!dirty()){recovery.remove(edit.owner,key(edit.id),1);memory.delete(k);label();return true;}
+    const v={owner:edit.owner,task:key(edit.id),version:1,baseHash:edit.base,content:input.value,requestId,at:Date.now()};
+    if(canDisk()&&recovery.write(v)){memory.delete(k);label();return true;}
+    if(memory.has(k)||memory.size<4)memory.set(k,v);
+    label(false);return false;
+  }
+  function close(){
+    if(edit)flush();
+    edit=null;requestId=null;saving=false;form.hidden=true;form.reset();
+    for(const el of form.elements)el.disabled=false;
+    stale.hidden=true;staleText.value='';
+  }
+  function show(next){
+    if(edit&&page?.id===next?.id&&edit.base===next.manualCopyBasis&&!next?.taskReport)return;
+    close();page=next;
+    button.hidden=!(next?.id&&!next.taskReport&&!next.is_secured&&next.manualCopyBasis&&api.uid());
+    button.querySelector('span').textContent=tr('Edit a copy','Hariri nakala');
+    form.querySelector('label').firstChild.textContent=tr('Report copy','Nakala ya ripoti');
+    form.querySelector('button[type=submit]').textContent=tr('Save as new copy','Hifadhi kama nakala mpya');
+    form.querySelector('[data-cancel-copy]').textContent=tr('Cancel','Ghairi');
+    stale.querySelector('summary').textContent=tr('Earlier local edit','Marekebisho ya awali ya ndani');
+    stale.querySelector('[data-copy-stale]').textContent=tr('Copy edit','Nakili marekebisho');
+    stale.querySelector('[data-discard-stale]').textContent=tr('Discard local copy','Tupa nakala ya ndani');
+  }
+  button.onclick=()=>{
+    if(!page?.manualCopyBasis||!api.uid()||saving)return;
+    const owner=api.uid(),id=page.id,k=memKey(owner,id);
+    if(memory.size>=4&&!memory.has(k)){status.textContent=tr('Finish or discard an unsaved edit first.','Kamilisha au tupa marekebisho yasiyohifadhiwa kwanza.');form.hidden=false;return;}
+    edit={owner,id,base:page.manualCopyBasis,content:String(page.content??page.final_report??'')};
+    requestId=null;input.value=edit.content;stale.hidden=true;staleText.value='';
+    const local=memory.get(k)||(canDisk()?recovery.read(owner,key(id),1):null);
+    if(!canDisk())recovery.clearOwner(owner);
+    if(local){
+      if(local.content===edit.content){recovery.remove(owner,key(id),1);memory.delete(k);}
+      else if(local.baseHash===edit.base){input.value=local.content;requestId=local.requestId||null;}
+      else{stale.hidden=false;staleText.value=local.content;}
+    }
+    form.hidden=false;label(!memory.has(k));input.focus();
+  };
+  input.oninput=()=>{requestId=null;label(canDisk());if(timer!==null)clearTimeout(timer);timer=setTimeout(flush,300);};
+  form.querySelector('[data-cancel-copy]').onclick=async()=>{
+    const e=edit;if(!e||saving)return;
+    if(dirty()&&!await api.confirm(tr('Discard these unsaved changes?','Utupe mabadiliko haya ambayo hayajahifadhiwa?'),
+      {title:tr('Discard changes','Tupa mabadiliko'),confirmText:tr('Discard','Tupa')}))return;
+    if(edit!==e||e.owner!==api.uid())return;
+    recovery.remove(e.owner,key(e.id),1);memory.delete(memKey(e.owner,e.id));edit=null;close();
+  };
+  stale.querySelector('[data-copy-stale]').onclick=async()=>{
+    if(!edit||edit.owner!==api.uid())return;
+    try{await navigator.clipboard.writeText(staleText.value);}
+    catch{staleText.focus();staleText.select();}
+  };
+  stale.querySelector('[data-discard-stale]').onclick=async()=>{
+    const e=edit;if(!e||!await api.confirm(tr('Discard the earlier local copy?','Utupe nakala ya awali ya ndani?'),
+      {title:tr('Discard local copy','Tupa nakala ya ndani'),confirmText:tr('Discard','Tupa')}))return;
+    if(edit!==e||e.owner!==api.uid())return;
+    recovery.remove(e.owner,key(e.id),1);memory.delete(memKey(e.owner,e.id));stale.hidden=true;staleText.value='';
+  };
+  form.onsubmit=async event=>{
+    event.preventDefault();const e=edit,content=input.value;
+    if(!e||e.owner!==api.uid()||saving||!dirty())return;
+    if(content.trim().length<40||new TextEncoder().encode(content).length>320000||content.includes('\0')){
+      status.textContent=tr('Enter valid report text (40 characters to 320 KB).','Andika maandishi halali (herufi 40 hadi KB 320).');return;
+    }
+    if(navigator.onLine===false){flush();label();return;}
+    requestId ||= crypto.randomUUID();const id=requestId;saving=true;flush();label();let failed=false;
+    for(const el of form.elements)el.disabled=true;
+    try{
+      const result=await api.save(e.id,{requestId:id,content,base:e.base});
+      if(!result?.document?.id)throw Error('Save not confirmed');
+      if(api.uid()!==e.owner)return;
+      recovery.removeMatching(e.owner,key(e.id),1,content,id);memory.delete(memKey(e.owner,e.id));
+      if(edit!==e)return;
+      edit=null;close();api.open(result.document);
+    }catch(error){
+      failed=true;
+      if(edit===e&&api.uid()===e.owner){
+        saving=false;flush();
+        status.textContent=error.code==='MANUAL_COPY_STALE'?tr('The original changed. Reopen it and compare your local edit.','Ripoti ya awali imebadilika. Ifungue tena na ulinganishe marekebisho.'):
+          error.code==='MANUAL_COPY_GONE'?tr('The saved copy was deleted. Change the text to start a new copy.','Nakala iliyohifadhiwa imefutwa. Badilisha maandishi ili kuanza nakala mpya.'):
+          error.code==='MANUAL_COPY_REQUEST_CONFLICT'?tr('This save request contains different text. Change the text before saving.','Ombi hili lina maandishi tofauti. Badilisha maandishi kabla ya kuhifadhi.'):
+          tr('Save not confirmed. Retry the same edit.','Uhifadhi haujathibitishwa. Jaribu tena.');
+      }
+    }finally{for(const el of form.elements)el.disabled=false;if(edit===e){saving=false;if(!failed)label();}}
+  };
+  window.addEventListener('pagehide',flush);
+  window.addEventListener('beforeunload',event=>{if(edit&&dirty()){flush();event.preventDefault();event.returnValue='';}});
+  window.addEventListener('online',()=>label());window.addEventListener('offline',()=>label());
+  window.addEventListener('qovark-workspace-locked',event=>{
+    const owner=event.detail?.uid;if(!owner)return;
+    if(edit?.owner===owner){
+      if(dirty())memory.set(memKey(owner,edit.id),{owner,task:key(edit.id),version:1,baseHash:edit.base,
+        content:input.value,requestId,at:Date.now()});
+      edit=null;close();
+    }
+    for(const v of recovery.all(owner))if(v.task.startsWith('standalone-')){
+      const k=memKey(owner,v.task.slice('standalone-'.length));
+      if(!memory.has(k)||memory.get(k).at<v.at)memory.set(k,v);
+      recovery.remove(owner,v.task,1);
+    }
+  });
+  window.addEventListener('qovark-security-scopes-changed',event=>{if(event.detail?.uid&&!canDisk())recovery.clearOwner(event.detail.uid);});
+  const observer=new MutationObserver(()=>{if(edit&&!document.getElementById('reportReaderModal').classList.contains('active'))close();});
+  observer.observe(document.getElementById('reportReaderModal'),{attributes:true,attributeFilter:['class']});
+  return {show,clearOwner(owner){recovery.clearOwner(owner);for(const [k,v] of memory)if(v.owner===owner)memory.delete(k);
+    if(edit?.owner===owner){edit=null;close();}}};
+};
