@@ -683,6 +683,91 @@
     revision.elements.correction.oninput=revision.elements.files.onchange=()=>{revisionRequest=null;};
 
     readButton.onclick=()=>{if(state.report)api.speak(article.innerText);};
+    // The shared export picker also serves standalone reports. For task
+    // reports, CSV must not silently discard narrative, code or review notes.
+    // This is guidance only; the server independently enforces the same rule.
+    // Keep this lightweight fallback in sync with the server's
+    // csvWarningHeading. The server's version-bound policy remains authoritative.
+    function csvWarningHeading(value){
+      const h=String(value??'').normalize('NFKC').toLowerCase()
+        .replace(/[*_\x60]/g,' ').replace(/\s+/g,' ').trim();
+      if(/^(?:no|zero) (?:unconfirmed|unverified|unresolved|conflicting) (?:findings|figures|numbers|claims|results)[.!]?$/.test(h))return false;
+      return /\b(?:needs? (?:review|verification|confirmation)|unconfirmed|unverified|unresolved|unvalidated|unsubstantiated|disputed|uncertain|discrepanc\w*|not (?:yet )?(?:verified|confirmed|validated|resolved)|pending (?:review|verification|confirmation))\b/.test(h) ||
+        /\b(?:conflicting|inconsistent|contradictory|unreconciled) (?:figures|numbers|data|findings|claims|results|evidence|values|totals)\b|\b(?:figures|numbers|data|findings|claims|results|values|totals) (?:in conflict|conflict|disagree)\b/.test(h) ||
+        /\b(?:ha(?:zi|ya|i|u|wa|tu|ku|ta)?jathibitishw\w*|(?:isiyo|yasiyo|zisizo|usio|lisilo)thibitishw\w*|zinazokinzana|yanayokinzana|inayokinzana|zinazopingana|yanayopingana|zinapingana|zinakinzana|yanahitaji ukaguzi|zinahitaji ukaguzi|yanayohitaji ukaguzi|isiyotatuliwa|tofauti zisizotatuliwa)\b/.test(h);
+    }
+    function csvCanRepresent(content,policy){
+      if(policy?.allowed===false)return false;
+      const lines=String(content||'').replace(/\r\n?/g,'\n').split('\n');
+      let tables=0,inside=false,rows=0;
+      for(let i=0;i<lines.length;i++){
+        const line=lines[i].trim();
+        if(!line) {inside=false;continue;}
+        if(/^#{1,6}\s+/.test(line)||/^(?:-{3,}|\*{3,}|_{3,})$/.test(line)){
+          if(csvWarningHeading(line.replace(/^#{1,6}\s+/,'')))return false;
+          inside=false;continue;
+        }
+        const next=String(lines[i+1]||'').trim();
+        if(line.includes('|')&&next.includes('|')&&next.replace(/^\||\|$/g,'').split('|').every(c=>/^\s*:?-{3,}:?\s*$/.test(c))){
+          tables++;inside=true;rows=0;i++;continue;
+        }
+        if(inside&&line.includes('|')){rows++;continue;}
+        return false;
+      }
+      return tables===1&&rows>0;
+    }
+    function updateExportFidelityHint(){
+      if(!reading()||!state.report)return;
+      const modal=document.getElementById('reportExportModal');
+      if(!modal)return;
+      const names=sw()?{pdf:'Hati ya PDF',docx:'Hati ya Word',xlsx:'Kitabu cha Excel',
+        html:'Hati ya HTML',txt:'Maandishi tupu',csv:'Data ya CSV'}:
+        {pdf:'PDF document',docx:'Word document',xlsx:'Excel workbook',html:'HTML document',txt:'Plain text',csv:'CSV data'};
+      const heading=modal.querySelector('#reportExportModalTitle');
+      if(heading)heading.textContent=tr('Export your report','Pakua ripoti yako');
+      const intro=modal.querySelector('.report-export-modal-head p');
+      if(intro)intro.textContent=tr('Choose the file type QOVARK should prepare.','Chagua aina ya faili unayotaka QOVARK itayarishe.');
+      const cancel=modal.querySelector('#cancelReportExportModalBtn');
+      if(cancel)cancel.textContent=tr('Cancel','Ghairi');
+      const descriptions=sw()?{pdf:'Kwa kusoma na kushiriki',docx:'Inaweza kuhaririwa',xlsx:'Data iliyopangwa',
+        html:'Kivinjari cha wavuti',txt:'Faili ndogo ya maandishi',csv:'Safu za data'}:
+        {pdf:'For reading and sharing',docx:'Editable report',xlsx:'Structured data',
+        html:'Open in a browser',txt:'Lightweight text',csv:'Tabular data'};
+      for(const option of modal.querySelectorAll('[data-export-format]')){
+        const key=option.dataset.exportFormat,title=option.querySelector('strong'),detail=option.querySelector('small');
+        if(title&&names[key])title.textContent=names[key];
+        if(detail&&descriptions[key])detail.textContent=option.disabled&&key==='xlsx'
+          ?tr('Needs structured data','Inahitaji data iliyopangwa'):descriptions[key];
+      }
+      const hint=modal.querySelector('#reportExportModalHint');
+      if(hint)hint.textContent=tr('Written formats preserve the full report. CSV requires a table-only report.',
+        'Aina za maandishi huhifadhi ripoti nzima. CSV inahitaji ripoti yenye jedwali pekee.');
+      const compatibility=modal.querySelector('#reportExportCompatibilityHint');
+      if(compatibility)compatibility.textContent=tr('Excel requires structured content.','Excel inahitaji data iliyopangwa.');
+      const confirm=modal.querySelector('#confirmReportExportBtn');
+      if(confirm){
+        const selected=String(format.value||'pdf').toUpperCase();
+        const icon=document.createElement('i');icon.className='fa-solid fa-download';icon.setAttribute('aria-hidden','true');
+        confirm.replaceChildren(icon,document.createTextNode(' '+tr('Prepare ','Andaa ')+selected));
+      }
+      const option=modal.querySelector('#reportExportModalOptions [data-export-format="csv"]');
+      if(!option||csvCanRepresent(state.report.content,state.report.csvPolicy))return;
+      const message=state.report.csvPolicy?.code==='CSV_UNRESOLVED_WARNING'
+        ?tr('CSV would omit unresolved warnings. Choose a written format.',
+          'CSV ingeacha maonyo ambayo hayajatatuliwa. Chagua ripoti yenye maandishi.')
+        :tr('CSV would omit report text or warnings. Choose a written format.',
+          'CSV ingeacha maandishi au maonyo ya ripoti. Chagua ripoti yenye maandishi.');
+      option.disabled=true;option.classList.add('format-unavailable');
+      option.setAttribute('aria-disabled','true');option.title=message;
+      const optionHint=option.querySelector('small');if(optionHint)optionHint.textContent=message;
+      if(format.value==='csv'){
+        const pdf=document.querySelector('#reportExportModalOptions [data-export-format="pdf"]');
+        if(pdf&&!pdf.disabled)pdf.click();
+      }
+    }
+    exportButton.addEventListener('click',()=>setTimeout(updateExportFidelityHint,0),true);
+    document.getElementById('reportExportModalOptions')?.addEventListener('click',()=>setTimeout(updateExportFidelityHint,0),true);
+
     async function download(format){
       if(!state.report||!current(state.epoch)||exporting) return;
       const epoch=state.epoch, selection=state.selection;
